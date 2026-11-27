@@ -182,7 +182,17 @@ final class Env
         if ($v['S3_FORCE_PATH_STYLE'] !== null && !in_array($v['S3_FORCE_PATH_STYLE'], ['true', 'false'], true)) {
             $issues[] = ['S3_FORCE_PATH_STYLE', 'Invalid option: expected one of "true"|"false"'];
         }
-        $v['RATE_LIMIT_STORE'] = $str('RATE_LIMIT_STORE') ?: (function_exists('apcu_fetch') ? 'apcu' : 'file');
+        $rateLimitStore = $str('RATE_LIMIT_STORE') ?: ($nodeEnv === 'production' ? 'apcu' : 'file');
+        if (!in_array($rateLimitStore, ['apcu', 'file'], true)) {
+            $issues[] = ['RATE_LIMIT_STORE', 'Invalid option: expected one of "apcu"|"file"'];
+        }
+        if ($nodeEnv === 'production' && $rateLimitStore !== 'apcu') {
+            $issues[] = ['RATE_LIMIT_STORE', 'RATE_LIMIT_STORE must be apcu in production.'];
+        }
+        if ($nodeEnv === 'production' && (!function_exists('apcu_enabled') || !apcu_enabled())) {
+            $issues[] = ['RATE_LIMIT_STORE', 'The APCu extension must be enabled in production.'];
+        }
+        $v['RATE_LIMIT_STORE'] = $rateLimitStore;
         $v['LOG_LEVEL'] = $str('LOG_LEVEL') ?: 'info';
 
         // superRefine rules, same order and messages as env.ts.

@@ -65,6 +65,22 @@ final class Kernel
         return $out;
     }
 
+    /** Adapts an exception raised by Laravel before the compatibility route runs. */
+    public function handleFrameworkException(SymfonyRequest $sr, \Throwable $err): Output
+    {
+        SessionScope::clear();
+        CookieJar::drain();
+        $response = $err instanceof \Symfony\Component\HttpKernel\Exception\NotFoundHttpException
+            ? ErrorHandler::notFound(strtoupper($sr->getMethod()), $sr->getRequestUri())
+            : ErrorHandler::render($err);
+
+        try {
+            return $this->finish($sr, null, $response);
+        } finally {
+            SessionScope::clear();
+        }
+    }
+
     private function dispatch(Req $req): Response
     {
         if (!in_array($req->method, self::SAFE_METHODS, true)) {
