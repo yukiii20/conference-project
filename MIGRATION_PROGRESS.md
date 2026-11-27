@@ -4,7 +4,7 @@ Last updated: 2026-11-27
 
 ## Status
 
-**Phase 1 is verified against the isolated PHP database and existing PHP suite.** `conference_cms_php_test` has 71 tables and the exact 14 expected triggers; scoped grants, 171 foreign keys, FK enforcement, transaction rollback, trigger actor propagation, audit immutability, UTC, utf8mb4, and DECIMAL serialization passed. Five validated reference exports are imported, including 30 global templates decoded from the authoritative HEX CSV. Phase 2 auth/invitations may proceed without the historical audience backfill: registration and invitation services create memberships directly. Audience legacy-registration backfill parity remains gated on its missing canonical SQL. The Node backend and React frontend were not changed.
+**Phases 1 and 2 are verified.** `conference_cms_php_test` retains 71 tables and the exact 14 expected triggers; database foundation checks and reference data are verified. Authentication and public invitation routes passed 71/71 contract requests across all 18 Phase 2 endpoints, plus concurrent single-use invitation acceptance and database-effect comparisons. The historical audience backfill remains an explicit blocker for legacy audience-registration backfill parity only. The Node backend and React frontend were not changed.
 
 | Phase | Status | Evidence |
 |---|---|---|
@@ -15,7 +15,9 @@ Last updated: 2026-11-27
 | 1D — validation contract probe | Verified for available auth samples | Zod probe: 1,714 generated cases, 1,714 identical Node/PHP results. The full API contract still requires running services and an isolated database. |
 | 1E — database connectivity and grants | Verified | MySQL 8.0.46 at `127.0.0.1:3306`; `SHOW GRANTS` returned only global USAGE and ALL PRIVILEGES scoped to `conference_cms_php_test`. Server trust setting was verified OFF. |
 | 1F — transaction, constraints, UTC/collation, audit and health | Verified | 171 FK constraints found with no missing referenced tables; enabled FK enforcement rejected an invalid reference. Transaction rollback left no probe rows. Submission history trigger recorded `@app_user_id`; audit UPDATE/DELETE triggers rejected changes; actor variable was cleared before connection reuse. UTC, utf8mb4/Unicode round-trip, `utf8mb4_unicode_ci`, and DECIMAL strings passed. `/api/health` returned 200. |
-| 2 — API module migration | Ready to proceed; not yet contract-verified | Required reference templates and permission catalogs are available. Auth/invitations contract execution still needs a dedicated isolated fixture setup that avoids the legacy harness's hard-coded `conference_cms_test`. Audience legacy-registration backfill parity additionally requires canonical SQL. No route is counted as parity-equivalent before contracts pass. |
+| 2 — authentication and invitations | Verified | All 18 inventory routes exercised in 71 Node/PHP contract requests: 71/71 identical. Database effect comparison passed for users, audit rows, email queue rows, role requests, memberships and sessions. Expired/revoked sessions, expired/cancelled/used invitation links, existing-account password proof, and concurrent single-use acceptance were covered. |
+| 3 — me and platform settings | In progress | Next approved plan step. No routes are counted as verified until feature and contract gates pass. |
+| 4–16 — remaining modules | Not started / partial existing code | Follow `PHP_MIGRATION_PLAN.md` order; each step requires contracts before advancing. |
 
 ## Foundation fixes in this checkpoint
 
@@ -38,8 +40,10 @@ Phase 1 database verification is reproducible with `cd backend-php; php scripts/
 
 After template import, the complete DB foundation verifier passed again: 71 tables, 14 triggers, 171 FKs, transactions/rollback, actor audit behavior, UTC, utf8mb4, DECIMAL string compatibility, and restricted grants. Repeat import yielded the expected counts. PHPUnit passed 12 tests / 36 assertions; lint passed for 106 PHP files outside `vendor`; Composer validation passed; auth validation parity passed 1,714/1,714. PHPUnit emits the expected malformed-JSON error stack from its compatibility test. No API module is marked verified. Contract execution remains blocked until a safe isolated fixture strategy replaces the harness's hard-coded old test database target. Docker, qpdf, and Poppler checks remain outstanding.
 
-The missing historical `database/09_audience.sql` backfill is not a prerequisite for Phase 2 authentication or invitation flows: Node's auth registration and invitation acceptance write membership rows as part of their own flows. The backfill concerns existing legacy registrations and must remain unimplemented until its canonical definition is recovered. This distinction does not verify Phase 2 behavior.
+The missing historical `database/09_audience.sql` backfill is not a prerequisite for Phase 2 authentication or invitation flows: Node's auth registration and invitation acceptance write membership rows as part of their own flows. The backfill concerns existing legacy registrations and must remain unimplemented until its canonical definition is recovered. This separate blocker does not block Phase 3.
 
 ## Email timeout safety decision
 
 For a timed-out or connection-lost provider call with unknown delivery outcome, persist a terminal failed record using existing retry fields and an uncertainty message. Do not automatically requeue; return an explicit failed outcome. Definitive provider rejection follows the normal bounded retry policy. This avoids automatic duplicate sends when the provider accepted a message but its response was lost.
+
+Phase 2 implementation details: added the public invitation GET/accept/decline API and its transactionally locked token service, preserving one-time use, expiry/state errors, existing-account password proof and new-account password creation. Added a safe Node/PHP contract setup path that reads credentials only from ackend-php/.env, enforces the PHP-test database and grants, and inserts isolated fixtures without deletes or overwrites. The contract scripts leave synthetic test fixtures in conference_cms_php_test; each rerun must use a fresh lowercase alphanumeric stamp.

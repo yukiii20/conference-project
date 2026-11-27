@@ -84,6 +84,10 @@ export default [
       { method: 'POST', path: '/api/auth/reset-password', body: { token: 'not-a-real-token', password: PASS } },
       { method: 'POST', path: '/api/auth/reset-password', body: { token: '', password: 'short' } },
       { method: 'POST', path: '/api/auth/accept-invitation', body: { token: 'not-a-real-token', password: PASS } },
+      { method: 'POST', path: '/api/auth/accept-invitation', body: { token: 'invite-token-$RUN', password: PASS, conference: 'e2e-conf' } },
+      { method: 'POST', path: '/api/auth/accept-invitation', body: { token: 'expired-invite-$RUN', password: PASS, conference: 'e2e-conf' } },
+      { path: '/api/auth/me', headers: { cookie: 'cms_session=expired-session-$RUN' } },
+      { path: '/api/auth/me', headers: { cookie: 'cms_session=revoked-session-$RUN' } },
     ],
   },
 ]
