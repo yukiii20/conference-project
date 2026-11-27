@@ -4,17 +4,18 @@ Last updated: 2026-11-27
 
 ## Status
 
-**Phase 1 HTTP foundation is verified. Phase 2 database-backed contracts are gated on a safe isolated fixture.** No database was contacted. The Node backend and React frontend were not changed.
+**Phase 1 HTTP foundation is verified; live DB foundation checks are blocked by test-user authentication. Phase 2 contract gates remain closed.** The configured target is the dedicated `conference_cms_php_test`; no database was selected. The Node backend and React frontend were not changed.
 
 | Phase | Status | Evidence |
 |---|---|---|
 | 0 — inventory and migration plan | Complete | Route inventory and migration plan remain in `PHP_MIGRATION_PLAN.md`. |
-| 1A — canonical SQL recovery | Blocked | Current canonical schema and later additive SQL are not available in this checkout. Historical files remain insufficient to establish current database state. |
+| 1A — schema review and isolated import preparation | Prepared; import blocked | Reviewed the supplied dump: 71 tables, 14 triggers, no data/events, 71 table drops and 14 root definers. A test-only artifact preserves table/trigger bodies and removes/adapts only those clauses. |
 | 1B — Laravel HTTP foundation | Verified | 10 PHPUnit tests / 33 assertions cover middleware registration, routing, HTML 404, HEAD, CORS preflight, origin guard, JSON parse errors, validation and error shapes. |
 | 1C — PHP / Composer | Verified | PHP 8.3.37; Composer 2.11.3. All 103 PHP files outside `vendor/` passed `php -l`; `composer validate --no-check-publish --no-interaction` passed. |
 | 1D — validation contract probe | Verified for available auth samples | Zod probe: 1,714 generated cases, 1,714 identical Node/PHP results. The full API contract still requires running services and an isolated database. |
-| 1E — supplied schema artifact audit | Inspected; compatibility not established | `current_schema.sql` declares source database `conference_cms`, defines 71 tables, contains 71 destructive `DROP TABLE IF EXISTS` statements, and has no reference/fixture inserts. It was not imported or connected to. Static SQL-name scanning is inconclusive and does not prove schema/query compatibility. |
-| 2 — API module migration | Gated | Auth and invitations contracts need a fresh isolated schema plus reference and fixture data. `conference_cms_test` was not reset or used. |
+| 1E — database connectivity and grants | Blocked | PDO targeted only `conference_cms_php_test` as `cms_php_test`; MySQL returned error 1045 for both loopback aliases. No DB was selected; grants could not be confirmed. |
+| 1F — transaction, triggers, UTC/collation and audit behavior | Blocked | Requires successful isolated database login and schema import. |
+| 2 — API module migration | Gated | Auth and invitations contract tests need reviewed schema, verified scoped grants, reference data and fixtures. No route is counted as parity-equivalent before contracts pass. |
 
 ## Foundation fixes in this checkpoint
 
@@ -25,9 +26,9 @@ Last updated: 2026-11-27
 
 ## Remaining safe work and blocker
 
-The existing contract harness and PHP modules can continue to be checked without a database. Database-backed auth, application feature behavior, table/trigger parity, and state comparisons cannot be verified until a fresh isolated database is prepared with the approved schema, matching reference rows, triggers, and fixture setup. The supplied `current_schema.sql` is a schema-only dump naming `conference_cms`; it was inspected but not imported. A local MySQL connection attempt as `root` was rejected, so no database was selected or contacted. No isolated DB credentials are configured. Do not use `server/.env` to discover or select a target. Never connect to `conference_cms`, and do not reset or overwrite `conference_cms_test` without explicit approval.
+The existing contract harness and PHP modules can continue to be checked without a database. The `.env` connection attempt was bound to `conference_cms_php_test` and returned MySQL 1045; no database was selected. Correct the dedicated user credentials/host grant before proceeding. Historical reference data in Git is incomplete for the current API (for example, current Node routes require `audience.moderate`, absent from the base historical reference seed), so do not import that seed as canonical. The existing E2E seed hard-codes `conference_cms_test` and includes broad fixture cleanup; do not run it unchanged. Never connect to `conference_cms` or `conference_cms_test`.
 
-Docker, qpdf, and Poppler checks are still outstanding; this checkpoint did not install tools or attempt a Docker build. The verified Phase 1 rerun passed 10 PHPUnit tests / 33 assertions with a temporary empty `.env`, all 102 PHP files under `app`, `bootstrap`, `config`, `routes`, and `tests` passed `php -l`, Composer validation passed, and the auth Zod comparison passed 1,714/1,714 cases.
+This continuation fixed MySQL connection initialization by issuing UTC and `SET NAMES` statements separately. Added DB-independent tests for connection initialization and JSON serialization. Verification passed: 12 PHPUnit tests / 36 assertions; PHP lint passed for 104 files outside `vendor`; Composer validation passed; auth Zod comparison remains 1,714/1,714. Docker, qpdf, and Poppler checks are outstanding. Live health, transaction, trigger, audit and module contract checks await working isolated DB credentials.
 
 ## Email timeout safety decision
 

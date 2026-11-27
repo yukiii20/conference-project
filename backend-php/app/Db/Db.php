@@ -116,11 +116,9 @@ final class Db
             $options[\PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = true;
         }
         $pdo = new \PDO($dsn, $env['DB_USER'], $env['DB_PASSWORD'], $options);
-        // Every connection runs in UTC (DATETIME columns are UTC; display converts to Asia/Kathmandu).
-        // utf8mb4_unicode_ci is mysql2's default connection collation.
-        $pdo->exec("SET time_zone = '+00:00', NAMES utf8mb4 COLLATE utf8mb4_unicode_ci");
+        $connection = new Connection($pdo);
         self::$opened++;
-        return new Connection($pdo);
+        return $connection;
     }
 
     public static function openedConnections(): int

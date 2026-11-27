@@ -29,6 +29,11 @@ final class Connection
 
     public function __construct(private \PDO $pdo)
     {
+        // These are separate MySQL SET statement forms: SET NAMES cannot be
+        // combined with ordinary variable assignments in one SET statement.
+        // Keep both session defaults aligned with the mysql2 pool.
+        $this->pdo->exec("SET time_zone = '+00:00'");
+        $this->pdo->exec('SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci');
     }
 
     public function pdo(): \PDO
