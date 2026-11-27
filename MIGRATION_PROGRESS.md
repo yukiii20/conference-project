@@ -9,9 +9,9 @@ Last updated: 2026-11-27
 | Phase | Status | Evidence |
 |---|---|---|
 | 0 — inventory and migration plan | Complete | Route inventory and migration plan remain in `PHP_MIGRATION_PLAN.md`. |
-| 1A — schema review and isolated import preparation | Prepared; import blocked | Reviewed the supplied dump: 71 tables, 14 triggers, no data/events, 71 table drops and 14 root definers. A test-only artifact preserves table/trigger bodies and removes/adapts only those clauses. |
-| 1B — Laravel HTTP foundation | Verified | 10 PHPUnit tests / 33 assertions cover middleware registration, routing, HTML 404, HEAD, CORS preflight, origin guard, JSON parse errors, validation and error shapes. |
-| 1C — PHP / Composer | Verified | PHP 8.3.37; Composer 2.11.3. All 103 PHP files outside `vendor/` passed `php -l`; `composer validate --no-check-publish --no-interaction` passed. |
+| 1A — schema review and isolated import preparation | Prepared; import blocked | Reviewed the supplied dump: 71 tables, 14 triggers, no data/events, 71 table drops and 14 root definers. All 48 core tables listed by the active Node doctor are present by name. A test-only artifact preserves table/trigger bodies and removes/adapts only those clauses; live column/constraint compatibility is unverified. |
+| 1B — Laravel HTTP foundation | Verified | 12 PHPUnit tests / 36 assertions cover HTTP compatibility, connection session initialization, and JSON shapes. |
+| 1C — PHP / Composer | Verified | PHP 8.3.37; Composer 2.11.3. All 104 PHP files outside `vendor/` passed `php -l`; `composer validate --no-check-publish --no-interaction` passed. |
 | 1D — validation contract probe | Verified for available auth samples | Zod probe: 1,714 generated cases, 1,714 identical Node/PHP results. The full API contract still requires running services and an isolated database. |
 | 1E — database connectivity and grants | Blocked | PDO targeted only `conference_cms_php_test` as `cms_php_test`; MySQL returned error 1045 for both loopback aliases. No DB was selected; grants could not be confirmed. |
 | 1F — transaction, triggers, UTC/collation and audit behavior | Blocked | Requires successful isolated database login and schema import. |
