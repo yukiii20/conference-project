@@ -23,3 +23,5 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 /storage/test-schema-import.sql
+/storage/test-schema-import-resume.sql
+/storage/test-reference-seed.sql
