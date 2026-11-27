@@ -1,8 +1,8 @@
-# PHP Backend Migration Plan (Phase 0)
+# PHP Backend Migration Plan
 
-Status: **waiting for approval**. Nothing in `server/`, `src/` or `database/` has been changed. No PHP code has been written yet.
-Branch: `php-backend` (local only, never pushed).
-Inventory made from: `server/src/app.ts`, all `server/src/modules/*/routes.ts`, middleware, jobs, email, storage, config, `database/*.sql`, `e2e/`, `load/`.
+Status: **Migration approved and in progress; Phase 1 HTTP foundation verified; database-backed Phase 2 contracts gated on a safe isolated fixture.** The existing Node backend and React frontend remain authoritative until the PHP API proves parity. The user authorized continuation from commit `1b9672d`; never push this branch.
+Branch: `php-backend` (created locally for this migration; never push).
+Inventory checked against `server/src/app.ts`, all 39 Express route files, middleware, jobs, email, storage, config, `src/lib/api.ts`, React callers, `e2e/`, `load/`, and the files present in `backend-php/`. The `database/` directory and canonical schema/trigger SQL are absent in this checkout, so schema-dependent details remain a Phase 1 prerequisite.
 
 ---
 
@@ -15,11 +15,22 @@ Inventory made from: `server/src/app.ts`, all `server/src/modules/*/routes.ts`, 
 | Background jobs | 4 | **5 plus a tick endpoint**: email worker (with stuck-row recovery), session cleanup, announcement publisher, review reminders, **schedule-change emails**. Also `POST /api/internal/tick`, which runs all of them and is called every 10 min by a GitHub Actions workflow because the Render free plan goes to sleep |
 | DECIMAL in JSON | "numbers stay numbers" | mysql2 is used **without** `decimalNumbers`, so DECIMAL columns (amounts) and `SUM()`/`AVG()` results reach the frontend as **strings** (`"1500.00"`). Parity means PHP must also return strings there. PDO does this by default, which helps. |
 | Server code size | | about 27,000 lines of TypeScript in `modules/`, 1,590 lines of zod schemas (106 object schemas, 77 refine/transform rules), 86 Vitest files, 23 Playwright spec files (73 tests) |
-| Local tooling | | **PHP, Composer, Docker and k6 are not installed** on this machine. MySQL 9.7 (scoop) is installed. |
+| Local tooling | | User confirms PHP 8.3.37, Composer 2.11.3 and required PHP extensions are installed, but this shell cannot resolve PHP, Composer, Docker, qpdf, `pdftoppm`, `mysqld`, or `mysql` on `PATH`. k6 availability was not checked. No software was installed. |
 
 The port is large. A realistic estimate is in §9. The rest of this plan explains how to keep the API contract exact while doing it.
 
 ---
+
+## Existing PHP implementation audit
+
+`backend-php/` is a partial implementation, not a complete Laravel API:
+
+- Laravel 12 is required in `composer.json` (`php` constraint currently `^8.2`; target runtime for this migration is PHP 8.3.37). `bootstrap/app.php` registers only `routes/web.php`, whose only route is `/` returning the Laravel welcome view. There are no API route registrations in Laravel and no Laravel feature controllers/models/migrations discovered in the inspected tree.
+- A parallel custom HTTP stack exists under `app/Http/` (`Router`, `Routes`, request/response, middleware, error handling), with custom DB access under `app/Db/`. It is not wired into Laravel's route lifecycle. The migration should consolidate on Laravel routing/middleware rather than grow two competing HTTP stacks.
+- Existing feature code: `app/Modules/Auth/` (service, routes, validation; substantial account/session flows), `Registration/` (registration core and fee helpers), `Audience/Ticket.php`, and `Submissions/DeadlineWindow.php`. These are partial slices and must be compared against the Node contract before reuse.
+- Existing shared code includes session/user/scope objects; guards, validation, rate limiting, conference-ended middleware; custom Z-like validation; transaction/DB helpers; audit, crypto, timezone, notification and email queue helpers; local/S3 storage drivers and file sending; PDF/QR/Spreadsheet/Sanitizer Composer dependencies.
+- Existing tests include a base TestCase and contract scenario/Zod parity tooling. They do not establish endpoint parity for the full Node API. `backend-php/README.md` is still Laravel scaffold documentation.
+- There are no canonical SQL files in `database/` in this checkout. Do not use Laravel schema migrations or alter assumed table definitions/triggers. Obtain the authoritative SQL from the project owner before database-backed implementation or tests.
 
 ## 1. Route inventory
 
@@ -122,7 +133,7 @@ Per-route middleware:
 | Job | Node timing | What it does | PHP |
 |---|---|---|---|
 | Email worker | every 10 s; recover stuck rows at start and every 5 min | `SELECT … FOR UPDATE SKIP LOCKED` batch of 20 queued rows, or failed rows with `attempts < 5` and back-off `2^attempts` minutes; mark `sending`; render template; send; then `sent` with `provider_message_id` and redacted `template_data`, or `failed` and `attempts+1`. Rows stuck in `sending` for more than 10 min go back to `queued`. | `php artisan emails:work` long-running loop (sleep 10 s), plus scheduled `emails:recover` every 5 min. The same SQL, so it is safe with two workers (SKIP LOCKED). |
-| `sendQueuedEmailNow` (inline send for invites/tests) | send with an 8 s race; the response may say `queued` while sending continues | | PHP cannot keep sending after it responds in the same way. Proposal: call the provider with a hard 8 s timeout; on timeout, put the row back to `queued` (the worker retries) and return `queued`. Same API result; the difference is that a slow send is retried by the worker instead of finishing in the background (decision 7). |
+| `sendQueuedEmailNow` (inline send for invites/tests) | Node starts the send and races it against 8 s; it reports `queued` while the still-running send continues. A later failure plus stale-row recovery can produce a duplicate attempt. | Wait for a bounded provider call; do not leave a background send racing the response. If the provider gives a definitive rejection, preserve normal retry policy. If timeout/connection loss makes delivery ambiguous, persist `failed`, raise attempts to the existing retry ceiling, and record “delivery outcome unknown; automatic retry suppressed.” Return a failed outcome with that message. An operator may use the existing explicit retry after checking delivery. This prevents automatic duplicate sends without schema changes, but cannot prove whether a provider accepted a request whose response was lost. |
 | Session cleanup | at start, then daily | delete expired/revoked `auth_sessions`, used/expired `auth_tokens` | scheduler `daily()` plus `onOneServer` is not needed because the deletes are idempotent |
 | Announcement publisher | every 60 s | `publishDueAnnouncements` | scheduler `everyMinute()->withoutOverlapping()` |
 | Review reminders | hourly | `sendDueReminders` (INSERT IGNORE / FOR UPDATE claims) | scheduler `hourly()` |
@@ -220,17 +231,12 @@ The Laravel-specific `APP_KEY` is only needed if Laravel's encrypter is used (it
 
 ## 7. Test and parity strategy
 
-- **Test database:** only `conference_cms_test` (from `database/test-setup.sql`) and `server/tests/e2eSeed.ts`. Never `conference_cms`. The PHP DB layer refuses to start tests unless `SELECT DATABASE()` is `conference_cms_test`, the same guard the seed uses.
-- **Contract harness** (`backend-php/tests/contract/`, a Node script so it can reuse the seed): for each scenario (a list of requests with cookies):
-  1. reset the DB (fast restore of a mysqldump snapshot taken right after the seed) and the storage-test folder,
-  2. run it against Node (port 4100),
-  3. reset again and run it against PHP (port 4200),
-  4. normalise (generated UUIDs mapped by first appearance, timestamps within ±5 s, random tokens, the `Date` header, `uptime_seconds`) and diff status, headers that matter (Content-Type, Content-Disposition, Set-Cookie attributes, cache headers, RateLimit-*) and bodies. Files are compared by type: CSV byte-exact, xlsx by cell values, PDF by extracted text plus a rendered image, PNG by dimensions and decoded QR content.
-  5. compare the **DB state** after write scenarios (row diff of the touched tables, including `audit_logs` and the trigger-written history tables). This is what proves `@app_user_id` is set.
-- **PHPUnit feature tests per module**, ported from the matching Vitest file in `server/tests/` where one exists (86 files).
-- **Playwright**: run unchanged with the PHP backend on 4100 (or with `VITE_API_PROXY_TARGET` pointing at it). No change to the test files.
-- **k6**: `load/scenario.js` against Node and then PHP on the same machine and DB, with median and p95 reported for both. There are no earlier Node numbers in the repo, so both get measured fresh.
-- `PARITY_REPORT.md`: endpoint, ported, contract test pass/fail, notes.
+- **Existing contract harness:** `backend-php/tests/contract/run.mjs` replays each `.mjs` scenario against Node (default port 4100) and PHP (default port 4200), comparing status, selected headers, and normalized JSON/text bodies. Existing scenarios are `00-foundation.mjs` and `10-auth.mjs`; the runner does not reset or seed the database, and does not compare downloaded file bytes.
+- **Existing database comparison:** `dbcompare.mjs` hardcodes `conference_cms_test` and compares seven selected areas (users, audit, email logs, role requests, members, registrations, sessions) for the scenario run markers. It is a partial comparison, not a complete touched-row/trigger diff. Do not run it until the current canonical test schema is available and the test DB is confirmed isolated.
+- **Required contract process:** prepare a fresh isolated fixture before each backend run without changing existing test files; compare raw response bytes for CSV, parsed cell values for spreadsheets, PDF text plus rendered images, QR payload/dimensions, and database effects for every write scenario. Record endpoint-level pass/fail in `PARITY_REPORT.md`. No comparison has been run in this phase.
+- **PHPUnit feature tests:** add new module tests without altering existing Node or PHP tests; include parity edge cases from the matching Vitest file where one exists.
+- **Playwright:** run unchanged against PHP on port 4200 after the relevant route contracts pass. Do not edit existing specs.
+- **Load and visual checks:** run `load/scenario.js` against Node and PHP with a local isolated test DB; report median and p95. Use qpdf and Poppler for PDF metadata/render comparisons. These checks remain pending.
 
 ---
 
@@ -288,25 +294,35 @@ Shown as focused working days, the way a developer would plan it. I work through
 
 ---
 
-## 10. Decisions I need from you
+## 10. Approved decisions and remaining prerequisites
 
-1. **Framework.** I recommend **Laravel 12, used thinly**: its router, middleware, container, config, console/scheduler, Flysystem storage, mailer, HTTP client and PHPUnit helpers. It would *not* use Eloquent, its session/auth, its validator or migrations, because each would break the contract.
-   **Slim 4 + PHP-DI** is the "closer to core PHP" option. Trade-offs:
-   - Slim: about 15 small packages instead of a framework; a structure that reads like the Express app (one router file per module, middleware per route), so it is easier for a supervisor to read line by line; no hidden behaviour to switch off. Cost: I write the console runner and scheduler, config loading, the test HTTP client and the storage wiring myself, about 3–4 extra days.
-   - Laravel: faster to build and more familiar to most PHP reviewers, with a good scheduler and test tooling. Cost: a larger codebase, and more defaults to disable (sessions, CSRF, cookie encryption, `X-RateLimit` headers, trailing-slash redirects).
-   Either way the business code (services and SQL) looks the same.
-2. **Scope:** confirm that all **368** endpoints and the 13 extra modules are in scope.
-3. **Copy Node's quirks or fix them?** Malformed JSON or >100 kb body gives 500; unknown routes give an HTML 404; case-insensitive and trailing-slash routes. I recommend **copying them** for the contract, listing them in PARITY_REPORT.md, and fixing them later in both backends if you want.
-4. **Local tools:** may I install, through scoop, **PHP 8.3** (`versions/php83`) with the extensions above, **Composer**, **k6** and **qpdf**? Docker Desktop is optional (it is needed to test the image locally; without it I build and test the image only through Render).
-5. **Image crop:** accept a centre crop instead of sharp's `attention` crop for square photos.
-6. **PDF metadata stripping:** accept `qpdf` as a required system binary.
-7. **Inline email with an 8 s timeout:** accept the "time out, back to queued, worker retries" behaviour (§4).
-8. **Rate-limit store:** APCu (recommended; per container, like one Node process) or the file cache.
-9. **Hosting target for DEPLOY_PHP.md:** Docker on Render (recommended), VPS, or shared hosting.
-10. **Port for the PHP test backend:** run it on **4200** next to Node on 4100 for contract tests, and point the Playwright stack at it through `VITE_API_PROXY_TARGET` (no test edits). OK?
+1. **Approved:** Laravel 12 with PHP 8.3, 368 routes, Docker on Render, API test port 4200, qpdf, documented centre-crop differences, APCu production and locked file-cache fallback locally.
+2. **No reinstall:** PHP and Composer are installed per user. This shell cannot resolve `php` or `composer` from PATH, so runtime verification and Docker builds await making the existing executables visible.
+3. **Database gate:** `current_schema.sql` is a schema-only MySQL dump whose header names `conference_cms`. It contains 71 `DROP TABLE IF EXISTS` statements and no fixture/reference-data inserts. It was inspected as read-only input and was not imported or connected to. Its DDL has not been proven complete against the active Node queries or deployed triggers. Before database-backed implementation/contracts, prepare a fresh database with a distinct PHP migration test name and provide matching reference rows and fixture setup. Never connect to `conference_cms`; do not reset or overwrite `conference_cms_test` without explicit approval; do not infer replacement schema or reference data.
+4. **Remaining tools to verify/provide:** Docker Engine/Desktop; local MySQL 8.0.16+ and `mysql` client only after canonical SQL arrives; qpdf for metadata stripping; Poppler pdftoppm for PDF visual comparisons (test-only). The Render image needs Nginx, PHP-FPM, Supervisor, `pdo_mysql`, `intl`, `zip`, `gd`, `imagick`, `apcu`, and Laravel package-required extensions. Do not install software in this phase.
+5. **Parity policy:** preserve routing order, error bodies/statuses, headers, serialization, auth/session and permissions. For indeterminate inline email delivery, suppress automatic retry and return an explicit failed outcome; this is an approved exception to the current timeout result.
+
+### Complete rate-limit inventory
+
+All limits emit standard Express `RateLimit-*` headers, no legacy `X-RateLimit-*` headers, and skip in `NODE_ENV=test`. Unless shown otherwise, keys use client IP.
+
+| Policy | Window / limit | Key | Applied routes | 429 message |
+|---|---:|---|---|---|
+| `authRateLimit` | 15 min / 20 | IP | `POST /api/auth/register`, `/join-conference`, `/login`, `/admin-login`, `/request-role`, `/reset-password`, `/accept-invitation`; `GET /api/invitations/:token`; `POST /api/invitations/:token/accept`, `/decline` | Too many attempts. Please wait a few minutes and try again. |
+| `forgotPasswordIpLimit` | 15 min / 5 | IP | `POST /api/auth/forgot-password` (stacked) | Same as auth |
+| `forgotPasswordEmailLimit` | 15 min / 5 | normalized body email; IP fallback | Same forgot-password route | Same as auth |
+| `uploadRateLimit` | 15 min / 60 | IP | `POST /api/conferences/:id/logo`, `/api/conferences/:id/banner`, `/api/conferences/:id/supporters/:supporterId/logo`, `/api/conferences/:id/speakers/:speakerId/photo`, `/api/conferences/:id/conference-report/pdf`, `/api/conferences/:id/certificate-templates/:templateId/background`, `/api/conferences/:id/certificate-templates/:templateId/signatories/:index/signature`, `/api/conferences/:id/payment-settings/qr`, `/api/conferences/:id/my-registration/receipt`, `/api/conferences/:id/materials`, `/api/me/photo`, `/api/submissions/:sid/files/:kind` | Too many uploads. Please wait a few minutes and try again. |
+| `suggestionIpRateLimit` | 10 min / 3 | IP | `POST /api/suggestions` (stacked) | Too many suggestions from this address. Please try again later. |
+| `suggestionDailyRateLimit` | 24 hr / 20 | IP | Same suggestion route | Same as suggestion IP |
+| `machineEndpointRateLimit` | 1 min / 60 | IP | Every request under `/api/webhooks` and `/api/internal`, before route matching | Too many requests. |
+| `emailTriggerRateLimit` | 15 min / 30 | authenticated user ID (`user:<id>`); IP fallback (`ip:<ip>`) | `POST /api/admin/conferences/:id/convenor-invite`, `/api/conferences/:id/members/invite`, `/api/conferences/:id/members/invitations/:invitationId/resend`, `/api/conferences/:id/bulk-email/:bulkEmailId/test`, `/send`, `/api/conferences/:id/post-conference-email/send` | Too many emails sent in a short time. Please wait a few minutes and try again. |
+| `qaAskRateLimit` | 10 min / 20 | authenticated user ID; IP fallback | `POST /api/conferences/:id/audience/sessions/:sessionId/questions` | Too many questions in a short time. Please wait a few minutes. |
+| `qaVoteRateLimit` | 10 min / 120 | authenticated user ID; IP fallback | `PUT` and `DELETE /api/conferences/:id/audience/questions/:questionId/vote` | Too many votes in a short time. Please wait a few minutes. |
+| `publicDownloadRateLimit` | 10 min / 30 | IP | `GET /api/verify/:token/pdf` | Too many downloads. Please try again in a few minutes. |
+
+Mount-level machine limiting also applies to unknown paths. Route-specific limits must remain after the same authentication/permission guards as Node. Existing PHP policy closures currently target the custom `Req`/`Router` stack and are not verified under Laravel.
 
 ---
-
 ## Appendix A: Endpoint inventory (368)
 
 Two endpoints are defined directly in `app.ts`:
@@ -686,3 +702,19 @@ Router endpoints in mount order (generated from the source):
 | 364 | GET | `/api/me/chair-sessions` | me/routes | auth |  |  | json { sessions: keepBoundConferenceRows(sessions, (s) => s.conference_id)  |
 | 365 | GET | `/api/me/certificates` | me/routes | auth |  |  | json { certificates: keepBoundConferenceRows(certificates, (c) => c.confere |
 | 366 | GET | `/api/announcements/public` | announcements/routes | public |  |  | json { announcements: rows } |
+
+## Appendix B: Database-query source inventory
+
+The active Node API uses parameterized SQL embedded in TypeScript query/service helpers; there is no checked-in Laravel migration/schema source to port. `withTransaction.ts` owns transaction lifecycle and `@app_user_id`; the same-connection `SELECT ... FOR UPDATE`, `SKIP LOCKED`, `INSERT IGNORE`, and upsert/claim patterns must be preserved. Static search of `server/src/**/*.ts` found 71 query-bearing files and 1,064 SQL operation-keyword occurrences (including comments and repeated SQL fragments, so this is not a count of distinct statements). It also found 108 locking/claim keyword occurrences. The complete source-file list is grouped below; route-to-module mapping is in Appendix A.
+
+| Query area | Query-bearing source files |
+|---|---|
+| Shared infrastructure | `server/src/db/pool.ts`, `withTransaction.ts`; `middleware/auth.ts`, `conferenceEnded.ts`; `utils/audit.ts`, `conferenceEnded.ts`, `email.ts`, `health.ts`, `notifications.ts`, `sampleRecipient.ts`; `email/worker.ts`; `jobs/cleanup.ts`, `tick.ts`; `scripts/createAdmin.ts`, `doctor.ts` |
+| Accounts and permissions | `modules/auth/routes.ts`, `session.ts`, `service.ts`; `roleRequests/service.ts`; `invitations/service.ts`; `members/service.ts`; `me/service.ts`; `admin/service.ts` |
+| Conference and setup | `modules/conferences/service.ts`, `publicExtras.routes.ts`, `manage.service.ts`; `deadlines/service.ts`; `tracks/service.ts`; `settings/service.ts`; `platformSettings/service.ts`; `committees/service.ts`; `speakers/service.ts`; `supporters/service.ts` |
+| Submissions, reviews and programme | `modules/submissions/service.ts`, `files.service.ts`; `reviews/service.ts`, `reminders.ts`; `schedule/service.ts`, `routes.ts`; `sessionTimer/service.ts`; `agenda/service.ts`; `abstractBook/service.ts` |
+| Registration, payments and certificates | `modules/registration/service.ts`, `fees.service.ts`, `receipts.ts`; `badges/service.ts`; `certificates/service.ts` |
+| Communications and audience | `modules/announcements/service.ts`, `routes.ts`; `bulkEmail/service.ts`; `emails/service.ts`; `emailTemplates/service.ts`; `emailWebhooks/service.ts`; `postConference/service.ts`; `audience/access.ts`, `abstracts.ts`, `certificateProgress.ts`, `feedback.ts`, `materials.ts`, `programme.ts`, `qa.ts`, `report.ts`, `scheduleChanges.ts`, `ticket.ts`, `ticketService.ts` |
+| Reporting, archive and publication | `modules/activityLog/service.ts`; `analytics/service.ts`, `routes.ts`; `dashboard/service.ts`; `archive/service.ts`; `publication/service.ts`; `feedback/service.ts`; `suggestions/service.ts` |
+
+This inventory identifies where to review/port each query but cannot validate columns, keys, checks, triggers, or completeness without the current canonical SQL. No PHP schema or replacement query may be inferred from these source references alone.

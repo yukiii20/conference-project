@@ -4,7 +4,7 @@ Last updated: 2026-11-27
 
 ## Status
 
-**Phase 1 foundation is verified; schema-backed migration remains blocked.** No production database was contacted. The Node backend and React frontend were not changed in this phase.
+**Phase 1 HTTP foundation is verified. Phase 2 database-backed contracts are gated on a safe isolated fixture.** No database was contacted. The Node backend and React frontend were not changed.
 
 | Phase | Status | Evidence |
 |---|---|---|
@@ -13,7 +13,8 @@ Last updated: 2026-11-27
 | 1B — Laravel HTTP foundation | Verified | 10 PHPUnit tests / 33 assertions cover middleware registration, routing, HTML 404, HEAD, CORS preflight, origin guard, JSON parse errors, validation and error shapes. |
 | 1C — PHP / Composer | Verified | PHP 8.3.37; Composer 2.11.3. All 103 PHP files outside `vendor/` passed `php -l`; `composer validate --no-check-publish --no-interaction` passed. |
 | 1D — validation contract probe | Verified for available auth samples | Zod probe: 1,714 generated cases, 1,714 identical Node/PHP results. The full API contract still requires running services and an isolated database. |
-| 2 — API module migration | Pending | No API route is counted as parity-equivalent until full request and database-effect contract checks pass. |
+| 1E — supplied schema artifact audit | Inspected; compatibility not established | `current_schema.sql` declares source database `conference_cms`, defines 71 tables, contains 71 destructive `DROP TABLE IF EXISTS` statements, and has no reference/fixture inserts. It was not imported or connected to. Static SQL-name scanning is inconclusive and does not prove schema/query compatibility. |
+| 2 — API module migration | Gated | Auth and invitations contracts need a fresh isolated schema plus reference and fixture data. `conference_cms_test` was not reset or used. |
 
 ## Foundation fixes in this checkpoint
 
@@ -24,9 +25,9 @@ Last updated: 2026-11-27
 
 ## Remaining safe work and blocker
 
-The existing contract harness and PHP modules can continue to be checked without the schema. Database-backed auth, application feature behavior, table/trigger parity, and state comparisons cannot be verified safely until the project supplies the current canonical schema, reference data, triggers, additive updates, and isolated test setup. Do not infer or restore schema from historical SQL. Never target production or push this branch.
+The existing contract harness and PHP modules can continue to be checked without a database. Database-backed auth, application feature behavior, table/trigger parity, and state comparisons cannot be verified until a fresh isolated database is prepared with the approved schema, matching reference rows, triggers, and fixture setup. The supplied `current_schema.sql` is a schema-only dump naming `conference_cms`; it was inspected but not imported. A local MySQL connection attempt as `root` was rejected, so no database was selected or contacted. No isolated DB credentials are configured. Do not use `server/.env` to discover or select a target. Never connect to `conference_cms`, and do not reset or overwrite `conference_cms_test` without explicit approval.
 
-Docker, qpdf, and Poppler checks are still outstanding; this checkpoint did not install tools or attempt a Docker build.
+Docker, qpdf, and Poppler checks are still outstanding; this checkpoint did not install tools or attempt a Docker build. The verified Phase 1 rerun passed 10 PHPUnit tests / 33 assertions with a temporary empty `.env`, all 102 PHP files under `app`, `bootstrap`, `config`, `routes`, and `tests` passed `php -l`, Composer validation passed, and the auth Zod comparison passed 1,714/1,714 cases.
 
 ## Email timeout safety decision
 
