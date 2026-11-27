@@ -83,7 +83,7 @@ The last query is an aggregate only. Do not export `conference_members.user_id`,
 
 ## Importer validation and current export status
 
-The four catalog files (`roles.csv`, `permissions.csv`, `role_permissions.csv`, `deadline_types.csv`) passed strict UTF-8/RFC CSV parsing, required-column/value checks, duplicate-key checks, and mapping foreign-key checks. `email_templates.csv` currently fails strict RFC CSV parsing because some quoted HTML is not escaped consistently. It has not been imported. Re-export that file with string quoting and doubled internal quotes, then inspect it before sharing.
+The four catalog files (`roles.csv`, `permissions.csv`, `role_permissions.csv`, `deadline_types.csv`) passed strict UTF-8/RFC CSV parsing, required-column/value checks, duplicate-key checks, and mapping foreign-key checks. The replacement `email_templates_hex.csv` uses `template_key,subject_hex,body_html_hex,is_active`; the importer validates even-length hex, decodes UTF-8, rejects blank fields and sensitive-looking contents, and prefers this file over the earlier malformed plaintext CSV. The replacement contained 30 distinct global template records and was imported and verified against stored row hashes in `conference_cms_php_test`.
 
 The four validated catalog files were imported idempotently into `conference_cms_php_test` using `cms_php_test`. The importer has a strict parser and checks the target DB, trust setting, grants, and row relationships before writing. Its modes are:
 
@@ -92,7 +92,7 @@ cd backend-php
 php scripts/import-reference-data.php --catalog-only
 ```
 
-After replacing the malformed template export with valid, reviewed CSV:
+The full import can be repeated safely after validating any new export:
 
 ```powershell
 cd backend-php
@@ -101,4 +101,4 @@ php scripts/import-reference-data.php
 
 The full command parses all five files before opening the database connection. It uses transactional upserts only; it contains no delete, truncate, DDL, or schema migration operation.
 
-The validated role, permission, mapping, and deadline catalogs are already loaded in `conference_cms_php_test`. The email template export must be corrected before templates can be loaded. The audience membership backfill still requires its canonical source definition; do not infer it from the aggregate membership count.
+The validated role, permission, mapping, deadline and global email-template records are loaded in `conference_cms_php_test`. The audience membership backfill still requires its canonical source definition; do not infer it from the aggregate membership count. That legacy backfill is separate from Phase 2 auth/invitation paths, which create memberships during signup/acceptance.

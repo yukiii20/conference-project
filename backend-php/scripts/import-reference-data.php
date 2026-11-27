@@ -137,6 +137,53 @@ function loadRecords(string $directory, string $file, array $expectedHeader, arr
     return $records;
 }
 
+function loadEmailTemplates(string $directory): array
+{
+    $hexFile = 'email_templates_hex.csv';
+    if (is_file($directory . DIRECTORY_SEPARATOR . $hexFile)) {
+        $encoded = loadRecords(
+            $directory,
+            $hexFile,
+            ['template_key', 'subject_hex', 'body_html_hex', 'is_active'],
+            ['template_key'],
+            ['template_key', 'subject_hex', 'body_html_hex', 'is_active'],
+        );
+        $decoded = [];
+        foreach ($encoded as $index => $row) {
+            $template = ['template_key' => $row['template_key'], 'is_active' => $row['is_active']];
+            foreach (['subject_hex' => 'subject', 'body_html_hex' => 'body_html'] as $source => $destination) {
+                $hex = $row[$source];
+                if ($hex === '' || strlen($hex) % 2 !== 0 || !ctype_xdigit($hex)) {
+                    throw new RuntimeException('Invalid hexadecimal template field in record ' . ($index + 2) . '.');
+                }
+                $value = hex2bin($hex);
+                if ($value === false || !mb_check_encoding($value, 'UTF-8')) {
+                    throw new RuntimeException('Template field is not valid UTF-8 after hexadecimal decoding in record ' . ($index + 2) . '.');
+                }
+                if (trim($value) === '') {
+                    throw new RuntimeException('Decoded email template subject/body is blank in record ' . ($index + 2) . '.');
+                }
+                if (preg_match('/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|-----BEGIN (RSA |EC )?PRIVATE KEY-----|Bearer\s+[A-Za-z0-9._-]{16,}|(?:password|secret|api[_-]?key)\s*[:=]\s*\S+/i', $value)) {
+                    throw new RuntimeException('Sensitive-looking content detected in email_templates_hex.csv.');
+                }
+                $template[$destination] = $value;
+            }
+            $decoded[] = $template;
+        }
+        return [$decoded, $hexFile];
+    }
+
+    $file = 'email_templates.csv';
+    $rows = loadRecords(
+        $directory,
+        $file,
+        ['template_key', 'subject', 'body_html', 'is_active'],
+        ['template_key'],
+        ['template_key', 'subject', 'body_html', 'is_active'],
+    );
+    return [$rows, $file];
+}
+
 function insertRows(Connection $connection, string $table, array $columns, array $updates, array $rows): void
 {
     $quotedColumns = implode(', ', array_map(static fn (string $column): string => '`' . $column . '`', $columns));
@@ -144,7 +191,7 @@ function insertRows(Connection $connection, string $table, array $columns, array
     $upsert = implode(', ', array_map(static fn (string $column): string => '`' . $column . '` = VALUES(`' . $column . '`)', $updates));
     $sql = "INSERT INTO `{$table}` ({$quotedColumns}) VALUES ({$placeholders}) ON DUPLICATE KEY UPDATE {$upsert}";
     foreach ($rows as $row) {
-        $connection->run($sql, array_map(static fn (string $column): string => (string) $row[$column], $columns));
+        $connection->run($sql, array_map(static fn (string $column): mixed => $row[$column], $columns));
     }
 }
 
@@ -161,8 +208,9 @@ $permissions = loadRecords($directory, 'permissions.csv', ['code', 'module', 'de
 $rolePermissions = loadRecords($directory, 'role_permissions.csv', ['role_code', 'permission_code', 'created_at'], ['role_code', 'permission_code'], ['role_code', 'permission_code', 'created_at']);
 $deadlineTypes = loadRecords($directory, 'deadline_types.csv', ['code', 'name', 'is_window', 'sort_order', 'created_at'], ['code'], ['code', 'name', 'is_window', 'sort_order', 'created_at']);
 $emailTemplates = [];
+$emailTemplateSource = null;
 if (!$catalogOnly) {
-    $emailTemplates = loadRecords($directory, 'email_templates.csv', ['template_key', 'subject', 'body_html', 'is_active'], ['template_key'], ['template_key', 'subject', 'body_html', 'is_active']);
+    [$emailTemplates, $emailTemplateSource] = loadEmailTemplates($directory);
 }
 
 $roleCodes = array_column($roles, 'code');
@@ -255,6 +303,19 @@ if ($emailTemplates !== []) {
     if ($counts['email_templates_global'] !== count($emailTemplates)) {
         throw new RuntimeException('Post-import global email-template count differs from the validated CSV record count.');
     }
+    $expectedTemplateHashes = [];
+    foreach ($emailTemplates as $template) {
+        $expectedTemplateHashes[$template['template_key']] = hash('sha256', $template['subject'] . "\0" . $template['body_html'] . "\0" . $template['is_active']);
+    }
+    $actualTemplateHashes = [];
+    foreach ($connection->query('SELECT template_key, subject, body_html, is_active FROM email_templates WHERE conference_id IS NULL') as $template) {
+        $actualTemplateHashes[$template['template_key']] = hash('sha256', $template['subject'] . "\0" . $template['body_html'] . "\0" . (string) $template['is_active']);
+    }
+    ksort($expectedTemplateHashes, SORT_STRING);
+    ksort($actualTemplateHashes, SORT_STRING);
+    if ($actualTemplateHashes !== $expectedTemplateHashes) {
+        throw new RuntimeException('Stored global email templates differ from the validated export.');
+    }
 }
 $orphanMappings = (int) $connection->first(
     'SELECT COUNT(*) AS n FROM role_permissions rp LEFT JOIN roles r ON r.code = rp.role_code LEFT JOIN permissions p ON p.code = rp.permission_code WHERE r.code IS NULL OR p.code IS NULL',
@@ -309,6 +370,7 @@ if ($actualAudienceMappings !== $expectedAudienceMappings) {
 echo json_encode([
     'target' => $identity['db'],
     'mode' => $catalogOnly ? 'catalog_only' : 'all_reference_data',
+    'email_template_source' => $emailTemplateSource,
     'inserted_or_updated' => $counts,
     'orphan_mappings' => $orphanMappings,
     'audience_permissions' => $actualAudienceCodes,
