@@ -102,3 +102,4 @@ Playwright configuration is in `playwright.config.ts`; k6 guidance is in `load/R
 - Do not run Laravel schema migrations. Import only a reviewed copy of the supplied SQL into the dedicated PHP test database; never import a dump while its source database is selected.
 - Run module contract tests before proceeding to the next module. Record unverified routes as unverified in `PARITY_REPORT.md`.
 - Keep `backend-php/.env` local and untracked, use console email mode for tests, and never push the migration branch.
+- The reviewed resume import reports 71 tables and 14 triggers in `conference_cms_php_test`. Pause database trigger/audit verification until the user confirms `log_bin_trust_function_creators` is OFF. Current tracked SQL lacks six audience permission rows and their authoritative role links/backfill; do not fabricate them.
