@@ -17,20 +17,20 @@ Last updated: 2026-11-27
 | DB scope, constraints, transactions and audit effects | MySQL 8.0.46; exact grant set is global USAGE plus `conference_cms_php_test` privileges; 171 FK constraints reference present tables. | Dedicated verification script passed FK rejection, clean rollback, submission history actor capture, audit UPDATE/DELETE protection, and `@app_user_id` reset. No probe rows remain. |
 | DB session and value compatibility | PHP connection sets UTC, `utf8mb4`, `utf8mb4_unicode_ci`; MySQL2 Node pool uses UTC and leaves `decimalNumbers` unset. | UTC and Unicode round-trip passed. PHP returned `DECIMAL(12,2)` `1234.50` as a string, matching mysql2's string behavior for DECIMAL. |
 | Health endpoint | PHP `/api/health` returned HTTP 200, `database.ok=true`, with expected security/CORS headers. | Live HTTP check passed on port 4200. |
-| Historical reference seed | Recovered 10 data-only statements from tracked historical SQL: 11 role rows, 22 permission rows, 44 role-permission relationships by SQL semantics, seven deadline types, and 21 platform templates. | Not imported. Six Node audience permissions are absent from tracked historical sources: `audience.ask_question`, `audience.download_materials`, `audience.give_feedback`, `audience.moderate`, `audience.view_accepted_abstracts`, `audience.view_content`. The expected `database/09_audience.sql` is absent from checkout and history. |
+| Authoritative reference exports | CSVs contain 11 roles, 28 permissions, 51 role mappings, seven deadline types, and 30 apparent global templates. Role/permission/deadline keys match historical SQL; audience keys and mappings match Node authorization. | Four catalogs imported idempotently with zero orphan mappings. Audience grants: attendee has five self-service codes; convenor and manager have `audience.moderate`. Email-template CSV fails strict parsing because quote escaping is malformed and was not imported. `database/09_audience.sql` remains absent from checkout and history. |
 | Auth, permissions, files, exports, jobs and database effects | Feature implementations are partial; no complete Node/PHP contract or database comparison has run. | Not verified. |
 
 ## Parity gates
 
 For each migrated module, compare representative Node and PHP requests, response status/body/headers/cookies/files, and resulting database state. Run unchanged Playwright coverage against PHP after module contract checks. Do not count a route as equivalent before those checks pass; document intentional differences.
 
-Phase 1 database checks now pass with `log_bin_trust_function_creators=OFF`. Authentication/invitation parity remains gated on authoritative role/permission/reference exports and the audience backfill source. Exact SELECT-only exports and Workbench steps are documented in `PHP_REFERENCE_EXPORT_GUIDE.md`. Do not connect to `conference_cms` or `conference_cms_test` from this agent.
+Phase 1 database checks now pass with `log_bin_trust_function_creators=OFF`. Auth/invitation parity is gated on valid global email-template data; audience parity also requires the missing canonical backfill SQL. Exact export and re-export steps are in `PHP_REFERENCE_EXPORT_GUIDE.md`. The agent did not connect to the source database or `conference_cms` / `conference_cms_test`.
 
 ## Verification limits
 
-- PHP 8.3.37 and Composer 2.11.3 are available. PHP syntax checks passed for all 104 files outside `vendor/`; Composer validation passed.
+- PHP 8.3.37 and Composer 2.11.3 are available. PHP syntax checks passed for all 106 files outside `vendor/`; Composer validation passed.
 - Existing PHP suite passed: 12 tests / 36 assertions. The Phase 1 database verifier passed against the dedicated test DB and rolled its probes back.
-- The complete contract runner was not run: it requires both services and auth fixtures in a confirmed isolated database. No database target was contacted.
+- The complete API contract runner was not run: it requires both services, validated templates, and fixtures. This agent did not run Node tests against any database; only `conference_cms_php_test` was contacted by PHP tools.
 - `backend-php/.env` was parsed in memory without printing secrets. Connection and grant checks confirmed loopback + `conference_cms_php_test` + `cms_php_test`, with only global USAGE and database-scoped privileges.
-- Resume import and Phase 1 database verification completed. No reference seed or test fixture has been imported. The read-only source database is not accessed by this agent.
+- Schema import and Phase 1 database verification completed. Four validated authoritative reference catalogs are imported; email templates and synthetic module fixtures are not. The source database was not accessed by this agent.
 - Docker, qpdf, and Poppler verification remain outstanding.

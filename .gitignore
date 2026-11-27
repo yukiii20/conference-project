@@ -47,6 +47,8 @@ database/*.zip
 # Kept locally only - not published to GitHub
 # SQL schema / migrations (contain setup details for the live database)
 database/
+# Manually exported reference rows; never commit source-database exports.
+/reference-export/
 # Internal working notes: old build prompts, audits, progress logs
 docs/archive/
 docs/progress.md

@@ -14,7 +14,7 @@ Use these read-only queries manually in MySQL Workbench against the owner-select
 | Audience feature settings | `conference_settings`: `qa_minutes_after_end`, `audience_feedback_closes_at`, `schedule_change_emails`, `audience_abstracts_enabled`, `public_abstracts_enabled`; each row is conference-specific and keyed by `conference_id`. |
 | Audience role membership (diagnostic only) | `conference_members`: relevant columns are `conference_id`, `user_id`, `role_code`, `status`. Do not export rows because they identify people. The aggregate query below is sufficient for a non-identifying count. |
 
-The six audience permission codes referenced by current Node handlers are `audience.ask_question`, `audience.download_materials`, `audience.give_feedback`, `audience.moderate`, `audience.view_accepted_abstracts`, and `audience.view_content`. The expected historical `database/09_audience.sql` backfill is not available in this checkout. These queries recover existing values; they do not define or infer missing grant mappings or backfill behavior.
+The six audience permission codes referenced by current Node handlers are `audience.ask_question`, `audience.download_materials`, `audience.give_feedback`, `audience.moderate`, `audience.view_accepted_abstracts`, and `audience.view_content`. They and their seven role grants were present in the validated export and are imported. The expected historical `database/09_audience.sql` membership backfill is not available in this checkout. Queries recover existing values; they do not define or infer backfill behavior.
 
 ## Read-only queries
 
@@ -76,9 +76,29 @@ The last query is an aggregate only. Do not export `conference_members.user_id`,
 1. Select and verify the intended source connection/schema yourself before running any query. The agent does not connect to the source database.
 2. Execute each `SELECT` above individually. Confirm each result grid contains only the listed columns.
 3. For role, permission, mapping, and deadline results, use the result-grid **Export recordset to an external file** action and save as CSV. Those result sets contain catalog values and no user records.
-4. For email templates, first inspect the global rows in Workbench. Export only the platform templates needed for the migration; remove any row whose subject/body contains a real person, address, token, or other sensitive text. Template placeholders such as `{{full_name}}` are expected and are not personal data.
+4. For email templates, first inspect the global rows in Workbench. Export only the platform templates needed for the migration; remove any row whose subject/body contains a real person, address, token, or other sensitive text. Template placeholders such as `{{full_name}}` are expected and are not personal data. Enable quoting for string fields and RFC 4180 escaping (embedded `"` must be doubled as `""`); do not use an export mode that leaves HTML quotes unescaped.
 5. Treat conference-specific audience settings as a reference-only review. They contain source conference IDs and are not required to seed the isolated test database. Do not import source conference rows or IDs into PHP tests.
 6. Do not use Workbench's full-schema Data Export wizard, table selection for all tables, or any command that creates a dump of users, registrations, memberships, submissions, sessions, or tokens.
 7. Review the exported files before sharing them. They should contain only the query results, with no connection metadata, passwords, personal information, session tokens, or unrelated table data.
 
-Once the catalog CSVs are available, the migration can prepare and validate a test-only insert artifact for `conference_cms_php_test`. Audience permission mappings and the missing backfill still require the canonical source definition; do not infer them from the aggregate membership count.
+## Importer validation and current export status
+
+The four catalog files (`roles.csv`, `permissions.csv`, `role_permissions.csv`, `deadline_types.csv`) passed strict UTF-8/RFC CSV parsing, required-column/value checks, duplicate-key checks, and mapping foreign-key checks. `email_templates.csv` currently fails strict RFC CSV parsing because some quoted HTML is not escaped consistently. It has not been imported. Re-export that file with string quoting and doubled internal quotes, then inspect it before sharing.
+
+The four validated catalog files were imported idempotently into `conference_cms_php_test` using `cms_php_test`. The importer has a strict parser and checks the target DB, trust setting, grants, and row relationships before writing. Its modes are:
+
+```powershell
+cd backend-php
+php scripts/import-reference-data.php --catalog-only
+```
+
+After replacing the malformed template export with valid, reviewed CSV:
+
+```powershell
+cd backend-php
+php scripts/import-reference-data.php
+```
+
+The full command parses all five files before opening the database connection. It uses transactional upserts only; it contains no delete, truncate, DDL, or schema migration operation.
+
+The validated role, permission, mapping, and deadline catalogs are already loaded in `conference_cms_php_test`. The email template export must be corrected before templates can be loaded. The audience membership backfill still requires its canonical source definition; do not infer it from the aggregate membership count.
