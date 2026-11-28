@@ -108,3 +108,7 @@ Settings were committed at `49f5437`. All ten member routes passed, bringing ver
 The unchanged member invitation browser test and dedicated member edit and invitation resend/cancel tests passed. The invite browser test completed after enabling OPcache for the local PHP servers and distributing browser requests over the two existing loopback PHP processes. There was no change to the browser expectations. PHPUnit passed 25 tests / 62 assertions.
 
 Rerun `54-members.mjs` with a fixture pair seeded with `--manager` and use `dbcompare.mjs` mode `members`. Run `55-member-invitations.mjs` with a different fresh pair and compare in `memberInvitations` mode. Keep both contract PHP processes and the reference process in test/console mode. Start Phase 6 with committees, followed by speakers and supporters. The scheduled email worker, retries and other email routes remain assigned to Phase 12.
+
+## Phase 6 committees verified — 2026-11-28
+
+Phase 5 was committed at `a453a49`. All ten committee routes passed, bringing verified coverage to 75/368. The committee contract passed 30/30 steps, including exact-email lookup, visibility, duplicate rejection, wrong-conference denial, reorder validation and concurrent seat removal. One committee, one retained seat and eleven audit records matched. The unchanged convenor committee test confirmed that an added seat appears on the public page. Rerun `60-committees.mjs` using a fresh dependency fixture pair and `dbcompare.mjs` mode `committees`. Speakers and supporters remain in Phase 6.

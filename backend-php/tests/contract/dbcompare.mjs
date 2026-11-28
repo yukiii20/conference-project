@@ -71,6 +71,15 @@ const QUERIES = module === 'me' ? {
   rejectNotifications: `SELECT n.type, n.title, n.body, n.link_path, n.entity_type, n.conference_id = rr.conference_id AS scoped
     FROM notifications n JOIN role_requests rr ON n.entity_id = rr.id JOIN users u ON u.id = rr.user_id
     WHERE u.email LIKE ? AND n.title = 'Role request rejected'`,
+} : module === 'committees' ? {
+  committees: `SELECT t.name, t.committee_type, t.description, t.display_order, t.is_public
+    FROM committees t JOIN conferences c ON t.conference_id = c.id WHERE c.slug LIKE ? ORDER BY t.display_order`,
+  committeeMembers: `SELECT t.name, m.display_name, m.affiliation, m.country, m.member_role, m.display_order
+    FROM committee_members m JOIN committees t ON m.committee_id = t.id JOIN conferences c ON t.conference_id = c.id
+    WHERE c.slug LIKE ? ORDER BY t.display_order, m.display_order`,
+  committeeAudit: `SELECT a.action, a.entity_type, a.old_values, a.new_values, u.email AS actor
+    FROM audit_logs a JOIN conferences c ON a.conference_id = c.id JOIN users u ON u.id = a.actor_user_id
+    WHERE c.slug LIKE ? AND a.action LIKE 'committee.%' ORDER BY a.occurred_at, a.action`,
 } : module === 'memberInvitations' ? {
   invitations: `SELECT i.email, i.role_code, i.status, LENGTH(i.token_hash) AS hash_length,
     i.responded_at IS NOT NULL AS responded, u.password_hash IS NOT NULL AS can_sign_in,
@@ -176,6 +185,7 @@ for (const [name, sql] of Object.entries(QUERIES)) {
       && a.some((row) => row.hash_length !== 64 || Number(row.members) !== 0 || Number(row.correct_expiry) !== 1))
     || (module === 'memberInvitations' && name === 'invitationDelivery'
       && a.some((row) => row.status !== 'sent' || row.template?.accept_url !== '[redacted]'))
+    || (module === 'committees' && a.length !== { committees: 1, committeeMembers: 1, committeeAudit: 11 }[name])
     || (name === 'settingsAudit' && (a.length !== 1 || Number(a[0].correct_updater) !== 1
       || JSON.stringify(a[0].new_values) !== JSON.stringify(a[0].setting_value)))
   if (x !== y || missingEffects) {
