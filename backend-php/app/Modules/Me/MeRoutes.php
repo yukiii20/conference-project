@@ -14,6 +14,8 @@ use App\Http\Res;
 use App\Http\Router;
 use App\Modules\Auth\AuthService;
 use App\Modules\Auth\AuthValidation;
+use App\Storage\RasterImage;
+use App\Support\Crypto;
 use App\Validation\Z;
 
 /** User-scoped profile, notification, chair-session and certificate endpoints. */
@@ -53,8 +55,8 @@ final class MeRoutes
                 throw new \App\Core\BadRequestError('Could not read the uploaded file.');
             }
             if (!$file instanceof \Symfony\Component\HttpFoundation\File\UploadedFile) throw new \App\Core\BadRequestError('Choose an image to upload.');
-            $processed = ProfilePhoto::process($file);
-            $uuid = sprintf('%08x-%04x-4%03x-%04x-%012x', random_int(0, 0xffffffff), random_int(0, 0xffff), random_int(0, 0x0fff), random_int(0x8000, 0xbfff), random_int(0, 0xffffffffffff));
+            $processed = RasterImage::process($file, 5 * 1024 * 1024, 512);
+            $uuid = Crypto::uuid();
             $path = 'avatars/' . $q->user->id . '/' . $uuid . '.' . $processed['ext'];
             \App\Storage\Storage::driver()->put('public', $path, $processed['bytes']);
             $previous = AuthService::getUserProfile($q->user->id)['photo_path'] ?? null;

@@ -57,6 +57,13 @@ const QUERIES = module === 'me' ? {
   approvalNotifications: `SELECT n.type, n.title, n.body, n.link_path, n.entity_type, n.conference_id = rr.conference_id AS scoped
     FROM notifications n JOIN role_requests rr ON n.entity_id = rr.id JOIN users u ON u.id = rr.user_id
     WHERE u.email LIKE ? AND n.title = 'Role request approved'`,
+} : module === 'conferenceManage' ? {
+  conference: `SELECT name, tagline, theme, welcome_text, contact_email, logo_path, banner_path, primary_color
+    FROM conferences WHERE slug LIKE ? AND status <> 'draft'`,
+  conferenceAudit: `SELECT a.action, a.entity_type, a.old_values, a.new_values, u.email AS actor, a.entity_id = c.id AS scoped
+    FROM audit_logs a JOIN conferences c ON a.conference_id = c.id JOIN users u ON u.id = a.actor_user_id
+    WHERE c.slug LIKE ? AND a.action IN ('conference.update', 'conference.logo_path', 'conference.banner_path')
+    ORDER BY a.occurred_at, a.action`,
 } : module === 'platformSettings' ? {
   settingsAudit: `SELECT a.action, a.entity_type, a.old_values, a.new_values, a.user_agent,
     s.setting_value, a.actor_user_id = s.updated_by AS correct_updater
@@ -99,6 +106,7 @@ for (const [name, sql] of Object.entries(QUERIES)) {
   const [x, y] = [norm(a, nodeRun), norm(b, phpRun)]
   const missingEffects = (module === 'me' && a.length === 0)
     || (module === 'notificationDependencies' && (a.length !== 1 || ('scoped' in a[0] && Number(a[0].scoped) !== 1)))
+    || (module === 'conferenceManage' && a.length !== (name === 'conference' ? 1 : 7))
     || (name === 'settingsAudit' && (a.length !== 1 || Number(a[0].correct_updater) !== 1
       || JSON.stringify(a[0].new_values) !== JSON.stringify(a[0].setting_value)))
   if (x !== y || missingEffects) {

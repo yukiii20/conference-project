@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace App\Modules\Me;
+namespace App\Storage;
 
 use App\Core\BadRequestError;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
-/** Re-encodes supported raster uploads and applies a deterministic square center crop. */
-final class ProfilePhoto
+/** Re-encodes supported raster uploads and optionally crops to a square. */
+final class RasterImage
 {
     /** @return array{bytes:string,ext:string} */
-    public static function process(UploadedFile $file): array
+    public static function process(UploadedFile $file, int $maxBytes, ?int $squareSize = null): array
     {
         if ($file->getError() === UPLOAD_ERR_INI_SIZE || $file->getError() === UPLOAD_ERR_FORM_SIZE) {
             throw new BadRequestError('This file is too large.');
@@ -19,7 +19,7 @@ final class ProfilePhoto
         if (!$file->isValid()) {
             throw new BadRequestError('Could not read the uploaded file.');
         }
-        if ($file->getSize() > 5 * 1024 * 1024) {
+        if ($file->getSize() > $maxBytes) {
             throw new BadRequestError('This file is too large.');
         }
         $data = @file_get_contents($file->getPathname());
@@ -36,14 +36,30 @@ final class ProfilePhoto
         if ($source === false) {
             throw new BadRequestError('Use a PNG, JPEG, or WEBP image.');
         }
-        $width = imagesx($source); $height = imagesy($source);
-        $side = min($width, $height); $x = intdiv($width - $side, 2); $y = intdiv($height - $side, 2);
-        $square = imagecreatetruecolor(512, 512);
-        imagealphablending($square, false); imagesavealpha($square, true);
-        imagecopyresampled($square, $source, 0, 0, $x, $y, 512, 512, $side, $side);
+        $source = ImageOrientation::apply($source, $data, $ext);
+        $image = $source;
+        if ($squareSize !== null) {
+            $width = imagesx($source);
+            $height = imagesy($source);
+            $side = min($width, $height);
+            $x = intdiv($width - $side, 2);
+            $y = intdiv($height - $side, 2);
+            $image = imagecreatetruecolor($squareSize, $squareSize);
+            imagealphablending($image, false);
+            imagecopyresampled($image, $source, 0, 0, $x, $y, $squareSize, $squareSize, $side, $side);
+        }
+        imagesavealpha($image, true);
         ob_start();
-        $ok = match ($ext) { 'png' => imagepng($square), 'webp' => imagewebp($square, null, 80), default => imagejpeg($square, null, 90) };
-        $bytes = ob_get_clean(); imagedestroy($source); imagedestroy($square);
+        try {
+            $ok = match ($ext) {
+                'png' => imagepng($image),
+                'webp' => imagewebp($image, null, 80),
+                'jpg' => imagejpeg($image, null, 90),
+            };
+            $bytes = ob_get_contents();
+        } finally {
+            ob_end_clean();
+        }
         if (!$ok || !is_string($bytes)) throw new \RuntimeException('Could not process the uploaded image.');
         return ['bytes'=>$bytes, 'ext'=>$ext];
     }

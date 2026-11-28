@@ -11,7 +11,7 @@ use App\Http\Router;
 
 final class ConferenceRoutes
 {
-    private const CACHE = ['Cache-Control' => 'public, max-age=60, stale-while-revalidate=300'];
+    public const CACHE = ['Cache-Control' => 'public, max-age=60, stale-while-revalidate=300'];
 
     public static function router(): Router
     {

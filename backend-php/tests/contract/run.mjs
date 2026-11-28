@@ -9,11 +9,13 @@
 // scenario creates), so both can run against the same seeded test database without colliding.
 import fs from 'node:fs'
 import path from 'node:path'
+import { createRequire } from 'node:module'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const NODE = process.env.NODE_BASE ?? 'http://localhost:4100'
 const PHP = process.env.PHP_BASE ?? 'http://127.0.0.1:4200'
+const requireServer = createRequire(new URL('../../../server/package.json', import.meta.url))
 // Compression is configured at the Node/production proxy layer. The local Artisan
 // server does not gzip, and fetch transparently decodes bodies while preserving headers.
 const IGNORED_HEADERS = new Set(['date', 'connection', 'keep-alive', 'host', 'transfer-encoding', 'x-powered-by', 'content-encoding', 'content-length'])
@@ -65,11 +67,13 @@ function makeClient(base, run) {
         json = undefined
       }
       if (step.save && json) for (const [k, p] of Object.entries(step.save)) vars[k] = p.split('.').reduce((o, key) => o?.[key], json)
-      const image = step.imageSummary ? {
-        contentType: res.headers.get('content-type'),
-        width: buf.toString('ascii', 1, 4) === 'PNG' ? buf.readUInt32BE(16) : null,
-        height: buf.toString('ascii', 1, 4) === 'PNG' ? buf.readUInt32BE(20) : null,
-      } : undefined
+      let image
+      if (step.imageSummary) {
+        const contentType = res.headers.get('content-type')
+        const metadata = contentType?.startsWith('image/') ? await requireServer('sharp')(buf).metadata() : null
+        image = { contentType, width: metadata?.width ?? null, height: metadata?.height ?? null }
+        if (step.checkExif) image.hasExif = Boolean(metadata?.exif)
+      }
       const hdrs = {}
       res.headers.forEach((v, k) => {
         if (!IGNORED_HEADERS.has(k)) hdrs[k] = k === 'set-cookie' ? res.headers.getSetCookie() : v
