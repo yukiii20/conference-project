@@ -4,7 +4,7 @@ Last updated: 2026-11-28
 
 ## Current status
 
-**Phase 2 and Phase 3 platform settings parity are verified.** The verified count is **21/368** across auth, public invitations, and platform settings. The Phase 3 `me` module has passing HTTP and database comparisons and is still subject to the browser gate.
+**Phase 2, Phase 3 platform settings, and six notification prerequisites are verified (27/368).** The Phase 3 `me` module has passing HTTP and database comparisons. The unchanged notifications browser test passed. Browser coverage for the other `me` routes is pending.
 
 | Scope | PHP status | Verification |
 |---|---|---|
@@ -17,6 +17,7 @@ Last updated: 2026-11-28
 | Phase 2 public invitations | Implemented token preview, accept and decline against `conference_invitations`; locked re-check and state/expiry handling are transactional. New-account password setup and existing-account password proof are covered. | 13/13 invitation contract requests identical; database effects matched. Concurrent acceptance yielded one 200 and one identical 410 single-use response per backend. |
 | Phase 3 `me` | All nine routes exercised in HTTP contracts. Profile photos use GD center crop. | 28/28 HTTP requests across profile, photo and notification scenarios. Profile, audit and notification DB effects matched on independent synthetic fixtures. Auth required, notification ownership/scope, single read, read-all and idempotence covered. The chair-session and certificate comparisons use empty lists. Browser gate remains open. |
 | Phase 3 `platformSettings` | Verified `GET /api/platform-settings`, `GET /api/admin/platform-settings` and `PATCH /api/admin/platform-settings`. | 10/10 HTTP requests, including invalid fields and forbidden staff reads/writes. Persisted settings and audit values matched. Unchanged Playwright settings spec passed against PHP. |
+| Notification prerequisites | Verified `GET /api/conferences/public`, `GET /api/conferences/:slug`, `GET /api/conferences/:id/role-requests`, `POST /api/role-requests/:id/approve`, `GET /api/conferences/:id/email-log`, and `GET /api/admin/email-log`. | 31/31 contract steps, including a concurrent approval against two PHP servers. Approval, membership, audit, email and notification rows matched. Unchanged notification browser test passed. |
 | Supplied schema artifact | Read-only audit found 71 table definitions and all 48 core table names required by the Node doctor, 14 triggers, 71 drops, 14 root definers, no events/data. Reviewed import copy removes drops and adapts definers. | Dedicated database contains 71 tables and the exact 14 expected triggers. |
 | DB scope, constraints, transactions and audit effects | MySQL 8.0.46; exact grant set is global USAGE plus `conference_cms_php_test` privileges; 171 FK constraints reference present tables. | Dedicated verification script passed FK rejection, clean rollback, submission history actor capture, audit UPDATE/DELETE protection, and `@app_user_id` reset. No probe rows remain. |
 | DB session and value compatibility | PHP connection sets UTC, `utf8mb4`, `utf8mb4_unicode_ci`; MySQL2 Node pool uses UTC and leaves `decimalNumbers` unset. | UTC and Unicode round-trip passed. PHP returned `DECIMAL(12,2)` `1234.50` as a string, matching mysql2's string behavior for DECIMAL. |

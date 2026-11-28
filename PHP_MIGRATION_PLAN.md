@@ -266,6 +266,34 @@ Infrastructure first, then your order, with the missing modules placed next to t
 
 A commit after each step, on `php-backend` only. No pushes.
 
+### Approved dependency order for the Phase 3 notification browser test
+
+```mermaid
+flowchart TD
+    Fixtures["e2e-conf published conference<br/>convenor membership, platform admin, global email template"]
+    Public["Phase 4: public slug lookup and public conference list"]
+    Auth["Phase 2: session, author signup, conference login, admin login"]
+    Queue["Existing PHP transaction, audit, template rendering, email queue and notification helpers"]
+    Review["Phase 5: list role requests and approve"]
+    Logs["Phase 12: conference and admin email-log reads"]
+    Me["Phase 3: notification list and single read"]
+    Fixtures --> Public --> Auth --> Review
+    Fixtures --> Review
+    Queue --> Review
+    Review --> Logs
+    Review --> Me
+    Auth --> Logs
+    Auth --> Me
+```
+
+1. `ConferenceAuthShell` resolves `GET /api/conferences/:slug`; `SignUpForm` also requires `GET /api/conferences/public` to preselect the fixture before its first Continue action. These reads select published, non-deleted data and scope related tracks, deadlines, supporters, public committees and members, speakers, published public announcements, and the abstract setting to that conference.
+2. Verified auth routes provide session hydration, `POST /api/auth/register` (pending author request), `POST /api/auth/login` (conference-bound convenor and then author), and `POST /api/auth/admin-login` (unbound platform administrator). Use the existing PHP synthetic `e2e-conf` fixture and authoritative role/permission/template reference rows.
+3. The People tab needs `GET /api/conferences/:id/role-requests` and `POST /api/role-requests/:id/approve` with `members.manage`. Approval resolves the target conference, locks the request, changes request status and membership, and writes the audit record, rendered email queue row and notification in one transaction.
+4. The Communication and platform administrator views need `GET /api/conferences/:id/email-log` with `email.read` and `GET /api/admin/email-log` with an unbound administrator session. Both paginate explicit public-to-the-view columns and omit template data. The test accepts a queued email, so delivery workers, retry and other communication tabs remain in their original phases.
+5. The browser reads and marks the author's notification through Phase 3. The unchanged browser test has also been observed entering the conference picker before preselection finishes. This can happen when Continue is clicked while the public-list request is in flight.
+
+The portal shells request dashboard, deadline and other ancillary data. The relevant views render when those requests fail, as confirmed by the unchanged browser run against PHP, so those modules remain in their original positions. Complete each moved prerequisite's contract and browser checks before counting it. Return to the remaining Phase 4 routes once the Phase 3 gate closes.
+
 ### Hosting options
 | Option | Fit | Notes |
 |---|---|---|

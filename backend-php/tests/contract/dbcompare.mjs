@@ -41,6 +41,22 @@ const QUERIES = module === 'me' ? {
     WHERE u.email LIKE ? AND a.action IN ('profile.update', 'profile.photo_path') ORDER BY a.occurred_at, a.action`,
   notifications: `SELECT n.title, n.read_at IS NOT NULL AS is_read
     FROM notifications n JOIN users u ON n.user_id = u.id WHERE u.email LIKE ? ORDER BY n.title`,
+} : module === 'notificationDependencies' ? {
+  approvals: `SELECT rr.status, rr.role_code, rr.reviewed_at IS NOT NULL AS reviewed, reviewer.email AS reviewer
+    FROM role_requests rr JOIN users u ON u.id = rr.user_id JOIN users reviewer ON reviewer.id = rr.reviewed_by
+    WHERE u.email LIKE ?`,
+  memberships: `SELECT m.status, m.role_code, adder.email AS adder
+    FROM conference_members m JOIN users u ON u.id = m.user_id JOIN users adder ON adder.id = m.added_by
+    WHERE u.email LIKE ?`,
+  approvalAudit: `SELECT a.action, a.entity_type, a.new_values, a.conference_id = rr.conference_id AS scoped
+    FROM audit_logs a JOIN role_requests rr ON a.entity_id = rr.id JOIN users u ON u.id = rr.user_id
+    WHERE u.email LIKE ? AND a.action = 'role_request.approve'`,
+  approvalEmails: `SELECT e.recipient_email, e.subject, e.template_data, e.status, e.entity_type, e.conference_id = rr.conference_id AS scoped
+    FROM email_logs e JOIN role_requests rr ON e.entity_id = rr.id JOIN users u ON u.id = rr.user_id
+    WHERE u.email LIKE ? AND e.template_key = 'role_request_approved'`,
+  approvalNotifications: `SELECT n.type, n.title, n.body, n.link_path, n.entity_type, n.conference_id = rr.conference_id AS scoped
+    FROM notifications n JOIN role_requests rr ON n.entity_id = rr.id JOIN users u ON u.id = rr.user_id
+    WHERE u.email LIKE ? AND n.title = 'Role request approved'`,
 } : module === 'platformSettings' ? {
   settingsAudit: `SELECT a.action, a.entity_type, a.old_values, a.new_values, a.user_agent,
     s.setting_value, a.actor_user_id = s.updated_by AS correct_updater
@@ -59,6 +75,7 @@ const QUERIES = module === 'me' ? {
 const norm = (v, run) =>
   JSON.stringify(v, (k, x) => (x instanceof Date ? '<ts>' : x))
     .replaceAll(run, '<RUN>')
+    .replaceAll(run.toUpperCase(), '<RUN>')
     .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '<uuid>')
     .replace(/token=[A-Za-z0-9_-]{20,}/g, 'token=<token>')
     .replace(/-R\d{4}/g, '-R<n>')
@@ -81,6 +98,7 @@ for (const [name, sql] of Object.entries(QUERIES)) {
   }
   const [x, y] = [norm(a, nodeRun), norm(b, phpRun)]
   const missingEffects = (module === 'me' && a.length === 0)
+    || (module === 'notificationDependencies' && (a.length !== 1 || ('scoped' in a[0] && Number(a[0].scoped) !== 1)))
     || (name === 'settingsAudit' && (a.length !== 1 || Number(a[0].correct_updater) !== 1
       || JSON.stringify(a[0].new_values) !== JSON.stringify(a[0].setting_value)))
   if (x !== y || missingEffects) {

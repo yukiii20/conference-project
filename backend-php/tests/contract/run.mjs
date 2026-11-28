@@ -28,7 +28,7 @@ function makeClient(base, run) {
   return {
     run,
     vars,
-    async send(step) {
+    async send(step, target = base) {
       const jar = (jars[step.as ?? 'default'] ??= {})
       const sub = (v) => (typeof v === 'string' ? v.replaceAll('$RUN', run).replace(/\{\{(\w+)\}\}/g, (_, k) => vars[k] ?? '') : v)
       const deep = (v) => (Array.isArray(v) ? v.map(deep) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, deep(x)])) : sub(v))
@@ -45,7 +45,7 @@ function makeClient(base, run) {
         body = JSON.stringify(deep(step.body))
         headers['content-type'] ??= 'application/json'
       }
-      const res = await fetch(base + sub(step.path), { method: step.method ?? 'GET', headers, body, redirect: 'manual' })
+      const res = await fetch(target + sub(step.path), { method: step.method ?? 'GET', headers, body, redirect: 'manual' })
       for (const c of res.headers.getSetCookie()) {
         const [pair] = c.split(';')
         const i = pair.indexOf('=')
@@ -85,6 +85,7 @@ const ISO = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3})?Z/g
 function normalizeString(s, run) {
   return s
     .replaceAll(run, '<RUN>')
+    .replaceAll(run.toUpperCase(), '<RUN>')
     .replace(UUID, '<uuid>')
     .replace(ISO, '<ts>')
     .replace(/token=[A-Za-z0-9_-]{20,}/g, 'token=<token>')
@@ -101,6 +102,18 @@ function normalize(v, run) {
     return out
   }
   return v
+}
+
+function normalizeBody(response, step, run) {
+  if (step.imageSummary) return response.image
+  if (response.json === undefined) return normalizeString(response.text, run)
+  const body = normalize(response.json, run)
+  if (step.generatedIds && Array.isArray(body[step.generatedIds])) {
+    for (const row of body[step.generatedIds]) {
+      if (Number.isSafeInteger(row.id) && row.id > 0) row.id = '<id>'
+    }
+  }
+  return body
 }
 
 function normalizeHeaders(h, run, rawBodiesEqual) {
@@ -139,10 +152,27 @@ for (const file of files) {
     for (const [i, step] of scenario.steps.entries()) {
       total++
       const label = `${path.basename(file)} > ${scenario.name} > #${i + 1} ${step.method ?? 'GET'} ${step.path}`
+      if (step.concurrentStatuses) {
+        if (!process.env.PHP_PEER_BASE) throw new Error('PHP_PEER_BASE must point to a second isolated PHP server.')
+        const runBoth = async (client, peer) => (await Promise.all([client.send(step), client.send(step, peer)]))
+          .sort((a, b) => a.status - b.status)
+          .map(({ status, json }) => ({ status, body: json }))
+        const nodeResults = await runBoth(node, NODE)
+        const phpResults = await runBoth(php, process.env.PHP_PEER_BASE)
+        const problems = [
+          ...diff(step.concurrentStatuses, nodeResults.map(({ status }) => status), 'expected concurrent statuses'),
+          ...diff(nodeResults, phpResults, 'concurrent results'),
+        ]
+        if (problems.length) {
+          failures++
+          console.log(`FAIL ${label}\n   ${problems.join('\n   ')}`)
+        }
+        continue
+      }
       const [a, b] = [await node.send(step), await php.send(step)]
       const rawEqual = (step.method ?? 'GET') !== 'HEAD' && a.text === b.text
-      const left = { status: a.status, headers: normalizeHeaders(a.headers, node.run, rawEqual), body: step.imageSummary ? a.image : a.json !== undefined ? normalize(a.json, node.run) : normalizeString(a.text, node.run) }
-      const right = { status: b.status, headers: normalizeHeaders(b.headers, php.run, rawEqual), body: step.imageSummary ? b.image : b.json !== undefined ? normalize(b.json, php.run) : normalizeString(b.text, php.run) }
+      const left = { status: a.status, headers: normalizeHeaders(a.headers, node.run, rawEqual), body: step.sharedState ? a.json : normalizeBody(a, step, node.run) }
+      const right = { status: b.status, headers: normalizeHeaders(b.headers, php.run, rawEqual), body: step.sharedState ? b.json : normalizeBody(b, step, php.run) }
       const problems = diff(left, right)
       if (step.expectImage) problems.push(...diff(step.expectImage, a.image, 'expected image'))
       if (step.expectStatus && a.status !== step.expectStatus) problems.unshift(`node returned ${a.status}, scenario expects ${step.expectStatus}`)
