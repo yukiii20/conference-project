@@ -93,6 +93,19 @@ function makeClient(base, run) {
         const core = await zip.file('docProps/core.xml').async('string')
         const content = await zip.file('word/document.xml').async('string')
         document = { core, content }
+      } else if (step.documentSummary === 'xlsx' && res.ok) {
+        const ExcelJS = requireServer('exceljs')
+        const workbook = new ExcelJS.Workbook()
+        await workbook.xlsx.load(buf)
+        const sheet = workbook.worksheets[0]
+        document = {
+          sheetName: sheet?.name ?? '',
+          rowCount: sheet?.actualRowCount ?? 0,
+          columnCount: sheet?.actualColumnCount ?? 0,
+          rows: sheet ? Array.from({ length: sheet.actualRowCount }, (_, i) => sheet.getRow(i + 1).values.slice(1)) : [],
+          widths: sheet ? sheet.columns.map((column) => column.width ?? null) : [],
+          headerBold: sheet?.getCell(1, 1).font?.bold ?? false,
+        }
       }
       const hdrs = {}
       res.headers.forEach((v, k) => {
