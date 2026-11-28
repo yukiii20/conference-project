@@ -136,11 +136,11 @@ const QUERIES = module === 'me' ? {
   slots: `SELECT sl.label,sl.starts_at,sl.ends_at FROM schedule_slots sl JOIN conferences c ON c.id=sl.conference_id WHERE c.slug LIKE ? ORDER BY sl.starts_at`,
   slotAudit: `SELECT a.action,a.entity_type,a.old_values,a.new_values,a.conference_id=c.id AS scoped FROM audit_logs a JOIN conferences c ON c.id=a.conference_id WHERE c.slug LIKE ? AND a.action LIKE 'schedule_slot.%' ORDER BY a.occurred_at,a.action`,
   sessions: `SELECT s.title,s.session_type,s.status,s.delivery_mode,s.online_url,s.track_id,s.room_id,s.slot_id FROM conference_sessions s JOIN conferences c ON c.id=s.conference_id WHERE c.slug LIKE ? ORDER BY s.created_at`,
-  sessionAudit: `SELECT a.action,a.entity_type,a.old_values,a.new_values,a.conference_id=c.id AS scoped FROM audit_logs a JOIN conferences c ON c.id=a.conference_id WHERE c.slug LIKE ? AND a.action IN ('session.create','session.update','session.delete') ORDER BY a.occurred_at,a.action`,
+  sessionAudit: `SELECT a.action,a.entity_type,a.old_values,a.new_values,a.conference_id=c.id AS scoped FROM audit_logs a JOIN conferences c ON c.id=a.conference_id WHERE c.slug LIKE ? AND a.action IN ('session.create','session.update','session.delete') ORDER BY a.occurred_at,a.id`,
   chairs: `SELECT sc.chair_role,u.email FROM session_chairs sc JOIN conference_sessions s ON s.id=sc.session_id JOIN conferences c ON c.id=s.conference_id JOIN users u ON u.id=sc.user_id WHERE c.slug LIKE ?`,
   chairAudit: `SELECT a.action,a.entity_type,a.old_values,a.new_values,a.conference_id=c.id AS scoped FROM audit_logs a JOIN conferences c ON c.id=a.conference_id WHERE c.slug LIKE ? AND a.action IN ('session.assign_chair','session.remove_chair') ORDER BY a.occurred_at,a.action`,
   scheduleEmails: `SELECT e.template_key,e.status,e.recipient_email,e.template_data,e.conference_id=c.id AS scoped FROM email_logs e JOIN conferences c ON c.id=e.conference_id WHERE c.slug LIKE ? AND e.template_key='schedule_changed' ORDER BY e.queued_at`,
-  scheduleNotifications: `SELECT n.type,n.title,n.body,n.link_path,n.entity_type,u.email,n.conference_id=c.id AS scoped FROM notifications n JOIN conferences c ON c.id=n.conference_id JOIN users u ON u.id=n.user_id WHERE c.slug LIKE ? AND n.title IN ('Schedule change','Schedule changed') ORDER BY u.email`,
+  scheduleNotifications: `SELECT n.type,n.title,n.body,n.link_path,n.entity_type,u.email,n.conference_id=c.id AS scoped FROM notifications n JOIN conferences c ON c.id=n.conference_id JOIN users u ON u.id=n.user_id WHERE c.slug LIKE ? AND n.title IN ('Schedule change','Schedule changed','Session cancelled') ORDER BY n.title,u.email`,
   scheduleChanges: `SELECT sc.change_kinds,sc.summary,sc.emailed_at IS NULL AS pending,c.id=sc.conference_id AS scoped FROM schedule_changes sc JOIN conferences c ON c.id=sc.conference_id WHERE c.slug LIKE ? ORDER BY sc.created_at`,
   agenda: `SELECT ai.user_id=u.id AS correct_user,s.status FROM agenda_items ai JOIN conferences c ON c.id=ai.conference_id JOIN users u ON u.id=ai.user_id JOIN conference_sessions s ON s.id=ai.session_id WHERE c.slug LIKE ?`,
   agendaFeed: `SELECT LENGTH(t.token) AS token_length,t.token REGEXP '^[0-9a-f]{64}$' AS valid_token FROM agenda_feed_tokens t JOIN conferences c ON c.id=t.conference_id WHERE c.slug LIKE ?`,
@@ -250,6 +250,12 @@ const norm = (v, run) =>
     .replace(/token=[A-Za-z0-9_-]{20,}/g, 'token=<token>')
     .replace(/-R\d{4}/g, '-R<n>')
 
+// JSON object member order is not a database effect; compare nested JSON structurally while
+// retaining row and array order, which can be observable to callers.
+const canonical = (v) => Array.isArray(v) ? v.map(canonical) : v && typeof v === 'object'
+  ? Object.fromEntries(Object.keys(v).sort().map((key) => [key, canonical(v[key])]))
+  : v
+
 let bad = 0
 for (const [name, sql] of Object.entries(QUERIES)) {
   const [a] = await db.query(sql, [`%${nodeRun}%`])
@@ -289,7 +295,7 @@ for (const [name, sql] of Object.entries(QUERIES)) {
       continue
     }
   }
-  const [x, y] = [norm(a, nodeRun), norm(b, phpRun)]
+  const [x, y] = [norm(canonical(a), nodeRun), norm(canonical(b), phpRun)]
   const missingEffects = (module === 'me' && a.length === 0)
     || (['notificationDependencies', 'roleRejection'].includes(module)
       && (a.length !== 1 || ('scoped' in a[0] && Number(a[0].scoped) !== 1)))
@@ -313,8 +319,8 @@ for (const [name, sql] of Object.entries(QUERIES)) {
     || (module === 'reviewAssignments' && a.length !== { assignments: 1, assignmentAudit: 1,
       assignmentEmails: 1, assignmentNotifications: 1, conflicts: 1 }[name])
     || (module === 'reviewPortal' && a.length !== { bids: 1, assignments: 1, reviews: 1, audit: 6, email: 3, reminders: 1 }[name])
-    || (module === 'scheduleResources' && a.length !== { rooms: 1, roomAudit: 4, slots: 0, slotAudit: 5, sessions: 1, sessionAudit: 3,
-      chairs: 0, chairAudit: 2, scheduleEmails: 1, scheduleNotifications: 2, scheduleChanges: 1, agenda: 0, agendaFeed: 1, agendaAudit: 1,
+    || (module === 'scheduleResources' && a.length !== { rooms: 2, roomAudit: 5, slots: 0, slotAudit: 5, sessions: 1, sessionAudit: 6,
+      chairs: 0, chairAudit: 2, scheduleEmails: 1, scheduleNotifications: 3, scheduleChanges: 1, agenda: 0, agendaFeed: 1, agendaAudit: 1,
       timerDefaults: 1, timerAudit: 2, speakers: 1, speakerAudit: 1, presentations: 3, presentationAudit: 7,
       paper: 1, paperHistory: 3, presentationEmail: 1, presentationNotification: 1 }[name])
     || (module === 'scheduleResources' && name === 'presentations' && (a.find((row) => row.title === 'Synthetic second talk')?.status !== 'cancelled'

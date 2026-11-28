@@ -74,4 +74,13 @@ export default [{name:'schedule room and slot resources',steps:[
   {method:'DELETE',path:conf+'/schedule-slots/{{slot}}',as:'convenor',expectStatus:200},
   {method:'DELETE',path:conf+'/schedule-slots/{{copySlot}}',as:'convenor',expectStatus:200},
   {method:'DELETE',path:conf+'/schedule-slots/{{slot}}',as:'convenor',expectStatus:404},
+  {method:'POST',path:conf+'/rooms',as:'convenor',body:{name:'Synthetic Agenda Hall',room_number:'A2',building:'Test Building',floor:'2',capacity:80,equipment:[],description:'Synthetic agenda overlap room.'},expectStatus:201,save:{overlapRoom:'id'}},
+  {method:'POST',path:conf+'/sessions',as:'convenor',body:{title:'Synthetic overlapping agenda session',session_type:'workshop',track_id:null,room_id:'{{overlapRoom}}',slot_id:null,description:null,starts_at:new Date(Date.parse(sessionStart)+30*60000).toISOString(),ends_at:new Date(Date.parse(sessionEnd)+30*60000).toISOString(),status:'draft',delivery_mode:'in_person'},expectStatus:201,save:{overlapSession:'id'}},
+  {method:'PATCH',path:conf+'/sessions/{{overlapSession}}',as:'convenor',body:{title:'Synthetic overlapping agenda session',session_type:'workshop',track_id:null,room_id:'{{overlapRoom}}',slot_id:null,description:null,starts_at:new Date(Date.parse(sessionStart)+30*60000).toISOString(),ends_at:new Date(Date.parse(sessionEnd)+30*60000).toISOString(),status:'published',delivery_mode:'in_person'},expectStatus:200},
+  {method:'PUT',path:'/api/conferences/{{conf}}/my-agenda/{{session}}',as:'convenor',expectStatus:200},
+  {method:'PUT',path:'/api/conferences/{{conf}}/my-agenda/{{overlapSession}}',as:'convenor',expectStatus:200},
+  {path:'/api/conferences/{{conf}}/my-agenda',as:'convenor',expectStatus:200,expectJson:{'sessions.length':2,'sessions.0.reasons':['starred'],'sessions.0.clashes_with.length':1,'sessions.1.reasons':['starred'],'sessions.1.clashes_with.length':1,'starred_ids.length':2}},
+  {method:'DELETE',path:'/api/conferences/{{conf}}/my-agenda/{{session}}',as:'convenor',expectStatus:200},
+  {method:'DELETE',path:'/api/conferences/{{conf}}/my-agenda/{{overlapSession}}',as:'convenor',expectStatus:200},
+  {method:'DELETE',path:conf+'/sessions/{{overlapSession}}',as:'convenor',expectStatus:200},
 ]}]
