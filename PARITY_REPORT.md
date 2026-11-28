@@ -109,3 +109,8 @@ This is not a fully migrated background-job module: PHP has no `/api/internal/ti
 Node and PHP both returned 78/78 identical contract responses for scenario 90. Agenda GET returned the same starred reason and reciprocal clash relationship for two overlapping published sessions; unstar and deletion returned matching results. All 23 database-effect groups matched, including six session audit events, room effects, schedule notifications, presentation/submission transitions, and timer/feed effects. The isolated schedule-email worker suite passed. Agenda reasoning in the original source consists only of `starred`, `chair`, and `presenting`; conference registration is used by the conference-list endpoint but does not add a session reason.
 
 Fully verified endpoint total remains 102/368. Schedule/Agenda/SessionTimer remain pending full module and browser/security gates; no endpoint-count increase.
+### Agenda automatic reasons and overlaps - 2026-11-28
+
+Scenario 90 passed 80/80 differential HTTP steps. Isolated authenticated synthetic users confirmed Node/PHP parity for author `presenting`, session-chair `chair`, user `starred`, and reciprocal clashes across two overlapping published sessions. All 23 DB effect groups passed; the schedule email worker checks also passed. The failed pre-publication assertion was corrected based on the source rule that only public-programme sessions appear, then rerun using fresh fixtures.
+
+These are differential contract results, not full Schedule/Agenda module closure. Coverage remains 102/368 pending complete applicable security/browser checks and remaining migration inventory.

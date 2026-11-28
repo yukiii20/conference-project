@@ -57,7 +57,7 @@ Db::tx(null, static function (Connection $conn) use ($convenor, $run, $withManag
             }
             if ($withChair) {
                 $chairEmail = 'contract-chair-' . $run . '@example.com';
-                $conn->run('INSERT INTO users (email,full_name) VALUES (?,?)', [$chairEmail, 'E2E Chair']);
+                $conn->run('INSERT INTO users (email,password_hash,full_name) VALUES (?,?,?)', [$chairEmail,password_hash('Str0ng!Pass1',PASSWORD_BCRYPT,['cost'=>12]), 'E2E Chair']);
                 $chair = $conn->first('SELECT id FROM users WHERE email = ?', [$chairEmail]);
                 $conn->run("INSERT INTO conference_members (conference_id, user_id, role_code) VALUES (?, ?, 'session_chair')",
                     [$id, $chair['id']]);
@@ -67,8 +67,9 @@ Db::tx(null, static function (Connection $conn) use ($convenor, $run, $withManag
                 $conn->run('INSERT INTO conference_tracks (conference_id,name) VALUES (?,?)', [$id,$trackName]);
                 $track = $conn->first('SELECT id FROM conference_tracks WHERE conference_id=? AND name=?',[$id,$trackName]);
                 $authorEmail='contract-author-'.$run.'@example.com';
-                $conn->run('INSERT INTO users (email,full_name) VALUES (?,?)',[$authorEmail,'Contract Schedule Author']);
+                $conn->run('INSERT INTO users (email,password_hash,full_name) VALUES (?,?,?)',[$authorEmail,password_hash('Str0ng!Pass1',PASSWORD_BCRYPT,['cost'=>12]),'Contract Schedule Author']);
                 $author=$conn->first('SELECT id FROM users WHERE email=?',[$authorEmail]);
+                $conn->run("INSERT INTO conference_members (conference_id,user_id,role_code,status) VALUES (?,?,'author','active')",[$id,$author['id']]);
                 $title='Contract Schedule Paper Fixture';
                 $conn->run("INSERT INTO submissions (conference_id,track_id,title,abstract,status,created_by) VALUES (?,?,?,'Synthetic schedule paper fixture.','accepted',?)",
                     [$id,$track['id'],$title,$convenor['id']]);

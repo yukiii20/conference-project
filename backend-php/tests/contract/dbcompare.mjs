@@ -320,7 +320,7 @@ for (const [name, sql] of Object.entries(QUERIES)) {
       assignmentEmails: 1, assignmentNotifications: 1, conflicts: 1 }[name])
     || (module === 'reviewPortal' && a.length !== { bids: 1, assignments: 1, reviews: 1, audit: 6, email: 3, reminders: 1 }[name])
     || (module === 'scheduleResources' && a.length !== { rooms: 2, roomAudit: 5, slots: 0, slotAudit: 5, sessions: 1, sessionAudit: 6,
-      chairs: 0, chairAudit: 2, scheduleEmails: 1, scheduleNotifications: 3, scheduleChanges: 1, agenda: 0, agendaFeed: 1, agendaAudit: 1,
+      chairs: 0, chairAudit: 3, scheduleEmails: 2, scheduleNotifications: 4, scheduleChanges: 1, agenda: 0, agendaFeed: 1, agendaAudit: 1,
       timerDefaults: 1, timerAudit: 2, speakers: 1, speakerAudit: 1, presentations: 3, presentationAudit: 7,
       paper: 1, paperHistory: 3, presentationEmail: 1, presentationNotification: 1 }[name])
     || (module === 'scheduleResources' && name === 'presentations' && (a.find((row) => row.title === 'Synthetic second talk')?.status !== 'cancelled'

@@ -794,3 +794,6 @@ The Schedule-change email batch worker is now implemented and tested independent
 ### Agenda overlap evidence - 2026-11-28
 
 The unchanged-source agenda logic selects only published public-schedule sessions, then adds them when starred, chaired, or presented/co-authored by the user. Reason ordering is `presenting`, `chair`, `starred`; clash comparisons treat end-to-start contact as non-overlap. The PHP path now passes a differential overlapping-session fixture with reciprocal clash IDs. Registration affects `/api/me/agenda-conferences` eligibility, but there is no registration agenda reason in the Node implementation. Continue direct fixture coverage for chair/presenter reasons and retain module-wide/browser gates.
+### Agenda dependency verification - 2026-11-28
+
+Automatic Agenda reason contract now covers `presenting` and `chair` in addition to `starred`, plus reciprocal overlaps. The fixture authors and chairs authenticate through ordinary session flow and belong to the target conference. Published-state filtering is preserved. Do not infer registration as a session reason.
