@@ -71,6 +71,12 @@ const QUERIES = module === 'me' ? {
   rejectNotifications: `SELECT n.type, n.title, n.body, n.link_path, n.entity_type, n.conference_id = rr.conference_id AS scoped
     FROM notifications n JOIN role_requests rr ON n.entity_id = rr.id JOIN users u ON u.id = rr.user_id
     WHERE u.email LIKE ? AND n.title = 'Role request rejected'`,
+} : module === 'deadlines' ? {
+  deadlines: `SELECT d.deadline_type, d.opens_at, d.closes_at, d.is_public
+    FROM conference_deadlines d JOIN conferences c ON c.id = d.conference_id WHERE c.slug LIKE ? ORDER BY d.deadline_type`,
+  deadlineAudit: `SELECT a.action, a.entity_type, a.entity_id, a.old_values, a.new_values, u.email AS actor
+    FROM audit_logs a JOIN conferences c ON a.conference_id = c.id JOIN users u ON u.id = a.actor_user_id
+    WHERE c.slug LIKE ? AND a.action = 'conference.deadline.update' ORDER BY a.occurred_at, a.entity_id`,
 } : module === 'tracks' ? {
   tracks: `SELECT t.code, t.name, t.description, t.display_order, t.is_active
     FROM conference_tracks t JOIN conferences c ON c.id = t.conference_id WHERE c.slug LIKE ? ORDER BY t.display_order`,
@@ -131,6 +137,7 @@ for (const [name, sql] of Object.entries(QUERIES)) {
     || (name === 'rejection' && (a[0]?.status !== 'rejected' || Number(a[0]?.memberships) !== 0))
     || (module === 'conferenceManage' && a.length !== (name === 'conference' ? 1 : 7))
     || (module === 'tracks' && a.length !== (name === 'tracks' ? 2 : 5))
+    || (module === 'deadlines' && a.length !== (name === 'deadlines' ? 2 : 3))
     || (name === 'settingsAudit' && (a.length !== 1 || Number(a[0].correct_updater) !== 1
       || JSON.stringify(a[0].new_values) !== JSON.stringify(a[0].setting_value)))
   if (x !== y || missingEffects) {
