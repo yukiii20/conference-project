@@ -1,0 +1,27 @@
+const password = 'Str0ng!Pass1'
+export default [{
+  name: 'public suggestions, honeypot, admin triage and CSV export',
+  steps: [
+    { method: 'POST', path: '/api/suggestions', body: { category: 'bug', name: '', email: '', message: 'Contract suggestion $RUN contains <b>safe text</b>.', page_url: 'https://example.invalid/$RUN' }, expectStatus: 200 },
+    { method: 'POST', path: '/api/suggestions', body: { category: 'other', message: 'Ignored honeypot $RUN suggestion should not persist.', website: 'bot' }, expectStatus: 200 },
+    { method: 'POST', path: '/api/suggestions', body: { message: 'short' }, expectStatus: 400 },
+    { method: 'POST', path: '/api/suggestions', body: { email: 'not-an-email', message: 'This suggestion has an invalid email address.' }, expectStatus: 400 },
+    { path: '/api/admin/suggestions', as: 'anonymous', expectStatus: 401 },
+    { path: '/api/admin/suggestions/export.csv', as: 'anonymous', expectStatus: 401 },
+    { method: 'POST', path: '/api/auth/admin-login', as: 'admin', body: { email: 'e2e-admin@example.com', password }, expectStatus: 200 },
+    { path: '/api/admin/suggestions?status=new&category=bug&q=$RUN&page=1', as: 'admin', expectStatus: 200, expectJson: { 'suggestions.length': 1, 'suggestions.0.category': 'bug', 'suggestions.0.status': 'new', 'suggestions.0.name': null, 'suggestions.0.email': null, page: 1, page_size: 20 }, save: { id: 'suggestions.0.id' } },
+    { path: '/api/admin/suggestions/{{id}}', as: 'admin', expectStatus: 200, expectJson: { 'suggestion.status': 'read' } },
+    { path: '/api/admin/suggestions/{{id}}', as: 'admin', expectStatus: 200, expectJson: { 'suggestion.status': 'read' } },
+    { method: 'PATCH', path: '/api/admin/suggestions/{{id}}', as: 'admin', body: { status: 'resolved', admin_note: '<b>Reviewed</b>' }, expectStatus: 200, expectJson: { 'suggestion.status': 'resolved', 'suggestion.admin_note': 'Reviewed' } },
+    { method: 'PATCH', path: '/api/admin/suggestions/{{id}}', as: 'admin', body: {}, expectStatus: 400 },
+    { path: '/api/admin/suggestions/export.csv?category=bug&q=$RUN', as: 'admin', expectStatus: 200 },
+    { method: 'POST', path: '/api/auth/login', as: 'author', body: { email: 'e2e-author@example.com', password: 'Str0ng!Pass1', role: 'author', conference: 'e2e-conf' }, expectStatus: 200 },
+    { method: 'DELETE', path: '/api/admin/suggestions/{{id}}', as: 'author', expectStatus: 403 },
+    { method: 'DELETE', path: '/api/admin/suggestions/{{id}}', as: 'admin', headers: { 'user-agent': 'migration-suggestions-delete-$RUN' }, expectStatus: 200, expectJson: { message: 'Suggestion deleted.' } },
+    { method: 'DELETE', path: '/api/admin/suggestions/{{id}}', as: 'admin', expectStatus: 404 },
+    { path: '/api/admin/suggestions/{{id}}', as: 'admin', expectStatus: 404 },
+    { path: '/api/admin/suggestions/00000000-0000-0000-0000-000000000000', as: 'admin', expectStatus: 404 },
+    { method: 'PATCH', path: '/api/admin/suggestions/00000000-0000-0000-0000-000000000000', as: 'admin', body: { status: 'resolved' }, expectStatus: 404 },
+    { method: 'DELETE', path: '/api/admin/suggestions/00000000-0000-0000-0000-000000000000', as: 'admin', expectStatus: 404 },
+  ],
+}]
