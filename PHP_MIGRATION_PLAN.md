@@ -819,3 +819,10 @@ flowchart LR
   C -. approval email and notification effects .-> K[Email queue and notifications]
   J -. reminder email and audit effects .-> K
 ```
+## Announcements implementation checkpoint - 2026-11-28
+
+The seven Announcements endpoints are now migrated and verified, bringing verified route coverage to 109/368. The implementation uses existing permission, validation, transaction, audit, email queue, notification and JSON/date helpers. Differential scenario 100 passed 27/27 and DB comparisons matched announcement lifecycle rows, scoped audit records, author-only notification fanout and queued email. The unchanged convenor portal desktop page/tab navigation check passed 1/1.
+
+Scheduled publication is implemented and connected to Laravel's every-minute scheduler. Node and PHP workers each passed guarded isolated due-row, audit/notification/email and repeat-idempotency verification. Laravel `schedule:list` and actual `schedule:run` checks passed. This completes the announcement publisher only; `/api/internal/tick` remains absent until its other jobs are ported and verified.
+
+Current checkpoint supersedes the earlier 102/368 summary above. Next: commit the scoped verified Announcements batch after final regression, then continue the remaining route inventory. Reviews stay pending on an unchanged-client navigation blocker; do not edit React/E2E files or lower verification requirements.

@@ -130,6 +130,29 @@ const QUERIES = module === 'me' ? {
     WHERE c.slug LIKE ? AND e.template_key IN ('review_assigned','review_reminder','review_overdue') ORDER BY e.queued_at,e.template_key`,
   reminders: `SELECT rr.kind,u.email FROM review_reminders rr JOIN review_assignments ra ON ra.id=rr.assignment_id JOIN users u ON u.id=ra.reviewer_id
     JOIN conferences c ON c.id=ra.conference_id WHERE c.slug LIKE ? ORDER BY rr.kind`,
+} : module === 'announcementJobs' ? {
+  announcements: `SELECT a.title,a.body,a.audience,a.status,a.send_email FROM announcements a
+    JOIN conferences c ON c.id=a.conference_id WHERE c.slug LIKE ? ORDER BY a.title`,
+  audit: `SELECT a.action,a.entity_type,a.old_values,a.new_values,a.actor_user_id IS NULL AS system_actor,a.conference_id=c.id AS scoped
+    FROM audit_logs a JOIN conferences c ON c.id=a.conference_id WHERE c.slug LIKE ? AND a.action='announcement.publish_scheduled'`,
+  notifications: `SELECT n.type,n.title,n.body,n.link_path,n.entity_type,u.email AS recipient,n.conference_id=c.id AS scoped
+    FROM notifications n JOIN conferences c ON c.id=n.conference_id JOIN users u ON u.id=n.user_id
+    WHERE c.slug LIKE ? AND n.entity_type='announcements'`,
+  email: `SELECT e.template_key,e.recipient_email,e.subject,e.template_data,e.status,e.entity_type,e.conference_id=c.id AS scoped
+    FROM email_logs e JOIN conferences c ON c.id=e.conference_id WHERE c.slug LIKE ? AND e.template_key='announcement'`,
+} : module === 'announcements' ? {
+  announcements: `SELECT a.title,a.body,a.audience,a.status,a.publish_at,a.send_email,u.email AS creator
+    FROM announcements a JOIN conferences c ON c.id=a.conference_id LEFT JOIN users u ON u.id=a.created_by
+    WHERE c.slug LIKE ? ORDER BY a.title`,
+  announcementAudit: `SELECT a.action,a.entity_type,JSON_REMOVE(a.old_values,'$.id','$.created_at','$.updated_at') AS old_values,a.new_values,a.conference_id=c.id AS scoped
+    FROM audit_logs a JOIN conferences c ON c.id=a.conference_id
+    WHERE c.slug LIKE ? AND a.entity_type='announcements' ORDER BY a.occurred_at,a.id`,
+  announcementNotifications: `SELECT n.type,n.title,n.body,n.link_path,u.email AS recipient,n.entity_type,n.conference_id=c.id AS scoped
+    FROM notifications n JOIN conferences c ON c.id=n.conference_id JOIN users u ON u.id=n.user_id
+    WHERE c.slug LIKE ? AND n.entity_type='announcements' ORDER BY n.created_at,n.id`,
+  announcementEmails: `SELECT e.template_key,e.recipient_email,e.subject,e.template_data,e.status,e.entity_type,e.conference_id=c.id AS scoped
+    FROM email_logs e JOIN conferences c ON c.id=e.conference_id
+    WHERE c.slug LIKE ? AND e.template_key='announcement' ORDER BY e.queued_at,e.id`,
 } : module === 'scheduleResources' ? {
   rooms: `SELECT r.name,r.room_number,r.building,r.floor,r.capacity,r.equipment,r.description,r.status FROM rooms r JOIN conferences c ON c.id=r.conference_id WHERE c.slug LIKE ? ORDER BY r.name`,
   roomAudit: `SELECT a.action,a.entity_type,a.old_values,a.new_values,a.conference_id=c.id AS scoped FROM audit_logs a JOIN conferences c ON c.id=a.conference_id WHERE c.slug LIKE ? AND a.action LIKE 'room.%' ORDER BY a.occurred_at,a.action`,
@@ -323,6 +346,12 @@ for (const [name, sql] of Object.entries(QUERIES)) {
       chairs: 0, chairAudit: 3, scheduleEmails: 2, scheduleNotifications: 4, scheduleChanges: 1, agenda: 0, agendaFeed: 1, agendaAudit: 1,
       timerDefaults: 1, timerAudit: 2, speakers: 1, speakerAudit: 1, presentations: 3, presentationAudit: 7,
       paper: 1, paperHistory: 3, presentationEmail: 1, presentationNotification: 1 }[name])
+    || (module === 'announcements' && a.length !== { announcements: 3, announcementAudit: 10,
+      announcementNotifications: 3, announcementEmails: 1 }[name])
+    || (module === 'announcementJobs' && a.length !== { announcements: 1, audit: 1, notifications: 1, email: 1 }[name])
+    || (module === 'announcementJobs' && name === 'audit' && (Number(a[0]?.system_actor) !== 1 || Number(a[0]?.scoped) !== 1))
+    || (module === 'announcementJobs' && name === 'notifications' && Number(a[0]?.scoped) !== 1)
+    || (module === 'announcementJobs' && name === 'email' && (a[0]?.status !== 'queued' || Number(a[0]?.scoped) !== 1))
     || (module === 'scheduleResources' && name === 'presentations' && (a.find((row) => row.title === 'Synthetic second talk')?.status !== 'cancelled'
       || a.find((row) => row.title === 'Contract Schedule Paper Fixture')?.status !== 'cancelled'
       || a.find((row) => row.title === 'Synthetic timed talk')?.presentation_order !== 3))

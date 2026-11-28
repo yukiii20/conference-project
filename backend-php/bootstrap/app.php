@@ -3,11 +3,13 @@
 use App\Http\Kernel as CompatibilityKernel;
 use App\Http\LegacyApiResponse;
 use App\Http\Routes;
+use App\Modules\Announcements\AnnouncementService;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull;
 use Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance;
 use Illuminate\Foundation\Http\Middleware\TrimStrings;
@@ -24,6 +26,11 @@ return Application::configure(basePath: dirname(__DIR__))
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
     )
+    ->withSchedule(function (Schedule $schedule): void {
+        $schedule->call(static fn () => AnnouncementService::publishDue())
+            ->name('announcement-publisher')
+            ->everyMinute();
+    })
     ->withMiddleware(function (Middleware $middleware): void {
         // The compatibility bridge owns these Express-equivalent behaviors.
         // Laravel's defaults would trim/convert the request body or emit a

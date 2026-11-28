@@ -69,6 +69,7 @@ final class Routes
         $add('/api/conferences', 'App\\Modules\\Committees\\CommitteeRoutes');
         $add('/api/conferences', 'App\\Modules\\Speakers\\SpeakerRoutes');
         $add('/api/conferences', 'App\\Modules\\Announcements\\AnnouncementRoutes', 'conferenceRouter');
+        $add('/api/conferences', 'App\\Modules\\Announcements\\AnnouncementRoutes', 'conferenceRouter');
         $add('/api/conferences', 'App\\Modules\\BulkEmail\\BulkEmailRoutes');
         $add('/api/conferences', 'App\\Modules\\EmailTemplates\\EmailTemplateRoutes');
         $add('/api/conferences', 'App\\Modules\\Reports\\ReportRoutes');
@@ -97,6 +98,7 @@ final class Routes
         $add('/api/admin', 'App\\Modules\\PlatformSettings\\PlatformSettingsRoutes', 'adminRouter');
         $add('/api/admin', 'App\\Modules\\Suggestions\\SuggestionRoutes', 'adminRouter');
         $add('/api/me', 'App\\Modules\\Me\\MeRoutes');
+        $add('/api/announcements', 'App\\Modules\\Announcements\\AnnouncementRoutes');
         $add('/api/announcements', 'App\\Modules\\Announcements\\AnnouncementRoutes');
         return $m;
     }
