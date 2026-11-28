@@ -71,6 +71,30 @@ const QUERIES = module === 'me' ? {
   rejectNotifications: `SELECT n.type, n.title, n.body, n.link_path, n.entity_type, n.conference_id = rr.conference_id AS scoped
     FROM notifications n JOIN role_requests rr ON n.entity_id = rr.id JOIN users u ON u.id = rr.user_id
     WHERE u.email LIKE ? AND n.title = 'Role request rejected'`,
+} : module === 'memberInvitations' ? {
+  invitations: `SELECT i.email, i.role_code, i.status, LENGTH(i.token_hash) AS hash_length,
+    i.responded_at IS NOT NULL AS responded, u.password_hash IS NOT NULL AS can_sign_in,
+    (SELECT COUNT(*) FROM conference_members m WHERE m.conference_id = i.conference_id AND m.user_id = i.user_id) AS members,
+    ABS(TIMESTAMPDIFF(SECOND, e.queued_at, i.expires_at) - 604800) <= 1 AS correct_expiry
+    FROM conference_invitations i JOIN users u ON u.id = i.user_id JOIN email_logs e ON e.id = i.email_log_id
+    JOIN conferences c ON c.id = i.conference_id WHERE c.slug LIKE ? ORDER BY i.email`,
+  invitationDelivery: `SELECT e.recipient_email, e.subject, e.status, e.sent_at IS NOT NULL AS sent, e.attempts,
+    JSON_REMOVE(e.template_data, '$.expires_at') AS template
+    FROM email_logs e JOIN conferences c ON c.id = e.conference_id
+    WHERE c.slug LIKE ? AND e.template_key = 'member_invitation' ORDER BY e.recipient_email, e.id`,
+  invitationAudit: `SELECT a.action, a.entity_type, a.old_values, a.new_values, u.email AS actor
+    FROM audit_logs a JOIN conferences c ON c.id = a.conference_id JOIN users u ON u.id = a.actor_user_id
+    WHERE c.slug LIKE ? AND a.entity_type = 'conference_invitations' ORDER BY a.occurred_at, a.action`,
+} : module === 'members' ? {
+  members: `SELECT u.email, m.role_code, m.status, m.max_review_load FROM conference_members m
+    JOIN users u ON u.id = m.user_id JOIN conferences c ON c.id = m.conference_id WHERE c.slug LIKE ?
+    ORDER BY u.email, m.role_code`,
+  reviewerTracks: `SELECT u.email, t.name FROM reviewer_tracks rt JOIN users u ON u.id = rt.user_id
+    JOIN conference_tracks t ON t.id = rt.track_id AND t.conference_id = rt.conference_id
+    JOIN conferences c ON c.id = rt.conference_id WHERE c.slug LIKE ? ORDER BY u.email, t.name`,
+  memberAudit: `SELECT a.action, a.entity_type, a.old_values, a.new_values, u.email AS actor
+    FROM audit_logs a JOIN conferences c ON a.conference_id = c.id JOIN users u ON u.id = a.actor_user_id
+    WHERE c.slug LIKE ? AND a.action LIKE 'member.%' ORDER BY a.occurred_at, a.action`,
 } : module === 'conferenceSettings' ? {
   conferenceSettings: `SELECT s.review_mode, s.reviews_required, s.allowed_file_types, s.bidding_start_at,
     s.bidding_end_at, s.default_currency, s.review_reminder_days_before
@@ -146,6 +170,12 @@ for (const [name, sql] of Object.entries(QUERIES)) {
     || (module === 'tracks' && a.length !== (name === 'tracks' ? 2 : 5))
     || (module === 'deadlines' && a.length !== (name === 'deadlines' ? 2 : 3))
     || (module === 'conferenceSettings' && a.length !== (name === 'conferenceSettings' ? 1 : 3))
+    || (module === 'members' && a.length !== { members: 2, reviewerTracks: 1, memberAudit: 4 }[name])
+    || (module === 'memberInvitations' && a.length !== { invitations: 2, invitationDelivery: 3, invitationAudit: 4 }[name])
+    || (module === 'memberInvitations' && name === 'invitations'
+      && a.some((row) => row.hash_length !== 64 || Number(row.members) !== 0 || Number(row.correct_expiry) !== 1))
+    || (module === 'memberInvitations' && name === 'invitationDelivery'
+      && a.some((row) => row.status !== 'sent' || row.template?.accept_url !== '[redacted]'))
     || (name === 'settingsAudit' && (a.length !== 1 || Number(a[0].correct_updater) !== 1
       || JSON.stringify(a[0].new_values) !== JSON.stringify(a[0].setting_value)))
   if (x !== y || missingEffects) {

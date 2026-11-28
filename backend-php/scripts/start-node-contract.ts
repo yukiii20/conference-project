@@ -45,6 +45,9 @@ Object.assign(process.env, phpEnv, {
 })
 
 const { createApp } = await import('../../server/src/app.ts')
+const { setMailProviderForTesting } = await import('../../server/src/email/provider.ts')
+// Keep console mode's acknowledgement and DB effects without logging one-time links.
+setMailProviderForTesting({ async sendMail() { return {} } })
 const server = createApp().listen(4100, '127.0.0.1', () => {
   process.stdout.write('Node contract server listening on loopback; database target verified as conference_cms_php_test.\n')
 })

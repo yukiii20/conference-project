@@ -1,6 +1,6 @@
 # PHP Backend Migration Plan
 
-Status: **Phases 1–4 are verified, along with four notification prerequisites from Phases 5 and 12.** Continue with the remaining Phase 5 routes. The canonical historical audience backfill is still unavailable. The existing Node backend and React frontend remain authoritative until the PHP API proves parity. Never push this branch.
+Status: **Phases 1–5 are verified, along with both email-log reads from Phase 12.** Synchronous member-invitation delivery passed in console mode. Continue with Phase 6. The canonical historical audience backfill is still unavailable. The existing Node backend and React frontend remain authoritative until the PHP API proves parity. Never push this branch.
 Branch: `php-backend` (created locally for this migration; never push).
 Inventory checked against `server/src/app.ts`, all 39 Express route files, middleware, jobs, email, storage, config, `src/lib/api.ts`, React callers, `e2e/`, `load/`, and the files present in `backend-php/`. Historical SQL is available only through Git history. The supplied root `current_schema.sql` was reviewed; its non-destructive resume import and Phase 1 DB verification are complete in the dedicated PHP test database (71 tables, 14 triggers). Five authoritative reference exports are loaded there; the importer decodes the subject/body HEX fields in `email_templates_hex.csv`.
 
@@ -293,6 +293,8 @@ flowchart TD
 5. The browser reads and marks the author's notification through Phase 3. The unchanged browser test has also been observed entering the conference picker before preselection finishes. This can happen when Continue is clicked while the public-list request is in flight.
 
 The portal shells request dashboard, deadline and other ancillary data. The relevant views render when those requests fail, as confirmed by the unchanged browser run against PHP, so those modules remain in their original positions. Complete each moved prerequisite's contract and browser checks before counting it. Return to the remaining Phase 4 routes once the Phase 3 gate closes.
+
+Phase 5 member invite and resend depend on Phase 12's single-row email claim, template rendering, synchronous send and secret redaction. Implement and verify that subset in console mode with the Members module. The batch worker, recovery, retries and delivery-provider integration checks retain their original verification gates.
 
 ### Hosting options
 | Option | Fit | Notes |
