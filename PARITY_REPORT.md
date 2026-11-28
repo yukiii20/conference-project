@@ -4,7 +4,7 @@ Last updated: 2026-11-28
 
 ## Current status
 
-**Current fully verified coverage is 118/368 (32.07%).** Verified modules are recorded in dated entries below; partially implemented modules remain excluded. Latest verified commit: `4ba23c8` on `php-backend`. The historical audience backfill remains unresolved.
+**Current fully verified coverage is 125/368 (33.97%).** Verified modules are recorded in dated entries below; partially implemented modules remain excluded. Latest verified source commit: `357c736` on `php-backend`. The historical audience backfill remains unresolved.
 
 | Scope | PHP status | Verification |
 |---|---|---|
@@ -167,3 +167,6 @@ Fully verified endpoint coverage remains 117/368. Six Suggestions routes have PH
 
 `POST /api/webhooks/brevo` is fully verified, advancing coverage to 118/368 (32.07%). Scenario 97 passed 7/7 Node/PHP requests for token rejection and acceptance, batch filtering, bracket normalization, delivered idempotency, bounce finality and default reason. Guarded DB effects passed on synthetic `.invalid` email-log rows. Disabled-secret behavior returned the same 404 JSON from Node and PHP. PHPUnit 25/62, Composer validation, PHP lint and harness syntax checks passed. No real provider calls/emails or changes to Node, React, original Playwright tests or schema.
 Local verification checkpoint: `357c736` (`Verify PHP Brevo webhook endpoint`). Branch `php-backend`; verified coverage **118/368**; no push.
+### Publication module parity - 2026-11-28
+
+All seven Publication routes are fully verified; total is **125/368 (33.97%)**. Scenario 98 passed 27/27 Node/PHP contract comparisons on isolated synthetic conferences, including validation/sanitization, authentication and permission checks, conference isolation, paper eligibility, failure paths, individual and bulk publication. DB checks verified conference settings, eligible-only state, defaults, per-operation audit attribution and no updates to rejected/under-review records. Parallel publish-all calls matched on Node and PHP (one publishes two, one publishes zero); database effects showed exactly two eligible rows and two bulk audits. PHPUnit 25/62, Composer, PHP lint and migration JS syntax checks passed. No original app/test source or schema changes.

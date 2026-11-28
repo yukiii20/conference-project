@@ -1,0 +1,35 @@
+const password='Str0ng!Pass1'
+const conf='/api/conferences/{{conf}}'
+const paper=(kind)=>`p-$RUN-${kind}`
+export default [{
+  name:'publication info, paper eligibility, conference isolation and publish-all transitions',
+  steps:[
+    {path:'/api/conferences/pub-$RUN',expectStatus:200,save:{conf:'conference.id'}},
+    {path:'/api/conferences/pub-cross-$RUN',expectStatus:200,save:{cross:'conference.id'}},
+    {path:conf+'/publication-info/public',expectStatus:200,expectJson:{publication:null}},
+    {path:conf+'/publication-info',as:'anonymous',expectStatus:401},
+    {path:conf+'/paper-publications',as:'anonymous',expectStatus:401},
+    {path:'/api/conferences/pub-missing-$RUN/publication-info/public',expectStatus:404},
+    {method:'POST',path:'/api/auth/admin-login',as:'admin',body:{email:'e2e-admin@example.com',password},expectStatus:200},
+    {path:conf+'/publication-info',as:'admin',expectStatus:200,expectJson:{publication:{title:null,publisher:null,isbn_issn:null,link:null,date:null,note:null}}},
+    {method:'PUT',path:conf+'/publication-info',as:'admin',body:{title:'Proceedings <b>$RUN</b>',publisher:'Synthetic Press',isbn_issn:'978-3-16-148410-0',link:'10.1234/pub',date:'2027-02-03',note:'Line one\n\n\nLine two'},expectStatus:200},
+    {method:'PUT',path:conf+'/publication-info',as:'admin',body:{link:'javascript:alert(1)'},expectStatus:400},
+    {method:'PUT',path:conf+'/publication-info',as:'admin',body:{isbn_issn:'abc'},expectStatus:400},
+    {path:conf+'/publication-info/public',expectStatus:200,expectJson:{'publication.publisher':'Synthetic Press','publication.isbn_issn':'978-3-16-148410-0','publication.link':'10.1234/pub','publication.date':'2027-02-03','publication.note':'Line one\n\nLine two'}},
+    {path:conf+'/paper-publications',as:'admin',expectStatus:200,expectJson:{'papers.length':2,'papers.0.status':'final_approved','papers.1.status':'presented'},save:{final:'papers.0.submission_id',presented:'papers.1.submission_id'}},
+    {path:conf+'/submissions/{{final}}/publication',as:'admin',expectStatus:200,expectJson:{'publication.is_published':false,'publication.publishable':true}},
+    {path:conf+`/submissions/${paper('review')}/publication`,as:'admin',expectStatus:200,expectJson:{'publication.is_published':false,'publication.publishable':false}},
+    {path:conf+'/submissions/missing-publication-fixture/publication',as:'admin',expectStatus:404},
+    {method:'POST',path:'/api/auth/login',as:'author',body:{email:'e2e-author@example.com',password,role:'author',conference:'pub-$RUN'},expectStatus:200},
+    {method:'PUT',path:conf+'/publication-info',as:'author',body:{title:'Denied'},expectStatus:403},
+    {path:conf+'/paper-publications',as:'author',expectStatus:403},
+    {method:'PUT',path:conf+'/submissions/{{final}}/publication',as:'author',body:{is_published:false},expectStatus:403},
+    {path:'/api/conferences/{{cross}}/submissions/{{final}}/publication',as:'author',expectStatus:403},
+    {method:'PUT',path:conf+'/submissions/{{final}}/publication',as:'admin',body:{is_published:true,published_in:'Special <i>Issue</i>',doi_or_link:'10.5555/pub.123',publication_date:'2027-02-04'},expectStatus:200},
+    {method:'PUT',path:conf+`/submissions/${paper('review')}/publication`,as:'admin',body:{is_published:true},expectStatus:409},
+    {path:conf+'/submissions/{{final}}/publication',as:'admin',expectStatus:200,expectJson:{'publication.is_published':true,'publication.published_in':'Special Issue','publication.publishable':true}},
+    {method:'POST',path:conf+'/paper-publications/publish-all',as:'admin',body:{},expectStatus:200,expectJson:{published:1,message:'1 paper marked as published.'}},
+    {method:'POST',path:conf+'/paper-publications/publish-all',as:'admin',body:{},expectStatus:200,expectJson:{published:0,message:'0 papers marked as published.'}},
+    {path:conf+'/paper-publications',as:'admin',expectStatus:200,expectJson:{'papers.length':2,'papers.0.is_published':true,'papers.0.published_in':'Special Issue','papers.1.is_published':true}},
+  ],
+}]
