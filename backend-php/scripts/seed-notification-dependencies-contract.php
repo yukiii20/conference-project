@@ -10,6 +10,7 @@ require dirname(__DIR__) . '/vendor/autoload.php';
 $app = require dirname(__DIR__) . '/bootstrap/app.php';
 $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 $run = $argv[1] ?? '';
+$withManager = ($argv[2] ?? '') === '--manager';
 if (preg_match('/^z[np][a-z0-9]{4,15}$/D', $run) !== 1) {
     throw new InvalidArgumentException('Expected a fresh contract run marker.');
 }
@@ -29,7 +30,7 @@ if ($convenor === null) {
     throw new RuntimeException('The existing synthetic convenor fixture is required.');
 }
 
-Db::tx(null, static function (Connection $conn) use ($convenor, $run): void {
+Db::tx(null, static function (Connection $conn) use ($convenor, $run, $withManager): void {
     foreach (['open' => 'submission_open', 'draft' => 'draft'] as $suffix => $status) {
         $slug = "notif-$run-$suffix";
         $conn->run(
@@ -43,6 +44,14 @@ Db::tx(null, static function (Connection $conn) use ($convenor, $run): void {
             $conn->run("INSERT INTO conference_members (conference_id, user_id, role_code) VALUES (?, ?, 'convenor')",
                 [$id, $convenor['id']]);
             $conn->run('INSERT INTO conference_settings (conference_id, public_abstracts_enabled) VALUES (?, TRUE)', [$id]);
+            if ($withManager) {
+                $manager = $conn->first('SELECT id FROM users WHERE email = ?', ['e2e-staff@example.com']);
+                if ($manager === null) {
+                    throw new RuntimeException('The existing synthetic staff fixture is required.');
+                }
+                $conn->run("INSERT INTO conference_members (conference_id, user_id, role_code) VALUES (?, ?, 'manager')",
+                    [$id, $manager['id']]);
+            }
         }
     }
 });

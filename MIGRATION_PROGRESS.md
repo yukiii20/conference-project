@@ -94,3 +94,9 @@ To rerun, create separate fresh fixture pairs for scenarios `50-*` and `51-*` wi
 Role-request rejection and tracks were committed in `f8a50c6`. Both deadline routes now pass, taking verified coverage to 53/368. The deadline contract passed 18/18, including permission and scope checks, invalid input, UTC conversion with a Nepal offset, millisecond truncation, parallel repeat saves, and full rollback when a later row violates the database's strict closing-date constraint. Two deadline rows and three audit rows matched. The unchanged Playwright key dates test passed through the homepage's public statistics.
 
 Rerun scenario `52-deadlines.mjs` with a fresh marker pair from `seed-notification-dependencies-contract.php` and the usual two PHP processes. Compare with `dbcompare.mjs` mode `deadlines`. Phase 5 settings and members are next.
+
+## Phase 5 conference settings verified — 2026-11-28
+
+Deadlines were committed in `713f149`. Both conference settings routes passed, bringing verified coverage to 55/368. The settings contract passed 20/20, including manager denial, cross-conference denial, admin access, missing settings, payload normalization, bidding date order and simultaneous updates. A Node comparison established that an invalid date accepted by the original schema is written as SQL NULL. The PHP port reproduces that behavior. One settings row and three audit rows matched. The review-settings browser test saved a change and read it back after reload.
+
+For a settings rerun, seed a fresh pair with `seed-notification-dependencies-contract.php <marker> --manager`. Run `53-conference-settings.mjs` with two PHP processes and compare with `dbcompare.mjs` mode `conferenceSettings`. Set `PHP_SETTINGS_BROWSER_SLUG` to a fresh PHP-only fixture's full slug for the review-settings browser spec. Complete Members next. Its invitation send and resend flows require the planned synchronous email delivery subset from Phase 12.
