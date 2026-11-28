@@ -18,6 +18,10 @@ final class EmailRoutes
         $router = new Router();
         $router->get('/email-log', Guards::admin(), self::validateQuery(),
             static fn (Req $req) => Res::json(EmailLogService::list($req->query)));
+        $router->post('/email-log/:id/retry', Guards::admin(), static function (Req $req) {
+            EmailLogService::retry($req->user->id, self::numericId($req->params['id']), null, $req);
+            return Res::json(['message'=>'Email queued for another attempt.']);
+        });
         return $router;
     }
 
@@ -30,7 +34,18 @@ final class EmailRoutes
                 Guards::assertConferencePermission($req->user->id, $conferenceId, 'email.read');
                 return Res::json(EmailLogService::list($req->query, $conferenceId));
             });
+        $router->post('/:id/email-log/:logId/retry', Guards::auth(), static function (Req $req) {
+            $conferenceId = $req->params['id'];
+            Guards::assertConferencePermission($req->user->id, $conferenceId, 'email.read');
+            EmailLogService::retry($req->user->id, self::numericId($req->params['logId']), $conferenceId, $req);
+            return Res::json(['message'=>'Email queued for another attempt.']);
+        });
         return $router;
+    }
+
+    private static function numericId(string $value): float
+    {
+        return is_numeric($value) ? (float)$value : NAN;
     }
 
     private static function validateQuery(): \Closure

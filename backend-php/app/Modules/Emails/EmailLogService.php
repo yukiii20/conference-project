@@ -4,7 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\Emails;
 
+use App\Core\ConflictError;
+use App\Core\NotFoundError;
+use App\Db\Connection;
 use App\Db\Db;
+use App\Http\Req;
+use App\Support\Audit;
 
 final class EmailLogService
 {
@@ -28,5 +33,34 @@ final class EmailLogService
             [...$params, 50, ($page - 1) * 50],
         );
         return ['entries' => $entries, 'page' => $page];
+    }
+
+    public static function retry(string $actor, float $id, ?string $conferenceId, Req $req): void
+    {
+        Db::tx($actor, static function (Connection $conn) use ($actor, $id, $conferenceId, $req): void {
+            $conditions = ['id = ?'];
+            $params = [$id];
+            if ($conferenceId !== null) {
+                $conditions[] = 'conference_id = ?';
+                $params[] = $conferenceId;
+            }
+            $row = $conn->first(
+                'SELECT status, recipient_email, template_key, conference_id FROM email_logs WHERE ' . implode(' AND ', $conditions) . ' LIMIT 1',
+                $params,
+            );
+            if ($row === null) throw new NotFoundError('This email log entry does not exist.');
+            if ($row['status'] !== 'failed') throw new ConflictError('Only a failed email can be retried.');
+
+            $conn->run("UPDATE email_logs SET status = 'queued' WHERE id = ?", [$id]);
+            Audit::insert($conn, [
+                'actorUserId'=>$actor,
+                'conferenceId'=>$row['conference_id'],
+                'action'=>'email.retry',
+                'entityType'=>'email_log',
+                'entityId'=>(string)(int)$id,
+                'newValues'=>['recipient_email'=>$row['recipient_email'],'template_key'=>$row['template_key']],
+                ...Audit::context($req),
+            ]);
+        });
     }
 }
