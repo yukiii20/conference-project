@@ -800,3 +800,22 @@ Automatic Agenda reason contract now covers `presenting` and `chair` in addition
 ### PDF verification state - 2026-11-28
 
 Multi-page metadata now compares at four pages for a 120-session fixture. For non-WinAnsi input, preserve observed Node behavior only after exact stream parity is understood; do not treat a 200 status or equal page count as content parity. PHP iconv warning-to-exception was fixed with a Windows-1252 mbstring fallback, but the fallback glyph output currently differs from Node and the PDF route remains pending.
+## Dependency-aware continuation order - 2026-11-28
+
+The unchanged review bidding browser flow requires the following narrow chain: `conference public lookup -> auth/signup/session -> role request list/approval -> track create -> abstract deadline and review settings -> submissions create/submit -> reviewer bids -> auto-assignment preview/confirm -> pending reviewer list -> individual manual reminder`. Email view rendering/queue and notification writes are side effects of approval/review operations. Review contracts also need fresh test fixtures and no test-DB cleanup that violates the no-delete safeguard. No full registration, payment, bulk-mail, or audience migration is justified solely by this browser test.
+
+The review bidding Playwright flow is blocked at a client navigation guard: after track creation, clicking Key dates leaves the browser on Tracks with a `Discard changes?` dialog. The source React and original test are protected and remain unchanged. Contract scenarios 80/81 are incomplete (27/30 and 35/38): the long-lived Node contract service carried `@app_reason='Removed from the programme'` from Schedule into later submission transitions, and the bulk reminder fixture hit the existing daily email quota. PHP transaction connection cleanup now clears `@app_reason`; no coverage credit is given. Continue independent modules while leaving the review module pending its browser/API/DB/security gates.
+```mermaid
+flowchart LR
+  A[Public conference lookup] --> B[Signup and session]
+  B --> C[Role request list and approval]
+  C --> D[Track creation]
+  D --> E[Abstract deadline and review settings]
+  E --> F[Submission create and submit]
+  F --> G[Reviewer bid]
+  G --> H[Auto assignment preview and confirm]
+  H --> I[Pending reviewer list]
+  I --> J[Individual reminder]
+  C -. approval email and notification effects .-> K[Email queue and notifications]
+  J -. reminder email and audit effects .-> K
+```

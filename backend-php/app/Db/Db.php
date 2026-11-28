@@ -55,6 +55,9 @@ final class Db
         try {
             $conn->begin();
             $conn->run('SET @app_user_id = ?', [$userId]);
+            // Trigger context is connection-scoped in MySQL. A prior Schedule write may have
+            // set this on a connection that is later reused for an unrelated transaction.
+            $conn->run('SET @app_reason = NULL');
             $result = $fn($conn);
             $conn->commit();
             return $result;
@@ -71,6 +74,7 @@ final class Db
                 try {
                     // A later autocommit statement on this connection must never inherit the actor.
                     $conn->run('SET @app_user_id = NULL');
+                    $conn->run('SET @app_reason = NULL');
                     self::$idle[] = $conn;
                 } catch (\Throwable) {
                 }
