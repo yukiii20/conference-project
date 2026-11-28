@@ -10,12 +10,13 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import zlib from 'node:zlib'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const NODE = process.env.NODE_BASE ?? 'http://localhost:4100'
 const PHP = process.env.PHP_BASE ?? 'http://127.0.0.1:4200'
-const IGNORED_HEADERS = new Set(['date', 'connection', 'keep-alive', 'host', 'transfer-encoding', 'x-powered-by'])
+// Compression is configured at the Node/production proxy layer. The local Artisan
+// server does not gzip, and fetch transparently decodes bodies while preserving headers.
+const IGNORED_HEADERS = new Set(['date', 'connection', 'keep-alive', 'host', 'transfer-encoding', 'x-powered-by', 'content-encoding', 'content-length'])
 
 const files = process.argv.slice(2).length
   ? process.argv.slice(2)
@@ -35,7 +36,11 @@ function makeClient(base, run) {
       const cookie = Object.entries(jar).map(([k, v]) => `${k}=${v}`).join('; ')
       if (cookie) headers.cookie = cookie
       let body
-      if (step.raw !== undefined) body = step.raw
+      if (step.file) {
+        body = new FormData()
+        const bytes = Buffer.from(step.file.base64, 'base64')
+        body.append(step.file.field ?? 'file', new Blob([bytes], { type: step.file.type }), step.file.name ?? 'fixture.png')
+      } else if (step.raw !== undefined) body = step.raw
       else if (step.body !== undefined) {
         body = JSON.stringify(deep(step.body))
         headers['content-type'] ??= 'application/json'
@@ -50,7 +55,9 @@ function makeClient(base, run) {
         else jar[name] = value
       }
       const buf = Buffer.from(await res.arrayBuffer())
-      const text = res.headers.get('content-encoding') === 'gzip' ? zlib.gunzipSync(buf).toString('utf8') : buf.toString('utf8')
+      // Node fetch transparently decodes gzip/deflate/br response bodies while retaining
+      // Content-Encoding in the header map. Do not decompress the already decoded bytes again.
+      const text = buf.toString('utf8')
       let json
       try {
         json = JSON.parse(text)
@@ -58,11 +65,16 @@ function makeClient(base, run) {
         json = undefined
       }
       if (step.save && json) for (const [k, p] of Object.entries(step.save)) vars[k] = p.split('.').reduce((o, key) => o?.[key], json)
+      const image = step.imageSummary ? {
+        contentType: res.headers.get('content-type'),
+        width: buf.toString('ascii', 1, 4) === 'PNG' ? buf.readUInt32BE(16) : null,
+        height: buf.toString('ascii', 1, 4) === 'PNG' ? buf.readUInt32BE(20) : null,
+      } : undefined
       const hdrs = {}
       res.headers.forEach((v, k) => {
         if (!IGNORED_HEADERS.has(k)) hdrs[k] = k === 'set-cookie' ? res.headers.getSetCookie() : v
       })
-      return { status: res.status, headers: hdrs, text, json }
+      return { status: res.status, headers: hdrs, text, json, image }
     },
   }
 }
@@ -96,6 +108,8 @@ function normalizeHeaders(h, run, rawBodiesEqual) {
   for (const [k, v] of Object.entries(h)) {
     if (k === 'etag' && !rawBodiesEqual) out[k] = '<etag>'
     else if (k === 'content-length' && !rawBodiesEqual) out[k] = '<len>'
+    else if (k === 'last-modified') out[k] = '<date>'
+    else if (k === 'vary') out[k] = String(v).split(',').map((x) => x.trim()).filter((x) => x.toLowerCase() !== 'accept-encoding').sort().join(', ')
     else if (k === 'set-cookie')
       out[k] = v.map((c) => c.replace(/^(\w+)=[^;]+/, '$1=<value>').replace(/Expires=[^;]+/, 'Expires=<date>'))
     else if (k === 'ratelimit-reset' || k === 'retry-after') out[k] = '<s>'
@@ -126,11 +140,18 @@ for (const file of files) {
       total++
       const label = `${path.basename(file)} > ${scenario.name} > #${i + 1} ${step.method ?? 'GET'} ${step.path}`
       const [a, b] = [await node.send(step), await php.send(step)]
-      const rawEqual = (step.method ?? 'GET') !== 'HEAD' && a.text.replaceAll(node.run, '<RUN>') === b.text.replaceAll(php.run, '<RUN>')
-      const left = { status: a.status, headers: normalizeHeaders(a.headers, node.run, rawEqual), body: a.json !== undefined ? normalize(a.json, node.run) : normalizeString(a.text, node.run) }
-      const right = { status: b.status, headers: normalizeHeaders(b.headers, php.run, rawEqual), body: b.json !== undefined ? normalize(b.json, php.run) : normalizeString(b.text, php.run) }
+      const rawEqual = (step.method ?? 'GET') !== 'HEAD' && a.text === b.text
+      const left = { status: a.status, headers: normalizeHeaders(a.headers, node.run, rawEqual), body: step.imageSummary ? a.image : a.json !== undefined ? normalize(a.json, node.run) : normalizeString(a.text, node.run) }
+      const right = { status: b.status, headers: normalizeHeaders(b.headers, php.run, rawEqual), body: step.imageSummary ? b.image : b.json !== undefined ? normalize(b.json, php.run) : normalizeString(b.text, php.run) }
       const problems = diff(left, right)
+      if (step.expectImage) problems.push(...diff(step.expectImage, a.image, 'expected image'))
       if (step.expectStatus && a.status !== step.expectStatus) problems.unshift(`node returned ${a.status}, scenario expects ${step.expectStatus}`)
+      if (step.expectJson) {
+        for (const [jsonPath, expected] of Object.entries(step.expectJson)) {
+          const actual = jsonPath.split('.').reduce((value, key) => value?.[key], a.json)
+          if (JSON.stringify(actual) !== JSON.stringify(expected)) problems.unshift(`Node JSON assertion failed at ${jsonPath}`)
+        }
+      }
       if (problems.length) {
         failures++
         console.log(`FAIL ${label}`)

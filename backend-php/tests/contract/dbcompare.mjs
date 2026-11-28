@@ -20,10 +20,10 @@ const env = Object.fromEntries(
     return [l.slice(0, i), l.slice(i + 1).replace(/^["']|["']$/g, '')]
   }),
 )
-if (env.DB_NAME !== 'conference_cms_php_test' || env.DB_USER !== 'cms_php_test') {
+if (env.DB_NAME !== 'conference_cms_php_test' || env.DB_USER !== 'cms_php_test' || !['127.0.0.1', 'localhost'].includes(env.DB_HOST)) {
   throw new Error('Refusing DB comparison unless backend-php/.env targets conference_cms_php_test as cms_php_test.')
 }
-const [nodeRun, phpRun] = process.argv.slice(2)
+const [nodeRun, phpRun, module] = process.argv.slice(2)
 if (!nodeRun || !phpRun || nodeRun === phpRun) throw new Error('Usage: node dbcompare.mjs <nodeRun> <phpRun>')
 const db = await mysql.createConnection({ host: env.DB_HOST, port: Number(env.DB_PORT || 3306), user: env.DB_USER, password: env.DB_PASSWORD, database: env.DB_NAME, timezone: 'Z' })
 const [[identity]] = await db.query('SELECT DATABASE() AS db')
@@ -34,7 +34,19 @@ if (identity.db !== 'conference_cms_php_test' || (grants.match(/GRANT /g) ?? [])
   throw new Error('Refusing DB comparison because the connected database identity or grant scope is unexpected.')
 }
 
-const QUERIES = {
+const QUERIES = module === 'me' ? {
+  profile: `SELECT email, institution, country, orcid, photo_path FROM users WHERE email LIKE ? ORDER BY email`,
+  audit: `SELECT a.action, a.entity_type, a.entity_id = u.id AS correct_entity, a.old_values, a.new_values
+    FROM audit_logs a JOIN users u ON a.actor_user_id = u.id
+    WHERE u.email LIKE ? AND a.action IN ('profile.update', 'profile.photo_path') ORDER BY a.occurred_at, a.action`,
+  notifications: `SELECT n.title, n.read_at IS NOT NULL AS is_read
+    FROM notifications n JOIN users u ON n.user_id = u.id WHERE u.email LIKE ? ORDER BY n.title`,
+} : module === 'platformSettings' ? {
+  settingsAudit: `SELECT a.action, a.entity_type, a.old_values, a.new_values, a.user_agent,
+    s.setting_value, a.actor_user_id = s.updated_by AS correct_updater
+    FROM audit_logs a JOIN platform_settings s ON s.setting_key = a.entity_id
+    WHERE a.action = 'platform_settings.update' AND a.user_agent LIKE ? ORDER BY a.occurred_at`,
+} : {
   users: `SELECT email, full_name, phone, status, failed_login_count, locked_until IS NOT NULL AS locked, password_hash LIKE '$2%' AS bcrypt FROM users WHERE email LIKE ? ORDER BY email`,
   audit: `SELECT a.action, a.entity_type, a.old_values, a.new_values, a.user_agent FROM audit_logs a JOIN users u ON u.id = a.actor_user_id WHERE u.email LIKE ? ORDER BY a.occurred_at, a.action`,
   emails: `SELECT e.recipient_email, e.template_key, e.subject, e.template_data, e.status FROM email_logs e WHERE e.recipient_email LIKE ? ORDER BY e.queued_at, e.template_key`,
@@ -68,7 +80,10 @@ for (const [name, sql] of Object.entries(QUERIES)) {
     }
   }
   const [x, y] = [norm(a, nodeRun), norm(b, phpRun)]
-  if (x !== y) {
+  const missingEffects = (module === 'me' && a.length === 0)
+    || (name === 'settingsAudit' && (a.length !== 1 || Number(a[0].correct_updater) !== 1
+      || JSON.stringify(a[0].new_values) !== JSON.stringify(a[0].setting_value)))
+  if (x !== y || missingEffects) {
     bad++
     console.log(`DIFF ${name}\n  node: ${x}\n  php : ${y}`)
   } else console.log(`ok   ${name} (${a.length} rows)`)
