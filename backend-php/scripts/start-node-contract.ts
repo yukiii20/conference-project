@@ -7,6 +7,10 @@ const require = createRequire(new URL('../../server/package.json', import.meta.u
 const dotenv = require('dotenv') as { parse: (src: string) => Record<string, string> }
 const mysql = require('mysql2/promise') as typeof import('mysql2/promise')
 const phpEnv = dotenv.parse(readFileSync(new URL('../.env', import.meta.url)))
+const contractPort = Number(process.env.MIGRATION_CONTRACT_PORT ?? 4100)
+if (!Number.isInteger(contractPort) || contractPort < 1024 || contractPort > 65535) {
+  throw new Error('MIGRATION_CONTRACT_PORT must be a valid unprivileged port.')
+}
 const dbName = phpEnv.DB_NAME ?? phpEnv.DB_DATABASE
 const dbUser = phpEnv.DB_USER ?? phpEnv.DB_USERNAME
 if (dbName !== 'conference_cms_php_test' || dbUser !== 'cms_php_test' || !['127.0.0.1', 'localhost'].includes(phpEnv.DB_HOST ?? '')) {
@@ -40,16 +44,17 @@ Object.assign(process.env, phpEnv, {
   EMAIL_MODE: 'console',
   STORAGE_DRIVER: 'local',
   STORAGE_DIR: '../backend-php/storage-node-contract',
+  ...(process.env.MIGRATION_TEST_WEBHOOK_SECRET ? { BREVO_WEBHOOK_SECRET: process.env.MIGRATION_TEST_WEBHOOK_SECRET } : {}),
   CLIENT_ORIGIN: process.env.CLIENT_ORIGIN || phpEnv.CLIENT_ORIGIN || 'http://localhost:5273',
-  PORT: '4100',
+  PORT: String(contractPort),
 })
 
 const { createApp } = await import('../../server/src/app.ts')
 const { setMailProviderForTesting } = await import('../../server/src/email/provider.ts')
 // Keep console mode's acknowledgement and DB effects without logging one-time links.
 setMailProviderForTesting({ async sendMail() { return {} } })
-const server = createApp().listen(4100, '127.0.0.1', () => {
-  process.stdout.write('Node contract server listening on loopback; database target verified as conference_cms_php_test.\n')
+const server = createApp().listen(contractPort, '127.0.0.1', () => {
+  process.stdout.write(`Node contract server listening on loopback port ${contractPort}; database target verified as conference_cms_php_test.\n`)
 })
 const stop = () => server.close(() => process.exit(0))
 process.on('SIGINT', stop)

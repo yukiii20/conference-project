@@ -1,6 +1,6 @@
 # PHP Backend Migration Plan
 
-Status: **Phases 1–6, both email-log reads from Phase 12, and 12 Phase 7 submission endpoints are verified (102/368).** Synchronous member-invitation delivery passed in console mode. The submission file upload route remains pending concurrent-upload parity. Continue with Phase 8 reviews where independent of that gate. The canonical historical audience backfill is still unavailable. The existing Node backend and React frontend remain authoritative until the PHP API proves parity. Never push this branch.
+Status as of 2026-11-28: **118/368 API endpoints fully verified (32.07%)**. Latest verified source commit is `4ba23c8` on `php-backend`. Dated entries retain detailed evidence and pending gates. Historical audience backfill remains unresolved. Keep the Node backend and React frontend authoritative until full parity is proven; never push this branch.
 Branch: `php-backend` (created locally for this migration; never push).
 Inventory checked against `server/src/app.ts`, all 39 Express route files, middleware, jobs, email, storage, config, `src/lib/api.ts`, React callers, `e2e/`, `load/`, and the files present in `backend-php/`. Historical SQL is available only through Git history. The supplied root `current_schema.sql` was reviewed; its non-destructive resume import and Phase 1 DB verification are complete in the dedicated PHP test database (71 tables, 14 triggers). Five authoritative reference exports are loaded there; the importer decodes the subject/body HEX fields in `email_templates_hex.csv`.
 
@@ -848,3 +848,10 @@ Latest verified checkpoint commit: `730b5ff` (`Verify PHP email retry routes`); 
 
 Reports is complete for its two canonical routes and all six report kinds. CSV and XLSX semantic differential checks passed, including authorization/isolation and formula-safe output. Fully verified endpoint coverage is now 117/368. The XLSX parser in the migration contract harness summarizes sheet structure and values rather than comparing ZIP bytes. See the dated progress/parity entries for precise coverage and permission-matrix limits. Next continue the remaining canonical inventory; do not stage pending Badge PDF code with a verified module.
 Reports checkpoint committed locally as `60525d1` (`Verify PHP report exports`). Current branch `php-backend`; latest verified source commit `60525d1`; fully verified endpoints **117/368**. The checkpoint includes only Reports implementation, migration-specific XLSX contract support/scenario, the idempotent synthetic formula fixture seeder, and migration documentation. No push was made. Partial Badges remain uncommitted and excluded.
+## Current verified status - 2026-11-28
+
+118/368 API endpoints are fully verified (32.07%); latest verified source checkpoint before this documentation update is `4ba23c8`. Dated entries below retain module evidence. Suggestions has partial implementation but remains uncredited and uncommitted. Email Webhooks (`POST /api/webhooks/brevo`) is verified through scenario 97 and synthetic DB checks. The historical audience backfill remains unresolved. Continue with independent unimplemented modules and preserve all pending work.
+
+## Email Webhooks verification
+
+The one canonical Email Webhooks endpoint is implemented and verified. Scenario 97 passed 7/7 contract requests; guarded DB checks verified delivered/bounced transitions and idempotency. A synthetic secret was used only in loopback contract workers, and no Brevo provider was contacted. See the latest progress/parity entry for details.

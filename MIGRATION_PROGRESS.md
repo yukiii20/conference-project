@@ -1,6 +1,6 @@
 # PHP Backend Migration Progress
 
-Last updated: 2026-11-27
+Last updated: 2026-11-28
 
 ## Status
 
@@ -282,3 +282,14 @@ The report queries are read-only and conference-scoped. Existing role matrix gra
 
 Latest verified source commit remains `730b5ff` pending a Reports checkpoint. The Reports source, contract scenario, XLSX semantic parser support, and fixture seeder are verified and ready for a scoped local commit. Badges remains unverified and excluded from the 117 count because successful PDF rendering and print/audit effects are pending.
 Reports checkpoint committed locally as `60525d1` (`Verify PHP report exports`). Current branch `php-backend`; latest verified source commit `60525d1`; fully verified endpoints **117/368**. The checkpoint includes only Reports implementation, migration-specific XLSX contract support/scenario, the idempotent synthetic formula fixture seeder, and migration documentation. No push was made. Partial Badges remain uncommitted and excluded.
+### Suggestions checkpoint - 2026-11-28
+
+Latest verified commit was `4ba23c8`; branch `php-backend`; fully verified coverage at this checkpoint was 117/368. Implemented PHP Suggestions routes and service in `backend-php/app/Modules/Suggestions/`, using existing session/admin guards, rate-limit middleware, validation, transactions, audit and email queue. No endpoint credit; this partial module is not committed.
+
+Scenario 96 passed 16/16 Node/PHP contract steps. A guarded `conference_cms_php_test` verifier confirmed sanitization, honeypot non-persistence and read/update audit effects on both implementations. PHPUnit passed 25 tests / 62 assertions; Composer validation and targeted PHP lint passed. The unchanged functional browser flow passed 1/1; the unchanged 390px viewport assertion failed because the feedback heading was outside the viewport. Existing-row DELETE was not called under the no-destructive-operations safeguard; only its missing-row 404 path was tested. Suggestions remains partial, uncredited, and uncommitted; email digest effects and successful deletion remain pending.
+
+### Email Webhooks verified checkpoint - 2026-11-28
+
+`POST /api/webhooks/brevo` is implemented and verified; endpoint coverage advances from 117 to 118/368 (32.07%). Scenario 97 passed 7/7 Node/PHP comparisons with isolated loopback test workers and a synthetic secret. Tests covered missing/wrong token, bearer and query-token forms, mixed-case Bearer scheme, bracketed message ids, delivered transition and repeat idempotency, batch filtering, ignored events, bounce reason default, and non-overwrite of bounced by a late delivered event. A guarded DB verifier confirmed delivered/bounced/error effects for separate synthetic Node/PHP email-log rows in `conference_cms_php_test`. The unset-secret behavior also matches: both APIs return `{"message":"Not found."}` / 404. No external provider or real email was used.
+
+PHPUnit passed 25 tests / 62 assertions; Composer validation, PHP lint, and migration harness syntax checks passed. No schema, Node app, React, or original Playwright changes. Verified source is ready for a scoped local commit; no push.

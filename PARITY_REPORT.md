@@ -4,7 +4,7 @@ Last updated: 2026-11-28
 
 ## Current status
 
-**Phases 2–6, both email-log reads, and 12 Phase 7 submission endpoints are verified (102/368).** The submission file upload route is implemented but pending its concurrent-upload parity gate.
+**Current fully verified coverage is 118/368 (32.07%).** Verified modules are recorded in dated entries below; partially implemented modules remain excluded. Latest verified commit: `4ba23c8` on `php-backend`. The historical audience backfill remains unresolved.
 
 | Scope | PHP status | Verification |
 |---|---|---|
@@ -159,3 +159,10 @@ Both Report routes pass all six supported kinds in CSV and XLSX form. Scenario 9
 
 The current canonical role matrix gives report-capable roles the associated review/registration read permissions; there is no existing role for an end-to-end route test of the nested denial branch. The source-level permission checks are ported. PHPUnit 25 tests / 62 assertions, Composer validation, PHP lint, and Node syntax checks passed. Fully verified coverage advances from 115 to **117/368**; no PDF or Badge coverage is included.
 Reports checkpoint committed locally as `60525d1` (`Verify PHP report exports`). Current branch `php-backend`; latest verified source commit `60525d1`; fully verified endpoints **117/368**. The checkpoint includes only Reports implementation, migration-specific XLSX contract support/scenario, the idempotent synthetic formula fixture seeder, and migration documentation. No push was made. Partial Badges remain uncommitted and excluded.
+### Suggestions differential checkpoint - 2026-11-28
+
+Fully verified endpoint coverage remains 117/368. Six Suggestions routes have PHP implementations but remain partial and uncredited. Scenario 96 passed 16/16 HTTP comparisons for public submissions, validation, honeypot, admin list/detail/update/export, auth denial and safe missing-record paths. Guarded test DB checks matched sanitization, honeypot non-persistence and read/update audit effects. PHPUnit 25/62, Composer and PHP lint passed. The unchanged submit/resolve browser test passed; the unchanged mobile viewport test failed at the feedback heading visibility check. Successful delete was not attempted because destructive operations are prohibited; digest queue side effects remain pending.
+
+### Email Webhooks parity - 2026-11-28
+
+`POST /api/webhooks/brevo` is fully verified, advancing coverage to 118/368 (32.07%). Scenario 97 passed 7/7 Node/PHP requests for token rejection and acceptance, batch filtering, bracket normalization, delivered idempotency, bounce finality and default reason. Guarded DB effects passed on synthetic `.invalid` email-log rows. Disabled-secret behavior returned the same 404 JSON from Node and PHP. PHPUnit 25/62, Composer validation, PHP lint and harness syntax checks passed. No real provider calls/emails or changes to Node, React, original Playwright tests or schema.
