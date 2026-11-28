@@ -10,7 +10,10 @@ require dirname(__DIR__) . '/vendor/autoload.php';
 $app = require dirname(__DIR__) . '/bootstrap/app.php';
 $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 $run = $argv[1] ?? '';
-$withManager = ($argv[2] ?? '') === '--manager';
+$withManager = in_array('--manager', $argv, true);
+$withChair = in_array('--chair', $argv, true);
+$withPaper = in_array('--paper', $argv, true);
+$withAttendee = in_array('--attendee', $argv, true);
 if (preg_match('/^z[np][a-z0-9]{4,15}$/D', $run) !== 1) {
     throw new InvalidArgumentException('Expected a fresh contract run marker.');
 }
@@ -30,7 +33,7 @@ if ($convenor === null) {
     throw new RuntimeException('The existing synthetic convenor fixture is required.');
 }
 
-Db::tx(null, static function (Connection $conn) use ($convenor, $run, $withManager): void {
+Db::tx(null, static function (Connection $conn) use ($convenor, $run, $withManager, $withChair, $withPaper, $withAttendee): void {
     foreach (['open' => 'submission_open', 'draft' => 'draft'] as $suffix => $status) {
         $slug = "notif-$run-$suffix";
         $conn->run(
@@ -51,6 +54,42 @@ Db::tx(null, static function (Connection $conn) use ($convenor, $run, $withManag
                 }
                 $conn->run("INSERT INTO conference_members (conference_id, user_id, role_code) VALUES (?, ?, 'manager')",
                     [$id, $manager['id']]);
+            }
+            if ($withChair) {
+                $chairEmail = 'contract-chair-' . $run . '@example.com';
+                $conn->run('INSERT INTO users (email,full_name) VALUES (?,?)', [$chairEmail, 'E2E Chair']);
+                $chair = $conn->first('SELECT id FROM users WHERE email = ?', [$chairEmail]);
+                $conn->run("INSERT INTO conference_members (conference_id, user_id, role_code) VALUES (?, ?, 'session_chair')",
+                    [$id, $chair['id']]);
+            }
+            if ($withPaper) {
+                $trackName = 'Contract Schedule Track ' . $run;
+                $conn->run('INSERT INTO conference_tracks (conference_id,name) VALUES (?,?)', [$id,$trackName]);
+                $track = $conn->first('SELECT id FROM conference_tracks WHERE conference_id=? AND name=?',[$id,$trackName]);
+                $authorEmail='contract-author-'.$run.'@example.com';
+                $conn->run('INSERT INTO users (email,full_name) VALUES (?,?)',[$authorEmail,'Contract Schedule Author']);
+                $author=$conn->first('SELECT id FROM users WHERE email=?',[$authorEmail]);
+                $title='Contract Schedule Paper Fixture';
+                $conn->run("INSERT INTO submissions (conference_id,track_id,title,abstract,status,created_by) VALUES (?,?,?,'Synthetic schedule paper fixture.','accepted',?)",
+                    [$id,$track['id'],$title,$convenor['id']]);
+                $submission=$conn->first('SELECT id FROM submissions WHERE conference_id=? AND title=?',[$id,$title]);
+                $conn->run('INSERT INTO submission_authors (submission_id,user_id,author_order,full_name,email,is_corresponding) VALUES (?,?,1,?,?,TRUE)',
+                    [$submission['id'],$author['id'],'Contract Schedule Author',$authorEmail]);
+            }
+            if ($withAttendee) {
+                $categoryCode='contract_'.$run;
+                $conn->run('INSERT INTO registration_categories (conference_id,code,name,is_active,display_order) VALUES (?,?,?,TRUE,0)',
+                    [$id,$categoryCode,'Contract Attendee']);
+                $category=$conn->first('SELECT id FROM registration_categories WHERE conference_id=? AND code=?',[$id,$categoryCode]);
+                foreach(['confirmed'=>'confirmed','pending'=>'pending'] as $suffix=>$registrationStatus){
+                    $attendeeEmail='contract-attendee-'.$suffix.'-'.$run.'@example.com';
+                    $conn->run('INSERT INTO users (email,full_name) VALUES (?,?)',[$attendeeEmail,'Contract '.$suffix.' Attendee']);
+                    $attendee=$conn->first('SELECT id FROM users WHERE email=?',[$attendeeEmail]);
+                    $conn->run("INSERT INTO conference_members (conference_id,user_id,role_code,status) VALUES (?,?,'attendee','active')",[$id,$attendee['id']]);
+                    $number='C'.strtoupper(substr($run,0,16)).($suffix==='confirmed'?'C':'P');
+                    $conn->run('INSERT INTO registrations (conference_id,user_id,category_id,registration_number,status,amount_due,currency,qr_token,confirmed_at) VALUES (?,?,?,?,?,0,\'NPR\',?,?)',
+                        [$id,$attendee['id'],$category['id'],$number,$registrationStatus,bin2hex(random_bytes(24)),$registrationStatus==='confirmed'?new DateTimeImmutable('now',new DateTimeZone('UTC')):null]);
+                }
             }
         }
     }

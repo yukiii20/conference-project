@@ -71,6 +71,90 @@ const QUERIES = module === 'me' ? {
   rejectNotifications: `SELECT n.type, n.title, n.body, n.link_path, n.entity_type, n.conference_id = rr.conference_id AS scoped
     FROM notifications n JOIN role_requests rr ON n.entity_id = rr.id JOIN users u ON u.id = rr.user_id
     WHERE u.email LIKE ? AND n.title = 'Role request rejected'`,
+} : module === 'submissionMetadata' ? {
+  submissions: `SELECT s.title, s.status, s.keywords, s.presentation_preference, s.submission_code,
+    s.deleted_at IS NOT NULL AS removed, s.submitted_at IS NOT NULL AS submitted, s.withdrawn_at IS NOT NULL AS withdrawn
+    FROM submissions s JOIN conferences c ON s.conference_id = c.id WHERE c.slug LIKE ? ORDER BY s.title`,
+  submissionAuthors: `SELECT s.title, a.email, a.author_order, a.is_corresponding, a.user_id = s.created_by AS creator
+    FROM submission_authors a JOIN submissions s ON s.id = a.submission_id JOIN conferences c ON s.conference_id = c.id
+    WHERE c.slug LIKE ? ORDER BY s.title, a.author_order`,
+  submissionHistory: `SELECT s.title, h.from_status, h.to_status, h.reason, h.changed_by = s.created_by AS correct_actor
+    FROM submission_status_history h JOIN submissions s ON h.submission_id = s.id JOIN conferences c ON s.conference_id = c.id
+    WHERE c.slug LIKE ? ORDER BY s.title, h.id`,
+  submissionAudit: `SELECT a.action, a.entity_type, a.new_values FROM audit_logs a
+    JOIN conferences c ON a.conference_id = c.id WHERE c.slug LIKE ? AND a.action LIKE 'submission.%' ORDER BY a.occurred_at, a.action`,
+  submissionEmail: `SELECT e.subject, e.template_data, e.status FROM email_logs e
+    JOIN conferences c ON e.conference_id = c.id WHERE c.slug LIKE ? AND e.template_key = 'submission_received'`,
+  submissionNotification: `SELECT n.title, n.body, n.link_path FROM notifications n
+    JOIN conferences c ON n.conference_id = c.id WHERE c.slug LIKE ? AND n.title = 'Submission received'`,
+  submissionCounter: `SELECT x.current_value FROM conference_counters x
+    JOIN conferences c ON x.conference_id = c.id WHERE c.slug LIKE ? AND x.counter_key = 'submission'`,
+} : module === 'submissionFiles' ? {
+  submissionFiles: `SELECT f.file_kind, f.version, f.status, f.original_filename, f.mime_type,
+      f.size_bytes, f.checksum_sha256, f.storage_path
+    FROM submission_files f JOIN submissions s ON s.id = f.submission_id
+    JOIN conferences c ON c.id = s.conference_id WHERE c.slug LIKE ? ORDER BY f.file_kind, f.version`,
+  submissionFileAudit: `SELECT a.action, a.entity_type, JSON_EXTRACT(a.new_values, '$.file_kind') AS file_kind,
+      JSON_EXTRACT(a.new_values, '$.version') AS version
+    FROM audit_logs a JOIN conferences c ON c.id = a.conference_id
+    WHERE c.slug LIKE ? AND a.action = 'submission.file.upload' ORDER BY a.occurred_at, a.id`,
+} : module === 'reviewAssignments' ? {
+  assignments: `SELECT ra.status, ra.round, u.email AS reviewer, s.status AS submission_status,
+      ra.assigned_by IS NOT NULL AS has_assigner, ra.due_at
+    FROM review_assignments ra JOIN submissions s ON s.id = ra.submission_id
+    JOIN users u ON u.id = ra.reviewer_id JOIN conferences c ON c.id = ra.conference_id
+    WHERE c.slug LIKE ? ORDER BY ra.assigned_at`,
+  assignmentAudit: `SELECT a.action, a.entity_type, JSON_EXTRACT(a.new_values, '$.submission_id') AS submission_id,
+      JSON_EXTRACT(a.new_values, '$.reviewer_id') AS reviewer_id, a.conference_id = c.id AS scoped
+    FROM audit_logs a JOIN conferences c ON c.id = a.conference_id
+    WHERE c.slug LIKE ? AND a.action = 'review.assign' ORDER BY a.occurred_at`,
+  assignmentEmails: `SELECT e.recipient_email, e.template_key, e.status, e.entity_type
+    FROM email_logs e JOIN conferences c ON c.id = e.conference_id
+    WHERE c.slug LIKE ? AND e.template_key = 'review_assigned' ORDER BY e.queued_at`,
+  assignmentNotifications: `SELECT n.type, n.title, n.entity_type, n.link_path
+    FROM notifications n JOIN conferences c ON c.id = n.conference_id
+    WHERE c.slug LIKE ? AND n.title = 'New review assignment' ORDER BY n.created_at`,
+  conflicts: `SELECT coi.source, coi.reason, u.email FROM conflicts_of_interest coi
+    JOIN users u ON u.id = coi.user_id JOIN submissions s ON s.id = coi.submission_id
+    JOIN conferences c ON c.id = s.conference_id WHERE c.slug LIKE ? AND coi.source = 'manager_flagged'`,
+} : module === 'reviewPortal' ? {
+  bids: `SELECT b.preference,u.email,c.slug FROM review_bids b JOIN users u ON u.id=b.reviewer_id JOIN conferences c ON c.id=b.conference_id WHERE c.slug LIKE ? ORDER BY u.email`,
+  assignments: `SELECT ra.status,ra.round,u.email AS reviewer,s.status AS submission_status,ra.assigned_by IS NOT NULL AS has_assigner
+    FROM review_assignments ra JOIN users u ON u.id=ra.reviewer_id JOIN submissions s ON s.id=ra.submission_id
+    JOIN conferences c ON c.id=ra.conference_id WHERE c.slug LIKE ? ORDER BY u.email`,
+  reviews: `SELECT r.status,r.recommendation,r.overall_score,r.comments_to_author,u.email AS reviewer FROM reviews r JOIN review_assignments ra ON ra.id=r.assignment_id
+    JOIN users u ON u.id=ra.reviewer_id JOIN conferences c ON c.id=ra.conference_id WHERE c.slug LIKE ? ORDER BY u.email`,
+  audit: `SELECT a.action,a.entity_type,a.conference_id=c.id AS scoped FROM audit_logs a JOIN conferences c ON c.id=a.conference_id
+    WHERE c.slug LIKE ? AND a.action LIKE 'review.%' ORDER BY a.occurred_at,a.action`,
+  email: `SELECT e.template_key,e.status,e.entity_type,e.recipient_email FROM email_logs e JOIN conferences c ON c.id=e.conference_id
+    WHERE c.slug LIKE ? AND e.template_key IN ('review_assigned','review_reminder','review_overdue') ORDER BY e.queued_at,e.template_key`,
+  reminders: `SELECT rr.kind,u.email FROM review_reminders rr JOIN review_assignments ra ON ra.id=rr.assignment_id JOIN users u ON u.id=ra.reviewer_id
+    JOIN conferences c ON c.id=ra.conference_id WHERE c.slug LIKE ? ORDER BY rr.kind`,
+} : module === 'scheduleResources' ? {
+  rooms: `SELECT r.name,r.room_number,r.building,r.floor,r.capacity,r.equipment,r.description,r.status FROM rooms r JOIN conferences c ON c.id=r.conference_id WHERE c.slug LIKE ? ORDER BY r.name`,
+  roomAudit: `SELECT a.action,a.entity_type,a.old_values,a.new_values,a.conference_id=c.id AS scoped FROM audit_logs a JOIN conferences c ON c.id=a.conference_id WHERE c.slug LIKE ? AND a.action LIKE 'room.%' ORDER BY a.occurred_at,a.action`,
+  slots: `SELECT sl.label,sl.starts_at,sl.ends_at FROM schedule_slots sl JOIN conferences c ON c.id=sl.conference_id WHERE c.slug LIKE ? ORDER BY sl.starts_at`,
+  slotAudit: `SELECT a.action,a.entity_type,a.old_values,a.new_values,a.conference_id=c.id AS scoped FROM audit_logs a JOIN conferences c ON c.id=a.conference_id WHERE c.slug LIKE ? AND a.action LIKE 'schedule_slot.%' ORDER BY a.occurred_at,a.action`,
+  sessions: `SELECT s.title,s.session_type,s.status,s.delivery_mode,s.online_url,s.track_id,s.room_id,s.slot_id FROM conference_sessions s JOIN conferences c ON c.id=s.conference_id WHERE c.slug LIKE ? ORDER BY s.created_at`,
+  sessionAudit: `SELECT a.action,a.entity_type,a.old_values,a.new_values,a.conference_id=c.id AS scoped FROM audit_logs a JOIN conferences c ON c.id=a.conference_id WHERE c.slug LIKE ? AND a.action IN ('session.create','session.update','session.delete') ORDER BY a.occurred_at,a.action`,
+  chairs: `SELECT sc.chair_role,u.email FROM session_chairs sc JOIN conference_sessions s ON s.id=sc.session_id JOIN conferences c ON c.id=s.conference_id JOIN users u ON u.id=sc.user_id WHERE c.slug LIKE ?`,
+  chairAudit: `SELECT a.action,a.entity_type,a.old_values,a.new_values,a.conference_id=c.id AS scoped FROM audit_logs a JOIN conferences c ON c.id=a.conference_id WHERE c.slug LIKE ? AND a.action IN ('session.assign_chair','session.remove_chair') ORDER BY a.occurred_at,a.action`,
+  scheduleEmails: `SELECT e.template_key,e.status,e.recipient_email,e.template_data,e.conference_id=c.id AS scoped FROM email_logs e JOIN conferences c ON c.id=e.conference_id WHERE c.slug LIKE ? AND e.template_key='schedule_changed' ORDER BY e.queued_at`,
+  scheduleNotifications: `SELECT n.type,n.title,n.body,n.link_path,n.entity_type,u.email,n.conference_id=c.id AS scoped FROM notifications n JOIN conferences c ON c.id=n.conference_id JOIN users u ON u.id=n.user_id WHERE c.slug LIKE ? AND n.title IN ('Schedule change','Schedule changed') ORDER BY u.email`,
+  scheduleChanges: `SELECT sc.change_kinds,sc.summary,sc.emailed_at IS NULL AS pending,c.id=sc.conference_id AS scoped FROM schedule_changes sc JOIN conferences c ON c.id=sc.conference_id WHERE c.slug LIKE ? ORDER BY sc.created_at`,
+  agenda: `SELECT ai.user_id=u.id AS correct_user,s.status FROM agenda_items ai JOIN conferences c ON c.id=ai.conference_id JOIN users u ON u.id=ai.user_id JOIN conference_sessions s ON s.id=ai.session_id WHERE c.slug LIKE ?`,
+  agendaFeed: `SELECT LENGTH(t.token) AS token_length,t.token REGEXP '^[0-9a-f]{64}$' AS valid_token FROM agenda_feed_tokens t JOIN conferences c ON c.id=t.conference_id WHERE c.slug LIKE ?`,
+  agendaAudit: `SELECT a.action,a.entity_type,a.entity_id=u.id AS correct_user,a.conference_id=c.id AS scoped FROM audit_logs a JOIN conferences c ON c.id=a.conference_id JOIN users u ON u.id=a.actor_user_id WHERE c.slug LIKE ? AND a.action='agenda.feed_reset'`,
+  timerDefaults: `SELECT cs.timer_talk_minutes,cs.timer_qa_minutes FROM conference_settings cs JOIN conferences c ON c.id=cs.conference_id WHERE c.slug LIKE ?`,
+  timerAudit: `SELECT a.action,a.entity_type,a.old_values,a.new_values,a.conference_id=c.id AS scoped FROM audit_logs a JOIN conferences c ON c.id=a.conference_id WHERE c.slug LIKE ? AND a.action IN ('timer.defaults_update','timer.session_update') ORDER BY a.occurred_at,a.action`,
+  speakers: `SELECT sp.full_name,sp.speaker_type,sp.is_public FROM conference_speakers sp JOIN conferences c ON c.id=sp.conference_id WHERE c.slug LIKE ?`,
+  speakerAudit: `SELECT a.action,a.entity_type,a.new_values,a.conference_id=c.id AS scoped FROM audit_logs a JOIN conferences c ON c.id=a.conference_id WHERE c.slug LIKE ? AND a.action='speaker.create'`,
+  presentations: `SELECT COALESCE(sub.title,p.title) AS title,p.status,p.presentation_order,p.starts_at,p.ends_at,sp.full_name AS speaker FROM presentations p JOIN conferences c ON c.id=p.conference_id LEFT JOIN submissions sub ON sub.id=p.submission_id LEFT JOIN conference_speakers sp ON sp.id=p.speaker_id WHERE c.slug LIKE ? ORDER BY p.title`,
+  presentationAudit: `SELECT a.action,a.entity_type,a.old_values,a.new_values,a.conference_id=c.id AS scoped FROM audit_logs a JOIN conferences c ON c.id=a.conference_id WHERE c.slug LIKE ? AND a.action IN ('presentation.add_paper','presentation.add_speaker','presentation.mark','presentation.remove','presentation.reorder') ORDER BY a.action,COALESCE(JSON_UNQUOTE(JSON_EXTRACT(a.new_values,'$.title')),JSON_UNQUOTE(JSON_EXTRACT(a.old_values,'$.title')),'')`,
+  paper: `SELECT s.title,s.status FROM submissions s JOIN conferences c ON c.id=s.conference_id WHERE c.slug LIKE ? AND s.title = 'Contract Schedule Paper Fixture'`,
+  paperHistory: `SELECT h.from_status,h.to_status,h.reason,h.changed_by=u.id AS correct_actor FROM submission_status_history h JOIN submissions s ON s.id=h.submission_id JOIN conferences c ON c.id=s.conference_id JOIN users u ON u.id=h.changed_by WHERE c.slug LIKE ? AND s.title = 'Contract Schedule Paper Fixture' ORDER BY h.changed_at`,
+  presentationEmail: `SELECT e.template_key,e.status,e.recipient_email,e.entity_type FROM email_logs e JOIN conferences c ON c.id=e.conference_id WHERE c.slug LIKE ? AND e.template_key='presentation_scheduled'`,
+  presentationNotification: `SELECT n.type,n.title,n.body,n.conference_id=c.id AS scoped FROM notifications n JOIN conferences c ON c.id=n.conference_id WHERE c.slug LIKE ? AND n.title='Your presentation is scheduled'`,
 } : module === 'supporters' ? {
   supporters: `SELECT s.name, s.tier, s.logo_path, s.website_url, s.display_order, s.is_active
     FROM conference_supporters s JOIN conferences c ON s.conference_id = c.id WHERE c.slug LIKE ? ORDER BY s.tier, s.display_order`,
@@ -170,6 +254,29 @@ let bad = 0
 for (const [name, sql] of Object.entries(QUERIES)) {
   const [a] = await db.query(sql, [`%${nodeRun}%`])
   const [b] = await db.query(sql, [`%${phpRun}%`])
+  if (module === 'submissionFiles' && name === 'submissionFiles') {
+    const publicFields = (rows) => rows.map(({ file_kind, version, status, original_filename, mime_type }) =>
+      ({ file_kind, version, status, original_filename, mime_type }))
+    const safeStorageCheck = (rows, root) => rows.length === 3 && rows.every((row) => {
+      const relative = row.storage_path
+      if (typeof relative !== 'string' || relative.includes('..') || relative.includes('\\') || relative.startsWith('/')) return false
+      const absolute = path.resolve(root, 'private', ...relative.split('/'))
+      if (!absolute.startsWith(path.resolve(root, 'private') + path.sep)) return false
+      if (!fs.existsSync(absolute)) return false
+      const bytes = fs.readFileSync(absolute)
+      return bytes.length === Number(row.size_bytes) && require('node:crypto').createHash('sha256').update(bytes).digest('hex') === row.checksum_sha256
+    })
+    const nodeRoot = path.resolve(rootDir, 'backend-php/storage-node-contract')
+    const phpRoot = path.resolve(phpDir, 'storage-files')
+    const nodeValid = safeStorageCheck(a, nodeRoot)
+    const phpValid = safeStorageCheck(b, phpRoot)
+    const rowParity = JSON.stringify(publicFields(a)) === JSON.stringify(publicFields(b))
+    if (!rowParity || !nodeValid || !phpValid) {
+      bad++
+      console.log(`DIFF ${name} (metadata parity=${rowParity}, Node storage integrity=${nodeValid}, PHP storage integrity=${phpValid})`)
+    } else console.log(`ok   ${name} (${a.length} rows; both storage copies match their size and SHA-256)`)
+    continue
+  }
   if (name === 'sessions' && a.length === b.length) {
     const sessionPolicyMatches = [a, b].every((rows) => rows.every((row) => {
       const expectedSeconds = Number(row.is_admin_session) ? 1800 : Number(row.remember_me) ? 2592000 : 43200
@@ -200,6 +307,25 @@ for (const [name, sql] of Object.entries(QUERIES)) {
     || (module === 'committees' && a.length !== { committees: 1, committeeMembers: 1, committeeAudit: 11 }[name])
     || (module === 'speakers' && a.length !== { speakers: 1, speakerAudit: 9 }[name])
     || (module === 'supporters' && a.length !== { supporters: 2, supporterAudit: 10 }[name])
+    || (module === 'submissionMetadata' && a.length !== { submissions: 2, submissionAuthors: 2,
+      submissionHistory: 4, submissionAudit: 9, submissionEmail: 1, submissionNotification: 1, submissionCounter: 1 }[name])
+    || (module === 'submissionFiles' && a.length !== { submissionFiles: 5, submissionFileAudit: 5 }[name])
+    || (module === 'reviewAssignments' && a.length !== { assignments: 1, assignmentAudit: 1,
+      assignmentEmails: 1, assignmentNotifications: 1, conflicts: 1 }[name])
+    || (module === 'reviewPortal' && a.length !== { bids: 1, assignments: 1, reviews: 1, audit: 6, email: 3, reminders: 1 }[name])
+    || (module === 'scheduleResources' && a.length !== { rooms: 1, roomAudit: 4, slots: 0, slotAudit: 5, sessions: 1, sessionAudit: 3,
+      chairs: 0, chairAudit: 2, scheduleEmails: 1, scheduleNotifications: 2, scheduleChanges: 1, agenda: 0, agendaFeed: 1, agendaAudit: 1,
+      timerDefaults: 1, timerAudit: 2, speakers: 1, speakerAudit: 1, presentations: 3, presentationAudit: 7,
+      paper: 1, paperHistory: 3, presentationEmail: 1, presentationNotification: 1 }[name])
+    || (module === 'scheduleResources' && name === 'presentations' && (a.find((row) => row.title === 'Synthetic second talk')?.status !== 'cancelled'
+      || a.find((row) => row.title === 'Contract Schedule Paper Fixture')?.status !== 'cancelled'
+      || a.find((row) => row.title === 'Synthetic timed talk')?.presentation_order !== 3))
+    || (module === 'scheduleResources' && name === 'paper' && (a[0]?.status !== 'accepted'))
+    || (module === 'scheduleResources' && name === 'scheduleNotifications' && (!a.some((row) => row.email === `contract-attendee-confirmed-${nodeRun}@example.com`)
+      || a.some((row) => row.email === `contract-attendee-pending-${nodeRun}@example.com`)))
+    || (module === 'scheduleResources' && name === 'scheduleChanges' && (JSON.stringify(a[0]?.change_kinds) !== '["time"]'
+      || a[0]?.pending !== 1))
+    || (module === 'scheduleResources' && name === 'agendaFeed' && a.some((row) => row.token_length !== 64 || Number(row.valid_token) !== 1))
     || (name === 'settingsAudit' && (a.length !== 1 || Number(a[0].correct_updater) !== 1
       || JSON.stringify(a[0].new_values) !== JSON.stringify(a[0].setting_value)))
   if (x !== y || missingEffects) {

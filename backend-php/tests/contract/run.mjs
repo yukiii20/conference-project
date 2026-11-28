@@ -47,7 +47,9 @@ function makeClient(base, run) {
         body = JSON.stringify(deep(step.body))
         headers['content-type'] ??= 'application/json'
       }
-      const res = await fetch(target + sub(step.path), { method: step.method ?? 'GET', headers, body, redirect: 'manual' })
+      const path = sub(step.path)
+      const requestUrl = /^https?:\/\//i.test(path) ? target + new URL(path).pathname : target + path
+      const res = await fetch(requestUrl, { method: step.method ?? 'GET', headers, body, redirect: 'manual' })
       for (const c of res.headers.getSetCookie()) {
         const [pair] = c.split(';')
         const i = pair.indexOf('=')
@@ -74,11 +76,29 @@ function makeClient(base, run) {
         image = { contentType, width: metadata?.width ?? null, height: metadata?.height ?? null }
         if (step.checkExif) image.hasExif = Boolean(metadata?.exif)
       }
+      let document
+      if (step.documentSummary === 'pdf' && res.ok) {
+        const pdf = await requireServer('pdf-lib').PDFDocument.load(buf, { updateMetadata: false })
+        document = {
+          pages: pdf.getPageCount(),
+          pageSize: pdf.getPage(0).getSize(),
+          author: pdf.getAuthor() ?? '',
+          creator: pdf.getCreator() ?? '',
+          producer: pdf.getProducer() ?? '',
+          subject: pdf.getSubject() ?? '',
+          hasXmp: pdf.catalog.has(requireServer('pdf-lib').PDFName.of('Metadata')),
+        }
+      } else if (step.documentSummary === 'docx' && res.ok) {
+        const zip = await requireServer('jszip').loadAsync(buf)
+        const core = await zip.file('docProps/core.xml').async('string')
+        const content = await zip.file('word/document.xml').async('string')
+        document = { core, content }
+      }
       const hdrs = {}
       res.headers.forEach((v, k) => {
         if (!IGNORED_HEADERS.has(k)) hdrs[k] = k === 'set-cookie' ? res.headers.getSetCookie() : v
       })
-      return { status: res.status, headers: hdrs, text, json, image }
+      return { status: res.status, headers: hdrs, text, json, image, document }
     },
   }
 }
@@ -92,7 +112,9 @@ function normalizeString(s, run) {
     .replaceAll(run.toUpperCase(), '<RUN>')
     .replace(UUID, '<uuid>')
     .replace(ISO, '<ts>')
+    .replace(/DTSTAMP:\d{8}T\d{6}Z/g, 'DTSTAMP:<timestamp>')
     .replace(/token=[A-Za-z0-9_-]{20,}/g, 'token=<token>')
+    .replace(/\/calendar\/[a-f0-9]{64}\.ics/gi, '/calendar/<token>.ics')
 }
 
 function normalize(v, run) {
@@ -110,6 +132,7 @@ function normalize(v, run) {
 
 function normalizeBody(response, step, run) {
   if (step.imageSummary) return response.image
+  if (step.documentSummary && response.document !== undefined) return response.document
   if (response.json === undefined) return normalizeString(response.text, run)
   const body = normalize(response.json, run)
   if (step.generatedIds && Array.isArray(body[step.generatedIds])) {
@@ -160,7 +183,7 @@ for (const file of files) {
         if (!process.env.PHP_PEER_BASE) throw new Error('PHP_PEER_BASE must point to a second isolated PHP server.')
         const runBoth = async (client, peer) => (await Promise.all([client.send(step), client.send(step, peer)]))
           .sort((a, b) => a.status - b.status)
-          .map(({ status, json }) => ({ status, body: json }))
+          .map((response) => ({ status: response.status, body: normalizeBody(response, step, client.run) }))
         const nodeResults = await runBoth(node, NODE)
         const phpResults = await runBoth(php, process.env.PHP_PEER_BASE)
         const problems = [
@@ -179,6 +202,7 @@ for (const file of files) {
       const right = { status: b.status, headers: normalizeHeaders(b.headers, php.run, rawEqual), body: step.sharedState ? b.json : normalizeBody(b, step, php.run) }
       const problems = diff(left, right)
       if (step.expectImage) problems.push(...diff(step.expectImage, a.image, 'expected image'))
+      if (step.expectDocument) problems.push(...diff(step.expectDocument, a.document, 'expected document'))
       if (step.expectStatus && a.status !== step.expectStatus) problems.unshift(`node returned ${a.status}, scenario expects ${step.expectStatus}`)
       if (step.expectJson) {
         for (const [jsonPath, expected] of Object.entries(step.expectJson)) {
