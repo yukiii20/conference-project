@@ -114,3 +114,8 @@ Fully verified endpoint total remains 102/368. Schedule/Agenda/SessionTimer rema
 Scenario 90 passed 80/80 differential HTTP steps. Isolated authenticated synthetic users confirmed Node/PHP parity for author `presenting`, session-chair `chair`, user `starred`, and reciprocal clashes across two overlapping published sessions. All 23 DB effect groups passed; the schedule email worker checks also passed. The failed pre-publication assertion was corrected based on the source rule that only public-programme sessions appear, then rerun using fresh fixtures.
 
 These are differential contract results, not full Schedule/Agenda module closure. Coverage remains 102/368 pending complete applicable security/browser checks and remaining migration inventory.
+### Programme PDF Unicode probe - 2026-11-28
+
+A guarded synthetic fixture with 120 public sessions passes 2/2 differential HTTP steps. Node and PHP PDF metadata/page summaries match: four A4 pages, empty author/subject, creator and producer `PDFKit`, and no XMP. PHP previously returned 500 for Devanagari; confirmed root cause was iconv's unrepresentable-character warning becoming an exception, now fixed with an mbstring fallback.
+
+Decoded PDF content streams show a remaining parity mismatch: Node PDFKit's standard Helvetica output contains malformed code-unit bytes for Devanagari, while the PHP fallback outputs question-mark substitutions. The route is implemented but still unverified for Unicode text fidelity; pagination metadata is verified only. No endpoint coverage increase (102/368).

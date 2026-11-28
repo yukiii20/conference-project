@@ -797,3 +797,6 @@ The unchanged-source agenda logic selects only published public-schedule session
 ### Agenda dependency verification - 2026-11-28
 
 Automatic Agenda reason contract now covers `presenting` and `chair` in addition to `starred`, plus reciprocal overlaps. The fixture authors and chairs authenticate through ordinary session flow and belong to the target conference. Published-state filtering is preserved. Do not infer registration as a session reason.
+### PDF verification state - 2026-11-28
+
+Multi-page metadata now compares at four pages for a 120-session fixture. For non-WinAnsi input, preserve observed Node behavior only after exact stream parity is understood; do not treat a 200 status or equal page count as content parity. PHP iconv warning-to-exception was fixed with a Windows-1252 mbstring fallback, but the fallback glyph output currently differs from Node and the PDF route remains pending.
