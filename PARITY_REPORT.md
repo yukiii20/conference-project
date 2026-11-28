@@ -166,3 +166,4 @@ Fully verified endpoint coverage remains 117/368. Six Suggestions routes have PH
 ### Email Webhooks parity - 2026-11-28
 
 `POST /api/webhooks/brevo` is fully verified, advancing coverage to 118/368 (32.07%). Scenario 97 passed 7/7 Node/PHP requests for token rejection and acceptance, batch filtering, bracket normalization, delivered idempotency, bounce finality and default reason. Guarded DB effects passed on synthetic `.invalid` email-log rows. Disabled-secret behavior returned the same 404 JSON from Node and PHP. PHPUnit 25/62, Composer validation, PHP lint and harness syntax checks passed. No real provider calls/emails or changes to Node, React, original Playwright tests or schema.
+Local verification checkpoint: `357c736` (`Verify PHP Brevo webhook endpoint`). Branch `php-backend`; verified coverage **118/368**; no push.

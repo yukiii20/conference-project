@@ -855,3 +855,4 @@ Reports checkpoint committed locally as `60525d1` (`Verify PHP report exports`).
 ## Email Webhooks verification
 
 The one canonical Email Webhooks endpoint is implemented and verified. Scenario 97 passed 7/7 contract requests; guarded DB checks verified delivered/bounced transitions and idempotency. A synthetic secret was used only in loopback contract workers, and no Brevo provider was contacted. See the latest progress/parity entry for details.
+Local verification checkpoint: `357c736` (`Verify PHP Brevo webhook endpoint`). Branch `php-backend`; verified coverage **118/368**; no push.
