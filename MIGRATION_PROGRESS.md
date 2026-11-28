@@ -112,3 +112,9 @@ Rerun `54-members.mjs` with a fixture pair seeded with `--manager` and use `dbco
 ## Phase 6 committees verified — 2026-11-28
 
 Phase 5 was committed at `a453a49`. All ten committee routes passed, bringing verified coverage to 75/368. The committee contract passed 30/30 steps, including exact-email lookup, visibility, duplicate rejection, wrong-conference denial, reorder validation and concurrent seat removal. One committee, one retained seat and eleven audit records matched. The unchanged convenor committee test confirmed that an added seat appears on the public page. Rerun `60-committees.mjs` using a fresh dependency fixture pair and `dbcompare.mjs` mode `committees`. Speakers and supporters remain in Phase 6.
+
+## Phase 6 verified — 2026-11-28
+
+Committees were committed at `1f43c87`. The seven speaker routes passed 25/25 contract steps, with one speaker and nine audit rows matching. The eight supporter routes passed 26/26, with two supporter and ten audit rows matching. Both modules passed authenticated and wrong-conference cases, update and reorder validation, concurrent edits/removals, published visibility, image format/dimensions and cleanup after removal. Dedicated browser tests confirmed that adding each kind of entry in the convenor workspace makes it visible on a fresh public page. Verified coverage is 90/368.
+
+For regression, run `61-speakers.mjs` and `62-supporters.mjs` with independent fixture pairs and `dbcompare.mjs` modes `speakers` and `supporters`. Set `PHP_SPEAKER_BROWSER_SLUG` and `PHP_SUPPORTER_BROWSER_SLUG` to fresh PHP fixture slugs when running the browser specs. Continue with Phase 7 submissions. The local `qpdf` and `pdftoppm` executables were still absent when checked. Begin with the independent submission metadata and workflow routes, and hold file anonymization and PDF verification at their respective gates.

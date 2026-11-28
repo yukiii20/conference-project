@@ -71,6 +71,18 @@ const QUERIES = module === 'me' ? {
   rejectNotifications: `SELECT n.type, n.title, n.body, n.link_path, n.entity_type, n.conference_id = rr.conference_id AS scoped
     FROM notifications n JOIN role_requests rr ON n.entity_id = rr.id JOIN users u ON u.id = rr.user_id
     WHERE u.email LIKE ? AND n.title = 'Role request rejected'`,
+} : module === 'supporters' ? {
+  supporters: `SELECT s.name, s.tier, s.logo_path, s.website_url, s.display_order, s.is_active
+    FROM conference_supporters s JOIN conferences c ON s.conference_id = c.id WHERE c.slug LIKE ? ORDER BY s.tier, s.display_order`,
+  supporterAudit: `SELECT a.action, a.entity_type, a.old_values, a.new_values, u.email AS actor
+    FROM audit_logs a JOIN conferences c ON a.conference_id = c.id JOIN users u ON u.id = a.actor_user_id
+    WHERE c.slug LIKE ? AND a.action LIKE 'supporter.%' ORDER BY a.occurred_at, a.action`,
+} : module === 'speakers' ? {
+  speakers: `SELECT s.full_name, s.designation, s.affiliation, s.bio, s.research_topics, s.photo_path, s.speaker_type, s.display_order, s.is_public
+    FROM conference_speakers s JOIN conferences c ON s.conference_id = c.id WHERE c.slug LIKE ? ORDER BY s.display_order`,
+  speakerAudit: `SELECT a.action, a.entity_type, a.old_values, a.new_values, u.email AS actor
+    FROM audit_logs a JOIN conferences c ON a.conference_id = c.id JOIN users u ON u.id = a.actor_user_id
+    WHERE c.slug LIKE ? AND a.action LIKE 'speaker.%' ORDER BY a.occurred_at, a.action`,
 } : module === 'committees' ? {
   committees: `SELECT t.name, t.committee_type, t.description, t.display_order, t.is_public
     FROM committees t JOIN conferences c ON t.conference_id = c.id WHERE c.slug LIKE ? ORDER BY t.display_order`,
@@ -186,6 +198,8 @@ for (const [name, sql] of Object.entries(QUERIES)) {
     || (module === 'memberInvitations' && name === 'invitationDelivery'
       && a.some((row) => row.status !== 'sent' || row.template?.accept_url !== '[redacted]'))
     || (module === 'committees' && a.length !== { committees: 1, committeeMembers: 1, committeeAudit: 11 }[name])
+    || (module === 'speakers' && a.length !== { speakers: 1, speakerAudit: 9 }[name])
+    || (module === 'supporters' && a.length !== { supporters: 2, supporterAudit: 10 }[name])
     || (name === 'settingsAudit' && (a.length !== 1 || Number(a[0].correct_updater) !== 1
       || JSON.stringify(a[0].new_values) !== JSON.stringify(a[0].setting_value)))
   if (x !== y || missingEffects) {

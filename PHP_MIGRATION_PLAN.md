@@ -1,6 +1,6 @@
 # PHP Backend Migration Plan
 
-Status: **Phases 1–5 are verified, along with both email-log reads from Phase 12.** Synchronous member-invitation delivery passed in console mode. Continue with Phase 6. The canonical historical audience backfill is still unavailable. The existing Node backend and React frontend remain authoritative until the PHP API proves parity. Never push this branch.
+Status: **Phases 1–6 are verified, along with both email-log reads from Phase 12.** Synchronous member-invitation delivery passed in console mode. Continue with Phase 7. The canonical historical audience backfill is still unavailable. The existing Node backend and React frontend remain authoritative until the PHP API proves parity. Never push this branch.
 Branch: `php-backend` (created locally for this migration; never push).
 Inventory checked against `server/src/app.ts`, all 39 Express route files, middleware, jobs, email, storage, config, `src/lib/api.ts`, React callers, `e2e/`, `load/`, and the files present in `backend-php/`. Historical SQL is available only through Git history. The supplied root `current_schema.sql` was reviewed; its non-destructive resume import and Phase 1 DB verification are complete in the dedicated PHP test database (71 tables, 14 triggers). Five authoritative reference exports are loaded there; the importer decodes the subject/body HEX fields in `email_templates_hex.csv`.
 

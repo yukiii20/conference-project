@@ -4,7 +4,7 @@ Last updated: 2026-11-28
 
 ## Current status
 
-**Phases 2–5, Phase 6 committees, and both email-log reads are verified (75/368).**
+**Phases 2–6 and both email-log reads are verified (90/368).**
 
 | Scope | PHP status | Verification |
 |---|---|---|
@@ -25,6 +25,7 @@ Last updated: 2026-11-28
 | Phase 5 settings | Verified `GET` and `PATCH /api/conferences/:id/settings`. | 20/20 steps. Manager and wrong-conference denial, admin bypass, parallel updates, validators and database date behavior matched. One settings row and three audit rows matched. Browser save and reload passed. |
 | Phase 5 members | Verified member listing, role and review load changes, removal, reviewer-track read/write, invite, invitation listing, resend and cancel. | 25/25 membership and 20/20 invitation steps. Membership, scope, audit and redacted console delivery effects matched. Unchanged Playwright invitation and dedicated member edit and invitation resend/cancel browser tests passed. Live provider integration remains pending. |
 | Phase 6 committees | Verified all ten routes for committees, seats and active-user lookup. | 30/30 steps. One committee, one seat and eleven audit records matched. Permission/scope, reorder, duplicates, concurrent removal and public visibility passed. The unchanged Playwright committee test passed. |
+| Phase 6 speakers and supporters | Verified all seven speaker and eight supporter routes. | 25/25 speaker and 26/26 supporter steps, with database/audit checks. File format, dimensions and cleanup matched. Parallel edits and removals, scoped permissions, validation and public visibility checks passed. Both browser checks passed. |
 | Supplied schema artifact | Read-only audit found 71 table definitions and all 48 core table names required by the Node doctor, 14 triggers, 71 drops, 14 root definers, no events/data. Reviewed import copy removes drops and adapts definers. | Dedicated database contains 71 tables and the exact 14 expected triggers. |
 | DB scope, constraints, transactions and audit effects | MySQL 8.0.46; exact grant set is global USAGE plus `conference_cms_php_test` privileges; 171 FK constraints reference present tables. | Dedicated verification script passed FK rejection, clean rollback, submission history actor capture, audit UPDATE/DELETE protection, and `@app_user_id` reset. No probe rows remain. |
 | DB session and value compatibility | PHP connection sets UTC, `utf8mb4`, `utf8mb4_unicode_ci`; MySQL2 Node pool uses UTC and leaves `decimalNumbers` unset. | UTC and Unicode round-trip passed. PHP returned `DECIMAL(12,2)` `1234.50` as a string, matching mysql2's string behavior for DECIMAL. |
