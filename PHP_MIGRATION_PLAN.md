@@ -843,3 +843,4 @@ Badge scenario 94's initial failed assertions used a slug instead of the UUID re
 ### Email retry verification checkpoint - 2026-11-28
 
 Email module verification is complete: all four endpoints are now covered, including both retry writes. The retry verifier passed contract, authorization, conference scoping, audit/database effects, failed-only conflict, and multi-process concurrency checks using the restricted PHP test DB and console mail mode. Fully verified endpoint coverage is now 115/368. Create a scoped local checkpoint for the two Email retry route/service changes, the guarded verifier, and migration documentation; do not stage partial Badges or unrelated changes.
+Latest verified checkpoint commit: `730b5ff` (`Verify PHP email retry routes`); branch `php-backend`, 115/368 fully verified endpoints. Badge source and scenario 94 remain uncommitted/pending the successful PDF and print-effect gates.
