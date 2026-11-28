@@ -34,7 +34,14 @@ if (identity.db !== 'conference_cms_php_test' || (grants.match(/GRANT /g) ?? [])
   throw new Error('Refusing DB comparison because the connected database identity or grant scope is unexpected.')
 }
 
-const QUERIES = module === 'me' ? {
+const QUERIES = module === 'emailTemplates' ? {
+  templateSaveAudit: `SELECT a.action, a.entity_type, a.entity_id,
+      JSON_UNQUOTE(JSON_EXTRACT(a.new_values, '$.subject')) AS subject,
+      a.conference_id = c.id AS scoped
+    FROM audit_logs a JOIN conferences c ON c.id = a.conference_id
+    WHERE c.slug = 'e2e-conf' AND a.action = 'email_template.save' AND a.entity_id = 'account_created'
+      AND JSON_UNQUOTE(JSON_EXTRACT(a.new_values, '$.subject')) LIKE ? ORDER BY a.occurred_at, a.id`,
+} : module === 'me' ? {
   profile: `SELECT email, institution, country, orcid, photo_path FROM users WHERE email LIKE ? ORDER BY email`,
   audit: `SELECT a.action, a.entity_type, a.entity_id = u.id AS correct_entity, a.old_values, a.new_values
     FROM audit_logs a JOIN users u ON a.actor_user_id = u.id
@@ -348,6 +355,8 @@ for (const [name, sql] of Object.entries(QUERIES)) {
       paper: 1, paperHistory: 3, presentationEmail: 1, presentationNotification: 1 }[name])
     || (module === 'announcements' && a.length !== { announcements: 3, announcementAudit: 10,
       announcementNotifications: 3, announcementEmails: 1 }[name])
+    || (module === 'emailTemplates' && (a.length !== 1 || a[0]?.action !== 'email_template.save'
+      || a[0]?.entity_type !== 'email_templates' || a[0]?.entity_id !== 'account_created' || Number(a[0]?.scoped) !== 1))
     || (module === 'announcementJobs' && a.length !== { announcements: 1, audit: 1, notifications: 1, email: 1 }[name])
     || (module === 'announcementJobs' && name === 'audit' && (Number(a[0]?.system_actor) !== 1 || Number(a[0]?.scoped) !== 1))
     || (module === 'announcementJobs' && name === 'notifications' && Number(a[0]?.scoped) !== 1)

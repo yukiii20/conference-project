@@ -826,3 +826,12 @@ The seven Announcements endpoints are now migrated and verified, bringing verifi
 Scheduled publication is implemented and connected to Laravel's every-minute scheduler. Node and PHP workers each passed guarded isolated due-row, audit/notification/email and repeat-idempotency verification. Laravel `schedule:list` and actual `schedule:run` checks passed. This completes the announcement publisher only; `/api/internal/tick` remains absent until its other jobs are ported and verified.
 
 Current checkpoint supersedes the earlier 102/368 summary above. Next: commit the scoped verified Announcements batch after final regression, then continue the remaining route inventory. Reviews stay pending on an unchanged-client navigation blocker; do not edit React/E2E files or lower verification requirements.
+### Current continuation checkpoint - Email Templates verified - 2026-11-28
+
+Branch: php-backend. Source baseline: 7c9adbe. Verified endpoints: 113/368 (31.0%); Email Templates adds four fully verified routes to the prior 109. Email Templates PHP implementation is present in EmailTemplateRoutes.php and EmailTemplateService.php. No changes to the original Node backend, React frontend, original Playwright tests, or database schema.
+
+Verification evidence: scenario 93 passed 12/12 Node/PHP contract steps; DB comparison matched the per-backend template-save audit; verify-email-template-effects.mjs independently confirmed sanitized content, one scoped save audit, override deletion with one reset audit, and idempotent no-op reset. The unchanged convenor URL redirect Playwright check passed 1/1. PHPUnit passed 25 tests / 62 assertions, PHP lint passed, Composer validation passed. Email delivery remained in test/console mode.
+
+Historical audience backfill is still blocked on canonical SQL. Other current blockers and partial modules remain as detailed in earlier dated entries; do not add endpoint credit for Reviews, Schedule, Agenda, SessionTimer, or PDF work until their gates pass. The previous profile photo 401 cause remains unconfirmed.
+
+Next: commit only the verified Email Templates source, scenario 93, the Email Templates additions to dbcompare.mjs, verify-email-template-effects.mjs, and these three migration reports. Preserve all unrelated dirty and untracked files. Then continue the next independent incomplete module from the canonical 368-route inventory. Do not rerun Email Templates tests unless a source change or regression requires it.
