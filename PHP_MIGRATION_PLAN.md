@@ -1,6 +1,6 @@
 # PHP Backend Migration Plan
 
-Status as of 2026-11-28: **125/368 API endpoints fully verified (33.97%)**. Latest verified source commit is `357c736` on `php-backend`. Dated entries retain detailed evidence and pending gates. Historical audience backfill remains unresolved. Keep the Node backend and React frontend authoritative until full parity is proven; never push this branch.
+Status as of 2026-11-28: **125/368 API endpoints fully verified (33.97%)**. Latest verified source commit is `d2c788f` on `php-backend`. Dated entries retain detailed evidence and pending gates. Historical audience backfill remains unresolved. Keep the Node backend and React frontend authoritative until full parity is proven; never push this branch.
 Branch: `php-backend` (created locally for this migration; never push).
 Inventory checked against `server/src/app.ts`, all 39 Express route files, middleware, jobs, email, storage, config, `src/lib/api.ts`, React callers, `e2e/`, `load/`, and the files present in `backend-php/`. Historical SQL is available only through Git history. The supplied root `current_schema.sql` was reviewed; its non-destructive resume import and Phase 1 DB verification are complete in the dedicated PHP test database (71 tables, 14 triggers). Five authoritative reference exports are loaded there; the importer decodes the subject/body HEX fields in `email_templates_hex.csv`.
 
@@ -859,3 +859,4 @@ Local verification checkpoint: `357c736` (`Verify PHP Brevo webhook endpoint`). 
 ## Publication verification checkpoint - 2026-11-28
 
 Publication is fully implemented and verified for all seven canonical routes. Scenario 98 passed 27/27 differential requests; guarded database effects passed for settings, individual and bulk paper states, eligibility exclusions and audit attribution. Concurrent publish-all calls matched Node/PHP and produced one effective publisher plus one no-op. PHPUnit 25/62, Composer validation, targeted PHP lint and harness syntax checks pass. Coverage is 125/368 (33.97%). No original Node/React/Playwright edits or schema changes. Source is ready for a scoped local commit; continue with remaining independent modules after checkpointing.
+Publication source checkpoint committed locally as `d2c788f` (`Verify PHP publication workflows`). Branch `php-backend`; fully verified coverage **125/368**; no push. The checkpoint contains only the verified Publication module, its guarded synthetic fixtures/effect and concurrency verifiers, contract scenario 98, and migration documentation.

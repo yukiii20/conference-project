@@ -4,7 +4,7 @@ Last updated: 2026-11-28
 
 ## Current status
 
-**Current fully verified coverage is 125/368 (33.97%).** Verified modules are recorded in dated entries below; partially implemented modules remain excluded. Latest verified source commit: `357c736` on `php-backend`. The historical audience backfill remains unresolved.
+**Current fully verified coverage is 125/368 (33.97%).** Verified modules are recorded in dated entries below; partially implemented modules remain excluded. Latest verified source commit: `d2c788f` on `php-backend`. The historical audience backfill remains unresolved.
 
 | Scope | PHP status | Verification |
 |---|---|---|
@@ -170,3 +170,4 @@ Local verification checkpoint: `357c736` (`Verify PHP Brevo webhook endpoint`). 
 ### Publication module parity - 2026-11-28
 
 All seven Publication routes are fully verified; total is **125/368 (33.97%)**. Scenario 98 passed 27/27 Node/PHP contract comparisons on isolated synthetic conferences, including validation/sanitization, authentication and permission checks, conference isolation, paper eligibility, failure paths, individual and bulk publication. DB checks verified conference settings, eligible-only state, defaults, per-operation audit attribution and no updates to rejected/under-review records. Parallel publish-all calls matched on Node and PHP (one publishes two, one publishes zero); database effects showed exactly two eligible rows and two bulk audits. PHPUnit 25/62, Composer, PHP lint and migration JS syntax checks passed. No original app/test source or schema changes.
+Publication source checkpoint committed locally as `d2c788f` (`Verify PHP publication workflows`). Branch `php-backend`; fully verified coverage **125/368**; no push. The checkpoint contains only the verified Publication module, its guarded synthetic fixtures/effect and concurrency verifiers, contract scenario 98, and migration documentation.
