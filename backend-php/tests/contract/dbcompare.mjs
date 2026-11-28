@@ -57,6 +57,27 @@ const QUERIES = module === 'me' ? {
   approvalNotifications: `SELECT n.type, n.title, n.body, n.link_path, n.entity_type, n.conference_id = rr.conference_id AS scoped
     FROM notifications n JOIN role_requests rr ON n.entity_id = rr.id JOIN users u ON u.id = rr.user_id
     WHERE u.email LIKE ? AND n.title = 'Role request approved'`,
+} : module === 'roleRejection' ? {
+  rejection: `SELECT rr.status, rr.role_code, rr.reject_reason, rr.reviewed_at IS NOT NULL AS reviewed, reviewer.email AS reviewer,
+    (SELECT COUNT(*) FROM conference_members m WHERE m.user_id = u.id AND m.conference_id = rr.conference_id) AS memberships
+    FROM role_requests rr JOIN users u ON u.id = rr.user_id JOIN users reviewer ON reviewer.id = rr.reviewed_by
+    WHERE u.email LIKE ?`,
+  rejectAudit: `SELECT a.action, a.entity_type, a.new_values, a.conference_id = rr.conference_id AS scoped
+    FROM audit_logs a JOIN role_requests rr ON a.entity_id = rr.id JOIN users u ON u.id = rr.user_id
+    WHERE u.email LIKE ? AND a.action = 'role_request.reject'`,
+  rejectEmails: `SELECT e.recipient_email, e.subject, e.template_data, e.status, e.entity_type, e.conference_id = rr.conference_id AS scoped
+    FROM email_logs e JOIN role_requests rr ON e.entity_id = rr.id JOIN users u ON u.id = rr.user_id
+    WHERE u.email LIKE ? AND e.template_key = 'role_request_rejected'`,
+  rejectNotifications: `SELECT n.type, n.title, n.body, n.link_path, n.entity_type, n.conference_id = rr.conference_id AS scoped
+    FROM notifications n JOIN role_requests rr ON n.entity_id = rr.id JOIN users u ON u.id = rr.user_id
+    WHERE u.email LIKE ? AND n.title = 'Role request rejected'`,
+} : module === 'tracks' ? {
+  tracks: `SELECT t.code, t.name, t.description, t.display_order, t.is_active
+    FROM conference_tracks t JOIN conferences c ON c.id = t.conference_id WHERE c.slug LIKE ? ORDER BY t.display_order`,
+  trackAudit: `SELECT a.action, a.entity_type, a.old_values, a.new_values, u.email AS actor, t.display_order
+    FROM audit_logs a JOIN conferences c ON a.conference_id = c.id JOIN users u ON u.id = a.actor_user_id
+    LEFT JOIN conference_tracks t ON a.entity_id = t.id AND t.conference_id = c.id
+    WHERE c.slug LIKE ? AND a.entity_type = 'conference_tracks' ORDER BY a.occurred_at, a.action`,
 } : module === 'conferenceManage' ? {
   conference: `SELECT name, tagline, theme, welcome_text, contact_email, logo_path, banner_path, primary_color
     FROM conferences WHERE slug LIKE ? AND status <> 'draft'`,
@@ -105,8 +126,11 @@ for (const [name, sql] of Object.entries(QUERIES)) {
   }
   const [x, y] = [norm(a, nodeRun), norm(b, phpRun)]
   const missingEffects = (module === 'me' && a.length === 0)
-    || (module === 'notificationDependencies' && (a.length !== 1 || ('scoped' in a[0] && Number(a[0].scoped) !== 1)))
+    || (['notificationDependencies', 'roleRejection'].includes(module)
+      && (a.length !== 1 || ('scoped' in a[0] && Number(a[0].scoped) !== 1)))
+    || (name === 'rejection' && (a[0]?.status !== 'rejected' || Number(a[0]?.memberships) !== 0))
     || (module === 'conferenceManage' && a.length !== (name === 'conference' ? 1 : 7))
+    || (module === 'tracks' && a.length !== (name === 'tracks' ? 2 : 5))
     || (name === 'settingsAudit' && (a.length !== 1 || Number(a[0].correct_updater) !== 1
       || JSON.stringify(a[0].new_values) !== JSON.stringify(a[0].setting_value)))
   if (x !== y || missingEffects) {

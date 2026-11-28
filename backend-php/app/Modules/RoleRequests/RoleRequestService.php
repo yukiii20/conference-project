@@ -35,23 +35,10 @@ final class RoleRequestService
 
     public static function approve(string $actorId, string $requestId): void
     {
-        $target = Db::pool()->first('SELECT conference_id FROM role_requests WHERE id = ? LIMIT 1', [$requestId]);
-        if ($target === null) {
-            throw new NotFoundError(self::MISSING);
-        }
-        Guards::assertConferencePermission($actorId, $target['conference_id'], self::PERMISSION);
+        self::authorizedConference($actorId, $requestId);
 
         Db::tx($actorId, static function (Connection $conn) use ($actorId, $requestId): void {
-            $row = $conn->first(
-                'SELECT user_id, conference_id, role_code, status FROM role_requests WHERE id = ? FOR UPDATE',
-                [$requestId],
-            );
-            if ($row === null) {
-                throw new NotFoundError(self::MISSING);
-            }
-            if ($row['status'] !== 'pending') {
-                throw new BadRequestError('This request has already been reviewed.');
-            }
+            $row = self::lockPending($conn, $requestId);
             $conn->run("UPDATE role_requests SET status = 'approved', reviewed_by = ?, reviewed_at = NOW(3) WHERE id = ?",
                 [$actorId, $requestId]);
             $membership = [$row['conference_id'], $row['user_id'], $row['role_code']];
@@ -75,42 +62,108 @@ final class RoleRequestService
         });
     }
 
-    private static function notifyApproval(Connection $conn, string $requestId, array $row): void
+    public static function reject(string $actorId, string $requestId, string $reason): void
     {
-        $target = $conn->first(
+        $conferenceId = self::authorizedConference($actorId, $requestId);
+        Db::tx($actorId, static function (Connection $conn) use ($actorId, $requestId, $conferenceId, $reason): void {
+            $row = self::lockPending($conn, $requestId);
+            $conn->run(
+                "UPDATE role_requests SET status = 'rejected', reject_reason = ?, reviewed_by = ?, reviewed_at = NOW(3) WHERE id = ?",
+                [$reason, $actorId, $requestId],
+            );
+            Audit::insert($conn, [
+                'actorUserId' => $actorId,
+                'conferenceId' => $conferenceId,
+                'action' => 'role_request.reject',
+                'entityType' => 'role_requests',
+                'entityId' => $requestId,
+                'newValues' => ['reason' => $reason],
+            ]);
+            $target = self::loadTarget($conn, $requestId);
+            $data = self::templateData($target, $row['role_code']) + ['reason' => $reason];
+            $entity = self::entity($row, $requestId);
+            self::queue($conn, $entity, $target['email'], 'role_request_rejected', "Your {$row['role_code']} request", $data);
+            Notifications::notifyUser($conn, $entity + [
+                'type' => 'system',
+                'title' => 'Role request rejected',
+                'body' => $reason,
+            ]);
+        });
+    }
+
+    private static function authorizedConference(string $actorId, string $requestId): string
+    {
+        $target = Db::pool()->first('SELECT conference_id FROM role_requests WHERE id = ? LIMIT 1', [$requestId]);
+        $conferenceId = $target['conference_id'] ?? throw new NotFoundError(self::MISSING);
+        Guards::assertConferencePermission($actorId, $conferenceId, self::PERMISSION);
+        return $conferenceId;
+    }
+
+    private static function lockPending(Connection $conn, string $requestId): array
+    {
+        $row = $conn->first(
+            'SELECT user_id, conference_id, role_code, status FROM role_requests WHERE id = ? FOR UPDATE',
+            [$requestId],
+        ) ?? throw new NotFoundError(self::MISSING);
+        if ($row['status'] !== 'pending') {
+            throw new BadRequestError('This request has already been reviewed.');
+        }
+        return $row;
+    }
+
+    private static function loadTarget(Connection $conn, string $requestId): array
+    {
+        return $conn->first(
             'SELECT u.full_name, u.email, c.name, c.code, c.slug FROM role_requests rr
             JOIN users u ON u.id = rr.user_id JOIN conferences c ON c.id = rr.conference_id
             WHERE rr.id = ? LIMIT 1',
             [$requestId],
-        );
-        if ($target === null) {
-            throw new NotFoundError(self::MISSING);
-        }
-        $template = $conn->first(
-            "SELECT subject FROM email_templates WHERE conference_id IS NULL AND template_key = 'role_request_approved' LIMIT 1",
-        );
-        $role = $row['role_code'];
-        $name = $target['name'];
-        $path = '/c/' . strtr(rawurlencode($target['slug']), ['%21' => '!', '%27' => "'", '%28' => '(', '%29' => ')', '%2A' => '*']) . '/login';
-        $data = [
+        ) ?? throw new NotFoundError(self::MISSING);
+    }
+
+    private static function templateData(array $target, string $role): array
+    {
+        return [
             'full_name' => $target['full_name'],
             'role_name' => $role,
-            'conference_name' => $name,
-            'conference_code' => $target['code'] ?: $name,
-            'sign_in_url' => Env::get('APP_URL') . $path,
+            'conference_name' => $target['name'],
+            'conference_code' => $target['code'] ?: $target['name'],
         ];
-        $entity = [
+    }
+
+    private static function entity(array $row, string $requestId): array
+    {
+        return [
             'userId' => $row['user_id'],
             'conferenceId' => $row['conference_id'],
             'entityType' => 'role_requests',
             'entityId' => $requestId,
         ];
+    }
+
+    private static function queue(Connection $conn, array $entity, string $email, string $key, string $fallback, array $data): void
+    {
+        $template = $conn->first(
+            'SELECT subject FROM email_templates WHERE conference_id IS NULL AND template_key = ? LIMIT 1',
+            [$key],
+        );
         EmailQueue::queue($conn, $entity + [
-            'recipientEmail' => $target['email'],
-            'templateKey' => 'role_request_approved',
-            'subject' => $template === null ? "Your $role request was approved" : EmailQueue::render($template['subject'], $data),
+            'recipientEmail' => $email,
+            'templateKey' => $key,
+            'subject' => $template === null ? $fallback : EmailQueue::render($template['subject'], $data),
             'templateData' => $data,
         ]);
+    }
+
+    private static function notifyApproval(Connection $conn, string $requestId, array $row): void
+    {
+        $target = self::loadTarget($conn, $requestId);
+        $role = $row['role_code'];
+        $name = $target['name'];
+        $path = '/c/' . strtr(rawurlencode($target['slug']), ['%21' => '!', '%27' => "'", '%28' => '(', '%29' => ')', '%2A' => '*']) . '/login';
+        $data = self::templateData($target, $role) + ['sign_in_url' => Env::get('APP_URL') . $path];
+        $entity = self::entity($row, $requestId);
+        self::queue($conn, $entity, $target['email'], 'role_request_approved', "Your $role request was approved", $data);
         Notifications::notifyUser($conn, $entity + [
             'type' => 'system',
             'title' => 'Role request approved',

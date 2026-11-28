@@ -30,6 +30,14 @@ final class RoleRequestRoutes
             RoleRequestService::approve($req->user->id, $req->params['id']);
             return Res::json(['message' => 'Request approved.']);
         });
+        $rejection = Z::object([
+            'reason' => Z::string()->trim()->min(3, 'Please give a short reason.')
+                ->max(500, 'Reason must be 500 characters or fewer.'),
+        ]);
+        $router->post('/:id/reject', Guards::auth(), Validate::body($rejection), static function (Req $req) {
+            RoleRequestService::reject($req->user->id, $req->params['id'], $req->bodyArray()['reason']);
+            return Res::json(['message' => 'Request rejected.']);
+        });
         return $router;
     }
 }

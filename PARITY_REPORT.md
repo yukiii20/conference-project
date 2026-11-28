@@ -4,7 +4,7 @@ Last updated: 2026-11-28
 
 ## Current status
 
-**Phases 2–4 and four notification prerequisites from later phases are verified (45/368).**
+**Phases 2–4, Phase 5 role requests and tracks, and both email-log reads are verified (51/368).**
 
 | Scope | PHP status | Verification |
 |---|---|---|
@@ -19,6 +19,8 @@ Last updated: 2026-11-28
 | Phase 3 `platformSettings` | Verified `GET /api/platform-settings`, `GET /api/admin/platform-settings` and `PATCH /api/admin/platform-settings`. | 10/10 HTTP requests, including invalid fields and forbidden staff reads/writes. Persisted settings and audit values matched. Unchanged Playwright settings spec passed against PHP. |
 | Notification prerequisites | Verified `GET /api/conferences/public`, `GET /api/conferences/:slug`, `GET /api/conferences/:id/role-requests`, `POST /api/role-requests/:id/approve`, `GET /api/conferences/:id/email-log`, and `GET /api/admin/email-log`. | 31/31 contract steps, including a concurrent approval against two PHP servers. Approval, membership, audit, email and notification rows matched. Unchanged notification browser test passed. |
 | Phase 4 additional conference routes | Verified public deadlines, public track count and public stats, management details/update, and logo/banner upload and removal. | 39/39 steps, conference row and seven audit rows matched. Browser checked homepage aggregates and deadlines, and the unchanged edit and logo upload tests passed. Image files were checked for format, dimensions, EXIF orientation/stripping and removal. |
+| Phase 5 role-request rejection | Verified `POST /api/role-requests/:id/reject`, completing the module. | 14/14 steps. Locked concurrent rejection yielded one successful review. The review record, audit, email, notification and absence of membership matched. The browser People tab reflected the rejection. |
+| Phase 5 tracks | Verified list, create, reorder, update and set-active routes. | 19/19 steps including concurrent edits, duplicate names, invalid payloads, conference scope and visibility. Two track rows and five audit rows matched. Browser creation and deactivation passed. |
 | Supplied schema artifact | Read-only audit found 71 table definitions and all 48 core table names required by the Node doctor, 14 triggers, 71 drops, 14 root definers, no events/data. Reviewed import copy removes drops and adapts definers. | Dedicated database contains 71 tables and the exact 14 expected triggers. |
 | DB scope, constraints, transactions and audit effects | MySQL 8.0.46; exact grant set is global USAGE plus `conference_cms_php_test` privileges; 171 FK constraints reference present tables. | Dedicated verification script passed FK rejection, clean rollback, submission history actor capture, audit UPDATE/DELETE protection, and `@app_user_id` reset. No probe rows remain. |
 | DB session and value compatibility | PHP connection sets UTC, `utf8mb4`, `utf8mb4_unicode_ci`; MySQL2 Node pool uses UTC and leaves `decimalNumbers` unset. | UTC and Unicode round-trip passed. PHP returned `DECIMAL(12,2)` `1234.50` as a string, matching mysql2's string behavior for DECIMAL. |
