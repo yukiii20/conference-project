@@ -28,6 +28,8 @@ final class AnalyticsRoutes
 
     public static function platformRouter(): Router
     {
-        return new Router();
+        $router=new Router();
+        $router->get('/analytics',Guards::admin(),Validate::query(self::dateQuery()),static fn(Req $req)=>Res::json(AnalyticsService::platform($req->query)));
+        return $router;
     }
 }

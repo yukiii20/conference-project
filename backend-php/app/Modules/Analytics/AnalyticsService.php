@@ -55,4 +55,55 @@ final class AnalyticsService
             'checkins_per_hour'=>array_map(static fn($h,$n)=>['hour'=>$h,'count'=>$n],array_keys($hours),array_values($hours)),
             'attendance_rate'=>['numerator'=>$checked,'denominator'=>$confirmed,'rate'=>$confirmed?$checked/$confirmed:0]];
     }
+
+    private static function platformSeries(string $from,string $to,array $counts):array
+    {
+        $out=[];
+        for($date=$from;$date<=$to;$date=Timezone::addDaysToDateKey($date,1))$out[]=['date'=>$date,'count'=>$counts[$date]??0];
+        return $out;
+    }
+
+    private static function platformDateRange(string $from,string $to):array
+    {
+        return Timezone::localDateRangeToUtc($from,$to,Timezone::PLATFORM);
+    }
+
+    private static function platformCounts(string $table,string $column,string $from,string $to):array
+    {
+        $range=self::platformDateRange($from,$to);
+        $rows=Db::query("SELECT $column AS at FROM $table WHERE $column BETWEEN ? AND ?",[$range['startUtc'],$range['endUtc']]);
+        $counts=[];
+        foreach($rows as $row){$key=Timezone::localDateKey(Timezone::PLATFORM,self::stamp($row['at']));$counts[$key]=($counts[$key]??0)+1;}
+        return self::platformSeries($from,$to,$counts);
+    }
+
+    /** Port of getPlatformAnalytics; all buckets use the platform's Kathmandu-local date range. */
+    public static function platform(array $input):array
+    {
+        $to=$input['to']??Timezone::localDateKey(Timezone::PLATFORM);
+        $from=$input['from']??Timezone::addDaysToDateKey($to,-29);
+        $range=['from'=>$from,'to'=>$to];
+        $conferenceRows=Db::query('SELECT status AS name,COUNT(*) AS count FROM conferences WHERE deleted_at IS NULL GROUP BY status ORDER BY status');
+        $conferences=array_map(static fn($row)=>['name'=>$row['name'],'count'=>(int)$row['count']],$conferenceRows);
+        $users=self::platformCounts('users','created_at',$from,$to);
+
+        $dateRange=self::platformDateRange($from,$to);
+        $emailRows=Db::query('SELECT queued_at,status FROM email_logs WHERE queued_at BETWEEN ? AND ?',[$dateRange['startUtc'],$dateRange['endUtc']]);
+        $sent=[];$failed=[];
+        foreach($emailRows as $row){
+            $date=Timezone::localDateKey(Timezone::PLATFORM,self::stamp($row['queued_at']));
+            if(in_array($row['status'],['sent','delivered'],true))$sent[$date]=($sent[$date]??0)+1;
+            elseif(in_array($row['status'],['failed','bounced'],true))$failed[$date]=($failed[$date]??0)+1;
+        }
+        $days=self::platformSeries($from,$to,[]);
+        $emails=array_map(static fn($day)=>['date'=>$day['date'],'sent'=>$sent[$day['date']]??0,'failed'=>$failed[$day['date']]??0],$days);
+
+        $suggestionRange=self::platformDateRange($from,$to);
+        $suggestionRows=Db::query('SELECT created_at FROM suggestions WHERE created_at BETWEEN ? AND ?',[$suggestionRange['startUtc'],$suggestionRange['endUtc']]);
+        $weeks=[];
+        foreach($suggestionRows as $row){$local=Timezone::localDateKey(Timezone::PLATFORM,self::stamp($row['created_at']));$week=Timezone::weekStartKey($local);$weeks[$week]=($weeks[$week]??0)+1;}
+        ksort($weeks,SORT_STRING);
+        $suggestions=array_map(static fn($week,$count)=>['week_start'=>$week,'count'=>$count],array_keys($weeks),array_values($weeks));
+        return ['range'=>$range,'conferences_by_status'=>$conferences,'users_over_time'=>$users,'emails_per_day'=>$emails,'suggestions_per_week'=>$suggestions];
+    }
 }
