@@ -65,6 +65,9 @@ final class AudienceRoutes
             AudienceContent::assertAudienceAbstractsOn($req->params['id']);
             return Res::json(AudienceContent::acceptedAbstracts($req->params['id'], $req->query));
         });
+        $router->get('/:id/audience/certificate-progress', Guards::permission('audience.view_content'), static fn (Req $req) => Res::json(
+            AudienceContent::certificateProgress($req->params['id'], $req->user->id),
+        ));
         $router->get('/:id/abstracts/public', static function (Req $req) {
             AudienceContent::assertPublicAbstractsOn($req->params['id']);
             return Res::json(AudienceContent::acceptedAbstracts($req->params['id'], $req->query));

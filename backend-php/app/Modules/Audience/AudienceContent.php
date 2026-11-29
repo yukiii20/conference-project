@@ -14,6 +14,75 @@ final class AudienceContent
 {
     private const ACCEPTED_STATUSES = ['accepted', 'full_paper_pending', 'full_paper_submitted', 'final_approved', 'scheduled', 'presented', 'completed'];
 
+    public static function certificateProgress(string $conferenceId, string $userId): array
+    {
+        \App\Auth\SessionScope::assertConferenceInSession($conferenceId);
+        $timezone = Db::pool()->first('SELECT timezone FROM conferences WHERE id = ? LIMIT 1', [$conferenceId])['timezone'] ?? 'Asia/Kathmandu';
+        $registration = Db::pool()->first(
+            'SELECT r.id, EXISTS (SELECT 1 FROM conference_attendance ca WHERE ca.registration_id = r.id) AS checked_in
+             FROM registrations r WHERE r.conference_id = ? AND r.user_id = ? AND r.status = ? LIMIT 1',
+            [$conferenceId, $userId, 'confirmed'],
+        );
+        $minimum = Db::pool()->first('SELECT certificate_min_sessions FROM conference_settings WHERE conference_id = ? LIMIT 1', [$conferenceId])['certificate_min_sessions'] ?? null;
+        $release = Db::pool()->first("SELECT opens_at, opens_at <= NOW(3) AS released FROM conference_deadlines WHERE conference_id = ? AND deadline_type = 'certificate_release' LIMIT 1", [$conferenceId]);
+        $attendanceRows = Db::query('SELECT method, COUNT(*) AS n FROM session_attendance WHERE conference_id = ? AND user_id = ? GROUP BY method', [$conferenceId, $userId]);
+        $certificate = Db::pool()->first(
+            "SELECT c.id, c.certificate_number, c.status FROM certificates c
+             JOIN conference_deadlines cd ON cd.conference_id = c.conference_id AND cd.deadline_type = 'certificate_release' AND cd.opens_at <= NOW(3)
+             WHERE c.conference_id = ? AND c.recipient_user_id = ? AND c.certificate_type = 'participation'
+             ORDER BY c.issued_at DESC LIMIT 1",
+            [$conferenceId, $userId],
+        );
+
+        $byMethod = ['qr' => 0, 'online' => 0, 'manual' => 0];
+        foreach ($attendanceRows as $row) {
+            $byMethod[$row['method']] = (int) $row['n'];
+        }
+        $attended = array_sum($byMethod);
+        $registered = $registration !== null;
+        $checkedIn = (bool) ($registration['checked_in'] ?? false);
+        $enough = $minimum === null || $attended >= (int) $minimum;
+        $eligible = $registered && $checkedIn && $enough;
+        $released = (bool) ($release['released'] ?? false);
+        $releaseAt = $release === null ? null : \App\Core\Json::isoDate($release['opens_at']);
+        if (!$registered) {
+            $message = 'You need a confirmed registration to get a certificate.';
+        } elseif (!$checkedIn) {
+            $message = 'You have not been checked in yet. Show your QR ticket at the registration desk.';
+        } elseif (!$enough) {
+            $need = (int) $minimum - $attended;
+            $message = "You have attended {$attended} of the {$minimum} sessions needed. Attend {$need} more: scan your ticket at the session door, or use Join online.";
+        } elseif (($certificate['status'] ?? null) === 'revoked') {
+            $message = 'Your certificate was withdrawn by the organisers. Contact them if you think this is a mistake.';
+        } elseif ($certificate !== null) {
+            $message = 'Your certificate is ready to download.';
+        } elseif (!$released) {
+            $date = $releaseAt === null ? null : self::formatReleaseDate($releaseAt, (string) $timezone);
+            $message = $date !== null ? "You qualify. Certificates are available from {$date}." : 'You qualify. Certificates will be available once the organisers release them.';
+        } else {
+            $message = 'You qualify. The organisers have not issued your certificate yet - check back soon.';
+        }
+
+        return [
+            'registered' => $registered, 'checked_in' => $checkedIn, 'sessions_attended' => $attended,
+            'sessions_by_method' => $byMethod, 'min_sessions' => $minimum === null ? null : (int) $minimum,
+            'release_at' => $releaseAt, 'released' => $released, 'eligible' => $eligible,
+            'certificate' => $certificate, 'message' => $message,
+        ];
+    }
+
+    private static function formatReleaseDate(string $iso, string $timezone): ?string
+    {
+        try {
+            $date = new \DateTimeImmutable($iso, new \DateTimeZone('UTC'));
+            $formatter = new \IntlDateFormatter('en-GB', \IntlDateFormatter::NONE, \IntlDateFormatter::NONE, $timezone, \IntlDateFormatter::GREGORIAN, 'd MMMM yyyy');
+            $formatted = $formatter->format($date);
+            return $formatted === false ? null : $formatted;
+        } catch (\Throwable) {
+            return substr($iso, 0, 10);
+        }
+    }
+
     private static function settings(string $conferenceId): array
     {
         return Db::pool()->first(
@@ -26,6 +95,17 @@ final class AudienceContent
     {
         if (!(bool) self::settings($conferenceId)['audience_abstracts_enabled']) {
             throw new ForbiddenError('The organisers have not published the accepted abstracts yet.');
+        }
+    }
+
+    public static function assertPublicAbstractsOn(string $conferenceId): void
+    {
+        $conference = Db::pool()->first('SELECT status FROM conferences WHERE id = ? AND deleted_at IS NULL LIMIT 1', [$conferenceId]);
+        if ($conference === null || $conference['status'] === 'draft') {
+            throw new NotFoundError('This conference does not exist.');
+        }
+        if (!(bool) self::settings($conferenceId)['public_abstracts_enabled']) {
+            throw new NotFoundError('Not found.');
         }
     }
 
