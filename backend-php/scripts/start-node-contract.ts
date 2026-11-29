@@ -1,5 +1,6 @@
 import { createRequire } from 'node:module'
 import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 
 // Contract-test bootstrap for the authoritative Node app. It takes all database
 // credentials from backend-php/.env and refuses any target except the isolated PHP DB.
@@ -43,7 +44,7 @@ Object.assign(process.env, phpEnv, {
   NODE_ENV: 'test',
   EMAIL_MODE: 'console',
   STORAGE_DRIVER: 'local',
-  STORAGE_DIR: '../backend-php/storage-node-contract',
+  STORAGE_DIR: fileURLToPath(new URL('../storage-node-contract/', import.meta.url)),
   ...(process.env.MIGRATION_TEST_WEBHOOK_SECRET ? { BREVO_WEBHOOK_SECRET: process.env.MIGRATION_TEST_WEBHOOK_SECRET } : {}),
   CLIENT_ORIGIN: process.env.CLIENT_ORIGIN || phpEnv.CLIENT_ORIGIN || 'http://localhost:5273',
   PORT: String(contractPort),
