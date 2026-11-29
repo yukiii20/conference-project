@@ -21,10 +21,15 @@ foreach(['zn'.$stamp.'0','zp'.$stamp.'0'] as $run){
     if(!$conference||!$convenor)throw new RuntimeException("Synthetic fixture missing for {$run}.");
     $setting=$db->first('SELECT payment_instructions,payment_qr_path FROM conference_settings WHERE conference_id=?',[$conference['id']]);
     if(!$setting||$setting['payment_instructions']!=='Pay by bank transfer'||$setting['payment_qr_path']!==null)throw new RuntimeException("Payment setting differs for {$run}.");
-    $audits=$db->query("SELECT actor_user_id,action,new_values FROM audit_logs WHERE conference_id=? AND entity_type='conference_settings' AND entity_id=? AND action='payment_settings.update' ORDER BY occurred_at,id",[$conference['id'],$conference['id']]);
-    if(count($audits)!==1||(string)$audits[0]['actor_user_id']!==(string)$convenor['id']||$audits[0]['action']!=='payment_settings.update')throw new RuntimeException("Payment settings audit differs for {$run}.");
+    $audits=$db->query("SELECT actor_user_id,action,new_values FROM audit_logs WHERE conference_id=? AND entity_type='conference_settings' AND entity_id=? AND action IN ('payment_settings.update','payment_settings.upload_qr','payment_settings.remove_qr') ORDER BY occurred_at,id",[$conference['id'],$conference['id']]);
+    if(count($audits)!==3||array_column($audits,'action')!==['payment_settings.update','payment_settings.upload_qr','payment_settings.remove_qr'])throw new RuntimeException("Payment settings audit sequence differs for {$run}.");
+    foreach($audits as $audit)if((string)$audit['actor_user_id']!==(string)$convenor['id'])throw new RuntimeException("Payment settings audit actor differs for {$run}.");
     $values=$audits[0]['new_values'];
     if(!is_object($values)||(int)($values->payment_instructions_length??-1)!==20)throw new RuntimeException("Sanitized settings audit payload differs for {$run}.");
+    $uploaded=is_string($audits[1]['new_values'])?json_decode($audits[1]['new_values']):$audits[1]['new_values'];
+    if(!is_object($uploaded)||(int)($uploaded->size_bytes??0)<=0)throw new RuntimeException("QR upload audit payload differs for {$run}.");
+    $leftover=glob(\App\Storage\Storage::root().DIRECTORY_SEPARATOR.'private'.DIRECTORY_SEPARATOR.'conferences'.DIRECTORY_SEPARATOR.$conference['id'].DIRECTORY_SEPARATOR.'payment'.DIRECTORY_SEPARATOR.'payment-qr-*')?:[];
+    if($leftover!==[])throw new RuntimeException("A removed synthetic QR file remains in PHP private storage for {$run}.");
 }
 Db::closeAll();
-echo "Paired synthetic settings and actor-attributed audit effects match in conference_cms_php_test.\n";
+echo "Paired synthetic settings, QR upload/removal, audit effects and PHP private-file cleanup match in conference_cms_php_test.\n";
