@@ -65,3 +65,20 @@ test('audience programme is available through the authenticated API', async ({ p
   expect(Array.isArray(programme.tracks)).toBe(true)
   expect(Array.isArray(programme.rooms)).toBe(true)
 })
+
+test('accepted abstracts audience response does not expose private submission fields', async ({ page }) => {
+  await page.goto('/super-admin/login')
+  await page.locator('#sa-email').fill('e2e-admin@example.com')
+  await page.locator('#sa-password').fill('Str0ng!Pass1')
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page).toHaveURL(/\/super-admin$/)
+  const conference = await (await page.request.get('/api/conferences/e2e-conf')).json()
+  const response = await page.request.get(`/api/conferences/${conference.conference.id}/audience/abstracts`)
+  expect(response.status()).toBe(200)
+  const payload = await response.json()
+  expect(Array.isArray(payload.abstracts)).toBe(true)
+  for (const item of payload.abstracts) {
+    expect(Object.keys(item).sort()).toEqual(['abstract', 'authors', 'id', 'keywords', 'presentation_preference', 'submission_code', 'title', 'track'].sort())
+    for (const author of item.authors) expect(Object.keys(author).sort()).toEqual(['affiliation', 'full_name'])
+  }
+})

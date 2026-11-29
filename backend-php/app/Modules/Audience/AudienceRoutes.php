@@ -61,6 +61,10 @@ final class AudienceRoutes
         $router->get('/:id/audience/programme', Guards::permission('audience.view_content'), static fn (Req $req) => Res::json(
             AudienceContent::programme($req->params['id'], $req->user->id),
         ));
+        $router->get('/:id/audience/abstracts', Guards::permission('audience.view_accepted_abstracts'), static function (Req $req) {
+            AudienceContent::assertAudienceAbstractsOn($req->params['id']);
+            return Res::json(AudienceContent::acceptedAbstracts($req->params['id'], $req->query));
+        });
         return $router;
     }
 }
