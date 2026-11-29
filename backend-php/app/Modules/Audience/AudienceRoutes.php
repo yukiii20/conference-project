@@ -80,6 +80,13 @@ final class AudienceRoutes
             ]);
             return Res::json(['message' => 'Your ticket is on its way to your email.']);
         });
+        $router->get('/:id/my-ticket', Guards::auth(), static function (Req $req) {
+            $ticket = Ticket::myTicket($req->params['id'], $req->user->id);
+            if ($ticket === null) {
+                throw new NotFoundError('You do not have an active registration for this conference.');
+            }
+            return Res::json($ticket, 200, ['Cache-Control' => 'no-store']);
+        });
         return $router;
     }
 }

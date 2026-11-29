@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Audience;
 
+use App\Auth\SessionScope;
 use App\Core\AppError;
 use App\Core\Env;
 use App\Core\NotFoundError;
@@ -11,6 +12,9 @@ use App\Db\Connection;
 use App\Db\Db;
 use App\Email\EmailQueue;
 use App\Support\Audit;
+use chillerlan\QRCode\Output\QRGdImagePNG;
+use chillerlan\QRCode\QRCode;
+use chillerlan\QRCode\QROptions;
 
 /** Port of modules/audience/ticket.ts. */
 final class Ticket
@@ -27,6 +31,81 @@ final class Ticket
             return \App\Core\Json::isoDate($value) !== '' ? substr(\App\Core\Json::isoDate($value), 0, 10) : '';
         }
         return substr((string) $value, 0, 10);
+    }
+
+    private static function timestamp(mixed $value): string
+    {
+        if ($value instanceof \DateTimeInterface) {
+            return \App\Core\Json::isoDate($value);
+        }
+        return \App\Core\Json::isoDate(new \DateTimeImmutable((string) $value, new \DateTimeZone('UTC')));
+    }
+
+    /** Returns only the signed-in owner's active ticket; the QR token stays inside its PNG. */
+    public static function myTicket(string $conferenceRef, string $userId): ?array
+    {
+        $row = Db::pool()->first(
+            "SELECT r.id, r.registration_number, r.status, r.registered_at, r.qr_token, rc.name AS category_name,
+                    EXISTS (SELECT 1 FROM conference_attendance ca WHERE ca.registration_id = r.id) AS checked_in,
+                    u.full_name, u.email, c.id AS conference_id, c.name, c.short_name, c.slug, c.start_date, c.end_date,
+                    c.timezone, c.venue_name, c.address, c.city
+             FROM registrations r
+             JOIN registration_categories rc ON rc.id = r.category_id
+             JOIN users u ON u.id = r.user_id
+             JOIN conferences c ON c.id = r.conference_id AND c.deleted_at IS NULL
+             WHERE (c.id = ? OR c.slug = ?) AND r.user_id = ? AND r.status <> 'cancelled'
+             ORDER BY r.registered_at DESC LIMIT 1",
+            [$conferenceRef, mb_strtolower($conferenceRef), $userId],
+        );
+        if ($row === null) {
+            $conference = Db::pool()->first(
+                'SELECT id FROM conferences WHERE (id = ? OR slug = ?) AND deleted_at IS NULL LIMIT 1',
+                [$conferenceRef, mb_strtolower($conferenceRef)],
+            );
+            if ($conference !== null) {
+                SessionScope::assertConferenceInSession((string) $conference['id']);
+            }
+            return null;
+        }
+        SessionScope::assertConferenceInSession((string) $row['conference_id']);
+
+        $qrDataUrl = null;
+        if ($row['status'] === 'confirmed') {
+            $options = new QROptions([
+                'outputInterface' => QRGdImagePNG::class,
+                'outputBase64' => false,
+                'scale' => 5,
+                'quietzoneSize' => 2,
+            ]);
+            $png = (new QRCode($options))->render((string) Env::get('APP_URL') . '/checkin/' . $row['qr_token']);
+            $source = imagecreatefromstring($png);
+            if ($source === false) {
+                throw new \RuntimeException('Could not render the ticket QR code.');
+            }
+            $image = imagecreatetruecolor(360, 360);
+            imagecopyresized($image, $source, 0, 0, 0, 0, 360, 360, imagesx($source), imagesy($source));
+            ob_start();
+            imagepng($image);
+            $resized = ob_get_clean();
+            imagedestroy($source);
+            imagedestroy($image);
+            $qrDataUrl = 'data:image/png;base64,' . base64_encode((string) $resized);
+        }
+
+        return [
+            'registration' => [
+                'id' => $row['id'], 'registration_number' => $row['registration_number'], 'status' => $row['status'],
+                'category_name' => $row['category_name'], 'registered_at' => self::timestamp($row['registered_at']),
+                'checked_in' => (bool) $row['checked_in'],
+            ],
+            'holder' => ['full_name' => $row['full_name'], 'email' => $row['email']],
+            'conference' => [
+                'id' => $row['conference_id'], 'name' => $row['name'], 'short_name' => $row['short_name'],
+                'slug' => $row['slug'], 'start_date' => self::dateOnly($row['start_date']), 'end_date' => self::dateOnly($row['end_date']),
+                'timezone' => $row['timezone'], 'venue_name' => $row['venue_name'], 'address' => $row['address'], 'city' => $row['city'],
+            ],
+            'qr_data_url' => $qrDataUrl,
+        ];
     }
 
     /** Queues the ticket email for the person's current registration; null when there is none. */
