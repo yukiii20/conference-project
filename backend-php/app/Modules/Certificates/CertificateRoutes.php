@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Certificates;
 
+use App\Core\BadRequestError;
 use App\Http\Middleware\Guards;
 use App\Http\Middleware\Validate;
 use App\Http\Req;
@@ -54,6 +55,8 @@ final class CertificateRoutes
         $r->get('/:id/certificate-templates',$permission,static fn(Req $q)=>Res::json(['templates'=>CertificateService::listTemplates($q->params['id'])]));
         $r->post('/:id/certificate-templates',$permission,Validate::body(self::templateSchema()),static fn(Req $q)=>Res::json(CertificateService::createTemplate($q->user->id,$q->params['id'],$q->bodyArray(),Audit::context($q)),201));
         $r->patch('/:id/certificate-templates/:templateId',$permission,Validate::body(self::templateSchema()),static function(Req $q){CertificateService::updateTemplate($q->user->id,$q->params['id'],$q->params['templateId'],$q->bodyArray(),Audit::context($q));return Res::json(['message'=>'Template updated.']);});
+        $automatic=['participation','presentation','reviewer','session_chair','staff'];
+        $r->get('/:id/certificates/preview',$permission,static function(Req $q)use($automatic){$type=$q->query['type']??null;if(!is_string($type)||!in_array($type,$automatic,true))throw new BadRequestError('Choose a valid certificate type.');return Res::json(CertificateService::previewEligibleCount($q->params['id'],$type));});
         return $r;
     }
 

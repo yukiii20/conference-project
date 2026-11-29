@@ -51,4 +51,20 @@ final class CertificateService
             Audit::insert($c,['actorUserId'=>$actor,'conferenceId'=>$conference,'action'=>'certificate_template.update','entityType'=>'certificate_templates','entityId'=>$id,'newValues'=>['name'=>$input['name'],'is_active'=>$input['is_active']],'ipAddress'=>$context['ipAddress']??null,'userAgent'=>$context['userAgent']??null]);
         });
     }
+
+    public static function previewEligibleCount(string $conference,string $type):array
+    {
+        $recipients=match($type){
+            'participation'=>Db::query("SELECT DISTINCT r.user_id,'-' submission_id,'-' session_id FROM registrations r JOIN users u ON u.id=r.user_id JOIN conference_settings cs ON cs.conference_id=r.conference_id WHERE r.conference_id=? AND r.status='confirmed' AND EXISTS(SELECT 1 FROM conference_attendance ca WHERE ca.registration_id=r.id) AND (cs.certificate_min_sessions IS NULL OR (SELECT COUNT(*) FROM session_attendance sa WHERE sa.user_id=r.user_id AND sa.conference_id=r.conference_id)>=cs.certificate_min_sessions)",[$conference]),
+            'presentation'=>Db::query("SELECT DISTINCT p.presenter_user_id user_id,p.submission_id,'-' session_id FROM presentations p JOIN users u ON u.id=p.presenter_user_id WHERE p.conference_id=? AND p.status='presented' AND p.presenter_user_id IS NOT NULL",[$conference]),
+            'reviewer'=>Db::query("SELECT DISTINCT ra.reviewer_id user_id,'-' submission_id,'-' session_id FROM review_assignments ra JOIN reviews rv ON rv.assignment_id=ra.id JOIN users u ON u.id=ra.reviewer_id WHERE ra.conference_id=? AND rv.status='submitted'",[$conference]),
+            'session_chair'=>Db::query("SELECT DISTINCT sc.user_id, '-' submission_id,sc.session_id FROM session_chairs sc JOIN conference_sessions s ON s.id=sc.session_id JOIN users u ON u.id=sc.user_id WHERE s.conference_id=? AND s.status='published' AND s.ends_at<NOW(3)",[$conference]),
+            'staff'=>Db::query("SELECT DISTINCT cm.user_id,'-' submission_id,'-' session_id FROM conference_members cm JOIN users u ON u.id=cm.user_id WHERE cm.conference_id=? AND cm.role_code='staff' AND cm.status='active'",[$conference]),
+            default=>[],
+        };
+        $issued=Db::query("SELECT submission_id,session_id FROM certificates WHERE conference_id=? AND certificate_type=? AND status='issued'",[$conference,$type]);
+        $keys=[];foreach($issued as $row)$keys[($row['submission_id']??'-').'|'.($row['session_id']??'-')]=true;
+        $new=0;foreach($recipients as $recipient){$key=($recipient['submission_id']??'-').'|'.($recipient['session_id']??'-');if(!isset($keys[$key]))$new++;}
+        return ['eligible'=>count($recipients),'already_issued'=>count($keys),'new'=>$new];
+    }
 }
