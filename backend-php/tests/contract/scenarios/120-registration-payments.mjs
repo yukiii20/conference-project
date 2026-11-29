@@ -1,0 +1,32 @@
+const password='Str0ng!Pass1', conference='notif-$RUN-open', conf='/api/conferences/{{conf}}'
+const start='2020-01-01T00:00:00.000Z', end='2099-01-01T00:00:00.000Z'
+const fee={fee_type:'regular',amount:25,currency:'NPR',valid_from:start,valid_until:end,is_active:true}
+export default [{name:'registration payments, auto-confirmation, void and fee waiver',steps:[
+  {path:'/api/conferences/notif-$RUN-open',expectStatus:200,save:{conf:'conference.id'}},
+  {method:'GET',path:conf+'/registrations/00000000-0000-4000-8000-000000000001/payments',as:'anonymous',expectStatus:401},
+  {method:'POST',path:'/api/auth/login',as:'author',body:{email:'contract-author-$RUN@example.com',password,role:'author',conference},expectStatus:200},
+  {path:conf+'/registrations/00000000-0000-4000-8000-000000000001/payments',as:'author',expectStatus:403},
+  {method:'POST',path:conf+'/registrations/00000000-0000-4000-8000-000000000001/payments',as:'author',body:{amount:1,method:'cash'},expectStatus:403},
+  {method:'POST',path:'/api/auth/login',as:'convenor',body:{email:'e2e-convenor@example.com',password,role:'convenor',conference},expectStatus:200},
+  {path:conf+'/registration-categories/public',as:'convenor',expectStatus:200,save:{category:'categories.0.id'}},
+  {method:'POST',path:conf+'/registration-categories/{{category}}/fees',as:'convenor',body:fee,expectStatus:201},
+  {method:'PUT',path:conf+'/deadlines',as:'convenor',body:{deadlines:[{deadline_type:'registration',opens_at:new Date(Date.now()-3600000).toISOString(),closes_at:new Date(Date.now()+86400000).toISOString()}]},expectStatus:200},
+  {method:'POST',path:'/api/auth/login',as:'author',body:{email:'contract-author-$RUN@example.com',password,role:'author',conference},expectStatus:200},
+  {method:'POST',path:conf+'/register',as:'author',body:{category_id:'{{category}}'},expectStatus:201,save:{registration:'id'},expectJson:{status:'pending',amount_due:25,currency:'NPR'}},
+  {path:conf+'/registrations/{{registration}}/payments',as:'convenor',expectStatus:200,expectJson:{payments:[],amount_due:'25.00',amount_paid:0,currency:'NPR'}},
+  {method:'POST',path:conf+'/registrations/{{registration}}/payments',as:'convenor',body:{amount:0,method:'cash'},expectStatus:400},
+  {method:'POST',path:conf+'/registrations/{{registration}}/payments',as:'convenor',body:{amount:1,method:'invalid'},expectStatus:400},
+  {method:'POST',path:conf+'/registrations/{{registration}}/payments',as:'convenor',body:{amount:1,method:'cash',paid_at:'not-a-date'},expectStatus:400},
+  {method:'POST',path:conf+'/registrations/{{registration}}/payments',as:'convenor',body:{amount:10.005,method:'cash',reference:'  synthetic receipt  '},expectStatus:201,save:{firstPayment:'id'},expectJson:{amount_paid:10.01,confirmed:false}},
+  {path:conf+'/registrations/{{registration}}/payments',as:'convenor',expectStatus:200,expectJson:{'payments.length':1,'payments.0.amount':'10.01','payments.0.method':'cash','payments.0.provider_reference':'synthetic receipt','payments.0.status':'successful',amount_paid:10.01}},
+  {method:'POST',path:conf+'/registrations/{{registration}}/payments',as:'convenor',body:{amount:14.99,method:'bank_transfer'},expectStatus:201,save:{secondPayment:'id'},expectJson:{amount_paid:25,confirmed:true}},
+  {path:conf+'/registrations/{{registration}}/payments',as:'convenor',expectStatus:200,expectJson:{'payments.length':2,amount_paid:25}},
+  {method:'POST',path:conf+'/registrations/{{registration}}/payments/{{firstPayment}}/void',as:'convenor',body:{reason:'Synthetic duplicate receipt'},expectStatus:200,expectJson:{message:'Payment voided.'}},
+  {path:conf+'/registrations/{{registration}}/payments',as:'convenor',expectStatus:200,expectJson:{'payments.0.status':'successful','payments.1.status':'cancelled',amount_paid:14.99}},
+  {method:'POST',path:conf+'/registrations/{{registration}}/payments/{{firstPayment}}/void',as:'convenor',body:{reason:'Repeated synthetic void'},expectStatus:409},
+  {method:'POST',path:conf+'/registrations/{{registration}}/waive',as:'convenor',body:{reason:'Synthetic sponsored attendance'},expectStatus:200,expectJson:{message:'Fee waived.'}},
+  {path:conf+'/registrations/{{registration}}/payments',as:'convenor',expectStatus:200,expectJson:{amount_due:'0.00',amount_paid:14.99}},
+  {method:'POST',path:conf+'/registrations/{{registration}}/waive',as:'convenor',body:{reason:'Repeat waiver'},expectStatus:400},
+  {path:'/api/conferences/notif-$RUN-draft/registrations/{{registration}}/payments',as:'convenor',expectStatus:403},
+  {method:'POST',path:'/api/conferences/notif-$RUN-draft/registrations/{{registration}}/payments/{{secondPayment}}/void',as:'convenor',body:{reason:'Wrong conference attempt'},expectStatus:403},
+]}]

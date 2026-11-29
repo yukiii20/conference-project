@@ -76,6 +76,7 @@ final class Routes
         $add('/api/conferences', 'App\\Modules\\ActivityLog\\ActivityLogRoutes');
         $add('/api/conferences', 'App\\Modules\\Registration\\RegistrationRoutes');
         $add('/api/conferences', 'App\\Modules\\Registration\\RegistrationFeeRoutes');
+        $add('/api/conferences', 'App\\Modules\\Registration\\RegistrationPaymentRoutes');
         $add('/api/conferences', 'App\\Modules\\Audience\\AudienceRoutes');
         $add('/api/conferences', 'App\\Modules\\Publication\\PublicationRoutes');
         $add('/api/conferences', 'App\\Modules\\Archive\\ArchiveRoutes');
