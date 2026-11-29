@@ -15,5 +15,9 @@ test('audience feedback summary loads for a conference convenor', async ({ page 
   expect(response.status()).toBe(200)
   expect(response.headers()['cache-control']).toContain('no-store')
   await expect(page.getByText('How the Audience rated the conference')).toBeVisible()
+  const downloadPromise = page.waitForEvent('download')
+  await page.getByRole('link', { name: 'Export CSV' }).click()
+  const download = await downloadPromise
+  expect(download.suggestedFilename()).toBe('audience-feedback.csv')
   expect(consoleErrors).toEqual([])
 })

@@ -27,6 +27,14 @@ final class AudienceRoutes
                 ['Cache-Control' => 'no-store'],
             );
         });
+        $router->get('/:id/audience-feedback/export.csv', Guards::auth(), static function (Req $req) {
+            $summary = AudienceFeedback::summary($req->user->id, $req->params['id'], $req->query);
+            return Res::send("\xEF\xBB\xBF" . AudienceFeedback::csv($summary), 200, [
+                'Content-Type' => 'text/csv; charset=utf-8',
+                'Content-Disposition' => 'attachment; filename="audience-feedback.csv"',
+                'Cache-Control' => 'no-store',
+            ]);
+        });
         return $router;
     }
 }
@@ -174,5 +182,38 @@ final class AudienceFeedback
         return ['scope' => $all ? 'all' : 'chair',
             'conference' => $all ? ['count' => count($visibleConferenceValues), 'average' => self::average($visibleConferenceValues), 'distribution' => self::distribution($visibleConferenceValues)] : null,
             'sessions' => $sessions, 'items' => $items];
+    }
+
+    public static function csv(array $summary): string
+    {
+        $lines = [self::csvRow(['Type', 'Session', 'Rating', 'Feedback', 'From', 'Status', 'Submitted', 'Last edited'])];
+        foreach ($summary['items'] as $item) {
+            $lines[] = self::csvRow([
+                $item['kind'] === 'conference' ? 'Conference' : 'Session',
+                $item['session_title'] ?? '', $item['rating'], $item['text'] ?? '',
+                $item['author_name'] ?? 'Anonymous', $item['status'], $item['created_at'], $item['updated_at'],
+            ]);
+        }
+        return implode("\r\n", $lines) . "\r\n";
+    }
+
+    private static function csvRow(array $values): string
+    {
+        return implode(',', array_map(static function (mixed $value): string {
+            if ($value === null) {
+                $text = '';
+            } elseif ($value instanceof \DateTimeInterface) {
+                $text = \App\Core\Json::isoDate($value);
+            } elseif (is_string($value)) {
+                $text = preg_match('/^[=+\-@\t\r]/', $value) ? "'" . $value : $value;
+            } elseif (is_bool($value)) {
+                $text = $value ? 'true' : 'false';
+            } elseif (is_array($value) || is_object($value)) {
+                $text = \App\Core\Json::encode($value);
+            } else {
+                $text = (string) $value;
+            }
+            return '"' . str_replace('"', '""', $text) . '"';
+        }, $values));
     }
 }
