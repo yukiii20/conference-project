@@ -55,6 +55,9 @@ final class AudienceRoutes
             ];
             return Res::json(['settings' => $settings]);
         });
+        $router->get('/:id/audience/speakers', Guards::permission('audience.view_content'), static fn (Req $req) => Res::json([
+            'speakers' => AudienceContent::speakers($req->params['id']),
+        ]));
         return $router;
     }
 }

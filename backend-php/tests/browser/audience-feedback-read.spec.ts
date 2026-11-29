@@ -36,3 +36,16 @@ test('audience settings load for a conference convenor', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Audience', exact: true })).toBeVisible()
   await expect(page.getByText('Q&A stays open after a session (minutes)')).toBeVisible()
 })
+
+
+test('audience speaker directory is available through the authenticated API', async ({ page }) => {
+  await page.goto('/super-admin/login')
+  await page.locator('#sa-email').fill('e2e-admin@example.com')
+  await page.locator('#sa-password').fill('Str0ng!Pass1')
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page).toHaveURL(/\/super-admin$/)
+  const conference = await (await page.request.get('/api/conferences/e2e-conf')).json()
+  const response = await page.request.get(`/api/conferences/${conference.conference.id}/audience/speakers`)
+  expect(response.status()).toBe(200)
+  expect(Array.isArray((await response.json()).speakers)).toBe(true)
+})
