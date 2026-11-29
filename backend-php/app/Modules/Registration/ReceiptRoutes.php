@@ -29,6 +29,9 @@ final class ReceiptRoutes
         $r->post('/:id/my-registration/receipt',Guards::auth(),static function(Req $q,callable $next){\App\Support\ConferenceEnded::assertNotEnded(\App\Db\Db::pool(),$q->params['id']);return $next($q);},RateLimit::upload(),static function(Req $q){RegistrationReceiptService::upload($q->user->id,$q->params['id'],$q->files['file']??null,$q->postFields,Audit::context($q));return Res::json(['message'=>'Receipt uploaded. The organisers will confirm your registration.'],201);});
         $r->get('/:id/my-registration/receipt',Guards::auth(),static fn(Req $q)=>RegistrationReceiptService::mine($q->params['id'],$q->user->id));
         $r->get('/:id/registrations/:registrationId/receipt',Guards::permission('registration.manage'),static fn(Req $q)=>RegistrationReceiptService::organiser($q->params['id'],$q->params['registrationId']));
+        $reason=Z::string()->transform(static fn($v)=>is_string($v)?\App\Modules\Archive\ArchiveService::plainText($v):'')
+            ->pipe(Z::string()->min(3,'Give a short reason the participant can act on.')->max(500,'Keep the reason to 500 characters or fewer.'));
+        $r->post('/:id/registrations/:registrationId/reject',Guards::permission('registration.manage'),Validate::body(Z::object(['reason'=>$reason])),static function(Req $q){RegistrationReceiptService::reject($q->user->id,$q->params['id'],$q->params['registrationId'],$q->body['reason'],Audit::context($q));return Res::json(['message'=>'Receipt rejected. The participant was emailed the reason.']);});
         $bulk=Z::object(['registration_ids'=>Z::array(Z::string()->uuid())->min(1,'Choose at least one registration.')->max(200)]);
         $r->post('/:id/registrations/bulk-confirm',Guards::permission('registration.manage'),Validate::body($bulk),static function(Req $q){
             $confirmed=0;$failed=[];

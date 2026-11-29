@@ -9,10 +9,12 @@ use App\Core\ConflictError;
 use App\Core\NotFoundError;
 use App\Db\Connection;
 use App\Db\Db;
+use App\Email\EmailQueue;
 use App\Storage\FileSend;
 use App\Storage\Storage;
 use App\Support\Audit;
 use App\Support\Crypto;
+use App\Support\Notifications;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 final class RegistrationReceiptService
@@ -66,5 +68,23 @@ final class RegistrationReceiptService
     {
         if(!$row||!$row['receipt_path'])throw new NotFoundError('There is no receipt for this registration.');
         return FileSend::sendPrivateFile($row['receipt_path'],$row['receipt_original_name']??'receipt',$row['receipt_mime_type']??'application/octet-stream','inline');
+    }
+
+    public static function reject(string $actor,string $conferenceId,string $registrationId,string $reason,array $ctx): void
+    {
+        Db::tx($actor,static function(Connection $c)use($actor,$conferenceId,$registrationId,$reason,$ctx):void{
+            $reg=$c->first('SELECT id,user_id,status,receipt_path,rejected_at FROM registrations WHERE id=? AND conference_id=? FOR UPDATE',[$registrationId,$conferenceId]);
+            if(!$reg)throw new NotFoundError('This registration does not exist.');
+            if($reg['status']!=='pending'||!$reg['receipt_path']||$reg['rejected_at'])throw new ConflictError('Only a receipt that is waiting for confirmation can be rejected.');
+            $c->run('UPDATE registrations SET rejection_reason=?,rejected_at=NOW(3),rejected_by=? WHERE id=?',[$reason,$actor,$registrationId]);
+            $row=$c->first('SELECT r.registration_number,rc.name category_name,u.full_name,u.email,c.code conference_code,c.name conference_name,c.slug,c.start_date,c.end_date FROM registrations r JOIN registration_categories rc ON rc.id=r.category_id JOIN users u ON u.id=r.user_id JOIN conferences c ON c.id=r.conference_id WHERE r.id=?',[$registrationId]);
+            Notifications::notifyUser($c,['userId'=>$reg['user_id'],'conferenceId'=>$conferenceId,'type'=>'payment','title'=>'Your payment receipt needs attention','body'=>"The organisers could not confirm your registration: $reason",'linkPath'=>'/c/'.$row['slug'].'#registration']);
+            $start=substr((string)$row['start_date'],0,10);$end=substr((string)$row['end_date'],0,10);
+            $data=['full_name'=>$row['full_name'],'conference_code'=>$row['conference_code'],'conference_name'=>$row['conference_name'],'conference_dates'=>$start===$end?$start:"$start to $end",'registration_number'=>$row['registration_number'],'category_name'=>$row['category_name'],'reason'=>$reason,'registration_url'=>(string)\App\Core\Env::get('APP_URL').'/c/'.$row['slug'].'#registration'];
+            $fallback='[{{conference_code}}] Your payment receipt needs attention';
+            $template=$c->first('SELECT subject FROM email_templates WHERE template_key=? AND (conference_id=? OR conference_id IS NULL) ORDER BY conference_id IS NULL LIMIT 1',['registration_rejected',$conferenceId]);
+            EmailQueue::queue($c,['userId'=>$reg['user_id'],'conferenceId'=>$conferenceId,'recipientEmail'=>$row['email'],'templateKey'=>'registration_rejected','subject'=>EmailQueue::render((string)($template['subject']??$fallback),$data),'templateData'=>$data,'entityType'=>'registrations','entityId'=>$registrationId]);
+            Audit::insert($c,['actorUserId'=>$actor,'conferenceId'=>$conferenceId,'action'=>'registration.reject','entityType'=>'registrations','entityId'=>$registrationId,'newValues'=>['reason'=>$reason],...$ctx]);
+        });
     }
 }

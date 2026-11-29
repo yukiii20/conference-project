@@ -47,7 +47,7 @@ final class RegistrationRoutes
                 FROM registrations r JOIN registration_categories c ON c.id=r.category_id
                 WHERE r.conference_id=? AND r.user_id=? AND r.status<>'cancelled' ORDER BY r.registered_at DESC LIMIT 1",
                 [$req->params['id'],$req->user->id])[0]??null;
-            if($registration)$registration['has_receipt']=(bool)$registration['has_receipt'];
+            if($registration)$registration['has_receipt']=(int)$registration['has_receipt'];
             return Res::json(['registration'=>$registration]);
         });
         return $router;
