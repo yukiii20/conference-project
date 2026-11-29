@@ -72,6 +72,14 @@ final class AudienceRoutes
             AudienceContent::assertPublicAbstractsOn($req->params['id']);
             return Res::json(AudienceContent::acceptedAbstracts($req->params['id'], $req->query));
         });
+        $router->post('/:id/my-ticket/email', Guards::auth(), static function (Req $req) {
+            SessionScope::assertConferenceInSession($req->params['id']);
+            Ticket::resendTicketEmail($req->params['id'], $req->user->id, [
+                'ipAddress' => $req->ip,
+                'userAgent' => $req->header('user-agent'),
+            ]);
+            return Res::json(['message' => 'Your ticket is on its way to your email.']);
+        });
         return $router;
     }
 }
