@@ -91,6 +91,24 @@ final class RegistrationLifecycleService
         if(!hash_equals($expected,$signature))throw new NotFoundError('Not found.');
         $token=Db::pool()->first("SELECT qr_token FROM registrations WHERE id=? AND conference_id=? AND status='confirmed' LIMIT 1",[$registrationId,$conferenceId])['qr_token']??null;
         if(!$token)throw new NotFoundError('This ticket is not confirmed.');
+        return self::ticketQr($token);
+    }
+
+    public static function ownerQr(string $conferenceId, string $userId): string
+    {
+        $token = Db::pool()->first(
+            "SELECT qr_token FROM registrations WHERE conference_id = ? AND user_id = ? AND status = 'confirmed'
+             ORDER BY registered_at DESC LIMIT 1",
+            [$conferenceId, $userId],
+        )['qr_token'] ?? null;
+        if (!$token) {
+            throw new NotFoundError('Your QR ticket is available once your registration is confirmed.');
+        }
+        return self::ticketQr($token);
+    }
+
+    private static function ticketQr(string $token): string
+    {
         $options=new QROptions(['outputInterface'=>QRGdImagePNG::class,'outputBase64'=>false,'scale'=>5,'quietzoneSize'=>2]);
         $png=(new QRCode($options))->render((string)Env::get('APP_URL').'/checkin/'.$token);
         $source=imagecreatefromstring($png);
