@@ -64,6 +64,9 @@ final class CertificateRoutes
         $r->delete('/:id/certificate-templates/:templateId/signatories/:index/signature',$permission,static function(Req $q){CertificateService::removeSignature($q->user->id,$q->params['id'],$q->params['templateId'],(int)$q->params['index'],Audit::context($q));return Res::json(['message'=>'Removed.']);});
         $automatic=['participation','presentation','reviewer','session_chair','staff'];
         $r->get('/:id/certificates/preview',$permission,static function(Req $q)use($automatic){$type=$q->query['type']??null;if(!is_string($type)||!in_array($type,$automatic,true))throw new BadRequestError('Choose a valid certificate type.');return Res::json(CertificateService::previewEligibleCount($q->params['id'],$type));});
+        $r->get('/:id/certificates',$permission,static fn(Req $q)=>Res::json(['certificates'=>CertificateService::listCertificates($q->params['id'])]));
+        $r->patch('/:id/certificates/:certificateId/revoke',$permission,Validate::body(Z::object(['reason'=>Z::string()->trim()->min(1,'Give a reason.')->max(500)])),static function(Req $q){CertificateService::revoke($q->user->id,$q->params['id'],$q->params['certificateId'],$q->body['reason'],Audit::context($q));return Res::json(['message'=>'Certificate revoked.']);});
+        $r->get('/:id/my-certificates',Guards::auth(),static fn(Req $q)=>Res::json(['certificates'=>CertificateService::listMyCertificates($q->params['id'],$q->user->id)]));
         return $r;
     }
 
@@ -75,9 +78,11 @@ final class CertificateRoutes
         return $file;
     }
 
-    /** Public verification/PDF routes are still pending; keep this mount inert until implemented. */
+    /** Public token verification is available independently of certificate PDF generation. */
     public static function publicRouter():Router
     {
-        return new Router();
+        $r=new Router();
+        $r->get('/verify/:token',static fn(Req $q)=>Res::json(['result'=>CertificateService::verify($q->params['token'])]));
+        return $r;
     }
 }

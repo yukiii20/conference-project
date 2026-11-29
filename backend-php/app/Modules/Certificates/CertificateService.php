@@ -69,6 +69,38 @@ final class CertificateService
         return ['eligible'=>count($recipients),'already_issued'=>count($keys),'new'=>$new];
     }
 
+    public static function listCertificates(string $conference): array
+    {
+        return Db::query('SELECT id, recipient_name, certificate_type, certificate_number, issued_at, status, revoked_reason FROM certificates WHERE conference_id=? ORDER BY issued_at DESC',[$conference]);
+    }
+
+    public static function listMyCertificates(string $conference,string $user): array
+    {
+        return Db::query("SELECT c.id,c.recipient_name,c.certificate_type,c.certificate_number,c.issued_at,c.status,c.revoked_reason,c.verification_token,c.conference_id,co.name AS conference_name,co.slug AS conference_slug
+            FROM certificates c JOIN conferences co ON co.id=c.conference_id
+            LEFT JOIN conference_deadlines cd ON cd.conference_id=c.conference_id AND cd.deadline_type='certificate_release' AND cd.opens_at<=NOW(3)
+            WHERE c.conference_id=? AND c.recipient_user_id=? AND (c.status='revoked' OR cd.id IS NOT NULL) ORDER BY c.issued_at DESC",[$conference,$user]);
+    }
+
+    public static function revoke(string $actor,string $conference,string $id,string $reason,array $context=[]): void
+    {
+        Db::tx($actor,static function(Connection $c)use($actor,$conference,$id,$reason,$context):void{
+            $row=$c->first('SELECT id,status FROM certificates WHERE id=? AND conference_id=? LIMIT 1 FOR UPDATE',[$id,$conference]);
+            if(!$row)throw new NotFoundError('This certificate does not exist.');
+            if($row['status']==='revoked')throw new \App\Core\BadRequestError('This certificate is already revoked.');
+            $c->run("UPDATE certificates SET status='revoked',revoked_at=NOW(3),revoked_reason=? WHERE id=?",[$reason,$id]);
+            Audit::insert($c,['actorUserId'=>$actor,'conferenceId'=>$conference,'action'=>'certificate.revoke','entityType'=>'certificates','entityId'=>$id,'newValues'=>['reason'=>$reason],'ipAddress'=>$context['ipAddress']??null,'userAgent'=>$context['userAgent']??null]);
+        });
+    }
+
+    public static function verify(string $token): ?array
+    {
+        $row=Db::pool()->first('SELECT c.status,c.recipient_name,c.certificate_type,c.certificate_number,c.issued_at,c.conference_id,co.name AS conference_name FROM certificates c JOIN conferences co ON co.id=c.conference_id WHERE c.verification_token=? LIMIT 1',[$token]);
+        if(!$row)return null;
+        $released=Db::pool()->first("SELECT 1 AS released FROM conference_deadlines WHERE conference_id=? AND deadline_type='certificate_release' AND opens_at<=NOW(3) LIMIT 1",[$row['conference_id']])!==null;
+        return ['valid'=>$row['status']==='issued','status'=>$row['status'],'recipient_name'=>$row['recipient_name'],'certificate_type'=>$row['certificate_type'],'certificate_number'=>$row['certificate_number'],'conference_name'=>$row['conference_name'],'issued_at'=>$row['issued_at'],'downloadable'=>$row['status']==='issued'&&$released];
+    }
+
     public static function setBackground(string $actor,string $conference,string $template,array $image,array $context=[]):string
     {
         $path='certificates/'.$conference.'/'.Crypto::uuid().'.'.$image['ext'];

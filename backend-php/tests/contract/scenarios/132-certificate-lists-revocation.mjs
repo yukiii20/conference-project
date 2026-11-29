@@ -1,0 +1,23 @@
+const password='Str0ng!Pass1', conference='notif-$RUN-open', conf='/api/conferences/{{conf}}'
+export default [{name:'certificate list, personal visibility, public verification and revocation',steps:[
+  {path:'/api/conferences/notif-$RUN-open',expectStatus:200,save:{conf:'conference.id'}},
+  {method:'POST',path:'/api/auth/login',as:'convenor',body:{email:'e2e-convenor@example.com',password,role:'convenor',conference},expectStatus:200},
+  {method:'POST',path:'/api/auth/login',as:'staff',body:{email:'e2e-staff@example.com',password,role:'staff',conference},expectStatus:200},
+  {path:conf+'/certificates',as:'unauthenticated',expectStatus:401},
+  {path:conf+'/certificates',as:'staff',expectStatus:403},
+  {path:conf+'/certificates',as:'convenor',expectStatus:200,save:{certificateId:'certificates.0.id'}},
+  {path:conf+'/my-certificates',as:'unauthenticated',expectStatus:401},
+  {path:conf+'/my-certificates',as:'convenor',expectStatus:200,expectJson:{'certificates.length':0}},
+  {path:conf+'/my-certificates',as:'staff',expectStatus:200,expectJson:{'certificates.length':0}},
+  {path:'/api/verify/$RUNxxxxxxxxxxxxxxxxxx',as:'anonymous',expectStatus:200,expectJson:{'result.valid':true,'result.downloadable':false,'result.status':'issued'}},
+  {method:'PATCH',path:conf+'/certificates/{{certificateId}}/revoke',as:'staff',body:{reason:'Synthetic revoke check'},expectStatus:403},
+  {method:'PATCH',path:conf+'/certificates/{{certificateId}}/revoke',as:'convenor',body:{reason:'   '},expectStatus:400},
+  {method:'PATCH',path:'/api/conferences/notif-$RUN-draft/certificates/{{certificateId}}/revoke',as:'convenor',body:{reason:'Synthetic revoke check'},expectStatus:403},
+  {method:'PATCH',path:conf+'/certificates/00000000-0000-4000-8000-000000000001/revoke',as:'convenor',body:{reason:'Synthetic revoke check'},expectStatus:404},
+  {method:'PATCH',path:conf+'/certificates/{{certificateId}}/revoke',as:'convenor',body:{reason:' Synthetic revoke check '},expectStatus:200,expectJson:{message:'Certificate revoked.'}},
+  {method:'PATCH',path:conf+'/certificates/{{certificateId}}/revoke',as:'convenor',body:{reason:'Again'},expectStatus:400},
+  {path:conf+'/certificates',as:'convenor',expectStatus:200,expectJson:{'certificates.0.status':'revoked','certificates.0.revoked_reason':'Synthetic revoke check'}},
+  {path:conf+'/my-certificates',as:'staff',expectStatus:200,expectJson:{'certificates.length':1,'certificates.0.status':'revoked'}},
+  {path:'/api/verify/$RUNxxxxxxxxxxxxxxxxxx',as:'anonymous',expectStatus:200,expectJson:{'result.valid':false,'result.downloadable':false,'result.status':'revoked'}},
+  {path:'/api/verify/not-a-real-token',as:'anonymous',expectStatus:200,expectJson:{result:null}},
+]}]
