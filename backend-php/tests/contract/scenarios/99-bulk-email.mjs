@@ -1,0 +1,51 @@
+const password='SyntheticBulk!2026'
+const conf='/api/conferences/{{conference}}/bulk-email'
+const quotaConf='/api/conferences/{{quotaConference}}/bulk-email'
+const stamp=(process.env.STAMP??'')+'0'
+const recipient=`bulk-recipient-${stamp}@example.invalid`
+const token=(name)=>`[[template:${name}]]`
+export default [{
+  name:'bulk email previews, drafts, test queue and send queue',
+  steps:[
+    {path:'/api/conferences/bulk-$RUN',expectStatus:200,save:{conference:'conference.id'}},
+    {path:conf,as:'anonymous',expectStatus:401},
+    {method:'POST',path:'/api/auth/login',as:'author',body:{email:'e2e-author@example.com',password:'Str0ng!Pass1',role:'author',conference:'bulk-$RUN'},expectStatus:200},
+    {path:conf,as:'author',expectStatus:403},
+    {method:'POST',path:'/api/auth/login',as:'convenor',body:{email:'bulk-$RUN@example.invalid',password,role:'convenor',conference:'bulk-$RUN'},expectStatus:200},
+    {path:conf,as:'convenor',expectStatus:200,expectJson:{'bulk_emails.length':0}},
+    {path:conf+'/00000000-0000-0000-0000-000000000001',as:'convenor',expectStatus:404},
+    {path:'/api/conferences/bulk-quota-$RUN',as:'quotaConvenor',expectStatus:200,save:{quotaConference:'conference.id'}},
+    {method:'POST',path:'/api/auth/login',as:'quotaConvenor',body:{email:'bulk-$RUN@example.invalid',password,role:'convenor',conference:'bulk-quota-$RUN'},expectStatus:200},
+    {method:'POST',path:quotaConf,as:'quotaConvenor',body:{subject:'Synthetic quota overage',body_html:'<p>350 recipients exceed daily remaining capacity.</p>',recipient_groups:['all_authors']},expectStatus:201,save:{quotaDraft:'id'}},
+    {method:'POST',path:quotaConf+'/{{quotaDraft}}/send',as:'quotaConvenor',expectStatus:400},
+    {path:quotaConf+'/{{quotaDraft}}',as:'quotaConvenor',expectStatus:200,expectJson:{status:'draft',recipient_count:0,'recipients.length':0}},
+    {method:'POST',path:conf+'/recipients-preview',as:'convenor',body:{groups:['all_authors']},expectStatus:200,expectJson:{count:1,'preview.0.name':'Synthetic Bulk Recipient','preview.0.email':recipient}},
+    {method:'POST',path:conf+'/recipients-preview',as:'convenor',body:{groups:[]},expectStatus:400},
+    {method:'POST',path:conf+'/content-preview',as:'convenor',body:{subject:`Hello ${token('first_name')} from ${token('conference_name')}`,body_html:`<p>Hello ${token('full_name')}.</p><script>bad</script>`},expectStatus:200},
+    {method:'POST',path:conf,as:'convenor',body:{subject:`Hello ${token('first_name')}`,body_html:`<p>Welcome ${token('full_name')} <script>bad</script></p>`,recipient_groups:['all_authors']},expectStatus:201,save:{draft:'id'}},
+    {path:conf+'/{{draft}}',as:'convenor',expectStatus:200,expectJson:{status:'draft',recipient_count:0,'recipients.length':0}},
+    {method:'PATCH',path:conf+'/{{draft}}',as:'convenor',body:{subject:`Updated ${token('first_name')}`,body_html:`<p>Updated ${token('conference_name')}</p>`,recipient_groups:['all_authors']},expectStatus:200},
+    {method:'POST',path:conf+'/{{draft}}/test',as:'convenor',expectStatus:200},
+    {path:conf,as:'convenor',expectStatus:200,expectJson:{'bulk_emails.length':1}},
+    {path:conf+'/{{draft}}',as:'convenor',expectStatus:200,expectJson:{status:'draft',recipient_count:0,'recipients.length':0,sent_count:0,failed_count:0}},
+    {method:'PATCH',path:conf+'/{{draft}}',as:'convenor',body:{subject:'Draft remains editable',body_html:'<p>x</p>',recipient_groups:['all_authors']},expectStatus:200},
+    {method:'DELETE',path:conf+'/00000000-0000-0000-0000-000000000001',as:'convenor',expectStatus:404},
+    {method:'POST',path:conf,as:'convenor',body:{subject:'No speakers',body_html:'<p>None</p>',recipient_groups:['speakers']},expectStatus:201,save:{emptyDraft:'id'}},
+    {method:'POST',path:conf+'/{{emptyDraft}}/send',as:'convenor',expectStatus:400},
+    {method:'POST',path:conf,as:'convenor',body:{subject:'Synthetic deletion target',body_html:'<p>Delete through the API.</p>',recipient_groups:['all_authors']},expectStatus:201,save:{deleteDraft:'id'}},
+    {method:'DELETE',path:conf+'/{{deleteDraft}}',as:'author',expectStatus:403},
+    {method:'DELETE',path:'/api/conferences/bulk-other-$RUN/bulk-email/{{deleteDraft}}',as:'convenor',expectStatus:403},
+    {path:conf+'/{{deleteDraft}}',as:'convenor',expectStatus:200,expectJson:{status:'draft'}},
+    {method:'DELETE',path:conf+'/{{deleteDraft}}',as:'convenor',expectStatus:200,expectJson:{message:'Draft deleted.'}},
+    {method:'DELETE',path:conf+'/{{deleteDraft}}',as:'convenor',expectStatus:404},
+    {path:conf+'/{{deleteDraft}}',as:'convenor',expectStatus:404},
+    {method:'POST',path:conf+'/{{draft}}/send',as:'convenor',expectStatus:200,expectJson:{recipient_count:1}},
+    {method:'POST',path:conf+'/{{draft}}/send',as:'convenor',expectStatus:400},
+    {method:'PATCH',path:conf+'/{{draft}}',as:'convenor',body:{subject:'Cannot edit sent draft',body_html:'<p>sent</p>',recipient_groups:['all_authors']},expectStatus:400},
+    {method:'DELETE',path:conf+'/{{draft}}',as:'convenor',expectStatus:400},
+    {method:'POST',path:conf,as:'convenor',body:{subject:'Concurrent send target',body_html:'<p>Only one send may win.</p>',recipient_groups:['all_authors']},expectStatus:201,save:{concurrentDraft:'id'}},
+    {method:'POST',path:conf+'/{{concurrentDraft}}/send',as:'convenor',concurrentStatuses:[200,400]},
+    {path:conf+'/{{concurrentDraft}}',as:'convenor',expectStatus:200,expectJson:{status:'sent',recipient_count:1,'recipients.length':1,sent_count:0,failed_count:0}},
+    {path:conf,as:'convenor',expectStatus:200,expectJson:{'bulk_emails.length':3}},
+  ],
+}]
