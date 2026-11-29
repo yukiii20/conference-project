@@ -39,5 +39,10 @@ export default [{
     { method: 'POST', path: conf + '/submissions/{{submission}}/assignments', as: 'convenor', body: { reviewer_id: '{{reviewerUser}}', due_at: new Date(now + 86400000).toISOString() }, expectStatus: 409 },
     { method: 'POST', path: conf + '/conflicts', as: 'convenor', body: { submission_id: '{{submission}}', user_id: '{{reviewerUser}}', reason: 'Synthetic conflict' }, expectStatus: 201, save: { conflict: 'id' } },
     { path: conf + '/reviewers?submission_id={{submission}}', as: 'convenor', expectJson: { 'reviewers.0.has_conflict': true } },
+    { method: 'DELETE', path: conf + '/assignments/{{assignment}}', body: { reason: 'Synthetic cancellation' }, expectStatus: 401 },
+    { method: 'DELETE', path: conf + '/assignments/{{assignment}}', as: 'convenor', body: { reason: '' }, expectStatus: 400 },
+    { method: 'DELETE', path: conf + '/assignments/00000000-0000-4000-8000-000000000000', as: 'convenor', body: { reason: 'Synthetic cancellation' }, expectStatus: 404 },
+    { method: 'DELETE', path: conf + '/assignments/{{assignment}}', as: 'convenor', body: { reason: 'Reviewer unavailable, synthetic cancellation' }, expectStatus: 200, expectJson: { message: 'Assignment cancelled.' } },
+    { path: conf + '/submissions/{{submission}}', as: 'convenor', generatedIds: 'status_history', expectJson: { 'assignments.length': 1, 'assignments.0.status': 'cancelled' } },
   ],
 }]
