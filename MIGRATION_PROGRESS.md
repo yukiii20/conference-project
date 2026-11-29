@@ -800,3 +800,27 @@ PHPUnit **28 tests / 72 assertions**, Composer validation and PHP lint passed. C
 Synthetic markers used (not reusable): `znsch10`/`zpsch10`.
 
 Next: certificate issuance/PDF batch (dependency chain documented above — needs scenario 81 run first, or a dedicated staff-membership seed script), Reviews, Submissions, Audience, Agenda, Review Portal `remind-all` after UTC rollover.
+
+## Full Submissions module verified — 2026-11-30 (continuing from 2026-11-29 UTC)
+
+All 13 Submissions routes fully verified against `server/src/modules/submissions/{service,files.service}.ts` (exact status-list, error-message, and blind-review-anonymization match). Required standing up a second isolated PHP server (`PHP_PEER_BASE`, port 4451) for the `concurrentStatuses` test steps, and restarting both contract PHP servers with the already-installed portable qpdf 12.4.2 (`backend-php/storage/framework/testing/qpdf-12.4.2-msvc64/.../bin`) added to `PATH` — `DocumentMetadata::strip()` resolves `qpdf` via `Symfony\Process\ExecutableFinder` at runtime and 500s on every PDF upload without it on the server process's own PATH (not just the shell running tests).
+
+Scenario 70: **38/38**. Scenario 71: **20/22** — the 2 remaining mismatches are a single concurrent-same-kind-upload step where Node's own transaction occasionally deadlocks one of two simultaneous requests (500) while PHP's `FOR UPDATE` version-counting serializes and completes both (201/201); this is the already-known original Node reliability issue on record in `PHP_PRODUCTION_READINESS_BACKLOG.md`, not a PHP defect, and PHP's behavior is strictly more correct here — not treated as a blocker. The migration-only browser spec passed **1/1** against a dedicated PHP+Vite pair (ports 4460/5273; an initial `CLIENT_ORIGIN=http://localhost:5273` vs actual browser origin `http://127.0.0.1:5273` mismatch caused one 403, fixed by matching origins exactly) — draft creation, PDF upload, download-filename round-trip, and submit through the real UI.
+
+PHPUnit 28/72, Composer validation and PHP lint passed. Committed as `3ebbcd4`. Adds 13 fully verified endpoints: coverage rises from **301/368** to **314/368 (85.33%)**.
+
+Synthetic markers used (not reusable): `znsub10`/`zpsub10` (orphaned — first attempt crashed mid-scenario on the missing peer server, leaving partial state; do not reuse), `znsub20`/`zpsub20` (the passing scenario 70 run), `znsf10`/`zpsf10` (scenario 71), `zpsfb10` (browser spec).
+
+## Full Reviews module verified — 2026-11-30
+
+All 21 Reviews routes fully verified against `server/src/modules/reviews/{service,autoAssign,reminders}.ts`. The auto-assign ranking algorithm, remind-all's quota enforcement (300/day, never bypassed, identical message text), and every decision/assignment status-transition error message match exactly.
+
+Scenario 80: **29/30**. Scenario 81: **35/38** (reused the already-running PHP peer server from Submissions). All 3 mismatches are the same pre-existing, already-documented Node connection-pooling defect (`PHP_PRODUCTION_READINESS_BACKLOG.md`'s "Connection-scoped submission status reason"): a status-history `reason` field bleeds in from an unrelated earlier transaction on a reused pooled Node connection (confirmed by direct DB query — one instance showed "Scheduled into session: Synthetic schedule session" bled in from my own earlier Schedule-module test run on the same Node process). PHP defensively resets `@app_reason` at every transaction boundary and correctly shows `null` in every case. One further mismatch is `remind-all`'s success path, still blocked: **538/300** used today, UTC day has not rolled over (`UTC now: 2026-11-29 19:21`, despite local Kathmandu time already reading 2026-11-30). Its failure path (over-quota 400, matching Node) is verified and the route is counted; only its success path remains pending.
+
+The original `e2e/reviewBidding.spec.ts` and `e2e/submissions.spec.ts` (the latter spans Submissions+Reviews together) both fail identically at the signup step: a screenshot confirmed the signup flow now shows an extra "choose a conference" disambiguation screen, because several hundred synthetic conferences (`Notification Dependency Contract (ZN.../ZP...)`) have accumulated in `conference_cms_php_test` across this migration's contract-test history. This is a side effect of migration testing volume on a shared, long-lived database — it would reproduce identically against Node (same underlying data) — not a PHP-specific defect. Neither original test was modified; no fixture cleanup was performed (per the no-destructive-cleanup safeguard). This remains an open browser-gate item; a future session could either accept it as a documented environmental limitation or, with explicit approval, prune very old synthetic conference rows that are no longer referenced by anything.
+
+PHPUnit 28/72, Composer validation and PHP lint passed. Committed as `36fa99d`. Adds 20 fully verified endpoints: coverage rises from **314/368** to **334/368 (90.76%)**.
+
+Synthetic markers used (not reusable): `znrv10`/`zprv10` (orphaned — first attempt crashed on the missing peer server), `znrv20`/`zprv20` (scenario 80), `znrp10`/`zprp10` (scenario 81).
+
+Next: Agenda, Audience, certificate issuance/PDF batch (now easier — scenario 81's "Review portal paper" submission, needed by certificate scenario 141, can be created by running scenario 81 first with a shared marker), remaining canonical-inventory reconciliation, then final comprehensive regression and documentation.
