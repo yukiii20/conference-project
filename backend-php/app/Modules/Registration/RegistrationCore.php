@@ -22,6 +22,77 @@ use App\Support\Crypto;
  */
 final class RegistrationCore
 {
+    /** Authenticated category manager view (Node service listCategories). */
+    public static function listCategories(string $conferenceId): array
+    {
+        $db = Db::pool();
+        Db::tx(null, static fn (Connection $conn) => self::ensureAtLeastOneCategory($conn, $conferenceId));
+        $rows = $db->query('SELECT id,code,name,description,is_active,display_order FROM registration_categories WHERE conference_id=? ORDER BY display_order,name', [$conferenceId]);
+        foreach ($rows as &$row) {
+            $fee = Fees::currentFeeFor($db, $row['id']);
+            if ($fee !== null) {
+                $fee['valid_until'] = self::iso($fee['valid_until']);
+                unset($fee['id']);
+            }
+            $row['current_fee'] = $fee;
+            $row['priced'] = Fees::categoryHasActiveFees($db, $row['id']);
+        }
+        unset($row);
+        return ['categories' => $rows];
+    }
+
+    public static function createCategory(string $actor, string $conferenceId, array $input, array $ctx = []): array
+    {
+        return Db::tx($actor, static function (Connection $conn) use ($actor, $conferenceId, $input, $ctx): array {
+            try {
+                $conn->run('INSERT INTO registration_categories (conference_id,code,name,description,is_active,display_order) VALUES (?,?,?,?,?,?)',
+                    [$conferenceId, $input['code'], $input['name'], $input['description'] ?? null, $input['is_active'], $input['display_order']]);
+            } catch (DbError $e) {
+                if ($e->errno === 1062) throw new BadRequestError('A category with this code already exists.');
+                throw $e;
+            }
+            $id = $conn->first('SELECT id FROM registration_categories WHERE conference_id=? AND code=? LIMIT 1', [$conferenceId, $input['code']])['id'] ?? null;
+            if (!$id) throw new \RuntimeException('Could not create this category.');
+            Audit::insert($conn, ['actorUserId'=>$actor,'conferenceId'=>$conferenceId,'action'=>'registration_category.create','entityType'=>'registration_categories','entityId'=>$id,'newValues'=>$input,'ipAddress'=>$ctx['ipAddress']??null,'userAgent'=>$ctx['userAgent']??null]);
+            return ['id'=>$id];
+        });
+    }
+
+    public static function updateCategory(string $actor, string $conferenceId, string $categoryId, array $input, array $ctx = []): void
+    {
+        Db::tx($actor, static function (Connection $conn) use ($actor, $conferenceId, $categoryId, $input, $ctx): void {
+            $old = $conn->first('SELECT id,code,name,description,is_active,display_order FROM registration_categories WHERE id=? AND conference_id=? LIMIT 1 FOR UPDATE', [$categoryId,$conferenceId]);
+            if ($old === null) throw new NotFoundError('This category does not exist.');
+            try {
+                $conn->run('UPDATE registration_categories SET code=?,name=?,description=?,is_active=?,display_order=? WHERE id=?',
+                    [$input['code'],$input['name'],$input['description']??null,$input['is_active'],$input['display_order'],$categoryId]);
+            } catch (DbError $e) {
+                if ($e->errno === 1062) throw new BadRequestError('A category with this code already exists.');
+                throw $e;
+            }
+            Audit::insert($conn, ['actorUserId'=>$actor,'conferenceId'=>$conferenceId,'action'=>'registration_category.update','entityType'=>'registration_categories','entityId'=>$categoryId,'oldValues'=>$old,'newValues'=>$input,'ipAddress'=>$ctx['ipAddress']??null,'userAgent'=>$ctx['userAgent']??null]);
+        });
+    }
+
+    /** Manual daily conference check-in, ported from registration/service.ts performCheckin. */
+    public static function manualCheckin(string $actor,string $conferenceId,string $registrationId,?string $date,array $ctx): array
+    {
+        $registration=Db::pool()->first('SELECT r.id,r.conference_id,r.status,r.user_id,u.full_name,r.registration_number FROM registrations r JOIN users u ON u.id=r.user_id WHERE r.id=? LIMIT 1',[$registrationId]);
+        if(!$registration)throw new NotFoundError('This registration does not exist.');
+        return Db::tx($actor,static function(Connection $c)use($actor,$conferenceId,$registration,$date,$ctx):array{
+            if($registration['conference_id']!==$conferenceId)throw new BadRequestError('This registration is for a different conference.');
+            if($registration['status']==='cancelled')throw new BadRequestError('This registration has been cancelled.');
+            if($registration['status']!=='confirmed')throw new BadRequestError('This registration is not confirmed yet.');
+            $timezone=$c->first('SELECT timezone FROM conferences WHERE id=? AND deleted_at IS NULL LIMIT 1',[$conferenceId])['timezone']??null;
+            if(!$timezone)throw new NotFoundError('This conference does not exist.');
+            $attendanceDate=$date??\App\Support\Timezone::localDateKey($timezone);
+            try{$c->run('INSERT INTO conference_attendance (conference_id,registration_id,user_id,attendance_date,method,checked_in_by) VALUES (?,?,?,?,?,?)',[$conferenceId,$registration['id'],$registration['user_id'],$attendanceDate,'manual',$actor]);}
+            catch(DbError $e){if($e->errno===1062)throw new ConflictError('Already checked in today.');throw $e;}
+            Audit::insert($c,['actorUserId'=>$actor,'conferenceId'=>$conferenceId,'action'=>'attendance.check_in','entityType'=>'conference_attendance','entityId'=>$registration['id'],'newValues'=>['attendance_date'=>$attendanceDate,'method'=>'manual'],'ipAddress'=>$ctx['ipAddress']??null,'userAgent'=>$ctx['userAgent']??null]);
+            return ['full_name'=>$registration['full_name'],'registration_number'=>$registration['registration_number']];
+        });
+    }
+
     /** Auto-creates a single "general" category the first time anyone looks to register. */
     public static function ensureAtLeastOneCategory(Connection $conn, string $conferenceId): void
     {

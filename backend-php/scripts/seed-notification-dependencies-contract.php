@@ -14,6 +14,7 @@ $withManager = in_array('--manager', $argv, true);
 $withChair = in_array('--chair', $argv, true);
 $withPaper = in_array('--paper', $argv, true);
 $withAttendee = in_array('--attendee', $argv, true);
+$registrationFree = in_array('--registration-free', $argv, true);
 if (preg_match('/^z[np][a-z0-9]{4,15}$/D', $run) !== 1) {
     throw new InvalidArgumentException('Expected a fresh contract run marker.');
 }
@@ -33,7 +34,7 @@ if ($convenor === null) {
     throw new RuntimeException('The existing synthetic convenor fixture is required.');
 }
 
-Db::tx(null, static function (Connection $conn) use ($convenor, $run, $withManager, $withChair, $withPaper, $withAttendee): void {
+Db::tx(null, static function (Connection $conn) use ($convenor, $run, $withManager, $withChair, $withPaper, $withAttendee, $registrationFree): void {
     $openSlug = "notif-$run-open";
     $draftSlug = "notif-$run-draft";
     if ($conn->first('SELECT id FROM conferences WHERE slug IN (?,?) LIMIT 1', [$openSlug,$draftSlug]) !== null) {
@@ -52,6 +53,9 @@ Db::tx(null, static function (Connection $conn) use ($convenor, $run, $withManag
             $conn->run("INSERT INTO conference_members (conference_id, user_id, role_code) VALUES (?, ?, 'convenor')",
                 [$id, $convenor['id']]);
             $conn->run('INSERT INTO conference_settings (conference_id, public_abstracts_enabled) VALUES (?, TRUE)', [$id]);
+            if ($registrationFree) {
+                $conn->run('UPDATE conference_settings SET registration_requires_payment=FALSE WHERE conference_id=?', [$id]);
+            }
             if ($withManager) {
                 $manager = $conn->first('SELECT id FROM users WHERE email = ?', ['e2e-staff@example.com']);
                 if ($manager === null) {

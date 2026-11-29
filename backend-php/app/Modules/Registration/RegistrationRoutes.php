@@ -25,6 +25,19 @@ final class RegistrationRoutes
             if($options===null)throw new NotFoundError('Conference not found.');
             return Res::json($options);
         });
+        $category = Z::object([
+            'code' => Z::string()->trim()->toLowerCase()->regex('/^[a-z0-9_]{2,40}$/', 'Code must be 2-40 lowercase letters, digits or underscores.'),
+            'name' => Z::string()->trim()->min(1, 'Name is required.')->max(100, 'Name must be 100 characters or fewer.'),
+            'description' => Z::string()->trim()->max(500, 'Description must be 500 characters or fewer.')
+                ->transform(static fn (string $v) => $v === '' ? null : $v)->nullable()->optional(),
+            'is_active' => Z::boolean()->default(true),
+            'display_order' => Z::coerceNumber()->int()->default(0),
+        ]);
+        $router->get('/:id/registration-categories',Guards::auth(),static fn(Req $req)=>Res::json(RegistrationCore::listCategories($req->params['id'])));
+        $router->post('/:id/registration-categories',Guards::permission('registration.manage'),Validate::body($category),static fn(Req $req)=>Res::json(RegistrationCore::createCategory($req->user->id,$req->params['id'],$req->body,Audit::context($req)),201));
+        $router->patch('/:id/registration-categories/:categoryId',Guards::permission('registration.manage'),Validate::body($category),static function(Req $req){RegistrationCore::updateCategory($req->user->id,$req->params['id'],$req->params['categoryId'],$req->body,Audit::context($req));return Res::json(['message'=>'Category updated.']);});
+        $manualCheckin=Z::object(['registration_id'=>Z::string()->uuid(),'date'=>Z::string()->trim()->regex('/^\d{4}-\d{2}-\d{2}$/','Enter a valid date.')->optional()]);
+        $router->post('/:id/checkin/manual',Guards::permission('attendance.record'),\App\Http\Middleware\ConferenceEndedGuard::conference(),Validate::body($manualCheckin),static function(Req $req){return Res::json(RegistrationCore::manualCheckin($req->user->id,$req->params['id'],$req->body['registration_id'],$req->body['date']??null,Audit::context($req)));});
         $router->post('/:id/register',Guards::auth(),static function(Req $req,callable $next){ConferenceEnded::assertNotEnded(Db::pool(),$req->params['id']);return $next($req);},Validate::body(Z::object(['category_id'=>Z::string()->uuid('Choose a category.')])),static fn(Req $req)=>Res::json(RegistrationCore::register($req->params['id'],$req->user->id,$req->bodyArray()['category_id'],Audit::context($req)),201));
         $router->get('/:id/my-registration',Guards::auth(),static function(Req $req){
             $paid=Fees::AMOUNT_PAID_SQL;
