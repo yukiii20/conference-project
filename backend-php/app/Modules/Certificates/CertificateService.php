@@ -10,6 +10,8 @@ use App\Db\Db;
 use App\Support\Audit;
 use App\Support\Crypto;
 use App\Storage\Storage;
+use App\Email\EmailQueue;
+use App\Support\Notifications;
 
 final class CertificateService
 {
@@ -99,6 +101,28 @@ final class CertificateService
         if(!$row)return null;
         $released=Db::pool()->first("SELECT 1 AS released FROM conference_deadlines WHERE conference_id=? AND deadline_type='certificate_release' AND opens_at<=NOW(3) LIMIT 1",[$row['conference_id']])!==null;
         return ['valid'=>$row['status']==='issued','status'=>$row['status'],'recipient_name'=>$row['recipient_name'],'certificate_type'=>$row['certificate_type'],'certificate_number'=>$row['certificate_number'],'conference_name'=>$row['conference_name'],'issued_at'=>$row['issued_at'],'downloadable'=>$row['status']==='issued'&&$released];
+    }
+
+    public static function releaseNow(string $actor,string $conference,array $context=[]): array
+    {
+        return Db::tx($actor,static function(Connection $c)use($actor,$conference,$context):array{
+            $c->run("INSERT INTO conference_deadlines(conference_id,deadline_type,opens_at) VALUES(?,'certificate_release',NOW(3)) ON DUPLICATE KEY UPDATE opens_at=LEAST(opens_at,NOW(3))",[$conference]);
+            $certificates=$c->query("SELECT id FROM certificates WHERE conference_id=? AND status='issued'",[$conference]);
+            $released=0;
+            foreach($certificates as $certificate){
+                $row=$c->first("SELECT c.recipient_user_id,u.email,u.full_name,co.name AS conference_name,co.code AS conference_code
+                    FROM certificates c JOIN users u ON u.id=c.recipient_user_id JOIN conferences co ON co.id=c.conference_id
+                    WHERE c.id=? AND c.conference_id=? AND c.status='issued' AND NOT EXISTS(SELECT 1 FROM email_logs e WHERE e.template_key='certificate_available' AND e.entity_type='certificates' AND e.entity_id=c.id) LIMIT 1",[$certificate['id'],$conference]);
+                if($row===null)continue;
+                $template=$c->first("SELECT subject FROM email_templates WHERE conference_id IS NULL AND template_key='certificate_available' LIMIT 1");
+                $data=['full_name'=>$row['full_name'],'conference_name'=>$row['conference_name'],'conference_code'=>$row['conference_code']];
+                EmailQueue::queue($c,['userId'=>$row['recipient_user_id'],'conferenceId'=>$conference,'recipientEmail'=>$row['email'],'templateKey'=>'certificate_available','subject'=>$template['subject']??'Your certificate is ready','templateData'=>$data,'entityType'=>'certificates','entityId'=>$certificate['id']]);
+                Notifications::notifyUser($c,['userId'=>$row['recipient_user_id'],'conferenceId'=>$conference,'type'=>'certificate','title'=>'Your certificate is ready','body'=>'You can now download your certificate.','entityType'=>'certificates','entityId'=>$certificate['id']]);
+                $released++;
+            }
+            Audit::insert($c,['actorUserId'=>$actor,'conferenceId'=>$conference,'action'=>'certificates.release_now','entityType'=>'certificates','newValues'=>['count'=>$released],'ipAddress'=>$context['ipAddress']??null,'userAgent'=>$context['userAgent']??null]);
+            return ['released'=>$released];
+        });
     }
 
     public static function setBackground(string $actor,string $conference,string $template,array $image,array $context=[]):string
