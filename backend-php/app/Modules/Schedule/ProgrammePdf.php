@@ -43,7 +43,7 @@ final class ProgrammePdf
         $conference=Db::pool()->first('SELECT name,timezone FROM conferences WHERE id=? AND deleted_at IS NULL LIMIT 1',[$conferenceId]);
         if(!$conference)throw new NotFoundError('This conference does not exist.');
         $sessions=ScheduleService::getPublicSchedule($conferenceId);$pages=[];$lines=[];$y=792;$currentDay='';
-        $dayFmt=new IntlDateFormatter('en-GB',IntlDateFormatter::FULL,IntlDateFormatter::NONE,$conference['timezone'],IntlDateFormatter::GREGORIAN,'EEEE d MMMM y');
+        $dayFmt=new IntlDateFormatter('en-GB',IntlDateFormatter::FULL,IntlDateFormatter::NONE,$conference['timezone'],IntlDateFormatter::GREGORIAN,'EEEE, d MMMM y');
         $timeFmt=new IntlDateFormatter('en-GB',IntlDateFormatter::NONE,IntlDateFormatter::NONE,$conference['timezone'],IntlDateFormatter::GREGORIAN,'HH:mm');
         self::drawText($lines,$conference['name'],20,$y,[0,0,0],true);$y-=25;self::drawText($lines,'Programme',14,$y,[85,85,85],true);$y-=45;
         $line=static function(string $text,int $font,float &$cursor,array &$commands,array $rgb=[0,0,0])use(&$pages){foreach(explode("\n",wordwrap($text,90,"\n",true)) as $part){if($cursor<45){$pages[]=$commands;$commands=[];$cursor=792;}self::drawText($commands,$part,$font,$cursor,$rgb);$cursor-=max(12,$font+3);}};

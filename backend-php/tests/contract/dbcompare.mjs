@@ -34,7 +34,48 @@ if (identity.db !== 'conference_cms_php_test' || (grants.match(/GRANT /g) ?? [])
   throw new Error('Refusing DB comparison because the connected database identity or grant scope is unexpected.')
 }
 
-const QUERIES = module === 'emailTemplates' ? {
+const QUERIES = module === 'registrationBadgeFlow' ? {
+  categories: `SELECT rc.code,rc.name,rc.description,rc.is_active,rc.display_order
+    FROM registration_categories rc JOIN conferences c ON c.id=rc.conference_id WHERE c.slug LIKE ? ORDER BY rc.display_order,rc.name`,
+  registration: `SELECT r.status,r.amount_due,r.currency,r.fee_id IS NULL AS no_fee,
+      SUBSTRING_INDEX(r.registration_number,'-R',-1) AS sequence,
+      LEFT(r.registration_number,LENGTH(c.code)+2)=CONCAT(c.code,'-R') AS code_matches,
+      r.category_id IN (SELECT id FROM registration_categories WHERE conference_id=c.id AND code='general') AS default_category
+    FROM registrations r JOIN conferences c ON c.id=r.conference_id WHERE c.slug LIKE ? ORDER BY r.registered_at`,
+  counter: `SELECT current_value FROM conference_counters cc JOIN conferences c ON c.id=cc.conference_id
+    WHERE c.slug LIKE ? AND cc.counter_key='registration'`,
+  membership: `SELECT cm.role_code,cm.status FROM conference_members cm JOIN conferences c ON c.id=cm.conference_id
+    WHERE c.slug LIKE ? AND cm.role_code IN ('author','attendee') ORDER BY cm.role_code`,
+  email: `SELECT e.template_key,e.status,e.entity_type,e.conference_id=c.id AS scoped,
+      e.entity_id=r.id AS linked,JSON_REMOVE(e.template_data,'$.registration_number','$.conference_code') AS template
+    FROM email_logs e JOIN conferences c ON c.id=e.conference_id JOIN registrations r ON r.id=e.entity_id
+    WHERE c.slug LIKE ? AND e.template_key='audience_ticket'`,
+  audit: `SELECT a.action,a.entity_type,a.conference_id=c.id AS scoped,a.actor_user_id=r.user_id AS correct_actor
+    FROM audit_logs a JOIN conferences c ON c.id=a.conference_id JOIN registrations r ON r.conference_id=c.id
+    WHERE c.slug LIKE ? AND a.action IN ('registration.create','member.audience_granted') ORDER BY a.action`,
+} : module === 'feedback' ? {
+  survey: `SELECT s.title, s.intro, s.is_open, s.allow_anonymous, s.opens_at, s.closes_at,
+      s.created_by = u.id AS correct_creator, c.slug
+    FROM feedback_surveys s JOIN conferences c ON c.id = s.conference_id JOIN users u ON u.id = s.created_by
+    WHERE c.slug LIKE ?`,
+  questions: `SELECT q.position, q.builtin_key, q.kind, q.prompt, q.options, q.is_required
+    FROM feedback_questions q JOIN feedback_surveys s ON s.id = q.survey_id JOIN conferences c ON c.id = s.conference_id
+    WHERE c.slug LIKE ? ORDER BY q.position, q.created_at`,
+  response: `SELECT r.is_anonymous, r.user_id IS NOT NULL AS has_private_actor, r.conference_id = c.id AS scoped,
+      COUNT(a.id) AS answer_count
+    FROM feedback_responses r JOIN conferences c ON c.id = r.conference_id LEFT JOIN feedback_answers a ON a.response_id = r.id
+    WHERE c.slug LIKE ? GROUP BY r.id`,
+  invitations: `SELECT COUNT(*) AS invitations FROM feedback_invitations i JOIN feedback_surveys s ON s.id = i.survey_id
+    JOIN conferences c ON c.id = s.conference_id WHERE c.slug LIKE ?`,
+  email: `SELECT e.template_key, e.status, e.entity_type, e.conference_id = c.id AS scoped,
+      JSON_REMOVE(e.template_data, '$.link', '$.conference_code') AS template,
+      LOCATE(c.code, e.subject) > 0 AS subject_has_conference_code
+    FROM email_logs e JOIN conferences c ON c.id = e.conference_id WHERE c.slug LIKE ? AND e.template_key = 'feedback_invitation'`,
+  audit: `SELECT a.action, a.entity_type, a.conference_id = c.id AS scoped, a.actor_user_id = m.user_id AS convenor_actor
+    FROM audit_logs a JOIN conferences c ON c.id = a.conference_id
+    JOIN conference_members m ON m.conference_id = c.id AND m.role_code = 'convenor' AND m.status = 'active'
+    WHERE c.slug LIKE ? AND a.action IN ('feedback.survey_create','feedback.survey_open','feedback.invite') ORDER BY a.occurred_at,a.action`,
+} : module === 'emailTemplates' ? {
   templateSaveAudit: `SELECT a.action, a.entity_type, a.entity_id,
       JSON_UNQUOTE(JSON_EXTRACT(a.new_values, '$.subject')) AS subject,
       a.conference_id = c.id AS scoped
@@ -327,6 +368,18 @@ for (const [name, sql] of Object.entries(QUERIES)) {
   }
   const [x, y] = [norm(canonical(a), nodeRun), norm(canonical(b), phpRun)]
   const missingEffects = (module === 'me' && a.length === 0)
+    || (module === 'registrationBadgeFlow' && a.length !== { categories: 1, registration: 1, counter: 1, membership: 2, email: 1, audit: 2 }[name])
+    || (module === 'registrationBadgeFlow' && name === 'registration' && (a[0]?.status !== 'confirmed' || Number(a[0]?.amount_due) !== 0 || Number(a[0]?.no_fee) !== 1 || a[0]?.sequence !== '0001' || Number(a[0]?.code_matches) !== 1 || Number(a[0]?.default_category) !== 1))
+    || (module === 'registrationBadgeFlow' && name === 'counter' && Number(a[0]?.current_value) !== 1)
+    || (module === 'registrationBadgeFlow' && name === 'membership' && a.some((row) => row.status !== 'active'))
+    || (module === 'registrationBadgeFlow' && name === 'email' && (a[0]?.status !== 'queued' || a[0]?.entity_type !== 'registrations' || Number(a[0]?.scoped) !== 1 || Number(a[0]?.linked) !== 1))
+    || (module === 'registrationBadgeFlow' && name === 'audit' && a.some((row) => Number(row.scoped) !== 1 || Number(row.correct_actor) !== 1))
+    || (module === 'feedback' && a.length !== { survey: 1, questions: 8, response: 1, invitations: 1, email: 1, audit: 3 }[name])
+    || (module === 'feedback' && name === 'survey' && (Number(a[0]?.correct_creator) !== 1 || Number(a[0]?.is_open) !== 1))
+    || (module === 'feedback' && name === 'response' && (Number(a[0]?.is_anonymous) !== 1 || Number(a[0]?.has_private_actor) !== 1 || Number(a[0]?.scoped) !== 1 || Number(a[0]?.answer_count) !== 4))
+    || (module === 'feedback' && name === 'invitations' && Number(a[0]?.invitations) !== 1)
+    || (module === 'feedback' && name === 'email' && (a[0]?.status !== 'queued' || a[0]?.entity_type !== 'feedback_surveys' || Number(a[0]?.scoped) !== 1 || Number(a[0]?.subject_has_conference_code) !== 1))
+    || (module === 'feedback' && name === 'audit' && a.some((row) => Number(row.scoped) !== 1 || Number(row.convenor_actor) !== 1))
     || (['notificationDependencies', 'roleRejection'].includes(module)
       && (a.length !== 1 || ('scoped' in a[0] && Number(a[0].scoped) !== 1)))
     || (name === 'rejection' && (a[0]?.status !== 'rejected' || Number(a[0]?.memberships) !== 0))

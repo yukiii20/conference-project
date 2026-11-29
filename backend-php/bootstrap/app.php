@@ -3,7 +3,11 @@
 use App\Http\Kernel as CompatibilityKernel;
 use App\Http\LegacyApiResponse;
 use App\Http\Routes;
+use App\Jobs\EmailWorker;
+use App\Jobs\ScheduleChangeEmails;
+use App\Jobs\SessionCleanup;
 use App\Modules\Announcements\AnnouncementService;
+use App\Modules\Reviews\ReviewService;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Application;
@@ -30,6 +34,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->call(static fn () => AnnouncementService::publishDue())
             ->name('announcement-publisher')
             ->everyMinute();
+        $schedule->call(static fn () => EmailWorker::recover())->name('email-recovery')->everyFiveMinutes();
+        $schedule->call(static fn () => ReviewService::sendDueReminders())->name('review-reminders')->hourly();
+        $schedule->call(static fn () => ScheduleChangeEmails::run())->name('schedule-change-emails')->everyFiveMinutes();
+        $schedule->call(static fn () => SessionCleanup::run())->name('session-cleanup')->daily();
     })
     ->withMiddleware(function (Middleware $middleware): void {
         // The compatibility bridge owns these Express-equivalent behaviors.

@@ -183,6 +183,11 @@ final class Kernel
                 $h->set($name, $value);
             }
         }
+        foreach ($req?->locals['responseHeaders'] ?? [] as $name => $value) {
+            if (!$h->has($name)) {
+                $h->set($name, $value);
+            }
+        }
         $cookies = CookieJar::drain();
 
         $method = strtoupper($sr->getMethod());
@@ -221,7 +226,7 @@ final class Kernel
                 $lines[] = [$name, (string) $v];
             }
         }
-        $cacheControl = Res::rawCacheControl($response);
+        $cacheControl = Res::rawCacheControl($response) ?? ($req?->locals['responseHeaders']['Cache-Control'] ?? null);
         if ($cacheControl !== null) {
             $lines[] = ['Cache-Control', $cacheControl];
         }
