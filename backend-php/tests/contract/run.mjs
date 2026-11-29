@@ -76,6 +76,16 @@ function makeClient(base, run) {
         const metadata = contentType?.startsWith('image/') ? await requireServer('sharp')(buf).metadata() : null
         image = { contentType, width: metadata?.width ?? null, height: metadata?.height ?? null }
         if (step.checkExif) image.hasExif = Boolean(metadata?.exif)
+        if (step.expectQrPath) {
+          const { BinaryBitmap, HybridBinarizer, QRCodeReader, RGBLuminanceSource } = requireServer('@zxing/library')
+          const { data, info } = await requireServer('sharp')(buf).removeAlpha().toColourspace('b-w')
+            .raw().toBuffer({ resolveWithObject: true })
+          const bitmap = new BinaryBitmap(new HybridBinarizer(
+            new RGBLuminanceSource(new Uint8ClampedArray(data), info.width, info.height),
+          ))
+          const decoded = new QRCodeReader().decode(bitmap).getText()
+          if (new URL(decoded).pathname !== sub(step.expectQrPath)) throw new Error('QR did not encode the expected fixture path.')
+        }
       }
       let document
       if (step.documentSummary === 'pdf' && res.ok) {
@@ -153,6 +163,14 @@ function normalize(v, run) {
   if (v && typeof v === 'object') {
     const out = {}
     for (const k of Object.keys(v)) {
+      // Certificate verification links are generated independently by each backend.
+      // Preserve the field and test the token through the follow-up verification requests.
+      // Covers both the 32-hex deterministic contract-fixture tokens and the real
+      // 32-char url-safe base64 tokens issued by Crypto::generateUrlSafeToken(32).
+      if (k === 'verification_token' && typeof v[k] === 'string' && /^[0-9A-Za-z_-]{32}$/.test(v[k])) {
+        out[k] = '<verification-token>'
+        continue
+      }
       // Feedback validation maps question UUIDs to field errors. The question
       // identities are independently generated in the Node/PHP fixture pair;
       // retain and compare each message while removing only those key values.
@@ -170,7 +188,12 @@ function normalize(v, run) {
 function normalizeBody(response, step, run) {
   if (step.imageSummary) return response.image
   if (step.documentSummary && response.document !== undefined) {
-    if (step.pdfLayout && step.documentSummary === 'pdf') return { pages: response.document.pages, pageSize: response.document.pageSize }
+    if (step.pdfLayout && step.documentSummary === 'pdf') return {
+      pages: response.document.pages,
+      // PDF libraries serialize standard page formats at slightly different float precision
+      // (for example 595.28 pt versus 595.276 pt for A4 landscape). Compare to 0.01 pt.
+      pageSize: Object.fromEntries(Object.entries(response.document.pageSize).map(([key, value]) => [key, Math.round(value * 100) / 100])),
+    }
     if (step.documentSummary === 'xlsx' && response.document?.rows) {
       // XLSX stores omitted cells and explicit empty-string cells identically
       // for consumers; normalize those parser representations only.
