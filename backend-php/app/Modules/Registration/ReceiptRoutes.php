@@ -29,6 +29,15 @@ final class ReceiptRoutes
         $r->post('/:id/my-registration/receipt',Guards::auth(),static function(Req $q,callable $next){\App\Support\ConferenceEnded::assertNotEnded(\App\Db\Db::pool(),$q->params['id']);return $next($q);},RateLimit::upload(),static function(Req $q){RegistrationReceiptService::upload($q->user->id,$q->params['id'],$q->files['file']??null,$q->postFields,Audit::context($q));return Res::json(['message'=>'Receipt uploaded. The organisers will confirm your registration.'],201);});
         $r->get('/:id/my-registration/receipt',Guards::auth(),static fn(Req $q)=>RegistrationReceiptService::mine($q->params['id'],$q->user->id));
         $r->get('/:id/registrations/:registrationId/receipt',Guards::permission('registration.manage'),static fn(Req $q)=>RegistrationReceiptService::organiser($q->params['id'],$q->params['registrationId']));
+        $bulk=Z::object(['registration_ids'=>Z::array(Z::string()->uuid())->min(1,'Choose at least one registration.')->max(200)]);
+        $r->post('/:id/registrations/bulk-confirm',Guards::permission('registration.manage'),Validate::body($bulk),static function(Req $q){
+            $confirmed=0;$failed=[];
+            foreach(array_values(array_unique($q->body['registration_ids'])) as $id){
+                try{RegistrationLifecycleService::confirm($q->user->id,$q->params['id'],$id,Audit::context($q));$confirmed++;}
+                catch(\Throwable $error){$failed[]=['id'=>$id,'message'=>$error->getMessage()?:'Could not confirm.'];}
+            }
+            return Res::json(['confirmed'=>$confirmed,'failed'=>$failed]);
+        });
         return $r;
     }
 }
