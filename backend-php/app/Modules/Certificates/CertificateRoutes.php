@@ -1,0 +1,65 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Certificates;
+
+use App\Http\Middleware\Guards;
+use App\Http\Middleware\Validate;
+use App\Http\Req;
+use App\Http\Res;
+use App\Http\Router;
+use App\Support\Audit;
+use App\Validation\Z;
+
+final class CertificateRoutes
+{
+    private const TYPES=['participation','presentation','speaker','reviewer','session_chair','staff','best_paper'];
+
+    private static function templateSchema(): \App\Validation\Schema
+    {
+        $hex=Z::string()->trim()->regex('/^#[0-9A-Fa-f]{6}$/');
+        $nameLayout=Z::object([
+            'y'=>Z::coerceNumber()->min(0)->max(1000)->default(260),
+            'font_size'=>Z::coerceNumber()->min(8)->max(200)->default(48),
+            'color'=>Z::string()->trim()->regex('/^#[0-9A-Fa-f]{6}$/','Enter a 6-digit hex colour.')->default('#1A1A1A'),
+        ])->default(['y'=>260,'font_size'=>48,'color'=>'#1A1A1A']);
+        $texts=[];foreach(['header'=>150,'title'=>60,'subtitle'=>80,'intro'=>120,'wording'=>150,'event'=>200,'seal'=>6] as $key=>$max)$texts[$key]=Z::string()->trim()->max($max)->optional();
+        $colors=[];foreach(['frame','accent','title','text','background'] as $key)$colors[$key]=$hex->optional();
+        $show=[];foreach(['logo','frame','header','subtitle','intro','seal','number','issued','qr'] as $key)$show[$key]=Z::boolean()->optional();
+        $layout=Z::object([
+            'name'=>$nameLayout,
+            'texts'=>Z::object($texts)->optional(),
+            'colors'=>Z::object($colors)->optional(),
+            'show'=>Z::object($show)->optional(),
+            'font'=>Z::enum(['serif','sans'])->optional(),
+        ])->default(['name'=>['y'=>260,'font_size'=>48,'color'=>'#1A1A1A']]);
+        $signatory=Z::object([
+            'name'=>Z::string()->trim()->min(1)->max(150),
+            'title'=>Z::string()->trim()->min(1)->max(150),
+            'signature_path'=>Z::string()->trim()->nullable()->optional(),
+        ]);
+        return Z::object([
+            'certificate_type'=>Z::enum(self::TYPES),
+            'name'=>Z::string()->trim()->min(1,'Name is required.')->max(200),
+            'layout'=>$layout,
+            'signatories'=>Z::array($signatory)->max(2)->default([]),
+            'is_active'=>Z::boolean()->default(true),
+        ]);
+    }
+
+    public static function router():Router
+    {
+        $r=new Router();$permission=Guards::permission('certificate.manage');
+        $r->get('/:id/certificate-templates',$permission,static fn(Req $q)=>Res::json(['templates'=>CertificateService::listTemplates($q->params['id'])]));
+        $r->post('/:id/certificate-templates',$permission,Validate::body(self::templateSchema()),static fn(Req $q)=>Res::json(CertificateService::createTemplate($q->user->id,$q->params['id'],$q->bodyArray(),Audit::context($q)),201));
+        $r->patch('/:id/certificate-templates/:templateId',$permission,Validate::body(self::templateSchema()),static function(Req $q){CertificateService::updateTemplate($q->user->id,$q->params['id'],$q->params['templateId'],$q->bodyArray(),Audit::context($q));return Res::json(['message'=>'Template updated.']);});
+        return $r;
+    }
+
+    /** Public verification/PDF routes are still pending; keep this mount inert until implemented. */
+    public static function publicRouter():Router
+    {
+        return new Router();
+    }
+}
