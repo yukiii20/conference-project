@@ -778,3 +778,13 @@ Fresh evidence: scenario 103 (`session-timer-authorization`) passed **17/17** on
 PHPUnit **28 tests / 72 assertions**, Composer validation and PHP lint passed. Committed as `13512e3`. Coverage rises from **260/368** to **264/368 (71.74%)**.
 
 Next: the Schedule module's remaining ~29 routes are a strong next target (source now committed, scenario 90 already passing 82/82) — resolve the Programme browser date-mismatch gate and do a full Node parity read of `ScheduleService.php`, then claim credit. After that: certificate issuance/PDF batch (dependency chain documented above), Reviews, Submissions, Audience, Agenda.
+
+## AbstractBook module and Analytics PDF routes verified — 2026-11-29
+
+Status/error-message parity against `server/src/modules/abstractBook/service.ts` and `analytics/routes.ts` confirmed exactly: `ACCEPTED_STATUSES`/`ALL_SUBMITTED_STATUSES` lists, `"Generate the book of abstracts first."`, both storage-missing messages, and the new `report.pdf` routes' permissions (`report.view` for the conference report, `requireAdmin` for the platform one — matching the existing, already-verified `report.xlsx` siblings). Scenario 147 passed **25/25** fresh on a `--paper` fixture: book generation by title/track/session ordering, publish/unpublish visibility switching (including the public PDF 404ing again after unpublish), generated page counts (`abstract_count:1`, `page_count:4`), and structural PDF layout (1-page-equivalent checks) for the book and both conference/platform analytics reports. No original browser test exists for any of these export-only routes. PHPUnit 28/72, Composer validation and PHP lint passed. Committed as `e1834d2`.
+
+Adds 8 fully verified endpoints (6 AbstractBook + 2 Analytics PDF). Coverage rises from **264/368** to **272/368 (73.91%)**.
+
+Synthetic markers used (not reusable): `znab10`/`zpab10`.
+
+Next: Schedule module (~29 routes, source already committed), certificate issuance/PDF batch (dependency chain documented above), Reviews, Submissions, Audience, Agenda.
