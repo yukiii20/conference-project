@@ -87,6 +87,7 @@ final class Routes
         $add('/api/conferences', 'App\\Modules\\Badges\\BadgeRoutes');
         $add('/api/conferences', 'App\\Modules\\Analytics\\AnalyticsRoutes');
         $add('/api/admin', 'App\\Modules\\Analytics\\AnalyticsRoutes', 'platformRouter');
+        $add('/api/admin', 'App\\Modules\\Admin\\AdminUserRoutes');
         $add('/api/conferences', 'App\\Modules\\Certificates\\CertificateRoutes');
         $add('/api', 'App\\Modules\\Certificates\\CertificateRoutes', 'publicRouter');
         $add('/api/submissions', 'App\\Modules\\Submissions\\SubmissionRoutes');
