@@ -1,0 +1,38 @@
+const password='Str0ng!Pass1'
+const conf='/api/conferences/{{conf}}'
+const pdf=Buffer.from('%PDF-1.4\n1 0 obj <<>> endobj\ntrailer <<>>\n%%EOF\n').toString('base64')
+export default [{
+  name:'public conference archive and report lifecycle',
+  steps:[
+    {path:'/api/conferences/arc-zn$RUN',expectStatus:200,save:{conf:'conference.id'}},
+    {path:'/api/conferences/arc-zp$RUN',expectStatus:200,save:{cross:'conference.id'}},
+    {path:'/api/conferences/arc-live$RUN',expectStatus:200,save:{live:'conference.id'}},
+    {path:'/api/conferences/{{live}}/archive',expectStatus:200,expectJson:{ended:false,tracks:[],papers:[],report:null}},
+    {path:conf+'/archive',expectStatus:200,expectJson:{ended:true,'tracks.length':1,'papers.length':1,'report':null},save:{sid:'papers.0.id',download:'papers.0.download_url'}},
+    {path:conf+'/archive/papers/{{sid}}/file?expires=1&sig=forged',expectStatus:403},
+    {path:'{{download}}',expectStatus:200},
+    {path:'/api/conferences/{{cross}}/archive/papers/{{sid}}/file?expires=9999999999&sig=forged',expectStatus:403},
+    {path:conf+'/conference-report',as:'anonymous',expectStatus:401},
+    {method:'PUT',path:conf+'/conference-report',as:'anonymous',body:{body_text:'denied'},expectStatus:401},
+    {method:'POST',path:'/api/auth/admin-login',as:'admin',body:{email:'e2e-admin@example.com',password},expectStatus:200},
+    {method:'POST',path:'/api/conferences/{{live}}/conference-report/publish',as:'admin',expectStatus:409},
+    {method:'POST',path:'/api/auth/login',as:'author',body:{email:'e2e-author@example.com',password,role:'author',conference:'arc-zn$RUN'},expectStatus:200},
+    {path:conf+'/conference-report',as:'author',expectStatus:403},
+    {method:'PUT',path:conf+'/conference-report',as:'author',body:{body_text:'unauthorized'},expectStatus:403},
+    {path:'/api/conferences/{{cross}}/conference-report',as:'author',expectStatus:403},
+    {path:conf+'/conference-report',as:'admin',expectStatus:200,expectJson:{'report.body_text':null,'report.has_pdf':false,'report.is_published':false,'report.pdf_original_name':null,'report.published_at':null,'report.published_by_name':null,'report.updated_at':null}},
+    {method:'PUT',path:conf+'/conference-report',as:'admin',body:{body_text:'Thank you <script>x</script> all.'},expectStatus:200},
+    {method:'POST',path:conf+'/conference-report/pdf',as:'admin',file:{base64:Buffer.from('not a pdf').toString('base64'),name:'invalid.pdf',type:'application/pdf'},expectStatus:400},
+    {method:'POST',path:conf+'/conference-report/pdf',as:'admin',file:{base64:pdf,name:'synthetic report.pdf',type:'application/pdf'},expectStatus:201},
+    {path:conf+'/conference-report/pdf',as:'admin',expectStatus:200},
+    {path:conf+'/archive',expectStatus:200,expectJson:{report:null}},
+    {path:conf+'/archive/report.pdf',expectStatus:404},
+    {method:'POST',path:conf+'/conference-report/publish',as:'admin',expectStatus:200},
+    {path:conf+'/conference-report',as:'admin',expectStatus:200,expectJson:{'report.body_text':'Thank you x all.','report.has_pdf':true,'report.is_published':true}},
+    {path:conf+'/archive',expectStatus:200,expectJson:{'report.body_text':'Thank you x all.','report.has_pdf':true}},
+    {path:conf+'/archive/report.pdf',expectStatus:200},
+    {method:'POST',path:conf+'/conference-report/unpublish',as:'admin',expectStatus:200},
+    {path:conf+'/archive',expectStatus:200,expectJson:{report:null}},
+    {path:conf+'/archive/report.pdf',expectStatus:404},
+  ],
+}]
