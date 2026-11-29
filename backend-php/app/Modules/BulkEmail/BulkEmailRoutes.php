@@ -21,7 +21,7 @@ final class BulkEmailRoutes
         return Z::array(Z::enum(self::GROUPS))->min(1,'Choose at least one recipient group.');
     }
 
-    private static function saveSchema(): \App\Validation\Schema
+    public static function saveSchema(): \App\Validation\Schema
     {
         return Z::object(['subject'=>Z::string()->trim()->min(1,'Write a subject.')->max(300,'Subject must be 300 characters or fewer.'),'body_html'=>Z::string()->trim()->min(1,'Write the email body.')->max(20000,'Body must be 20,000 characters or fewer.'),'recipient_groups'=>self::groups()]);
     }
