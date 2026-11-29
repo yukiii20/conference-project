@@ -14,6 +14,26 @@ final class AudienceContent
 {
     private const ACCEPTED_STATUSES = ['accepted', 'full_paper_pending', 'full_paper_submitted', 'final_approved', 'scheduled', 'presented', 'completed'];
 
+    /** Port of audience/programme.ts joinOnline; link disclosure and attendance share the same eligibility window. */
+    public static function joinOnline(string $conferenceId, string $sessionId, string $userId): array
+    {
+        \App\Auth\SessionScope::assertConferenceInSession($conferenceId);
+        $registration = Db::pool()->first("SELECT id FROM registrations WHERE conference_id=? AND user_id=? AND status='confirmed' LIMIT 1", [$conferenceId,$userId]);
+        if ($registration === null) throw new ForbiddenError('You need a confirmed registration for this conference to do this. Open "My ticket" to register or check your payment.');
+        $session = Db::pool()->first('SELECT id,status,delivery_mode,online_url,online_instructions,starts_at,ends_at FROM conference_sessions WHERE id=? AND conference_id=? LIMIT 1',[$sessionId,$conferenceId]);
+        if ($session === null || $session['status'] === 'draft') throw new NotFoundError('This session does not exist.');
+        if ($session['status'] === 'cancelled') throw new ForbiddenError('This session has been cancelled.');
+        if ($session['delivery_mode'] === 'in_person' || !$session['online_url']) throw new ForbiddenError('This session is in person only - there is no online link.');
+        $start = $session['starts_at'] instanceof \DateTimeInterface ? \DateTimeImmutable::createFromInterface($session['starts_at']) : new \DateTimeImmutable((string)$session['starts_at'], new \DateTimeZone('UTC'));
+        $end = $session['ends_at'] instanceof \DateTimeInterface ? \DateTimeImmutable::createFromInterface($session['ends_at']) : new \DateTimeImmutable((string)$session['ends_at'], new \DateTimeZone('UTC'));
+        $opens = $start->modify('-15 minutes');
+        $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+        if ($now < $opens) throw new ForbiddenError('The online link opens 15 minutes before the session starts (' . $opens->format('Y-m-d H:i') . ' UTC).');
+        if ($now > $end) throw new ForbiddenError('This session has ended, so the online link is closed.');
+        $result = Db::run("INSERT IGNORE INTO session_attendance (conference_id,session_id,user_id,registration_id,method,recorded_by) VALUES (?,?,?,?,'online',?)",[$conferenceId,$sessionId,$userId,$registration['id'],$userId]);
+        return ['online_url'=>$session['online_url'],'online_instructions'=>$session['online_instructions'],'recorded'=>$result->affectedRows > 0];
+    }
+
     public static function certificateProgress(string $conferenceId, string $userId): array
     {
         \App\Auth\SessionScope::assertConferenceInSession($conferenceId);
