@@ -20,6 +20,14 @@ final class RegistrationRoutes
     public static function router(): Router
     {
         $router=new Router();
+        $readAll = Guards::permission('registration.read_all');
+        $router->get('/:id/registrations', $readAll, static fn (Req $req) =>
+            Res::json(RegistrationDirectory::list($req->params['id'], $req->query)));
+        $router->get('/:id/registrations/export.csv', $readAll, static fn (Req $req) =>
+            Res::send(RegistrationDirectory::export($req->params['id']), 200, [
+                'Content-Type' => 'text/csv; charset=utf-8',
+                'Content-Disposition' => 'attachment; filename="registrations.csv"',
+            ]));
         $router->get('/:id/registration-categories/public',static function(Req $req){
             $options=RegistrationCore::publicOptions($req->params['id']);
             if($options===null)throw new NotFoundError('Conference not found.');
