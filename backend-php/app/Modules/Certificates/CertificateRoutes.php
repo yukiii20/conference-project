@@ -10,6 +10,9 @@ use App\Http\Middleware\Validate;
 use App\Http\Req;
 use App\Http\Res;
 use App\Http\Router;
+use App\Http\Middleware\RateLimit;
+use App\Storage\RasterImage;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use App\Support\Audit;
 use App\Validation\Z;
 
@@ -55,9 +58,21 @@ final class CertificateRoutes
         $r->get('/:id/certificate-templates',$permission,static fn(Req $q)=>Res::json(['templates'=>CertificateService::listTemplates($q->params['id'])]));
         $r->post('/:id/certificate-templates',$permission,Validate::body(self::templateSchema()),static fn(Req $q)=>Res::json(CertificateService::createTemplate($q->user->id,$q->params['id'],$q->bodyArray(),Audit::context($q)),201));
         $r->patch('/:id/certificate-templates/:templateId',$permission,Validate::body(self::templateSchema()),static function(Req $q){CertificateService::updateTemplate($q->user->id,$q->params['id'],$q->params['templateId'],$q->bodyArray(),Audit::context($q));return Res::json(['message'=>'Template updated.']);});
+        $r->post('/:id/certificate-templates/:templateId/background',$permission,RateLimit::upload(),static function(Req $q){$file=self::file($q);$image=RasterImage::process($file,5*1024*1024);return Res::json(['path'=>CertificateService::setBackground($q->user->id,$q->params['id'],$q->params['templateId'],$image,Audit::context($q))]);});
+        $r->delete('/:id/certificate-templates/:templateId/background',$permission,static function(Req $q){CertificateService::removeBackground($q->user->id,$q->params['id'],$q->params['templateId'],Audit::context($q));return Res::json(['message'=>'Removed.']);});
+        $r->post('/:id/certificate-templates/:templateId/signatories/:index/signature',$permission,RateLimit::upload(),static function(Req $q){$file=self::file($q);$image=RasterImage::process($file,2*1024*1024);CertificateService::setSignature($q->user->id,$q->params['id'],$q->params['templateId'],(int)$q->params['index'],$image,Audit::context($q));return Res::json(['message'=>'Signature uploaded.']);});
+        $r->delete('/:id/certificate-templates/:templateId/signatories/:index/signature',$permission,static function(Req $q){CertificateService::removeSignature($q->user->id,$q->params['id'],$q->params['templateId'],(int)$q->params['index'],Audit::context($q));return Res::json(['message'=>'Removed.']);});
         $automatic=['participation','presentation','reviewer','session_chair','staff'];
         $r->get('/:id/certificates/preview',$permission,static function(Req $q)use($automatic){$type=$q->query['type']??null;if(!is_string($type)||!in_array($type,$automatic,true))throw new BadRequestError('Choose a valid certificate type.');return Res::json(CertificateService::previewEligibleCount($q->params['id'],$type));});
         return $r;
+    }
+
+    private static function file(Req $q):UploadedFile
+    {
+        $file=$q->files['file']??null;
+        if(array_diff_key($q->files,['file'=>true])||is_array($file))throw new BadRequestError('Could not read the uploaded file.');
+        if(!$file instanceof UploadedFile)throw new BadRequestError('Choose an image to upload.');
+        return $file;
     }
 
     /** Public verification/PDF routes are still pending; keep this mount inert until implemented. */

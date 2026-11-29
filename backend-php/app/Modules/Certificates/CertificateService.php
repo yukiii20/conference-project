@@ -9,6 +9,7 @@ use App\Db\Connection;
 use App\Db\Db;
 use App\Support\Audit;
 use App\Support\Crypto;
+use App\Storage\Storage;
 
 final class CertificateService
 {
@@ -66,5 +67,63 @@ final class CertificateService
         $keys=[];foreach($issued as $row)$keys[($row['submission_id']??'-').'|'.($row['session_id']??'-')]=true;
         $new=0;foreach($recipients as $recipient){$key=($recipient['submission_id']??'-').'|'.($recipient['session_id']??'-');if(!isset($keys[$key]))$new++;}
         return ['eligible'=>count($recipients),'already_issued'=>count($keys),'new'=>$new];
+    }
+
+    public static function setBackground(string $actor,string $conference,string $template,array $image,array $context=[]):string
+    {
+        $path='certificates/'.$conference.'/'.Crypto::uuid().'.'.$image['ext'];
+        Db::tx($actor,static function(Connection $c)use($actor,$conference,$template,$path,$image,$context):void{
+            $row=$c->first('SELECT background_path FROM certificate_templates WHERE id=? AND conference_id=? LIMIT 1 FOR UPDATE',[$template,$conference]);
+            if(!$row)throw new NotFoundError('This certificate template does not exist.');
+            Storage::driver()->put('public',$path,$image['bytes']);
+            $c->run('UPDATE certificate_templates SET background_path=? WHERE id=? AND conference_id=?',[$path,$template,$conference]);
+            if($row['background_path']!==null)Storage::driver()->delete('public',$row['background_path']);
+            Audit::insert($c,['actorUserId'=>$actor,'conferenceId'=>$conference,'action'=>'certificate_template.set_background','entityType'=>'certificate_templates','entityId'=>$template,'ipAddress'=>$context['ipAddress']??null,'userAgent'=>$context['userAgent']??null]);
+        });
+        return $path;
+    }
+
+    public static function removeBackground(string $actor,string $conference,string $template,array $context=[]):void
+    {
+        Db::tx($actor,static function(Connection $c)use($actor,$conference,$template,$context):void{
+            $row=$c->first('SELECT background_path FROM certificate_templates WHERE id=? AND conference_id=? LIMIT 1 FOR UPDATE',[$template,$conference]);
+            if(!$row)throw new NotFoundError('This certificate template does not exist.');
+            $c->run('UPDATE certificate_templates SET background_path=NULL WHERE id=? AND conference_id=?',[$template,$conference]);
+            if($row['background_path']!==null)Storage::driver()->delete('public',$row['background_path']);
+            Audit::insert($c,['actorUserId'=>$actor,'conferenceId'=>$conference,'action'=>'certificate_template.remove_background','entityType'=>'certificate_templates','entityId'=>$template,'ipAddress'=>$context['ipAddress']??null,'userAgent'=>$context['userAgent']??null]);
+        });
+    }
+
+    public static function setSignature(string $actor,string $conference,string $template,int $index,array $image,array $context=[]):void
+    {
+        $path='certificates/'.$conference.'/signatures/'.Crypto::uuid().'.'.$image['ext'];
+        Db::tx($actor,static function(Connection $c)use($actor,$conference,$template,$index,$path,$image,$context):void{
+            $row=Db::pool()->first('SELECT signatories FROM certificate_templates WHERE id=? AND conference_id=? LIMIT 1',[$template,$conference]);
+            if(!$row)throw new NotFoundError('This certificate template does not exist.');
+            if($index<0||$index>1)throw new \App\Core\BadRequestError('There can only be two signatories.');
+            $signatories=$row['signatories'];if(is_string($signatories))$signatories=json_decode($signatories,true)?:[];elseif(!is_array($signatories))$signatories=[];
+            while(count($signatories)<=$index)$signatories[]=['name'=>'','title'=>'','signature_path'=>null];
+            if($signatories[$index] instanceof \stdClass)$signatories[$index]=get_object_vars($signatories[$index]);
+            $previous=$signatories[$index]['signature_path']??null;Storage::driver()->put('public',$path,$image['bytes']);$signatories[$index]['signature_path']=$path;
+            $c->run('UPDATE certificate_templates SET signatories=? WHERE id=? AND conference_id=?',[json_encode($signatories,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR),$template,$conference]);
+            if($previous!==null)Storage::driver()->delete('public',$previous);
+            Audit::insert($c,['actorUserId'=>$actor,'conferenceId'=>$conference,'action'=>'certificate_template.set_signature','entityType'=>'certificate_templates','entityId'=>$template,'ipAddress'=>$context['ipAddress']??null,'userAgent'=>$context['userAgent']??null]);
+        });
+    }
+
+    public static function removeSignature(string $actor,string $conference,string $template,int $index,array $context=[]):void
+    {
+        Db::tx($actor,static function(Connection $c)use($actor,$conference,$template,$index,$context):void{
+            $row=Db::pool()->first('SELECT signatories FROM certificate_templates WHERE id=? AND conference_id=? LIMIT 1',[$template,$conference]);
+            if(!$row)throw new NotFoundError('This certificate template does not exist.');
+            if($index<0||$index>1)throw new \App\Core\BadRequestError('There can only be two signatories.');
+            $signatories=$row['signatories'];if(is_string($signatories))$signatories=json_decode($signatories,true)?:[];elseif(!is_array($signatories))$signatories=[];
+            if($index>=count($signatories))return;
+            if($signatories[$index] instanceof \stdClass)$signatories[$index]=get_object_vars($signatories[$index]);
+            $previous=$signatories[$index]['signature_path']??null;$signatories[$index]['signature_path']=null;
+            $c->run('UPDATE certificate_templates SET signatories=? WHERE id=? AND conference_id=?',[json_encode($signatories,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR),$template,$conference]);
+            if($previous!==null)Storage::driver()->delete('public',$previous);
+            Audit::insert($c,['actorUserId'=>$actor,'conferenceId'=>$conference,'action'=>'certificate_template.remove_signature','entityType'=>'certificate_templates','entityId'=>$template,'ipAddress'=>$context['ipAddress']??null,'userAgent'=>$context['userAgent']??null]);
+        });
     }
 }

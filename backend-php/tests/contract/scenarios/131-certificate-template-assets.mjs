@@ -1,0 +1,26 @@
+const password='Str0ng!Pass1', conference='notif-$RUN-open', conf='/api/conferences/{{conf}}'
+const png='iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAIAAAA8r+mnAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAAFElEQVQImWMUSTnBgA0wYRUlSwIAe8ABSC7x21UAAAAASUVORK5CYII='
+export default [{name:'certificate template background and signature storage lifecycle',steps:[
+  {path:'/api/conferences/notif-$RUN-open',expectStatus:200,save:{conf:'conference.id'}},
+  {method:'POST',path:'/api/auth/login',as:'convenor',body:{email:'e2e-convenor@example.com',password,role:'convenor',conference},expectStatus:200},
+  {method:'POST',path:conf+'/certificate-templates',as:'convenor',body:{certificate_type:'participation',name:'Asset lifecycle template',signatories:[{name:'Synthetic signer',title:'Chair'}]},expectStatus:201,save:{template:'id'}},
+  {method:'POST',path:conf+'/certificate-templates/{{template}}/background',as:'unauthenticated',file:{base64:png,type:'image/png'},expectStatus:401},
+  {method:'POST',path:conf+'/certificate-templates/{{template}}/background',as:'convenor',file:{base64:'aGVsbG8=',type:'image/png'},expectStatus:400},
+  {method:'POST',path:conf+'/certificate-templates/{{template}}/signatories/2/signature',as:'convenor',file:{base64:png,type:'image/png'},expectStatus:400},
+  {method:'POST',path:conf+'/certificate-templates/00000000-0000-4000-8000-000000000001/background',as:'convenor',file:{base64:png,type:'image/png'},expectStatus:404},
+  {method:'POST',path:conf+'/certificate-templates/{{template}}/background',as:'convenor',file:{base64:png,type:'image/png',name:'background.png'},expectStatus:200,save:{background:'path'}},
+  {path:conf+'/certificate-templates',as:'convenor',expectStatus:200,save:{backgroundPath:'templates.0.background_path'}},
+  {path:'/files/public/{{backgroundPath}}',imageSummary:true,expectStatus:200,expectImage:{contentType:'image/png',width:8,height:4}},
+  {method:'POST',path:conf+'/certificate-templates/{{template}}/signatories/1/signature',as:'convenor',file:{base64:png,type:'image/png',name:'signature.png'},expectStatus:200},
+  {path:conf+'/certificate-templates',as:'convenor',expectStatus:200,save:{signaturePath:'templates.0.signatories.1.signature_path'}},
+  {path:'/files/public/{{signaturePath}}',imageSummary:true,expectStatus:200,expectImage:{contentType:'image/png',width:8,height:4}},
+  {method:'DELETE',path:conf+'/certificate-templates/{{template}}/background',as:'convenor',expectStatus:200,expectJson:{message:'Removed.'}},
+  {method:'DELETE',path:conf+'/certificate-templates/{{template}}/background',as:'convenor',expectStatus:200,expectJson:{message:'Removed.'}},
+  {path:conf+'/certificate-templates',as:'convenor',expectStatus:200,expectJson:{'templates.0.background_path':null}},
+  {path:'/files/public/{{backgroundPath}}',expectStatus:404},
+  {method:'DELETE',path:conf+'/certificate-templates/{{template}}/signatories/1/signature',as:'convenor',expectStatus:200,expectJson:{message:'Removed.'}},
+  {method:'DELETE',path:conf+'/certificate-templates/{{template}}/signatories/1/signature',as:'convenor',expectStatus:200,expectJson:{message:'Removed.'}},
+  {path:conf+'/certificate-templates',as:'convenor',expectStatus:200,expectJson:{'templates.0.signatories.1.signature_path':null}},
+  {path:'/files/public/{{signaturePath}}',expectStatus:404},
+  {method:'POST',path:'/api/conferences/notif-$RUN-draft/certificate-templates/{{template}}/background',as:'convenor',file:{base64:png,type:'image/png'},expectStatus:403},
+]}]

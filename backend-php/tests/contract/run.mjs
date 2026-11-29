@@ -280,6 +280,7 @@ for (const file of files) {
       const left = { status: a.status, headers: normalizeHeaders(a.headers, node.run, rawEqual), body: step.sharedState ? a.json : normalizeBody(a, step, node.run) }
       const right = { status: b.status, headers: normalizeHeaders(b.headers, php.run, rawEqual), body: step.sharedState ? b.json : normalizeBody(b, step, php.run) }
       const problems = diff(left, right)
+      if (step.imageSummary) problems.push(...diff(a.image, b.image, 'image'))
       if (step.expectImage) problems.push(...diff(step.expectImage, a.image, 'expected image'))
       if (step.expectDocument) problems.push(...diff(step.expectDocument, a.document, 'expected document'))
       if (step.expectDocumentSubset && !isSubset(step.expectDocumentSubset, a.document)) problems.push('Node document did not contain the expected summary fields')
