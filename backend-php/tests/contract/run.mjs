@@ -170,6 +170,20 @@ function normalizeBody(response, step, run) {
   return body
 }
 
+// Resolve scenario variables in expected JSON assertions as well as in
+// requests. Keep a whole-value variable in its original JSON type so numeric
+// and boolean assertions remain strict.
+function resolveExpected(value, client) {
+  if (typeof value === 'string') {
+    const exact = value.match(/^\{\{(\w+)\}\}$/)
+    if (exact && Object.hasOwn(client.vars, exact[1])) return client.vars[exact[1]]
+    return value.replaceAll('$RUN', client.run).replace(/\{\{(\w+)\}\}/g, (_, key) => String(client.vars[key] ?? ''))
+  }
+  if (Array.isArray(value)) return value.map((item) => resolveExpected(item, client))
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, resolveExpected(item, client)]))
+  return value
+}
+
 function isSubset(expected, actual) {
   if (expected && actual && typeof expected === 'object' && typeof actual === 'object') {
     return Object.entries(expected).every(([key, value]) => isSubset(value, actual[key]))
@@ -242,7 +256,8 @@ for (const file of files) {
       if (step.expectJson) {
         for (const [jsonPath, expected] of Object.entries(step.expectJson)) {
           const actual = jsonPath.split('.').reduce((value, key) => value?.[key], a.json)
-          if (JSON.stringify(actual) !== JSON.stringify(expected)) problems.unshift(`Node JSON assertion failed at ${jsonPath}`)
+          const resolvedExpected = resolveExpected(expected, node)
+          if (JSON.stringify(actual) !== JSON.stringify(resolvedExpected)) problems.unshift(`Node JSON assertion failed at ${jsonPath}`)
         }
       }
       if (problems.length) {
