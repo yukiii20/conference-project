@@ -98,6 +98,16 @@ function makeClient(base, run) {
         const workbook = new ExcelJS.Workbook()
         await workbook.xlsx.load(buf)
         const sheet = workbook.worksheets[0]
+        const summarizeSheet = (current) => ({
+          sheetName: current?.name ?? '',
+          rowCount: current?.actualRowCount ?? 0,
+          columnCount: current?.actualColumnCount ?? 0,
+          rows: current ? Array.from({ length: current.actualRowCount }, (_, i) => Array.from(
+            { length: current.actualColumnCount }, (_, j) => current.getRow(i + 1).getCell(j + 1).value ?? '',
+          )) : [],
+          widths: current ? current.columns.map((column) => column.width ?? null) : [],
+          headerBold: current?.getCell(1, 1).font?.bold ?? false,
+        })
         document = {
           sheetName: sheet?.name ?? '',
           rowCount: sheet?.actualRowCount ?? 0,
@@ -105,6 +115,10 @@ function makeClient(base, run) {
           rows: sheet ? Array.from({ length: sheet.actualRowCount }, (_, i) => sheet.getRow(i + 1).values.slice(1)) : [],
           widths: sheet ? sheet.columns.map((column) => column.width ?? null) : [],
           headerBold: sheet?.getCell(1, 1).font?.bold ?? false,
+        }
+        if (step.allSheets) {
+          const sheets = workbook.worksheets.map(summarizeSheet)
+          document = { ...sheets[0], sheetNames: workbook.worksheets.map((current) => current.name), sheets }
         }
       }
       const hdrs = {}
@@ -154,6 +168,13 @@ function normalizeBody(response, step, run) {
     }
   }
   return body
+}
+
+function isSubset(expected, actual) {
+  if (expected && actual && typeof expected === 'object' && typeof actual === 'object') {
+    return Object.entries(expected).every(([key, value]) => isSubset(value, actual[key]))
+  }
+  return JSON.stringify(expected) === JSON.stringify(actual)
 }
 
 function normalizeHeaders(h, run, rawBodiesEqual) {
@@ -216,6 +237,7 @@ for (const file of files) {
       const problems = diff(left, right)
       if (step.expectImage) problems.push(...diff(step.expectImage, a.image, 'expected image'))
       if (step.expectDocument) problems.push(...diff(step.expectDocument, a.document, 'expected document'))
+      if (step.expectDocumentSubset && !isSubset(step.expectDocumentSubset, a.document)) problems.push('Node document did not contain the expected summary fields')
       if (step.expectStatus && a.status !== step.expectStatus) problems.unshift(`node returned ${a.status}, scenario expects ${step.expectStatus}`)
       if (step.expectJson) {
         for (const [jsonPath, expected] of Object.entries(step.expectJson)) {

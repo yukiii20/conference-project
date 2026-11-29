@@ -22,6 +22,10 @@ final class AnalyticsRoutes
     public static function router(): Router
     {
         $router=new Router();
+        $router->get('/:id/analytics/report.xlsx',Guards::permission('report.view'),Validate::query(self::dateQuery()),static function(Req $req){
+            $bytes=AnalyticsExport::conference(AnalyticsService::conference($req->params['id'],$req->query));
+            return Res::send($bytes,200,['Content-Type'=>'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Content-Disposition'=>'attachment; filename="analytics.xlsx"']);
+        });
         $router->get('/:id/analytics',Guards::permission('report.view'),Validate::query(self::dateQuery()),static fn(Req $req)=>Res::json(AnalyticsService::conference($req->params['id'],$req->query)));
         return $router;
     }
@@ -29,6 +33,10 @@ final class AnalyticsRoutes
     public static function platformRouter(): Router
     {
         $router=new Router();
+        $router->get('/analytics/report.xlsx',Guards::admin(),Validate::query(self::dateQuery()),static function(Req $req){
+            $bytes=AnalyticsExport::platform(AnalyticsService::platform($req->query));
+            return Res::send($bytes,200,['Content-Type'=>'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Content-Disposition'=>'attachment; filename="platform-analytics.xlsx"']);
+        });
         $router->get('/analytics',Guards::admin(),Validate::query(self::dateQuery()),static fn(Req $req)=>Res::json(AnalyticsService::platform($req->query)));
         return $router;
     }
