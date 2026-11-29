@@ -35,6 +35,26 @@ final class AudienceRoutes
                 'Cache-Control' => 'no-store',
             ]);
         });
+        $router->get('/:id/audience-settings', Guards::permission('conference.manage'), static function (Req $req) {
+            $row = Db::pool()->first(
+                'SELECT qa_minutes_after_end, audience_feedback_closes_at, schedule_change_emails, audience_abstracts_enabled, public_abstracts_enabled FROM conference_settings WHERE conference_id = ? LIMIT 1',
+                [$req->params['id']],
+            );
+            $settings = $row === null ? [
+                'qa_minutes_after_end' => 30,
+                'audience_feedback_closes_at' => null,
+                'schedule_change_emails' => true,
+                'audience_abstracts_enabled' => true,
+                'public_abstracts_enabled' => false,
+            ] : [
+                'qa_minutes_after_end' => (int) $row['qa_minutes_after_end'],
+                'audience_feedback_closes_at' => $row['audience_feedback_closes_at'] instanceof \DateTimeInterface ? \App\Core\Json::isoDate($row['audience_feedback_closes_at']) : null,
+                'schedule_change_emails' => (bool) $row['schedule_change_emails'],
+                'audience_abstracts_enabled' => (bool) $row['audience_abstracts_enabled'],
+                'public_abstracts_enabled' => (bool) $row['public_abstracts_enabled'],
+            ];
+            return Res::json(['settings' => $settings]);
+        });
         return $router;
     }
 }
