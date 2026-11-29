@@ -35,6 +35,30 @@ final class RegistrationCore
         );
     }
 
+    /** Port of getPublicRegistrationOptions: a public view may lazily create the default category. */
+    public static function publicOptions(string $conferenceId): ?array
+    {
+        $db=Db::pool();
+        if(!$db->first("SELECT id FROM conferences WHERE id=? AND deleted_at IS NULL AND status<>'draft' LIMIT 1",[$conferenceId]))return null;
+        Db::tx(null,static fn(Connection $c)=>self::ensureAtLeastOneCategory($c,$conferenceId));
+        $window=DeadlineWindow::load($conferenceId,'registration');
+        $rows=$db->query('SELECT id,name,description FROM registration_categories WHERE conference_id=? AND is_active=TRUE ORDER BY display_order,name',[$conferenceId]);
+        $categories=[];
+        foreach($rows as $row){
+            $fee=Fees::currentFeeFor($db,$row['id']);
+            if($fee!==null){$date=$fee['valid_until'];$fee['valid_until']=$date instanceof \DateTimeInterface?$date->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\\TH:i:s.v\\Z'):(string)$date;}
+            $categories[]=['id'=>$row['id'],'name'=>$row['name'],'description'=>$row['description'],'current_fee'=>$fee,'priced'=>Fees::categoryHasActiveFees($db,$row['id'])];
+        }
+        return ['open'=>DeadlineWindow::isOpen($window),'opens_at'=>self::iso($window['opens_at']??null),'closes_at'=>self::iso($window['closes_at']??null),'categories'=>$categories];
+    }
+
+    private static function iso(mixed $value):?string
+    {
+        if($value===null)return null;
+        if($value instanceof \DateTimeInterface)return \DateTimeImmutable::createFromInterface($value)->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\\TH:i:s.v\\Z');
+        try{return (new \DateTimeImmutable((string)$value,new \DateTimeZone('UTC')))->format('Y-m-d\\TH:i:s.v\\Z');}catch(\Throwable){return null;}
+    }
+
     public static function register(string $conferenceId, string $userId, string $categoryId, array $ctx = []): array
     {
         return Db::tx($userId, static fn (Connection $conn) => self::registerInTransaction($conn, $conferenceId, $userId, $categoryId, $ctx));

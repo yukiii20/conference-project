@@ -9,12 +9,23 @@ use App\Http\Middleware\Guards;
 use App\Http\Req;
 use App\Http\Res;
 use App\Http\Router;
+use App\Http\Middleware\Validate;
+use App\Core\NotFoundError;
+use App\Support\ConferenceEnded;
+use App\Support\Audit;
+use App\Validation\Z;
 
 final class RegistrationRoutes
 {
     public static function router(): Router
     {
         $router=new Router();
+        $router->get('/:id/registration-categories/public',static function(Req $req){
+            $options=RegistrationCore::publicOptions($req->params['id']);
+            if($options===null)throw new NotFoundError('Conference not found.');
+            return Res::json($options);
+        });
+        $router->post('/:id/register',Guards::auth(),static function(Req $req,callable $next){ConferenceEnded::assertNotEnded(Db::pool(),$req->params['id']);return $next($req);},Validate::body(Z::object(['category_id'=>Z::string()->uuid('Choose a category.')])),static fn(Req $req)=>Res::json(RegistrationCore::register($req->params['id'],$req->user->id,$req->bodyArray()['category_id'],Audit::context($req)),201));
         $router->get('/:id/my-registration',Guards::auth(),static function(Req $req){
             $paid=Fees::AMOUNT_PAID_SQL;
             $registration=Db::query("SELECT r.id,r.registration_number,r.status,r.amount_due,$paid AS amount_paid,r.currency,r.registered_at,
