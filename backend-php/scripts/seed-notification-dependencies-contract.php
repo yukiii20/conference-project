@@ -34,6 +34,11 @@ if ($convenor === null) {
 }
 
 Db::tx(null, static function (Connection $conn) use ($convenor, $run, $withManager, $withChair, $withPaper, $withAttendee): void {
+    $openSlug = "notif-$run-open";
+    $draftSlug = "notif-$run-draft";
+    if ($conn->first('SELECT id FROM conferences WHERE slug IN (?,?) LIMIT 1', [$openSlug,$draftSlug]) !== null) {
+        throw new RuntimeException('Fixture marker already exists; choose a fresh contract run marker.');
+    }
     foreach (['open' => 'submission_open', 'draft' => 'draft'] as $suffix => $status) {
         $slug = "notif-$run-$suffix";
         $conn->run(
