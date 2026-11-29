@@ -1,4 +1,4 @@
-﻿# Project Guidance
+# Project Guidance
 
 ## Project overview
 
@@ -98,6 +98,8 @@ Playwright configuration is in `playwright.config.ts`; k6 guidance is in `load/R
 ## PHP migration execution guardrails
 
 - `backend-php/` is a migration target; the Node API and React frontend remain authoritative until endpoint and database-effect parity is verified.
+- Latest verified PHP migration checkpoint: see `MIGRATION_PROGRESS.md` and `PARITY_REPORT.md` for the current fully-verified endpoint count and source commit; this note is updated far less often than those reports, so always re-read them rather than trusting a specific commit/count written here. Do not count partial response comparisons as route parity.
+- Preserve the unresolved historical audience registration backfill blocker separately; it does not block auth/invitations. Continue database tests only against `conference_cms_php_test`; never run schema migrations or connect to `conference_cms` / `conference_cms_test`.
 - For PHP migration database work, use only the dedicated `conference_cms_php_test` database and its restricted `cms_php_test` principal. Never connect to `conference_cms` or `conference_cms_test`.
 - Do not run Laravel schema migrations. Import only a reviewed copy of the supplied SQL into the dedicated PHP test database; never import a dump while its source database is selected.
 - Run module contract tests before proceeding to the next module. Record unverified routes as unverified in `PARITY_REPORT.md`.
