@@ -65,6 +65,10 @@ final class AudienceRoutes
             AudienceContent::assertAudienceAbstractsOn($req->params['id']);
             return Res::json(AudienceContent::acceptedAbstracts($req->params['id'], $req->query));
         });
+        $router->get('/:id/abstracts/public', static function (Req $req) {
+            AudienceContent::assertPublicAbstractsOn($req->params['id']);
+            return Res::json(AudienceContent::acceptedAbstracts($req->params['id'], $req->query));
+        });
         return $router;
     }
 }

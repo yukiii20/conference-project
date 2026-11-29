@@ -82,3 +82,11 @@ test('accepted abstracts audience response does not expose private submission fi
     for (const author of item.authors) expect(Object.keys(author).sort()).toEqual(['affiliation', 'full_name'])
   }
 })
+
+test('public conference page displays enabled accepted abstracts', async ({ page }) => {
+  const slug = process.env.MIGRATION_ABSTRACT_SLUG
+  expect(slug).toBeTruthy()
+  await page.goto(`/c/${slug}`)
+  await expect(page.getByRole('heading', { name: 'Accepted papers' })).toBeVisible()
+  await expect(page.getByText(new RegExp(`Synthetic accepted abstract ${slug!.replace('abstract-', '')}`))).toBeVisible()
+})
