@@ -15,6 +15,7 @@ $withChair = in_array('--chair', $argv, true);
 $withPaper = in_array('--paper', $argv, true);
 $withAttendee = in_array('--attendee', $argv, true);
 $registrationFree = in_array('--registration-free', $argv, true);
+$fixtureQrToken = in_array('--fixture-qr-token', $argv, true);
 if (preg_match('/^z[np][a-z0-9]{4,15}$/D', $run) !== 1) {
     throw new InvalidArgumentException('Expected a fresh contract run marker.');
 }
@@ -34,7 +35,7 @@ if ($convenor === null) {
     throw new RuntimeException('The existing synthetic convenor fixture is required.');
 }
 
-Db::tx(null, static function (Connection $conn) use ($convenor, $run, $withManager, $withChair, $withPaper, $withAttendee, $registrationFree): void {
+Db::tx(null, static function (Connection $conn) use ($convenor, $run, $withManager, $withChair, $withPaper, $withAttendee, $registrationFree, $fixtureQrToken): void {
     $openSlug = "notif-$run-open";
     $draftSlug = "notif-$run-draft";
     if ($conn->first('SELECT id FROM conferences WHERE slug IN (?,?) LIMIT 1', [$openSlug,$draftSlug]) !== null) {
@@ -97,8 +98,9 @@ Db::tx(null, static function (Connection $conn) use ($convenor, $run, $withManag
                     $attendee=$conn->first('SELECT id FROM users WHERE email=?',[$attendeeEmail]);
                     $conn->run("INSERT INTO conference_members (conference_id,user_id,role_code,status) VALUES (?,?,'attendee','active')",[$id,$attendee['id']]);
                     $number='C'.strtoupper(substr($run,0,16)).($suffix==='confirmed'?'C':'P');
+                    $qrToken=$fixtureQrToken&&$suffix==='confirmed'?'qr-fixture-'.$run.'-confirmed':bin2hex(random_bytes(24));
                     $conn->run('INSERT INTO registrations (conference_id,user_id,category_id,registration_number,status,amount_due,currency,qr_token,confirmed_at) VALUES (?,?,?,?,?,0,\'NPR\',?,?)',
-                        [$id,$attendee['id'],$category['id'],$number,$registrationStatus,bin2hex(random_bytes(24)),$registrationStatus==='confirmed'?new DateTimeImmutable('now',new DateTimeZone('UTC')):null]);
+                        [$id,$attendee['id'],$category['id'],$number,$registrationStatus,$qrToken,$registrationStatus==='confirmed'?new DateTimeImmutable('now',new DateTimeZone('UTC')):null]);
                 }
             }
         }
