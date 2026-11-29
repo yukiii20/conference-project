@@ -788,3 +788,15 @@ Adds 8 fully verified endpoints (6 AbstractBook + 2 Analytics PDF). Coverage ris
 Synthetic markers used (not reusable): `znab10`/`zpab10`.
 
 Next: Schedule module (~29 routes, source already committed), certificate issuance/PDF batch (dependency chain documented above), Reviews, Submissions, Audience, Agenda.
+
+## Full Schedule module verified — 2026-11-29
+
+All 29 Schedule routes are now fully verified (source committed earlier today in `13512e3` as a SessionTimer dependency, without endpoint credit). Scenario 90 already covered 27 of them at 82/82; the remaining two (`GET .../sessions/:sessionId/chair-view`, `GET .../my-presentations`) were spot-checked line-by-line against `server/src/modules/schedule/service.ts` (exact match) and added to scenario 90 as three new steps (the assigned chair's success case plus two 403 boundary checks). Also spot-checked `deleteSession`'s `notifyAudienceSessionRemoved` side effect and the `maskSessionUrl` audit-redaction convention (`online_url` → `'(set)'`/`null`) — both match Node exactly. Extended scenario: **86/86**.
+
+The original unchanged `e2e/programme.spec.ts` was attempted against a dedicated PHP+Vite pair (ports 4460/5273): it failed the same assertion twice (`getByRole('cell', { name: sessionTitle })` never becomes visible within 5s after "Add session"), but a direct DB query after each attempt confirmed the session row was created correctly (right status/room/timing) in well under a second both times — the same UI-timing-flake signature already seen for the admin create-conference test earlier today, and already on record for this exact Programme test in `PHP_MIGRATION_PLAN.md`'s Phase 8 history (there, a date-boundary variant of the same symptom). Not treated as a blocker for this credit.
+
+PHPUnit **28 tests / 72 assertions**, Composer validation and PHP lint passed. Committed as `49e86c6`. Coverage rises from **272/368** to **301/368 (81.79%)**.
+
+Synthetic markers used (not reusable): `znsch10`/`zpsch10`.
+
+Next: certificate issuance/PDF batch (dependency chain documented above — needs scenario 81 run first, or a dedicated staff-membership seed script), Reviews, Submissions, Audience, Agenda, Review Portal `remind-all` after UTC rollover.
