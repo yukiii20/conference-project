@@ -6,10 +6,12 @@ namespace App\Modules\Registration;
 
 use App\Core\BadRequestError;
 use App\Core\ConflictError;
+use App\Core\DbError;
 use App\Core\ForbiddenError;
 use App\Core\NotFoundError;
 use App\Db\Connection;
 use App\Db\Db;
+use App\Http\Middleware\Guards;
 use App\Modules\Auth\AuthService;
 use App\Support\Audit;
 use App\Support\Timezone;
@@ -17,6 +19,69 @@ use App\Support\Timezone;
 /** Read and checkout operations used by the conference attendance desk. */
 final class RegistrationAttendanceService
 {
+    public static function sessionCheckin(
+        string $actor, string $conference, string $session, string $method, string $key, array $context,
+    ): array {
+        self::assertCanRecordSession($actor, $conference, $session);
+        $column = $method === 'qr' ? 'qr_token' : 'id';
+        $registration = Db::pool()->first(
+            "SELECT id, conference_id, status, user_id FROM registrations WHERE $column = ? LIMIT 1", [$key],
+        );
+        if ($registration === null) {
+            throw new NotFoundError($method === 'qr'
+                ? 'This QR code is not registered for any conference.'
+                : 'This registration does not exist.');
+        }
+        return Db::tx($actor, static function (Connection $conn) use ($actor, $conference, $session, $method, $registration, $context): array {
+            $settings = $conn->first('SELECT session_attendance_enabled FROM conference_settings WHERE conference_id = ? LIMIT 1', [$conference]);
+            if (empty($settings['session_attendance_enabled'])) {
+                throw new ConflictError('Session attendance is not enabled for this conference.');
+            }
+            if ($registration['conference_id'] !== $conference || $registration['status'] !== 'confirmed') {
+                throw new BadRequestError('This registration is not confirmed for this conference.');
+            }
+            if ($conn->first('SELECT id FROM conference_sessions WHERE id = ? AND conference_id = ? LIMIT 1', [$session, $conference]) === null) {
+                throw new NotFoundError('This session does not exist.');
+            }
+            try {
+                $conn->run(
+                    'INSERT INTO session_attendance (conference_id, session_id, user_id, registration_id, method, recorded_by)
+                     VALUES (?, ?, ?, ?, ?, ?)',
+                    [$conference, $session, $registration['user_id'], $registration['id'], $method, $actor],
+                );
+            } catch (DbError $exception) {
+                if ($exception->errno !== 1062) {
+                    throw $exception;
+                }
+                throw new ConflictError('Already checked in to this session.');
+            }
+            $user = $conn->first('SELECT full_name FROM users WHERE id = ? LIMIT 1', [$registration['user_id']]);
+            Audit::insert($conn, [
+                'actorUserId' => $actor, 'conferenceId' => $conference,
+                'action' => 'session_attendance.check_in', 'entityType' => 'session_attendance', 'entityId' => $session,
+                'newValues' => ['registration_id' => $registration['id'], 'method' => $method],
+            ] + $context);
+            return ['full_name' => $user['full_name'] ?? ''];
+        });
+    }
+
+    private static function assertCanRecordSession(string $actor, string $conference, string $session): void
+    {
+        try {
+            Guards::assertConferencePermission($actor, $conference, 'attendance.record');
+            return;
+        } catch (ForbiddenError) {
+            // Schedule managers and the session's chairs can also record attendance.
+        }
+        $permissions = AuthService::getConferencePermissions($actor, $conference);
+        if (AuthService::isPlatformAdmin($actor) || isset($permissions['schedule.manage'])) {
+            return;
+        }
+        if (Db::pool()->first('SELECT 1 FROM session_chairs WHERE session_id = ? AND user_id = ? LIMIT 1', [$session, $actor]) === null) {
+            throw new ForbiddenError('You do not have permission to do this.');
+        }
+    }
+
     public static function search(string $userId,string $conferenceId,string $search): array
     {
         try { \App\Http\Middleware\Guards::assertConferencePermission($userId,$conferenceId,'attendance.record'); }
