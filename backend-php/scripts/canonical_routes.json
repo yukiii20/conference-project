@@ -1,0 +1,2210 @@
+[
+ {
+  "n": 1,
+  "method": "POST",
+  "path": "/api/webhooks/brevo",
+  "module": "emailWebhooks/routes"
+ },
+ {
+  "n": 2,
+  "method": "POST",
+  "path": "/api/internal/tick",
+  "module": "jobs/tick"
+ },
+ {
+  "n": 3,
+  "method": "POST",
+  "path": "/api/auth/register",
+  "module": "auth/routes"
+ },
+ {
+  "n": 4,
+  "method": "POST",
+  "path": "/api/auth/join-conference",
+  "module": "auth/routes"
+ },
+ {
+  "n": 5,
+  "method": "POST",
+  "path": "/api/auth/login",
+  "module": "auth/routes"
+ },
+ {
+  "n": 6,
+  "method": "POST",
+  "path": "/api/auth/admin-login",
+  "module": "auth/routes"
+ },
+ {
+  "n": 7,
+  "method": "POST",
+  "path": "/api/auth/logout",
+  "module": "auth/routes"
+ },
+ {
+  "n": 8,
+  "method": "GET",
+  "path": "/api/auth/me",
+  "module": "auth/routes"
+ },
+ {
+  "n": 9,
+  "method": "GET",
+  "path": "/api/auth/session",
+  "module": "auth/routes"
+ },
+ {
+  "n": 10,
+  "method": "GET",
+  "path": "/api/auth/my-conferences",
+  "module": "auth/routes"
+ },
+ {
+  "n": 11,
+  "method": "POST",
+  "path": "/api/auth/switch-conference",
+  "module": "auth/routes"
+ },
+ {
+  "n": 12,
+  "method": "POST",
+  "path": "/api/auth/request-role",
+  "module": "auth/routes"
+ },
+ {
+  "n": 13,
+  "method": "PATCH",
+  "path": "/api/auth/profile",
+  "module": "auth/routes"
+ },
+ {
+  "n": 14,
+  "method": "POST",
+  "path": "/api/auth/change-password",
+  "module": "auth/routes"
+ },
+ {
+  "n": 15,
+  "method": "POST",
+  "path": "/api/auth/forgot-password",
+  "module": "auth/routes"
+ },
+ {
+  "n": 16,
+  "method": "POST",
+  "path": "/api/auth/reset-password",
+  "module": "auth/routes"
+ },
+ {
+  "n": 17,
+  "method": "POST",
+  "path": "/api/auth/accept-invitation",
+  "module": "auth/routes"
+ },
+ {
+  "n": 18,
+  "method": "GET",
+  "path": "/api/invitations/:token",
+  "module": "invitations/routes"
+ },
+ {
+  "n": 19,
+  "method": "POST",
+  "path": "/api/invitations/:token/accept",
+  "module": "invitations/routes"
+ },
+ {
+  "n": 20,
+  "method": "POST",
+  "path": "/api/invitations/:token/decline",
+  "module": "invitations/routes"
+ },
+ {
+  "n": 21,
+  "method": "GET",
+  "path": "/api/conferences/public-deadlines",
+  "module": "conferences/publicExtras.routes"
+ },
+ {
+  "n": 22,
+  "method": "GET",
+  "path": "/api/conferences/public-track-count",
+  "module": "conferences/publicExtras.routes"
+ },
+ {
+  "n": 23,
+  "method": "GET",
+  "path": "/api/conferences/public-stats",
+  "module": "conferences/publicExtras.routes"
+ },
+ {
+  "n": 24,
+  "method": "GET",
+  "path": "/api/conferences/public",
+  "module": "conferences/routes"
+ },
+ {
+  "n": 25,
+  "method": "GET",
+  "path": "/api/conferences/:slug",
+  "module": "conferences/routes"
+ },
+ {
+  "n": 26,
+  "method": "GET",
+  "path": "/api/conferences/:id/details",
+  "module": "conferences/manage.routes"
+ },
+ {
+  "n": 27,
+  "method": "PATCH",
+  "path": "/api/conferences/:id",
+  "module": "conferences/manage.routes"
+ },
+ {
+  "n": 28,
+  "method": "POST",
+  "path": "/api/conferences/:id/logo",
+  "module": "conferences/manage.routes"
+ },
+ {
+  "n": 29,
+  "method": "DELETE",
+  "path": "/api/conferences/:id/logo",
+  "module": "conferences/manage.routes"
+ },
+ {
+  "n": 30,
+  "method": "POST",
+  "path": "/api/conferences/:id/banner",
+  "module": "conferences/manage.routes"
+ },
+ {
+  "n": 31,
+  "method": "DELETE",
+  "path": "/api/conferences/:id/banner",
+  "module": "conferences/manage.routes"
+ },
+ {
+  "n": 32,
+  "method": "GET",
+  "path": "/api/conferences/:id/role-requests",
+  "module": "roleRequests/routes"
+ },
+ {
+  "n": 33,
+  "method": "GET",
+  "path": "/api/conferences/:id/deadlines",
+  "module": "deadlines/routes"
+ },
+ {
+  "n": 34,
+  "method": "PUT",
+  "path": "/api/conferences/:id/deadlines",
+  "module": "deadlines/routes"
+ },
+ {
+  "n": 35,
+  "method": "GET",
+  "path": "/api/conferences/:id/tracks",
+  "module": "tracks/routes"
+ },
+ {
+  "n": 36,
+  "method": "POST",
+  "path": "/api/conferences/:id/tracks",
+  "module": "tracks/routes"
+ },
+ {
+  "n": 37,
+  "method": "POST",
+  "path": "/api/conferences/:id/tracks/reorder",
+  "module": "tracks/routes"
+ },
+ {
+  "n": 38,
+  "method": "PATCH",
+  "path": "/api/conferences/:id/tracks/:trackId",
+  "module": "tracks/routes"
+ },
+ {
+  "n": 39,
+  "method": "PATCH",
+  "path": "/api/conferences/:id/tracks/:trackId/deactivate",
+  "module": "tracks/routes"
+ },
+ {
+  "n": 40,
+  "method": "GET",
+  "path": "/api/conferences/:id/supporters",
+  "module": "supporters/routes"
+ },
+ {
+  "n": 41,
+  "method": "POST",
+  "path": "/api/conferences/:id/supporters",
+  "module": "supporters/routes"
+ },
+ {
+  "n": 42,
+  "method": "POST",
+  "path": "/api/conferences/:id/supporters/reorder",
+  "module": "supporters/routes"
+ },
+ {
+  "n": 43,
+  "method": "PATCH",
+  "path": "/api/conferences/:id/supporters/:supporterId",
+  "module": "supporters/routes"
+ },
+ {
+  "n": 44,
+  "method": "PATCH",
+  "path": "/api/conferences/:id/supporters/:supporterId/active",
+  "module": "supporters/routes"
+ },
+ {
+  "n": 45,
+  "method": "DELETE",
+  "path": "/api/conferences/:id/supporters/:supporterId",
+  "module": "supporters/routes"
+ },
+ {
+  "n": 46,
+  "method": "POST",
+  "path": "/api/conferences/:id/supporters/:supporterId/logo",
+  "module": "supporters/routes"
+ },
+ {
+  "n": 47,
+  "method": "DELETE",
+  "path": "/api/conferences/:id/supporters/:supporterId/logo",
+  "module": "supporters/routes"
+ },
+ {
+  "n": 48,
+  "method": "GET",
+  "path": "/api/conferences/:id/rooms",
+  "module": "schedule/routes"
+ },
+ {
+  "n": 49,
+  "method": "POST",
+  "path": "/api/conferences/:id/rooms",
+  "module": "schedule/routes"
+ },
+ {
+  "n": 50,
+  "method": "PATCH",
+  "path": "/api/conferences/:id/rooms/:roomId",
+  "module": "schedule/routes"
+ },
+ {
+  "n": 51,
+  "method": "PATCH",
+  "path": "/api/conferences/:id/rooms/:roomId/status",
+  "module": "schedule/routes"
+ },
+ {
+  "n": 52,
+  "method": "GET",
+  "path": "/api/conferences/:id/schedule-slots",
+  "module": "schedule/routes"
+ },
+ {
+  "n": 53,
+  "method": "POST",
+  "path": "/api/conferences/:id/schedule-slots",
+  "module": "schedule/routes"
+ },
+ {
+  "n": 54,
+  "method": "PATCH",
+  "path": "/api/conferences/:id/schedule-slots/:slotId",
+  "module": "schedule/routes"
+ },
+ {
+  "n": 55,
+  "method": "DELETE",
+  "path": "/api/conferences/:id/schedule-slots/:slotId",
+  "module": "schedule/routes"
+ },
+ {
+  "n": 56,
+  "method": "POST",
+  "path": "/api/conferences/:id/schedule-slots/copy-day",
+  "module": "schedule/routes"
+ },
+ {
+  "n": 57,
+  "method": "GET",
+  "path": "/api/conferences/:id/sessions/public",
+  "module": "schedule/routes"
+ },
+ {
+  "n": 58,
+  "method": "GET",
+  "path": "/api/conferences/:id/sessions/public/:sessionId/ics",
+  "module": "schedule/routes"
+ },
+ {
+  "n": 59,
+  "method": "GET",
+  "path": "/api/conferences/:id/sessions/public/programme.pdf",
+  "module": "schedule/routes"
+ },
+ {
+  "n": 60,
+  "method": "GET",
+  "path": "/api/conferences/:id/sessions",
+  "module": "schedule/routes"
+ },
+ {
+  "n": 61,
+  "method": "GET",
+  "path": "/api/conferences/:id/sessions/detailed",
+  "module": "schedule/routes"
+ },
+ {
+  "n": 62,
+  "method": "GET",
+  "path": "/api/conferences/:id/sessions/warnings",
+  "module": "schedule/routes"
+ },
+ {
+  "n": 63,
+  "method": "GET",
+  "path": "/api/conferences/:id/sessions/schedulable-submissions",
+  "module": "schedule/routes"
+ },
+ {
+  "n": 64,
+  "method": "GET",
+  "path": "/api/conferences/:id/sessions/chair-candidates",
+  "module": "schedule/routes"
+ },
+ {
+  "n": 65,
+  "method": "POST",
+  "path": "/api/conferences/:id/sessions",
+  "module": "schedule/routes"
+ },
+ {
+  "n": 66,
+  "method": "GET",
+  "path": "/api/conferences/:id/sessions/:sessionId",
+  "module": "schedule/routes"
+ },
+ {
+  "n": 67,
+  "method": "PATCH",
+  "path": "/api/conferences/:id/sessions/:sessionId",
+  "module": "schedule/routes"
+ },
+ {
+  "n": 68,
+  "method": "DELETE",
+  "path": "/api/conferences/:id/sessions/:sessionId",
+  "module": "schedule/routes"
+ },
+ {
+  "n": 69,
+  "method": "POST",
+  "path": "/api/conferences/:id/sessions/:sessionId/chairs",
+  "module": "schedule/routes"
+ },
+ {
+  "n": 70,
+  "method": "DELETE",
+  "path": "/api/conferences/:id/sessions/:sessionId/chairs/:userId",
+  "module": "schedule/routes"
+ },
+ {
+  "n": 71,
+  "method": "POST",
+  "path": "/api/conferences/:id/sessions/:sessionId/presentations/papers",
+  "module": "schedule/routes"
+ },
+ {
+  "n": 72,
+  "method": "POST",
+  "path": "/api/conferences/:id/sessions/:sessionId/presentations/speakers",
+  "module": "schedule/routes"
+ },
+ {
+  "n": 73,
+  "method": "DELETE",
+  "path": "/api/conferences/:id/sessions/:sessionId/presentations/:presentationId",
+  "module": "schedule/routes"
+ },
+ {
+  "n": 74,
+  "method": "POST",
+  "path": "/api/conferences/:id/sessions/:sessionId/presentations/reorder",
+  "module": "schedule/routes"
+ },
+ {
+  "n": 75,
+  "method": "PATCH",
+  "path": "/api/conferences/:id/sessions/:sessionId/presentations/:presentationId/mark",
+  "module": "schedule/routes"
+ },
+ {
+  "n": 76,
+  "method": "GET",
+  "path": "/api/conferences/:id/sessions/:sessionId/chair-view",
+  "module": "schedule/routes"
+ },
+ {
+  "n": 77,
+  "method": "GET",
+  "path": "/api/conferences/:id/my-presentations",
+  "module": "schedule/routes"
+ },
+ {
+  "n": 78,
+  "method": "GET",
+  "path": "/api/conferences/:id/sessions/:sessionId/timer",
+  "module": "sessionTimer/routes"
+ },
+ {
+  "n": 79,
+  "method": "GET",
+  "path": "/api/conferences/:id/timer-defaults",
+  "module": "sessionTimer/routes"
+ },
+ {
+  "n": 80,
+  "method": "PUT",
+  "path": "/api/conferences/:id/timer-defaults",
+  "module": "sessionTimer/routes"
+ },
+ {
+  "n": 81,
+  "method": "PUT",
+  "path": "/api/conferences/:id/sessions/:sessionId/timer-settings",
+  "module": "sessionTimer/routes"
+ },
+ {
+  "n": 82,
+  "method": "GET",
+  "path": "/api/conferences/:id/abstract-book",
+  "module": "abstractBook/routes"
+ },
+ {
+  "n": 83,
+  "method": "POST",
+  "path": "/api/conferences/:id/abstract-book/generate",
+  "module": "abstractBook/routes"
+ },
+ {
+  "n": 84,
+  "method": "PATCH",
+  "path": "/api/conferences/:id/abstract-book/publish",
+  "module": "abstractBook/routes"
+ },
+ {
+  "n": 85,
+  "method": "GET",
+  "path": "/api/conferences/:id/abstract-book/download",
+  "module": "abstractBook/routes"
+ },
+ {
+  "n": 86,
+  "method": "GET",
+  "path": "/api/conferences/:id/abstract-book/public",
+  "module": "abstractBook/routes"
+ },
+ {
+  "n": 87,
+  "method": "GET",
+  "path": "/api/conferences/:id/abstract-book/public.pdf",
+  "module": "abstractBook/routes"
+ },
+ {
+  "n": 88,
+  "method": "GET",
+  "path": "/api/conferences/:id/feedback-survey",
+  "module": "feedback/routes"
+ },
+ {
+  "n": 89,
+  "method": "PUT",
+  "path": "/api/conferences/:id/feedback-survey",
+  "module": "feedback/routes"
+ },
+ {
+  "n": 90,
+  "method": "PATCH",
+  "path": "/api/conferences/:id/feedback-survey/open",
+  "module": "feedback/routes"
+ },
+ {
+  "n": 91,
+  "method": "POST",
+  "path": "/api/conferences/:id/feedback-survey/invite",
+  "module": "feedback/routes"
+ },
+ {
+  "n": 92,
+  "method": "GET",
+  "path": "/api/conferences/:id/feedback-survey/results",
+  "module": "feedback/routes"
+ },
+ {
+  "n": 93,
+  "method": "GET",
+  "path": "/api/conferences/:id/feedback-survey/results.xlsx",
+  "module": "feedback/routes"
+ },
+ {
+  "n": 94,
+  "method": "GET",
+  "path": "/api/conferences/:id/feedback-survey/form",
+  "module": "feedback/routes"
+ },
+ {
+  "n": 95,
+  "method": "POST",
+  "path": "/api/conferences/:id/feedback-survey/responses",
+  "module": "feedback/routes"
+ },
+ {
+  "n": 96,
+  "method": "GET",
+  "path": "/api/conferences/:id/settings",
+  "module": "settings/routes"
+ },
+ {
+  "n": 97,
+  "method": "PATCH",
+  "path": "/api/conferences/:id/settings",
+  "module": "settings/routes"
+ },
+ {
+  "n": 98,
+  "method": "GET",
+  "path": "/api/conferences/:id/author-form",
+  "module": "submissions/routes"
+ },
+ {
+  "n": 99,
+  "method": "GET",
+  "path": "/api/conferences/:id/my-submissions",
+  "module": "submissions/routes"
+ },
+ {
+  "n": 100,
+  "method": "POST",
+  "path": "/api/conferences/:id/submissions",
+  "module": "submissions/routes"
+ },
+ {
+  "n": 101,
+  "method": "GET",
+  "path": "/api/conferences/:id/submissions",
+  "module": "reviews/routes"
+ },
+ {
+  "n": 102,
+  "method": "GET",
+  "path": "/api/conferences/:id/submissions/:sid",
+  "module": "reviews/routes"
+ },
+ {
+  "n": 103,
+  "method": "GET",
+  "path": "/api/conferences/:id/reviewers",
+  "module": "reviews/routes"
+ },
+ {
+  "n": 104,
+  "method": "POST",
+  "path": "/api/conferences/:id/submissions/:sid/assignments",
+  "module": "reviews/routes"
+ },
+ {
+  "n": 105,
+  "method": "DELETE",
+  "path": "/api/conferences/:id/assignments/:aid",
+  "module": "reviews/routes"
+ },
+ {
+  "n": 106,
+  "method": "POST",
+  "path": "/api/conferences/:id/conflicts",
+  "module": "reviews/routes"
+ },
+ {
+  "n": 107,
+  "method": "POST",
+  "path": "/api/conferences/:id/auto-assign/preview",
+  "module": "reviews/routes"
+ },
+ {
+  "n": 108,
+  "method": "POST",
+  "path": "/api/conferences/:id/auto-assign/confirm",
+  "module": "reviews/routes"
+ },
+ {
+  "n": 109,
+  "method": "GET",
+  "path": "/api/conferences/:id/reviewers-pending",
+  "module": "reviews/routes"
+ },
+ {
+  "n": 110,
+  "method": "POST",
+  "path": "/api/conferences/:id/reviewers/:reviewerId/remind",
+  "module": "reviews/routes"
+ },
+ {
+  "n": 111,
+  "method": "POST",
+  "path": "/api/conferences/:id/remind-all",
+  "module": "reviews/routes"
+ },
+ {
+  "n": 112,
+  "method": "POST",
+  "path": "/api/conferences/:id/submissions/:sid/decisions",
+  "module": "reviews/routes"
+ },
+ {
+  "n": 113,
+  "method": "GET",
+  "path": "/api/conferences/:id/email-log",
+  "module": "emails/routes"
+ },
+ {
+  "n": 114,
+  "method": "POST",
+  "path": "/api/conferences/:id/email-log/:logId/retry",
+  "module": "emails/routes"
+ },
+ {
+  "n": 115,
+  "method": "GET",
+  "path": "/api/conferences/:id/dashboard",
+  "module": "dashboard/routes"
+ },
+ {
+  "n": 116,
+  "method": "GET",
+  "path": "/api/conferences/:id/members",
+  "module": "members/routes"
+ },
+ {
+  "n": 117,
+  "method": "POST",
+  "path": "/api/conferences/:id/members/invite",
+  "module": "members/routes"
+ },
+ {
+  "n": 118,
+  "method": "GET",
+  "path": "/api/conferences/:id/members/invitations",
+  "module": "members/routes"
+ },
+ {
+  "n": 119,
+  "method": "POST",
+  "path": "/api/conferences/:id/members/invitations/:invitationId/resend",
+  "module": "members/routes"
+ },
+ {
+  "n": 120,
+  "method": "DELETE",
+  "path": "/api/conferences/:id/members/invitations/:invitationId",
+  "module": "members/routes"
+ },
+ {
+  "n": 121,
+  "method": "PATCH",
+  "path": "/api/conferences/:id/members/:membershipId/role",
+  "module": "members/routes"
+ },
+ {
+  "n": 122,
+  "method": "PATCH",
+  "path": "/api/conferences/:id/members/:membershipId/max-review-load",
+  "module": "members/routes"
+ },
+ {
+  "n": 123,
+  "method": "DELETE",
+  "path": "/api/conferences/:id/members/:membershipId",
+  "module": "members/routes"
+ },
+ {
+  "n": 124,
+  "method": "GET",
+  "path": "/api/conferences/:id/members/:userId/reviewer-tracks",
+  "module": "members/routes"
+ },
+ {
+  "n": 125,
+  "method": "PUT",
+  "path": "/api/conferences/:id/members/:userId/reviewer-tracks",
+  "module": "members/routes"
+ },
+ {
+  "n": 126,
+  "method": "GET",
+  "path": "/api/conferences/:id/committees/user-lookup",
+  "module": "committees/routes"
+ },
+ {
+  "n": 127,
+  "method": "GET",
+  "path": "/api/conferences/:id/committees",
+  "module": "committees/routes"
+ },
+ {
+  "n": 128,
+  "method": "POST",
+  "path": "/api/conferences/:id/committees",
+  "module": "committees/routes"
+ },
+ {
+  "n": 129,
+  "method": "POST",
+  "path": "/api/conferences/:id/committees/reorder",
+  "module": "committees/routes"
+ },
+ {
+  "n": 130,
+  "method": "PATCH",
+  "path": "/api/conferences/:id/committees/:committeeId",
+  "module": "committees/routes"
+ },
+ {
+  "n": 131,
+  "method": "DELETE",
+  "path": "/api/conferences/:id/committees/:committeeId",
+  "module": "committees/routes"
+ },
+ {
+  "n": 132,
+  "method": "POST",
+  "path": "/api/conferences/:id/committees/:committeeId/members",
+  "module": "committees/routes"
+ },
+ {
+  "n": 133,
+  "method": "POST",
+  "path": "/api/conferences/:id/committees/:committeeId/members/reorder",
+  "module": "committees/routes"
+ },
+ {
+  "n": 134,
+  "method": "PATCH",
+  "path": "/api/conferences/:id/committees/:committeeId/members/:memberId",
+  "module": "committees/routes"
+ },
+ {
+  "n": 135,
+  "method": "DELETE",
+  "path": "/api/conferences/:id/committees/:committeeId/members/:memberId",
+  "module": "committees/routes"
+ },
+ {
+  "n": 136,
+  "method": "GET",
+  "path": "/api/conferences/:id/speakers",
+  "module": "speakers/routes"
+ },
+ {
+  "n": 137,
+  "method": "POST",
+  "path": "/api/conferences/:id/speakers",
+  "module": "speakers/routes"
+ },
+ {
+  "n": 138,
+  "method": "POST",
+  "path": "/api/conferences/:id/speakers/reorder",
+  "module": "speakers/routes"
+ },
+ {
+  "n": 139,
+  "method": "PATCH",
+  "path": "/api/conferences/:id/speakers/:speakerId",
+  "module": "speakers/routes"
+ },
+ {
+  "n": 140,
+  "method": "DELETE",
+  "path": "/api/conferences/:id/speakers/:speakerId",
+  "module": "speakers/routes"
+ },
+ {
+  "n": 141,
+  "method": "POST",
+  "path": "/api/conferences/:id/speakers/:speakerId/photo",
+  "module": "speakers/routes"
+ },
+ {
+  "n": 142,
+  "method": "DELETE",
+  "path": "/api/conferences/:id/speakers/:speakerId/photo",
+  "module": "speakers/routes"
+ },
+ {
+  "n": 143,
+  "method": "GET",
+  "path": "/api/conferences/:id/announcements",
+  "module": "announcements/routes"
+ },
+ {
+  "n": 144,
+  "method": "POST",
+  "path": "/api/conferences/:id/announcements",
+  "module": "announcements/routes"
+ },
+ {
+  "n": 145,
+  "method": "PATCH",
+  "path": "/api/conferences/:id/announcements/:announcementId",
+  "module": "announcements/routes"
+ },
+ {
+  "n": 146,
+  "method": "POST",
+  "path": "/api/conferences/:id/announcements/:announcementId/publish",
+  "module": "announcements/routes"
+ },
+ {
+  "n": 147,
+  "method": "POST",
+  "path": "/api/conferences/:id/announcements/:announcementId/archive",
+  "module": "announcements/routes"
+ },
+ {
+  "n": 148,
+  "method": "DELETE",
+  "path": "/api/conferences/:id/announcements/:announcementId",
+  "module": "announcements/routes"
+ },
+ {
+  "n": 149,
+  "method": "GET",
+  "path": "/api/conferences/:id/bulk-email",
+  "module": "bulkEmail/routes"
+ },
+ {
+  "n": 150,
+  "method": "GET",
+  "path": "/api/conferences/:id/bulk-email/:bulkEmailId",
+  "module": "bulkEmail/routes"
+ },
+ {
+  "n": 151,
+  "method": "POST",
+  "path": "/api/conferences/:id/bulk-email/recipients-preview",
+  "module": "bulkEmail/routes"
+ },
+ {
+  "n": 152,
+  "method": "POST",
+  "path": "/api/conferences/:id/bulk-email/content-preview",
+  "module": "bulkEmail/routes"
+ },
+ {
+  "n": 153,
+  "method": "POST",
+  "path": "/api/conferences/:id/bulk-email",
+  "module": "bulkEmail/routes"
+ },
+ {
+  "n": 154,
+  "method": "PATCH",
+  "path": "/api/conferences/:id/bulk-email/:bulkEmailId",
+  "module": "bulkEmail/routes"
+ },
+ {
+  "n": 155,
+  "method": "DELETE",
+  "path": "/api/conferences/:id/bulk-email/:bulkEmailId",
+  "module": "bulkEmail/routes"
+ },
+ {
+  "n": 156,
+  "method": "POST",
+  "path": "/api/conferences/:id/bulk-email/:bulkEmailId/test",
+  "module": "bulkEmail/routes"
+ },
+ {
+  "n": 157,
+  "method": "POST",
+  "path": "/api/conferences/:id/bulk-email/:bulkEmailId/send",
+  "module": "bulkEmail/routes"
+ },
+ {
+  "n": 158,
+  "method": "GET",
+  "path": "/api/conferences/:id/email-templates",
+  "module": "emailTemplates/routes"
+ },
+ {
+  "n": 159,
+  "method": "GET",
+  "path": "/api/conferences/:id/email-templates/:templateKey/preview",
+  "module": "emailTemplates/routes"
+ },
+ {
+  "n": 160,
+  "method": "POST",
+  "path": "/api/conferences/:id/email-templates/:templateKey",
+  "module": "emailTemplates/routes"
+ },
+ {
+  "n": 161,
+  "method": "POST",
+  "path": "/api/conferences/:id/email-templates/:templateKey/reset",
+  "module": "emailTemplates/routes"
+ },
+ {
+  "n": 162,
+  "method": "GET",
+  "path": "/api/conferences/:id/reports/:kind/csv",
+  "module": "reports/routes"
+ },
+ {
+  "n": 163,
+  "method": "GET",
+  "path": "/api/conferences/:id/reports/:kind/xlsx",
+  "module": "reports/routes"
+ },
+ {
+  "n": 164,
+  "method": "GET",
+  "path": "/api/conferences/:id/activity-log",
+  "module": "activityLog/routes"
+ },
+ {
+  "n": 165,
+  "method": "GET",
+  "path": "/api/conferences/:id/registration-categories/public",
+  "module": "registration/routes"
+ },
+ {
+  "n": 166,
+  "method": "GET",
+  "path": "/api/conferences/:id/registration-categories",
+  "module": "registration/routes"
+ },
+ {
+  "n": 167,
+  "method": "POST",
+  "path": "/api/conferences/:id/registration-categories",
+  "module": "registration/routes"
+ },
+ {
+  "n": 168,
+  "method": "PATCH",
+  "path": "/api/conferences/:id/registration-categories/:categoryId",
+  "module": "registration/routes"
+ },
+ {
+  "n": 169,
+  "method": "GET",
+  "path": "/api/conferences/:id/registration-fees",
+  "module": "registration/routes"
+ },
+ {
+  "n": 170,
+  "method": "POST",
+  "path": "/api/conferences/:id/registration-categories/:categoryId/fees",
+  "module": "registration/routes"
+ },
+ {
+  "n": 171,
+  "method": "PATCH",
+  "path": "/api/conferences/:id/registration-fees/:feeId",
+  "module": "registration/routes"
+ },
+ {
+  "n": 172,
+  "method": "DELETE",
+  "path": "/api/conferences/:id/registration-fees/:feeId",
+  "module": "registration/routes"
+ },
+ {
+  "n": 173,
+  "method": "GET",
+  "path": "/api/conferences/:id/registrations/:registrationId/payments",
+  "module": "registration/routes"
+ },
+ {
+  "n": 174,
+  "method": "POST",
+  "path": "/api/conferences/:id/registrations/:registrationId/payments",
+  "module": "registration/routes"
+ },
+ {
+  "n": 175,
+  "method": "POST",
+  "path": "/api/conferences/:id/registrations/:registrationId/payments/:paymentId/void",
+  "module": "registration/routes"
+ },
+ {
+  "n": 176,
+  "method": "POST",
+  "path": "/api/conferences/:id/registrations/:registrationId/waive",
+  "module": "registration/routes"
+ },
+ {
+  "n": 177,
+  "method": "GET",
+  "path": "/api/conferences/:id/my-registration",
+  "module": "registration/routes"
+ },
+ {
+  "n": 178,
+  "method": "GET",
+  "path": "/api/conferences/:id/my-registration/qr.png",
+  "module": "registration/routes"
+ },
+ {
+  "n": 179,
+  "method": "POST",
+  "path": "/api/conferences/:id/register",
+  "module": "registration/routes"
+ },
+ {
+  "n": 180,
+  "method": "DELETE",
+  "path": "/api/conferences/:id/my-registration",
+  "module": "registration/routes"
+ },
+ {
+  "n": 181,
+  "method": "GET",
+  "path": "/api/conferences/:id/registrations",
+  "module": "registration/routes"
+ },
+ {
+  "n": 182,
+  "method": "GET",
+  "path": "/api/conferences/:id/registrations/export.csv",
+  "module": "registration/routes"
+ },
+ {
+  "n": 183,
+  "method": "PATCH",
+  "path": "/api/conferences/:id/registrations/:registrationId/confirm",
+  "module": "registration/routes"
+ },
+ {
+  "n": 184,
+  "method": "DELETE",
+  "path": "/api/conferences/:id/registrations/:registrationId",
+  "module": "registration/routes"
+ },
+ {
+  "n": 185,
+  "method": "GET",
+  "path": "/api/conferences/:id/registrations/search",
+  "module": "registration/routes"
+ },
+ {
+  "n": 186,
+  "method": "GET",
+  "path": "/api/conferences/:id/registrations/lookup",
+  "module": "registration/routes"
+ },
+ {
+  "n": 187,
+  "method": "POST",
+  "path": "/api/conferences/:id/checkin",
+  "module": "registration/routes"
+ },
+ {
+  "n": 188,
+  "method": "POST",
+  "path": "/api/conferences/:id/checkin/manual",
+  "module": "registration/routes"
+ },
+ {
+  "n": 189,
+  "method": "POST",
+  "path": "/api/conferences/:id/checkin/:registrationId/checkout",
+  "module": "registration/routes"
+ },
+ {
+  "n": 190,
+  "method": "GET",
+  "path": "/api/conferences/:id/attendance/dashboard",
+  "module": "registration/routes"
+ },
+ {
+  "n": 191,
+  "method": "GET",
+  "path": "/api/conferences/:id/attendance/recent",
+  "module": "registration/routes"
+ },
+ {
+  "n": 192,
+  "method": "POST",
+  "path": "/api/conferences/:id/sessions/:sessionId/checkin",
+  "module": "registration/routes"
+ },
+ {
+  "n": 193,
+  "method": "POST",
+  "path": "/api/conferences/:id/sessions/:sessionId/checkin/manual",
+  "module": "registration/routes"
+ },
+ {
+  "n": 194,
+  "method": "GET",
+  "path": "/api/conferences/:id/my-ticket",
+  "module": "audience/routes"
+ },
+ {
+  "n": 195,
+  "method": "POST",
+  "path": "/api/conferences/:id/my-ticket/email",
+  "module": "audience/routes"
+ },
+ {
+  "n": 196,
+  "method": "GET",
+  "path": "/api/conferences/:id/audience/programme",
+  "module": "audience/routes"
+ },
+ {
+  "n": 197,
+  "method": "GET",
+  "path": "/api/conferences/:id/audience/speakers",
+  "module": "audience/routes"
+ },
+ {
+  "n": 198,
+  "method": "POST",
+  "path": "/api/conferences/:id/audience/sessions/:sessionId/join-online",
+  "module": "audience/routes"
+ },
+ {
+  "n": 199,
+  "method": "GET",
+  "path": "/api/conferences/:id/audience/sessions/:sessionId/questions",
+  "module": "audience/routes"
+ },
+ {
+  "n": 200,
+  "method": "POST",
+  "path": "/api/conferences/:id/audience/sessions/:sessionId/questions",
+  "module": "audience/routes"
+ },
+ {
+  "n": 201,
+  "method": "PUT",
+  "path": "/api/conferences/:id/audience/questions/:questionId/vote",
+  "module": "audience/routes"
+ },
+ {
+  "n": 202,
+  "method": "DELETE",
+  "path": "/api/conferences/:id/audience/questions/:questionId/vote",
+  "module": "audience/routes"
+ },
+ {
+  "n": 203,
+  "method": "GET",
+  "path": "/api/conferences/:id/sessions/:sessionId/questions/moderate",
+  "module": "audience/routes"
+ },
+ {
+  "n": 204,
+  "method": "PATCH",
+  "path": "/api/conferences/:id/sessions/:sessionId/questions/:questionId",
+  "module": "audience/routes"
+ },
+ {
+  "n": 205,
+  "method": "DELETE",
+  "path": "/api/conferences/:id/sessions/:sessionId/questions/:questionId",
+  "module": "audience/routes"
+ },
+ {
+  "n": 206,
+  "method": "GET",
+  "path": "/api/conferences/:id/audience/feedback",
+  "module": "audience/routes"
+ },
+ {
+  "n": 207,
+  "method": "PUT",
+  "path": "/api/conferences/:id/audience/feedback",
+  "module": "audience/routes"
+ },
+ {
+  "n": 208,
+  "method": "PUT",
+  "path": "/api/conferences/:id/audience/sessions/:sessionId/rating",
+  "module": "audience/routes"
+ },
+ {
+  "n": 209,
+  "method": "GET",
+  "path": "/api/conferences/:id/audience-feedback",
+  "module": "audience/routes"
+ },
+ {
+  "n": 210,
+  "method": "GET",
+  "path": "/api/conferences/:id/audience-feedback/export.csv",
+  "module": "audience/routes"
+ },
+ {
+  "n": 211,
+  "method": "PATCH",
+  "path": "/api/conferences/:id/audience-feedback/:kind/:itemId",
+  "module": "audience/routes"
+ },
+ {
+  "n": 212,
+  "method": "DELETE",
+  "path": "/api/conferences/:id/audience-feedback/:kind/:itemId",
+  "module": "audience/routes"
+ },
+ {
+  "n": 213,
+  "method": "GET",
+  "path": "/api/conferences/:id/audience-settings",
+  "module": "audience/routes"
+ },
+ {
+  "n": 214,
+  "method": "PUT",
+  "path": "/api/conferences/:id/audience-settings",
+  "module": "audience/routes"
+ },
+ {
+  "n": 215,
+  "method": "GET",
+  "path": "/api/conferences/:id/materials",
+  "module": "audience/routes"
+ },
+ {
+  "n": 216,
+  "method": "POST",
+  "path": "/api/conferences/:id/materials",
+  "module": "audience/routes"
+ },
+ {
+  "n": 217,
+  "method": "PATCH",
+  "path": "/api/conferences/:id/materials/:materialId",
+  "module": "audience/routes"
+ },
+ {
+  "n": 218,
+  "method": "DELETE",
+  "path": "/api/conferences/:id/materials/:materialId",
+  "module": "audience/routes"
+ },
+ {
+  "n": 219,
+  "method": "GET",
+  "path": "/api/conferences/:id/materials/:materialId/download",
+  "module": "audience/routes"
+ },
+ {
+  "n": 220,
+  "method": "GET",
+  "path": "/api/conferences/:id/audience/materials",
+  "module": "audience/routes"
+ },
+ {
+  "n": 221,
+  "method": "GET",
+  "path": "/api/conferences/:id/audience/materials/:kind/:itemId/download",
+  "module": "audience/routes"
+ },
+ {
+  "n": 222,
+  "method": "GET",
+  "path": "/api/conferences/:id/submissions/:submissionId/audience-consent",
+  "module": "audience/routes"
+ },
+ {
+  "n": 223,
+  "method": "PUT",
+  "path": "/api/conferences/:id/submissions/:submissionId/audience-consent",
+  "module": "audience/routes"
+ },
+ {
+  "n": 224,
+  "method": "GET",
+  "path": "/api/conferences/:id/audience/abstracts",
+  "module": "audience/routes"
+ },
+ {
+  "n": 225,
+  "method": "GET",
+  "path": "/api/conferences/:id/abstracts/public",
+  "module": "audience/routes"
+ },
+ {
+  "n": 226,
+  "method": "GET",
+  "path": "/api/conferences/:id/audience/certificate-progress",
+  "module": "audience/routes"
+ },
+ {
+  "n": 227,
+  "method": "GET",
+  "path": "/api/conferences/:id/audience-report",
+  "module": "audience/routes"
+ },
+ {
+  "n": 228,
+  "method": "GET",
+  "path": "/api/conferences/:id/audience-report/export.csv",
+  "module": "audience/routes"
+ },
+ {
+  "n": 229,
+  "method": "GET",
+  "path": "/api/conferences/:id/audience-report/questions.csv",
+  "module": "audience/routes"
+ },
+ {
+  "n": 230,
+  "method": "GET",
+  "path": "/api/conferences/:id/publication-info/public",
+  "module": "publication/routes"
+ },
+ {
+  "n": 231,
+  "method": "GET",
+  "path": "/api/conferences/:id/publication-info",
+  "module": "publication/routes"
+ },
+ {
+  "n": 232,
+  "method": "PUT",
+  "path": "/api/conferences/:id/publication-info",
+  "module": "publication/routes"
+ },
+ {
+  "n": 233,
+  "method": "GET",
+  "path": "/api/conferences/:id/paper-publications",
+  "module": "publication/routes"
+ },
+ {
+  "n": 234,
+  "method": "GET",
+  "path": "/api/conferences/:id/submissions/:sid/publication",
+  "module": "publication/routes"
+ },
+ {
+  "n": 235,
+  "method": "PUT",
+  "path": "/api/conferences/:id/submissions/:sid/publication",
+  "module": "publication/routes"
+ },
+ {
+  "n": 236,
+  "method": "POST",
+  "path": "/api/conferences/:id/paper-publications/publish-all",
+  "module": "publication/routes"
+ },
+ {
+  "n": 237,
+  "method": "GET",
+  "path": "/api/conferences/:id/archive",
+  "module": "archive/routes"
+ },
+ {
+  "n": 238,
+  "method": "GET",
+  "path": "/api/conferences/:id/archive/papers/:sid/file",
+  "module": "archive/routes"
+ },
+ {
+  "n": 239,
+  "method": "GET",
+  "path": "/api/conferences/:id/archive/report.pdf",
+  "module": "archive/routes"
+ },
+ {
+  "n": 240,
+  "method": "GET",
+  "path": "/api/conferences/:id/conference-report",
+  "module": "archive/routes"
+ },
+ {
+  "n": 241,
+  "method": "PUT",
+  "path": "/api/conferences/:id/conference-report",
+  "module": "archive/routes"
+ },
+ {
+  "n": 242,
+  "method": "POST",
+  "path": "/api/conferences/:id/conference-report/pdf",
+  "module": "archive/routes"
+ },
+ {
+  "n": 243,
+  "method": "DELETE",
+  "path": "/api/conferences/:id/conference-report/pdf",
+  "module": "archive/routes"
+ },
+ {
+  "n": 244,
+  "method": "GET",
+  "path": "/api/conferences/:id/conference-report/pdf",
+  "module": "archive/routes"
+ },
+ {
+  "n": 245,
+  "method": "POST",
+  "path": "/api/conferences/:id/conference-report/publish",
+  "module": "archive/routes"
+ },
+ {
+  "n": 246,
+  "method": "POST",
+  "path": "/api/conferences/:id/conference-report/unpublish",
+  "module": "archive/routes"
+ },
+ {
+  "n": 247,
+  "method": "GET",
+  "path": "/api/conferences/:id/post-conference-email",
+  "module": "postConference/routes"
+ },
+ {
+  "n": 248,
+  "method": "POST",
+  "path": "/api/conferences/:id/post-conference-email/send",
+  "module": "postConference/routes"
+ },
+ {
+  "n": 249,
+  "method": "GET",
+  "path": "/api/conferences/:id/payment-settings",
+  "module": "registration/receipts.routes"
+ },
+ {
+  "n": 250,
+  "method": "PUT",
+  "path": "/api/conferences/:id/payment-settings",
+  "module": "registration/receipts.routes"
+ },
+ {
+  "n": 251,
+  "method": "POST",
+  "path": "/api/conferences/:id/payment-settings/qr",
+  "module": "registration/receipts.routes"
+ },
+ {
+  "n": 252,
+  "method": "DELETE",
+  "path": "/api/conferences/:id/payment-settings/qr",
+  "module": "registration/receipts.routes"
+ },
+ {
+  "n": 253,
+  "method": "GET",
+  "path": "/api/conferences/:id/payment-info/public",
+  "module": "registration/receipts.routes"
+ },
+ {
+  "n": 254,
+  "method": "GET",
+  "path": "/api/conferences/:id/payment-info/qr",
+  "module": "registration/receipts.routes"
+ },
+ {
+  "n": 255,
+  "method": "POST",
+  "path": "/api/conferences/:id/my-registration/receipt",
+  "module": "registration/receipts.routes"
+ },
+ {
+  "n": 256,
+  "method": "GET",
+  "path": "/api/conferences/:id/my-registration/receipt",
+  "module": "registration/receipts.routes"
+ },
+ {
+  "n": 257,
+  "method": "GET",
+  "path": "/api/conferences/:id/registrations/:registrationId/receipt",
+  "module": "registration/receipts.routes"
+ },
+ {
+  "n": 258,
+  "method": "POST",
+  "path": "/api/conferences/:id/registrations/:registrationId/reject",
+  "module": "registration/receipts.routes"
+ },
+ {
+  "n": 259,
+  "method": "POST",
+  "path": "/api/conferences/:id/registrations/bulk-confirm",
+  "module": "registration/receipts.routes"
+ },
+ {
+  "n": 260,
+  "method": "GET",
+  "path": "/api/conferences/:id/registrations/:registrationId/ticket-qr.png",
+  "module": "registration/receipts.routes"
+ },
+ {
+  "n": 261,
+  "method": "GET",
+  "path": "/api/conferences/:id/registrations/badges",
+  "module": "badges/routes"
+ },
+ {
+  "n": 262,
+  "method": "GET",
+  "path": "/api/conferences/:id/registrations/badges.pdf",
+  "module": "badges/routes"
+ },
+ {
+  "n": 263,
+  "method": "GET",
+  "path": "/api/conferences/:id/registrations/:registrationId/badge.pdf",
+  "module": "badges/routes"
+ },
+ {
+  "n": 264,
+  "method": "GET",
+  "path": "/api/conferences/:id/analytics",
+  "module": "analytics/routes"
+ },
+ {
+  "n": 265,
+  "method": "GET",
+  "path": "/api/conferences/:id/analytics/report.pdf",
+  "module": "analytics/routes"
+ },
+ {
+  "n": 266,
+  "method": "GET",
+  "path": "/api/conferences/:id/analytics/report.xlsx",
+  "module": "analytics/routes"
+ },
+ {
+  "n": 267,
+  "method": "GET",
+  "path": "/api/admin/analytics",
+  "module": "analytics/routes"
+ },
+ {
+  "n": 268,
+  "method": "GET",
+  "path": "/api/admin/analytics/report.pdf",
+  "module": "analytics/routes"
+ },
+ {
+  "n": 269,
+  "method": "GET",
+  "path": "/api/admin/analytics/report.xlsx",
+  "module": "analytics/routes"
+ },
+ {
+  "n": 270,
+  "method": "GET",
+  "path": "/api/conferences/:id/certificate-templates",
+  "module": "certificates/routes"
+ },
+ {
+  "n": 271,
+  "method": "POST",
+  "path": "/api/conferences/:id/certificate-templates",
+  "module": "certificates/routes"
+ },
+ {
+  "n": 272,
+  "method": "PATCH",
+  "path": "/api/conferences/:id/certificate-templates/:templateId",
+  "module": "certificates/routes"
+ },
+ {
+  "n": 273,
+  "method": "POST",
+  "path": "/api/conferences/:id/certificate-templates/:templateId/background",
+  "module": "certificates/routes"
+ },
+ {
+  "n": 274,
+  "method": "DELETE",
+  "path": "/api/conferences/:id/certificate-templates/:templateId/background",
+  "module": "certificates/routes"
+ },
+ {
+  "n": 275,
+  "method": "POST",
+  "path": "/api/conferences/:id/certificate-templates/:templateId/signatories/:index/signature",
+  "module": "certificates/routes"
+ },
+ {
+  "n": 276,
+  "method": "DELETE",
+  "path": "/api/conferences/:id/certificate-templates/:templateId/signatories/:index/signature",
+  "module": "certificates/routes"
+ },
+ {
+  "n": 277,
+  "method": "POST",
+  "path": "/api/conferences/:id/certificate-templates/preview.pdf",
+  "module": "certificates/routes"
+ },
+ {
+  "n": 278,
+  "method": "GET",
+  "path": "/api/conferences/:id/certificate-templates/:templateId/preview.pdf",
+  "module": "certificates/routes"
+ },
+ {
+  "n": 279,
+  "method": "GET",
+  "path": "/api/conferences/:id/certificates/preview",
+  "module": "certificates/routes"
+ },
+ {
+  "n": 280,
+  "method": "POST",
+  "path": "/api/conferences/:id/certificates/generate",
+  "module": "certificates/routes"
+ },
+ {
+  "n": 281,
+  "method": "POST",
+  "path": "/api/conferences/:id/certificates/best-paper",
+  "module": "certificates/routes"
+ },
+ {
+  "n": 282,
+  "method": "POST",
+  "path": "/api/conferences/:id/certificates/speaker",
+  "module": "certificates/routes"
+ },
+ {
+  "n": 283,
+  "method": "POST",
+  "path": "/api/conferences/:id/certificates/release-now",
+  "module": "certificates/routes"
+ },
+ {
+  "n": 284,
+  "method": "GET",
+  "path": "/api/conferences/:id/certificates",
+  "module": "certificates/routes"
+ },
+ {
+  "n": 285,
+  "method": "PATCH",
+  "path": "/api/conferences/:id/certificates/:certificateId/revoke",
+  "module": "certificates/routes"
+ },
+ {
+  "n": 286,
+  "method": "GET",
+  "path": "/api/conferences/:id/my-certificates",
+  "module": "certificates/routes"
+ },
+ {
+  "n": 287,
+  "method": "GET",
+  "path": "/api/conferences/:id/certificates/:certificateId/download",
+  "module": "certificates/routes"
+ },
+ {
+  "n": 288,
+  "method": "GET",
+  "path": "/api/verify/:token/pdf",
+  "module": "certificates/routes"
+ },
+ {
+  "n": 289,
+  "method": "GET",
+  "path": "/api/verify/:token",
+  "module": "certificates/routes"
+ },
+ {
+  "n": 290,
+  "method": "GET",
+  "path": "/api/submissions/:sid",
+  "module": "submissions/routes"
+ },
+ {
+  "n": 291,
+  "method": "PATCH",
+  "path": "/api/submissions/:sid",
+  "module": "submissions/routes"
+ },
+ {
+  "n": 292,
+  "method": "POST",
+  "path": "/api/submissions/:sid/submit",
+  "module": "submissions/routes"
+ },
+ {
+  "n": 293,
+  "method": "POST",
+  "path": "/api/submissions/:sid/withdraw",
+  "module": "submissions/routes"
+ },
+ {
+  "n": 294,
+  "method": "DELETE",
+  "path": "/api/submissions/:sid",
+  "module": "submissions/routes"
+ },
+ {
+  "n": 295,
+  "method": "POST",
+  "path": "/api/submissions/:sid/authors",
+  "module": "submissions/routes"
+ },
+ {
+  "n": 296,
+  "method": "PATCH",
+  "path": "/api/submissions/:sid/authors/:aid",
+  "module": "submissions/routes"
+ },
+ {
+  "n": 297,
+  "method": "DELETE",
+  "path": "/api/submissions/:sid/authors/:aid",
+  "module": "submissions/routes"
+ },
+ {
+  "n": 298,
+  "method": "POST",
+  "path": "/api/submissions/:sid/files/:kind",
+  "module": "submissions/routes"
+ },
+ {
+  "n": 299,
+  "method": "GET",
+  "path": "/api/submissions/:sid/files/:fileId/download",
+  "module": "submissions/routes"
+ },
+ {
+  "n": 300,
+  "method": "GET",
+  "path": "/api/reviewer/bids",
+  "module": "reviews/routes"
+ },
+ {
+  "n": 301,
+  "method": "PUT",
+  "path": "/api/reviewer/bids/:sid",
+  "module": "reviews/routes"
+ },
+ {
+  "n": 302,
+  "method": "GET",
+  "path": "/api/reviewer/assignments",
+  "module": "reviews/routes"
+ },
+ {
+  "n": 303,
+  "method": "GET",
+  "path": "/api/reviewer/assignments/:aid",
+  "module": "reviews/routes"
+ },
+ {
+  "n": 304,
+  "method": "POST",
+  "path": "/api/reviewer/assignments/:aid/accept",
+  "module": "reviews/routes"
+ },
+ {
+  "n": 305,
+  "method": "POST",
+  "path": "/api/reviewer/assignments/:aid/decline",
+  "module": "reviews/routes"
+ },
+ {
+  "n": 306,
+  "method": "POST",
+  "path": "/api/reviewer/assignments/:aid/conflict",
+  "module": "reviews/routes"
+ },
+ {
+  "n": 307,
+  "method": "PUT",
+  "path": "/api/reviewer/assignments/:aid/review",
+  "module": "reviews/routes"
+ },
+ {
+  "n": 308,
+  "method": "POST",
+  "path": "/api/reviewer/assignments/:aid/review/submit",
+  "module": "reviews/routes"
+ },
+ {
+  "n": 309,
+  "method": "POST",
+  "path": "/api/role-requests/:id/approve",
+  "module": "roleRequests/routes"
+ },
+ {
+  "n": 310,
+  "method": "POST",
+  "path": "/api/role-requests/:id/reject",
+  "module": "roleRequests/routes"
+ },
+ {
+  "n": 311,
+  "method": "GET",
+  "path": "/api/platform-settings",
+  "module": "platformSettings/routes"
+ },
+ {
+  "n": 312,
+  "method": "POST",
+  "path": "/api/suggestions",
+  "module": "suggestions/routes"
+ },
+ {
+  "n": 313,
+  "method": "GET",
+  "path": "/api/me/agenda-conferences",
+  "module": "agenda/routes"
+ },
+ {
+  "n": 314,
+  "method": "GET",
+  "path": "/api/conferences/:id/my-agenda",
+  "module": "agenda/routes"
+ },
+ {
+  "n": 315,
+  "method": "GET",
+  "path": "/api/conferences/:id/my-agenda.ics",
+  "module": "agenda/routes"
+ },
+ {
+  "n": 316,
+  "method": "PUT",
+  "path": "/api/conferences/:id/my-agenda/:sessionId",
+  "module": "agenda/routes"
+ },
+ {
+  "n": 317,
+  "method": "DELETE",
+  "path": "/api/conferences/:id/my-agenda/:sessionId",
+  "module": "agenda/routes"
+ },
+ {
+  "n": 318,
+  "method": "GET",
+  "path": "/api/conferences/:id/my-agenda-feed",
+  "module": "agenda/routes"
+ },
+ {
+  "n": 319,
+  "method": "POST",
+  "path": "/api/conferences/:id/my-agenda-feed/reset",
+  "module": "agenda/routes"
+ },
+ {
+  "n": 320,
+  "method": "GET",
+  "path": "/api/calendar/:token.ics",
+  "module": "agenda/routes"
+ },
+ {
+  "n": 321,
+  "method": "GET",
+  "path": "/api/me/feedback",
+  "module": "feedback/routes"
+ },
+ {
+  "n": 322,
+  "method": "GET",
+  "path": "/api/admin/conferences",
+  "module": "admin/routes"
+ },
+ {
+  "n": 323,
+  "method": "POST",
+  "path": "/api/admin/conferences",
+  "module": "admin/routes"
+ },
+ {
+  "n": 324,
+  "method": "GET",
+  "path": "/api/admin/conferences/:id/stats",
+  "module": "admin/routes"
+ },
+ {
+  "n": 325,
+  "method": "POST",
+  "path": "/api/admin/conferences/:id/publish",
+  "module": "admin/routes"
+ },
+ {
+  "n": 326,
+  "method": "POST",
+  "path": "/api/admin/conferences/:id/unpublish",
+  "module": "admin/routes"
+ },
+ {
+  "n": 327,
+  "method": "POST",
+  "path": "/api/admin/conferences/:id/view-as",
+  "module": "admin/routes"
+ },
+ {
+  "n": 328,
+  "method": "POST",
+  "path": "/api/admin/conferences/:id/convenor",
+  "module": "admin/routes"
+ },
+ {
+  "n": 329,
+  "method": "POST",
+  "path": "/api/admin/conferences/:id/convenor-invite",
+  "module": "admin/routes"
+ },
+ {
+  "n": 330,
+  "method": "GET",
+  "path": "/api/admin/users",
+  "module": "admin/routes"
+ },
+ {
+  "n": 331,
+  "method": "GET",
+  "path": "/api/admin/users/:id",
+  "module": "admin/routes"
+ },
+ {
+  "n": 332,
+  "method": "POST",
+  "path": "/api/admin/users/:id/suspend",
+  "module": "admin/routes"
+ },
+ {
+  "n": 333,
+  "method": "POST",
+  "path": "/api/admin/users/:id/deactivate",
+  "module": "admin/routes"
+ },
+ {
+  "n": 334,
+  "method": "POST",
+  "path": "/api/admin/users/:id/reactivate",
+  "module": "admin/routes"
+ },
+ {
+  "n": 335,
+  "method": "POST",
+  "path": "/api/admin/users/:id/unlock",
+  "module": "admin/routes"
+ },
+ {
+  "n": 336,
+  "method": "POST",
+  "path": "/api/admin/users/:id/reset-password",
+  "module": "admin/routes"
+ },
+ {
+  "n": 337,
+  "method": "POST",
+  "path": "/api/admin/users/:id/anonymize",
+  "module": "admin/routes"
+ },
+ {
+  "n": 338,
+  "method": "GET",
+  "path": "/api/admin/admins",
+  "module": "admin/routes"
+ },
+ {
+  "n": 339,
+  "method": "POST",
+  "path": "/api/admin/admins",
+  "module": "admin/routes"
+ },
+ {
+  "n": 340,
+  "method": "DELETE",
+  "path": "/api/admin/admins/:id",
+  "module": "admin/routes"
+ },
+ {
+  "n": 341,
+  "method": "POST",
+  "path": "/api/admin/admins/:id/super",
+  "module": "admin/routes"
+ },
+ {
+  "n": 342,
+  "method": "DELETE",
+  "path": "/api/admin/admins/:id/super",
+  "module": "admin/routes"
+ },
+ {
+  "n": 343,
+  "method": "POST",
+  "path": "/api/admin/conferences/:id/archive",
+  "module": "admin/routes"
+ },
+ {
+  "n": 344,
+  "method": "POST",
+  "path": "/api/admin/conferences/:id/restore",
+  "module": "admin/routes"
+ },
+ {
+  "n": 345,
+  "method": "GET",
+  "path": "/api/admin/dashboard",
+  "module": "admin/routes"
+ },
+ {
+  "n": 346,
+  "method": "GET",
+  "path": "/api/admin/audit-log",
+  "module": "admin/routes"
+ },
+ {
+  "n": 347,
+  "method": "GET",
+  "path": "/api/admin/audit-log/export.csv",
+  "module": "admin/routes"
+ },
+ {
+  "n": 348,
+  "method": "GET",
+  "path": "/api/admin/email-log",
+  "module": "emails/routes"
+ },
+ {
+  "n": 349,
+  "method": "POST",
+  "path": "/api/admin/email-log/:id/retry",
+  "module": "emails/routes"
+ },
+ {
+  "n": 350,
+  "method": "GET",
+  "path": "/api/admin/platform-settings",
+  "module": "platformSettings/routes"
+ },
+ {
+  "n": 351,
+  "method": "PATCH",
+  "path": "/api/admin/platform-settings",
+  "module": "platformSettings/routes"
+ },
+ {
+  "n": 352,
+  "method": "GET",
+  "path": "/api/admin/suggestions/export.csv",
+  "module": "suggestions/routes"
+ },
+ {
+  "n": 353,
+  "method": "GET",
+  "path": "/api/admin/suggestions",
+  "module": "suggestions/routes"
+ },
+ {
+  "n": 354,
+  "method": "GET",
+  "path": "/api/admin/suggestions/:id",
+  "module": "suggestions/routes"
+ },
+ {
+  "n": 355,
+  "method": "PATCH",
+  "path": "/api/admin/suggestions/:id",
+  "module": "suggestions/routes"
+ },
+ {
+  "n": 356,
+  "method": "DELETE",
+  "path": "/api/admin/suggestions/:id",
+  "module": "suggestions/routes"
+ },
+ {
+  "n": 357,
+  "method": "GET",
+  "path": "/api/me/profile",
+  "module": "me/routes"
+ },
+ {
+  "n": 358,
+  "method": "PATCH",
+  "path": "/api/me/profile",
+  "module": "me/routes"
+ },
+ {
+  "n": 359,
+  "method": "POST",
+  "path": "/api/me/photo",
+  "module": "me/routes"
+ },
+ {
+  "n": 360,
+  "method": "DELETE",
+  "path": "/api/me/photo",
+  "module": "me/routes"
+ },
+ {
+  "n": 361,
+  "method": "GET",
+  "path": "/api/me/notifications",
+  "module": "me/routes"
+ },
+ {
+  "n": 362,
+  "method": "POST",
+  "path": "/api/me/notifications/:id/read",
+  "module": "me/routes"
+ },
+ {
+  "n": 363,
+  "method": "POST",
+  "path": "/api/me/notifications/read-all",
+  "module": "me/routes"
+ },
+ {
+  "n": 364,
+  "method": "GET",
+  "path": "/api/me/chair-sessions",
+  "module": "me/routes"
+ },
+ {
+  "n": 365,
+  "method": "GET",
+  "path": "/api/me/certificates",
+  "module": "me/routes"
+ },
+ {
+  "n": 366,
+  "method": "GET",
+  "path": "/api/announcements/public",
+  "module": "announcements/routes"
+ },
+ {
+  "n": 367,
+  "method": "GET",
+  "path": "/api/health",
+  "module": "health"
+ },
+ {
+  "n": 368,
+  "method": "GET",
+  "path": "/files/public/*",
+  "module": "files"
+ }
+]
