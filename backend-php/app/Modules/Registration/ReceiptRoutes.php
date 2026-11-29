@@ -26,6 +26,9 @@ final class ReceiptRoutes
         $r->delete('/:id/payment-settings/qr',Guards::permission('registration.manage'),static function(Req $q){ReceiptSettingsService::removeQr($q->user->id,$q->params['id'],Audit::context($q));return Res::json(['message'=>'Payment QR removed.']);});
         $r->get('/:id/payment-info/public',static fn(Req $q)=>Res::json(ReceiptSettingsService::publicInfo($q->params['id'])));
         $r->get('/:id/payment-info/qr',static function(Req $q){ReceiptSettingsService::publicInfo($q->params['id']);return ReceiptSettingsService::qr($q->params['id']);});
+        $r->post('/:id/my-registration/receipt',Guards::auth(),static function(Req $q,callable $next){\App\Support\ConferenceEnded::assertNotEnded(\App\Db\Db::pool(),$q->params['id']);return $next($q);},RateLimit::upload(),static function(Req $q){RegistrationReceiptService::upload($q->user->id,$q->params['id'],$q->files['file']??null,$q->postFields,Audit::context($q));return Res::json(['message'=>'Receipt uploaded. The organisers will confirm your registration.'],201);});
+        $r->get('/:id/my-registration/receipt',Guards::auth(),static fn(Req $q)=>RegistrationReceiptService::mine($q->params['id'],$q->user->id));
+        $r->get('/:id/registrations/:registrationId/receipt',Guards::permission('registration.manage'),static fn(Req $q)=>RegistrationReceiptService::organiser($q->params['id'],$q->params['registrationId']));
         return $r;
     }
 }

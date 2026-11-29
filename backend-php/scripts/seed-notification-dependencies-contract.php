@@ -16,6 +16,7 @@ $withPaper = in_array('--paper', $argv, true);
 $withAttendee = in_array('--attendee', $argv, true);
 $registrationFree = in_array('--registration-free', $argv, true);
 $fixtureQrToken = in_array('--fixture-qr-token', $argv, true);
+$attendeeLogin = in_array('--attendee-login', $argv, true);
 if (preg_match('/^z[np][a-z0-9]{4,15}$/D', $run) !== 1) {
     throw new InvalidArgumentException('Expected a fresh contract run marker.');
 }
@@ -35,7 +36,7 @@ if ($convenor === null) {
     throw new RuntimeException('The existing synthetic convenor fixture is required.');
 }
 
-Db::tx(null, static function (Connection $conn) use ($convenor, $run, $withManager, $withChair, $withPaper, $withAttendee, $registrationFree, $fixtureQrToken): void {
+Db::tx(null, static function (Connection $conn) use ($convenor, $run, $withManager, $withChair, $withPaper, $withAttendee, $registrationFree, $fixtureQrToken, $attendeeLogin): void {
     $openSlug = "notif-$run-open";
     $draftSlug = "notif-$run-draft";
     if ($conn->first('SELECT id FROM conferences WHERE slug IN (?,?) LIMIT 1', [$openSlug,$draftSlug]) !== null) {
@@ -94,7 +95,8 @@ Db::tx(null, static function (Connection $conn) use ($convenor, $run, $withManag
                 $category=$conn->first('SELECT id FROM registration_categories WHERE conference_id=? AND code=?',[$id,$categoryCode]);
                 foreach(['confirmed'=>'confirmed','pending'=>'pending'] as $suffix=>$registrationStatus){
                     $attendeeEmail='contract-attendee-'.$suffix.'-'.$run.'@example.com';
-                    $conn->run('INSERT INTO users (email,full_name) VALUES (?,?)',[$attendeeEmail,'Contract '.$suffix.' Attendee']);
+                    if($attendeeLogin)$conn->run('INSERT INTO users (email,password_hash,full_name) VALUES (?,?,?)',[$attendeeEmail,password_hash('Str0ng!Pass1',PASSWORD_BCRYPT,['cost'=>12]),'Contract '.$suffix.' Attendee']);
+                    else $conn->run('INSERT INTO users (email,full_name) VALUES (?,?)',[$attendeeEmail,'Contract '.$suffix.' Attendee']);
                     $attendee=$conn->first('SELECT id FROM users WHERE email=?',[$attendeeEmail]);
                     $conn->run("INSERT INTO conference_members (conference_id,user_id,role_code,status) VALUES (?,?,'attendee','active')",[$id,$attendee['id']]);
                     $number='C'.strtoupper(substr($run,0,16)).($suffix==='confirmed'?'C':'P');

@@ -32,7 +32,7 @@ function makeClient(base, run) {
     vars,
     async send(step, target = base) {
       const jar = (jars[step.as ?? 'default'] ??= {})
-      const sub = (v) => (typeof v === 'string' ? v.replaceAll('$RUN', run).replace(/\{\{(\w+)\}\}/g, (_, k) => vars[k] ?? '') : v)
+      const sub = (v) => (typeof v === 'string' ? v.replaceAll('$RUN', run).replace(/\{\{(\w+)\}\}/g, (_, k) => vars[k] ?? '').replace(/\[\[template:(\w+)\]\]/g, (_, k) => String.fromCharCode(123, 123) + k + String.fromCharCode(125, 125)) : v)
       const deep = (v) => (Array.isArray(v) ? v.map(deep) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, deep(x)])) : sub(v))
       const headers = { ...(step.headers ? deep(step.headers) : {}) }
       const cookie = Object.entries(jar).map(([k, v]) => `${k}=${v}`).join('; ')
@@ -40,6 +40,7 @@ function makeClient(base, run) {
       let body
       if (step.file) {
         body = new FormData()
+        if (step.fields) for (const [key, value] of Object.entries(deep(step.fields))) body.append(key, String(value))
         const bytes = Buffer.from(step.file.base64, 'base64')
         body.append(step.file.field ?? 'file', new Blob([bytes], { type: step.file.type }), step.file.name ?? 'fixture.png')
       } else if (step.raw !== undefined) body = step.raw
@@ -131,6 +132,7 @@ function makeClient(base, run) {
 }
 
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi
+const UUID_KEY = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const ISO = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3})?Z/g
 
 function normalizeString(s, run) {
@@ -141,6 +143,7 @@ function normalizeString(s, run) {
     .replace(ISO, '<ts>')
     .replace(/DTSTAMP:\d{8}T\d{6}Z/g, 'DTSTAMP:<timestamp>')
     .replace(/token=[A-Za-z0-9_-]{20,}/g, 'token=<token>')
+    .replace(/(\/archive\/papers\/[^/?]+\/file\?expires=)\d+(&sig=)[A-Za-z0-9_-]+/g, '$1<expiry>$2<signature>')
     .replace(/\/calendar\/[a-f0-9]{64}\.ics/gi, '/calendar/<token>.ics')
 }
 
@@ -150,6 +153,13 @@ function normalize(v, run) {
   if (v && typeof v === 'object') {
     const out = {}
     for (const k of Object.keys(v)) {
+      // Feedback validation maps question UUIDs to field errors. The question
+      // identities are independently generated in the Node/PHP fixture pair;
+      // retain and compare each message while removing only those key values.
+      if (k === 'fields' && v[k] && typeof v[k] === 'object' && !Array.isArray(v[k]) && Object.keys(v[k]).every((key) => UUID_KEY.test(key))) {
+        out[k] = Object.values(v[k]).sort()
+        continue
+      }
       out[k] = ['uptime_seconds', 'latency_ms'].includes(k) && typeof v[k] === 'number' ? '<n>' : normalize(v[k], run)
     }
     return out
@@ -159,9 +169,30 @@ function normalize(v, run) {
 
 function normalizeBody(response, step, run) {
   if (step.imageSummary) return response.image
-  if (step.documentSummary && response.document !== undefined) return response.document
+  if (step.documentSummary && response.document !== undefined) {
+    if (step.pdfLayout && step.documentSummary === 'pdf') return { pages: response.document.pages, pageSize: response.document.pageSize }
+    if (step.documentSummary === 'xlsx' && response.document?.rows) {
+      // XLSX stores omitted cells and explicit empty-string cells identically
+      // for consumers; normalize those parser representations only.
+      const normalizeRows = (document) => document.rows.map((row) => Array.from(
+        { length: Math.max(row.length, document.columnCount ?? 0) }, (_, index) => normalize(row[index] ?? '', run),
+      ))
+      return { ...response.document, rows: normalizeRows(response.document), ...(response.document.sheets
+        ? { sheets: response.document.sheets.map((document) => ({ ...document, rows: normalizeRows(document) })) }
+        : {}) }
+    }
+    return response.document
+  }
   if (response.json === undefined) return normalizeString(response.text, run)
   const body = normalize(response.json, run)
+  if (step.generatedRegistrationNumber && typeof body.registration_number === 'string') {
+    const match = body.registration_number.match(/-R(\d{4})$/)
+    body.registration_number = match ? `<conference>-R${match[1]}` : '<invalid-registration-number>'
+  }
+  if (step.globalQuota && body?.quota) {
+    body.quota.usedToday = '<ambient-global-usage>'
+    body.quota.remainingToday = '<ambient-global-usage>'
+  }
   if (step.generatedIds && Array.isArray(body[step.generatedIds])) {
     for (const row of body[step.generatedIds]) {
       if (Number.isSafeInteger(row.id) && row.id > 0) row.id = '<id>'
@@ -252,6 +283,17 @@ for (const file of files) {
       if (step.expectImage) problems.push(...diff(step.expectImage, a.image, 'expected image'))
       if (step.expectDocument) problems.push(...diff(step.expectDocument, a.document, 'expected document'))
       if (step.expectDocumentSubset && !isSubset(step.expectDocumentSubset, a.document)) problems.push('Node document did not contain the expected summary fields')
+      if (step.globalQuota) {
+        for (const [label, response] of [['Node', a], ['PHP', b]]) {
+          const quota = response.json?.quota
+          if (!quota || quota.dailyLimit !== 300 || quota.usedToday + quota.remainingToday !== quota.dailyLimit) problems.push(`${label} global quota response was internally inconsistent`)
+        }
+      }
+      if (step.generatedRegistrationNumber) {
+        for (const [label, response] of [['Node', a], ['PHP', b]]) {
+          if (!/^[A-Z0-9]+-R0001$/.test(response.json?.registration_number ?? '')) problems.push(`${label} registration number did not use the first conference sequence`)
+        }
+      }
       if (step.expectStatus && a.status !== step.expectStatus) problems.unshift(`node returned ${a.status}, scenario expects ${step.expectStatus}`)
       if (step.expectJson) {
         for (const [jsonPath, expected] of Object.entries(step.expectJson)) {
