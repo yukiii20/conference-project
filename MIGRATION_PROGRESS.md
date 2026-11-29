@@ -824,3 +824,24 @@ PHPUnit 28/72, Composer validation and PHP lint passed. Committed as `36fa99d`. 
 Synthetic markers used (not reusable): `znrv10`/`zprv10` (orphaned — first attempt crashed on the missing peer server), `znrv20`/`zprv20` (scenario 80), `znrp10`/`zprp10` (scenario 81).
 
 Next: Agenda, Audience, certificate issuance/PDF batch (now easier — scenario 81's "Review portal paper" submission, needed by certificate scenario 141, can be created by running scenario 81 first with a shared marker), remaining canonical-inventory reconciliation, then final comprehensive regression and documentation.
+
+## Full Agenda module verified — 2026-11-30
+
+Committed as `dad841d` (code only — this entry records the checkpoint that commit's message should have been paired with; the doc update was missed in the moment and is being added now, after the fact, once the gap was noticed). All 8 Agenda routes (`me/agenda-conferences`, `my-agenda` GET/PUT/DELETE, `my-agenda.ics`, `my-agenda-feed` GET/reset, `calendar/:token.ics`) are fully verified. Reasons ordering (presenting, chair, starred), the clash-detection sweep, and the feed-token regex were compared against `server/src/modules/agenda/service.ts` and match exactly. No new scenario run was needed — scenario 90 (82/86, committed in `49e86c6`) already exercises every route with real assertions. The original unchanged `e2e/agenda.spec.ts` passed 2/2 fresh against a dedicated PHP+Vite pair. PHPUnit 28/72, Composer validation and PHP lint passed.
+
+## Full Audience module verified — 2026-11-30
+
+Committed as `1f12724` (code), covering materials, Q&A, report, settings and consent — see that commit's message for the detailed route list and the `seed-audience-questions-contract.php` fixture-script bug found and fixed (session created with `status='ongoing'`, which neither backend's programme query returns; corrected to `'published'`).
+
+Follow-up: the 3 routes that commit listed as still pending were resolved directly against the running PHP contract server (code matched against Node first, no dedicated scenario file exists yet for these):
+- `POST .../audience/sessions/:sessionId/join-online`: a fresh online-delivery session returned `recorded:true` once and `recorded:false` on repeat (idempotent `INSERT IGNORE`, matching Node), reproduced identically against the Node reference on the same fixture data.
+- `PUT .../audience/sessions/:sessionId/rating`: 200 `"Thanks for rating this session."` then 200 `"Your rating has been updated."` on repeat — matches `server/src/modules/audience/feedback.ts` exactly.
+- `GET .../audience-feedback/export.csv`: BOM-prefixed CSV, exact header row, matching content-type/disposition.
+
+That commit's "still pending" list also included `PUT .../audience/feedback` (conference-level feedback), but that was a documentation mistake made while writing the commit message — scenario 151 (committed in the same commit) already exercises it successfully at step 18; it was never actually unverified.
+
+With this, all 36 Audience routes are implemented and verified. The large original `e2e/audience.spec.ts` journey test remains deferred until Certificates (its downstream dependency) is verified.
+
+### Running-tally note
+
+The per-commit "coverage rises from X/368 to Y/368" figures recorded in this file for Admin through Audience are directional evidence logs, not an audited ground truth — cross-checking them just now shows the cumulative arithmetic would overshoot 368 once Audience's full 36-route credit is added, meaning at least one earlier module's stated delta double-counted a route (most likely among the larger batches: Admin +24, Schedule +29, or Reviews +20). Rather than guess which, the next step is a full canonical reconciliation: for each of the 368 entries in `php backend-php/scripts/check-route-inventory.php`'s inventory, confirm actual verification evidence exists (contract scenario, manual test, or browser test) and produce one authoritative count. Do not trust the incremental numbers above as a precise sum; do trust the evidence each entry describes.
