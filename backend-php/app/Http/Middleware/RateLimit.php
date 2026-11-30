@@ -71,6 +71,24 @@ final class RateLimit
         });
     }
 
+    /** Verification resends (PHP-only): per address and per email, like forgot-password. */
+    public static function verificationIp(): \Closure
+    {
+        return self::make('verify-ip', 15 * 60 * 1000, 5, self::TOO_MANY);
+    }
+
+    public static function verificationEmail(): \Closure
+    {
+        return self::make('verify-email', 15 * 60 * 1000, 3, self::TOO_MANY, static function (Req $req): string {
+            $body = $req->body;
+            $email = '';
+            if (($body instanceof \ArrayAccess || is_array($body)) && isset($body['email']) && is_string($body['email'])) {
+                $email = JsString::lower(JsString::trim($body['email']));
+            }
+            return $email !== '' ? $email : ($req->ip !== '' ? $req->ip : 'unknown');
+        });
+    }
+
     public static function upload(): \Closure
     {
         return self::make('upload', 15 * 60 * 1000, 60, 'Too many uploads. Please wait a few minutes and try again.');

@@ -65,6 +65,7 @@ export function SignUpForm({
   const [joinFieldError, setJoinFieldError] = useState<string | null>(null)
   const [joinNotice, setJoinNotice] = useState<string | null>(null)
   const [joinedMessage, setJoinedMessage] = useState<string | null>(null)
+  const [createdMessage, setCreatedMessage] = useState<string | null>(null)
   const [joining, setJoining] = useState(false)
   // Audience: also registers for the conference in the same step.
   const [categoryId, setCategoryId] = useState('')
@@ -172,7 +173,7 @@ export function SignUpForm({
 
     setSubmitting(true)
     try {
-      const data = await api.post<{ signed_in?: boolean }>('/auth/register', {
+      const data = await api.post<{ signed_in?: boolean; message?: string; verification_required?: boolean }>('/auth/register', {
         full_name: parsed.data.full_name,
         email: parsed.data.email,
         phone: parsed.data.phone,
@@ -185,6 +186,8 @@ export function SignUpForm({
         await openTicket(conferences.find((c) => c.id === conferenceId)?.slug ?? preselectedConference?.slug)
         return
       }
+      // New accounts must confirm their email first; the server says what happens next.
+      if (data.verification_required && data.message) setCreatedMessage(data.message)
       setSuccess(true)
     } catch (err) {
       if (err instanceof ApiError && err.code === 'account_exists') {
@@ -255,7 +258,7 @@ export function SignUpForm({
       <div className="text-center">
         <h2 className="font-display text-xl font-semibold text-text">{joinedMessage ? 'Request sent' : 'Account created'}</h2>
         <p className="mt-3 text-sm text-text-muted">
-          {joinedMessage ?? 'The convenor must approve it before you can sign in.'}
+          {joinedMessage ?? createdMessage ?? 'The convenor must approve it before you can sign in.'}
         </p>
         {showSignInLink ? (
           <Link to={signInHref} className="conference-link mt-6 inline-block font-medium text-brand underline">

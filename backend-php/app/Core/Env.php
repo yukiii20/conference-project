@@ -201,6 +201,17 @@ final class Env
         if ($notBeforeRaw !== null && trim($notBeforeRaw) !== '' && $v['EMAIL_WORKER_NOT_BEFORE'] === null) {
             $issues[] = ['EMAIL_WORKER_NOT_BEFORE', 'Use an ISO-8601 time with a zone, e.g. 2026-12-01T00:00:00Z.'];
         }
+        // Accounts created at or after this instant must confirm their email (App\Modules\Auth\EmailVerification).
+        $verifyFromRaw = $str('EMAIL_VERIFICATION_ENFORCED_FROM');
+        $v['EMAIL_VERIFICATION_ENFORCED_FROM'] = \App\Email\EmailSafety::parseNotBefore($verifyFromRaw);
+        if ($verifyFromRaw !== null && trim($verifyFromRaw) !== '' && $v['EMAIL_VERIFICATION_ENFORCED_FROM'] === null) {
+            $issues[] = ['EMAIL_VERIFICATION_ENFORCED_FROM', 'Use an ISO-8601 time with a zone, e.g. 2026-12-01T00:00:00Z.'];
+        }
+        if ($nodeEnv === 'production' && $v['EMAIL_VERIFICATION_ENFORCED_FROM'] !== null
+            && $v['EMAIL_VERIFICATION_ENFORCED_FROM'] > gmdate('Y-m-d H:i:s.v')) {
+            // A future date would silently switch verification off for every new account.
+            $issues[] = ['EMAIL_VERIFICATION_ENFORCED_FROM', 'Must not be in the future in production.'];
+        }
         $v['APP_URL'] = $url('APP_URL', 'http://localhost:5173');
         $v['STORAGE_DIR'] = $str('STORAGE_DIR') ?: ($str('STORAGE_ROOT') ?: null);
 

@@ -72,6 +72,17 @@ final class AuthRoutes
         $r->post('/register', RateLimit::auth(), Validate::body(AuthValidation::register()), static function (Req $req) use ($ctx) {
             $body = $req->body;
             $result = AuthService::registerUser($body, $ctx($req));
+            if ($result['verificationEmailId'] !== null) {
+                // No session until the address is confirmed (PHP-only email verification).
+                EmailVerification::deliverAfterResponse($result['verificationEmailId']);
+                return Res::json([
+                    'message' => $result['registration'] !== null
+                        ? 'Account created and registered. Confirm your email address with the link we sent you, then sign in to see your ticket.'
+                        : "Account created. Confirm your email address with the link we sent you. The conference's convenor must also approve your request before you can sign in.",
+                    'signed_in' => false,
+                    'verification_required' => true,
+                ], 201);
+            }
             if ($result['registration'] !== null) {
                 $conference = AuthService::findConference($body['conference_id'], true);
                 if ($conference !== null) {
@@ -236,6 +247,16 @@ final class AuthRoutes
                 'conference' => self::sessionConferenceDto($conference),
                 'signed_in' => true,
             ]);
+        });
+
+        $r->post('/verify-email', RateLimit::auth(), Validate::body(AuthValidation::verifyEmail()), static function (Req $req) use ($ctx) {
+            EmailVerification::verify($req->body['token'], $ctx($req));
+            return Res::json(['message' => 'Email address confirmed. You can now sign in.']);
+        });
+
+        $r->post('/resend-verification', RateLimit::verificationIp(), RateLimit::verificationEmail(), Validate::body(AuthValidation::forgotPassword()), static function (Req $req) {
+            EmailVerification::resend($req->body['email'], $req->body['conference'] ?? null);
+            return Res::json(['message' => 'If this account still needs confirming, we have sent a new link to its email address.']);
         });
 
         return $r;

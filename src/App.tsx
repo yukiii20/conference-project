@@ -69,6 +69,11 @@ const ChangePasswordPage = lazy(() =>
     default: m.ChangePasswordPage,
   })),
 );
+const VerifyEmailPage = lazy(() =>
+  import("./pages/VerifyEmailPage").then((m) => ({
+    default: m.VerifyEmailPage,
+  })),
+);
 const SetPasswordPage = lazy(() =>
   import("./pages/SetPasswordPage").then((m) => ({
     default: m.SetPasswordPage,
@@ -172,6 +177,8 @@ export default function App() {
               <Route path="/login" element={<LoginPage />} />
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
               <Route path="/reset-password" element={<ResetPasswordPage />} />
+              {/* Link in the email-address confirmation email (PHP backend only). */}
+              <Route path="/verify-email" element={<VerifyEmailPage />} />
               {/* Link in a conference invitation email (server/src/modules/invitations). */}
               <Route path="/invitations/accept" element={<AcceptInvitationPage />} />
               <Route path="/change-password" element={<ChangePasswordPage />} />

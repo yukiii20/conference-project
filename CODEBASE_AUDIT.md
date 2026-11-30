@@ -51,7 +51,7 @@
 | INT-01 | **High** | Integration | Origin/CORS check accepts exactly one `CLIENT_ORIGIN`: writes from the second address (direct vs `cms.localhost`) get `403 Cross-origin request blocked.` |
 | SEC-04 | **High** (conditional) | Rate limiting | All rate limits are skipped when `NODE_ENV=test`; port 4237 was historically started that way |
 | SEC-03 | Medium | Auth | Password-reset token redemption is check-then-act (no row lock, no `used_at IS NULL` on the update): one token can be redeemed twice concurrently. Same in Node |
-| SEC-05 | Medium | Access control | `/api/submissions/:sid/files/:fileId/download` author/reviewer paths skip the session's conference binding (the wrong-conference `ForbiddenError` is swallowed by the `catch`). Same in Node |
+| SEC-05 | ~~Medium~~ **Withdrawn** | Access control | **False positive (corrected 2026-11-30):** the download path already enforces the session binding, because `SubmissionService::core()` (Node: `loadSubmissionCore()`) asserts it before the author/reviewer branches |
 | EML-02 | Medium | Email | Every SMTP transport exception is "uncertain" → marked permanently failed, never retried (incl. connection refused before DATA) |
 | EML-03 | Medium | Email | Console mode marks queued rows `sent`: a dev worker run would silently rewrite the 1,200 synthetic rows' history |
 | EML-04 | Medium | Email | 300/day quota logic duplicated in 3 services; it is global across all conferences |
@@ -116,7 +116,9 @@
 **Risk:** Two concurrent requests with one token both succeed, and the second password wins. Exploiting this requires the attacker to already hold the token, so impact is low, but single-use is not actually enforced.
 **Action:** Inside the transaction, either `SELECT … FOR UPDATE`, or update with `WHERE id=? AND used_at IS NULL` and require `affectedRows === 1`. Fix both backends together to keep parity, and add a concurrency regression test.
 
-### SEC-05 (Medium): Session conference binding not enforced on submission file download
+### SEC-05 (withdrawn: false positive): Session conference binding on submission file download
+> **Correction (Stage 4):** This finding was wrong. `SubmissionFiles::download()` calls `SubmissionService::core($submission)` first, and `core()` runs `SessionScope::assertConferenceInSession($row['conference_id'])` (`SubmissionService.php:148`) before either branch, so the `catch` below never sees the wrong-conference error. Node's `loadSubmissionCore()` (`server/src/modules/submissions/service.ts:288`) does the same. A conference-bound session therefore cannot download another conference's files, as approved. The original text is kept below for traceability. The comparable `/api/submissions/*`, `/api/reviewer/*` and `/api/role-requests/*` routes were audited in Stage 4 and enforce the binding the same way (see `HARDENING_PROGRESS.md`).
+
 **Evidence:**
 - `SubmissionFiles.php:112-131`. `Guards::assertConferencePermission` first calls `SessionScope::assertConferenceInSession`, which throws `ForbiddenError` (wrong conference). The `catch (ForbiddenError)` swallows that error as well and falls through to the reviewer-assignment check.
 - The author branch never checks the session binding at all.

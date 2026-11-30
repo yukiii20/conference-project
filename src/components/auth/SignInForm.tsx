@@ -26,6 +26,8 @@ export function SignInForm({ conferenceSlug }: { conferenceSlug: string }) {
   const [formError, setFormError] = useState<string | null>(null)
   const [refusal, setRefusal] = useState<Refusal | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [resending, setResending] = useState(false)
+  const [resendNotice, setResendNotice] = useState<string | null>(null)
 
   const encodedSlug = encodeURIComponent(conferenceSlug)
 
@@ -33,6 +35,7 @@ export function SignInForm({ conferenceSlug }: { conferenceSlug: string }) {
     e.preventDefault()
     setFormError(null)
     setRefusal(null)
+    setResendNotice(null)
 
     const parsed = loginSchema.safeParse({ email, password, role })
     if (!parsed.success) {
@@ -64,11 +67,23 @@ export function SignInForm({ conferenceSlug }: { conferenceSlug: string }) {
       navigate(path ? `${path}?conference=${encodedSlug}` : '/')
     } catch (err) {
       setSubmitting(false)
-      if (err instanceof ApiError && err.code && ['no_role_at_conference', 'pending_approval', 'request_rejected', 'role_not_held'].includes(err.code)) {
+      if (err instanceof ApiError && err.code && ['no_role_at_conference', 'pending_approval', 'request_rejected', 'role_not_held', 'email_not_verified'].includes(err.code)) {
         setRefusal({ code: err.code, message: err.message })
         return
       }
       setFormError(err instanceof ApiError ? err.message : "Can't reach the server. Check your connection.")
+    }
+  }
+
+  async function resendConfirmation() {
+    setResending(true)
+    try {
+      const data = await api.post<{ message: string }>('/auth/resend-verification', { email: email.trim(), conference: conferenceSlug })
+      setResendNotice(data.message)
+    } catch (err) {
+      setResendNotice(err instanceof ApiError ? err.message : "Can't reach the server. Check your connection.")
+    } finally {
+      setResending(false)
     }
   }
 
@@ -86,6 +101,17 @@ export function SignInForm({ conferenceSlug }: { conferenceSlug: string }) {
             >
               Request a role for this conference
             </Link>
+          ) : null}
+          {refusal.code === 'email_not_verified' ? (
+            resendNotice ? (
+              <p className="mt-3 text-sm" role="status">
+                {resendNotice}
+              </p>
+            ) : (
+              <Button type="button" variant="secondary" className="mt-3" loading={resending} onClick={resendConfirmation}>
+                Send a new confirmation link
+              </Button>
+            )
           ) : null}
         </Alert>
       ) : null}

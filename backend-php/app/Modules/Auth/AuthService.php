@@ -58,6 +58,19 @@ final class AuthService
         return password_hash($password, PASSWORD_BCRYPT, ['cost' => self::BCRYPT_COST]);
     }
 
+    /** A bcrypt hash at BCRYPT_COST of a value no account uses; never matches a real password. */
+    private const TIMING_EQUALISER_HASH = '$2y$12$VO77mPG0FbrvSJWbyTSayOa0kYdo/MUJM8CRyJNQFB8L6jCV.YxCq';
+
+    /**
+     * Spends one bcrypt verification so a refusal that never reaches the real password check
+     * (unknown, inactive or locked account) takes as long as a wrong password. Without it the
+     * response time revealed which emails have accounts. PHP-only hardening (Node returns early).
+     */
+    private static function equaliseTiming(string $password): void
+    {
+        password_verify($password, self::TIMING_EQUALISER_HASH);
+    }
+
     /** Verifies $2a$/$2b$ (bcryptjs) and $2y$ (PHP) hashes alike. */
     public static function verifyPassword(string $password, string $hash): bool
     {
@@ -224,7 +237,12 @@ final class AuthService
                 'subject' => $subject,
                 'templateData' => $data,
             ]);
-            return ['userId' => $userId, 'registration' => $registration];
+            $created = $conn->first('SELECT id, email_verified_at, created_at FROM users WHERE id = ? LIMIT 1', [$userId]);
+            $verificationEmailId = null;
+            if ($created !== null && EmailVerification::mustVerify($created)) {
+                $verificationEmailId = EmailVerification::issue($conn, $userId, $input['email'], $input['full_name'], $conference['slug'] ?? null, $input['conference_id']);
+            }
+            return ['userId' => $userId, 'registration' => $registration, 'verificationEmailId' => $verificationEmailId];
         });
     }
 
@@ -260,9 +278,11 @@ final class AuthService
     {
         $user = self::findUserByEmail($email);
         if ($user === null || !Js::truthy($user['password_hash'])) {
+            self::equaliseTiming($password);
             throw new UnauthorizedError(self::GENERIC_LOGIN_ERROR);
         }
         if ($user['status'] !== 'active' || self::isLocked($user)) {
+            self::equaliseTiming($password);
             throw new UnauthorizedError(self::GENERIC_LOGIN_ERROR);
         }
         if (!self::verifyPassword($password, $user['password_hash'])) {
@@ -278,6 +298,9 @@ final class AuthService
             self::auditLoginRefusal($user['id'], $conference['id'], $role, $reason, $ctx);
             throw new AppError(403, $message, null, $reason);
         };
+        if (EmailVerification::mustVerify($user)) {
+            $refuse(EmailVerification::NOT_VERIFIED_CODE, EmailVerification::NOT_VERIFIED_MESSAGE);
+        }
 
         $activeRoles = array_column(Db::query(
             "SELECT role_code FROM conference_members WHERE user_id = ? AND conference_id = ? AND status = 'active'",
@@ -328,6 +351,7 @@ final class AuthService
     {
         $user = self::findUserByEmail($email);
         if ($user === null || !Js::truthy($user['password_hash']) || $user['status'] !== 'active' || self::isLocked($user)) {
+            self::equaliseTiming($password);
             throw new UnauthorizedError(self::GENERIC_LOGIN_ERROR);
         }
         if (!self::verifyPassword($password, $user['password_hash'])) {
@@ -411,8 +435,10 @@ final class AuthService
         }
         $newHash = self::hashPassword($newPassword);
         Db::tx($row['user_id'], static function (Connection $conn) use ($row, $newHash, $ctx): void {
+            // Consume the token first, atomically: a concurrent request with the same token loses here.
+            self::consumeToken($conn, $row['id'], 'This reset link is invalid or has expired.');
+            EmailVerification::markVerified($conn, (string) $row['user_id']);
             $conn->run('UPDATE users SET password_hash = ?, failed_login_count = 0, locked_until = NULL WHERE id = ?', [$newHash, $row['user_id']]);
-            $conn->run('UPDATE auth_tokens SET used_at = NOW(3) WHERE id = ?', [$row['id']]);
             $conn->run('UPDATE auth_sessions SET revoked_at = NOW(3) WHERE user_id = ? AND revoked_at IS NULL', [$row['user_id']]);
             Audit::insert($conn, [
                 'actorUserId' => $row['user_id'],
@@ -423,6 +449,22 @@ final class AuthService
                 'userAgent' => $ctx['userAgent'] ?? null,
             ]);
         });
+    }
+
+    /**
+     * Marks a single-use token used only if it is still unused and unexpired; otherwise throws
+     * (rolling back the caller's transaction). Intentional hardening over the Node reference,
+     * which checked the token outside the transaction and updated it unconditionally.
+     */
+    private static function consumeToken(Connection $conn, mixed $tokenId, string $message): void
+    {
+        $result = $conn->run(
+            'UPDATE auth_tokens SET used_at = NOW(3) WHERE id = ? AND used_at IS NULL AND expires_at > NOW(3)',
+            [$tokenId],
+        );
+        if ($result->affectedRows !== 1) {
+            throw new BadRequestError($message);
+        }
     }
 
     /** @return array{userId: string} */
@@ -439,8 +481,9 @@ final class AuthService
         }
         $newHash = self::hashPassword($newPassword);
         Db::tx($row['user_id'], static function (Connection $conn) use ($row, $newHash, $ctx): void {
+            self::consumeToken($conn, $row['id'], 'This invitation link is invalid or has expired.');
+            EmailVerification::markVerified($conn, (string) $row['user_id']);
             $conn->run('UPDATE users SET password_hash = ? WHERE id = ?', [$newHash, $row['user_id']]);
-            $conn->run('UPDATE auth_tokens SET used_at = NOW(3) WHERE id = ?', [$row['id']]);
             Audit::insert($conn, [
                 'actorUserId' => $row['user_id'],
                 'action' => 'user.accept_invitation',
@@ -528,14 +571,19 @@ final class AuthService
         $user = self::findUserByEmail($input['email']);
         $wrongPassword = static fn () => new AppError(401, self::ACCOUNT_EXISTS_MESSAGE, ['password' => 'This password is not correct for this account.'], 'account_exists');
         if ($user === null || !Js::truthy($user['password_hash']) || $user['status'] !== 'active') {
+            self::equaliseTiming($input['password']);
             throw $wrongPassword();
         }
         if (self::isLocked($user)) {
+            self::equaliseTiming($input['password']);
             throw $wrongPassword();
         }
         if (!self::verifyPassword($input['password'], $user['password_hash'])) {
             self::recordFailedLogin($user['id'], (int) $user['failed_login_count']);
             throw $wrongPassword();
+        }
+        if (EmailVerification::mustVerify($user)) {
+            throw new AppError(403, EmailVerification::NOT_VERIFIED_MESSAGE, null, EmailVerification::NOT_VERIFIED_CODE);
         }
         if ($input['requested_role'] === AuthValidation::AUDIENCE_ROLE) {
             $registration = Db::tx($user['id'], static fn (Connection $conn) => self::joinAsAudience($conn, $user['id'], $conference['id'], $input['category_id'] ?? null, $ctx));

@@ -71,11 +71,16 @@ final class InlineEmail
                 ? (Db::pool()->first('SELECT body_html FROM bulk_emails WHERE id = ? LIMIT 1', [$bulkId])['body_html'] ?? null)
                 : null;
         }
-        return Db::pool()->first(
+        $body = Db::pool()->first(
             'SELECT body_html FROM email_templates WHERE template_key = ? AND is_active = TRUE
             AND (conference_id = ? OR conference_id IS NULL) ORDER BY conference_id IS NULL ASC LIMIT 1',
             [$key, $conference],
         )['body_html'] ?? null;
+        // PHP-only template with a built-in default, so no reference-data row is required.
+        if ($body === null && $key === \App\Modules\Auth\EmailVerification::TEMPLATE_KEY) {
+            return \App\Modules\Auth\EmailVerification::DEFAULT_BODY;
+        }
+        return $body;
     }
 
     private static function failed(int $id, int $attempts, array $data, string $message, bool $final): void

@@ -160,6 +160,14 @@ final class AuthValidation
         ]);
     }
 
+    /** POST /api/auth/verify-email (PHP-only). Tokens are 64 hex characters. */
+    public static function verifyEmail(): Schema
+    {
+        return Z::object([
+            'token' => Z::string()->min(1, 'Confirmation token is required.')->max(128, 'Confirmation token is invalid.'),
+        ]);
+    }
+
     public static function resetPassword(): Schema
     {
         return Z::object([

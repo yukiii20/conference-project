@@ -20,13 +20,19 @@ foreach ((new Routes())->mounts() as [$prefix, , $router]) {
         $mounted[] = $signature($route['method'], $prefix . $route['path']);
     }
 }
+// PHP-only routes added after the migration for approved security features (HARDENING_PROGRESS.md).
+// They are not part of the 368-route Node contract; any other extra route still fails this check.
+$phpOnly = ['POST /api/auth/verify-email', 'POST /api/auth/resend-verification'];
 $missing = array_diff($canonical, $mounted);
-$unexpected = array_diff($mounted, $canonical);
+$unexpected = array_diff($mounted, $canonical, $phpOnly);
+$missingPhpOnly = array_diff($phpOnly, $mounted);
 $duplicates = array_filter(array_count_values($mounted), static fn (int $count) => $count > 1);
-printf("%d canonical signatures, %d matching PHP signatures.\n", count($canonical), count(array_unique($mounted)) - count(array_unique($unexpected)));
-foreach (['Missing' => $missing, 'Unexpected' => $unexpected, 'Duplicate' => array_keys($duplicates)] as $label => $routes) {
+printf("%d canonical signatures, %d matching PHP signatures.\n", count($canonical), count(array_intersect(array_unique($mounted), $canonical)));
+printf("%d documented PHP-only security routes mounted.
+", count(array_intersect($phpOnly, $mounted)));
+foreach (['Missing' => [...$missing, ...$missingPhpOnly], 'Unexpected' => $unexpected, 'Duplicate' => array_keys($duplicates)] as $label => $routes) {
     foreach ($routes as $route) {
         fwrite(STDERR, "$label: $route\n");
     }
 }
-exit(count($canonical) === 368 && $missing === [] && $unexpected === [] && $duplicates === [] ? 0 : 1);
+exit(count($canonical) === 368 && $missing === [] && $missingPhpOnly === [] && $unexpected === [] && $duplicates === [] ? 0 : 1);

@@ -19,6 +19,9 @@ Tracks implementation of the approved decisions that follow `CODEBASE_AUDIT.md`.
 | Client IP | `TRUST_PROXY=true` refused; walk stops at non-IP entries | `true` trusts leftmost XFF | 3 |
 | Test mode over HTTP | Requires `CMS_TEST_SERVER=1`, else 503 | Serves normally | 3 |
 | Protected DB names | Refuses `conference_cms_test` always, `conference_cms` outside production | No check | 3 |
+| Single-use tokens | Reset and invitation tokens consumed atomically inside the transaction | Checked outside the transaction; updated unconditionally | 4 |
+| Email verification | Required for accounts created after `EMAIL_VERIFICATION_ENFORCED_FROM` (admins exempt); 2 extra routes | None | 4 |
+| Login timing | Unknown, inactive and locked accounts spend one bcrypt check | Return early | 4 |
 
 ---
 
@@ -141,3 +144,68 @@ Tracks implementation of the approved decisions that follow `CODEBASE_AUDIT.md`.
 
 ### Remaining risks
 - Rate limiting is still skipped entirely under `NODE_ENV=test`, matching Node. Only explicitly flagged test servers can run that way now.
+
+## Stage 4: Authentication and authorization: done (unit-verified; DB-backed tests in Stage 8)
+
+### Correction to the audit
+- **SEC-05 was a false positive.** I've corrected it in `CODEBASE_AUDIT.md`.
+- `SubmissionFiles::download()` already calls `SubmissionService::core()`, which asserts the session's conference binding before the author/reviewer branches. Node's `loadSubmissionCore()` does the same.
+- The approved behaviour (a conference-bound session cannot reach another conference's files; admin sessions are unbound) was **already in force**, so no code change was needed.
+
+### Conference isolation audit (comparable endpoints)
+- **Routes outside `/api/conferences/:id`, which the path-based guard doesn't cover:**
+  - `/api/submissions/*`: every `:sid` route resolves through `core()` or `forAuthor()`, and `:id` routes through `assertMember()`. All of them assert the binding.
+  - `/api/reviewer/*`: `loadOwnAssignment` and the bids routes assert it; `/assignments` uses `effectiveConferenceFilter`.
+  - `/api/role-requests/:id/*`: `Guards::assertConferencePermission`, which includes the binding.
+  - `/api/me/*`, feedback "mine", agenda: filtered with `keepBoundConferenceRows` or the bound-conference SQL scope.
+- **Nested IDs under `/api/conferences/:id` (IDOR):** I sampled 11 by-id write paths: announcements, Q&A moderation, ratings/feedback moderation, members, registration fees, rooms, materials, committees, receipts and audience consent. Each loads the row with `AND conference_id = ?` (usually `FOR UPDATE`) before the unscoped `UPDATE … WHERE id = ?`. No IDOR was found. This was a sample, not an exhaustive proof.
+
+### What changed
+- **Atomic single-use tokens** (`AuthService.php`, new private `consumeToken`):
+  - Password reset and invitation acceptance now consume the token first, inside the transaction, with `UPDATE … WHERE id=? AND used_at IS NULL AND expires_at > NOW(3)`. Anything other than exactly one affected row rolls back with the usual "invalid or has expired" error.
+  - A concurrent second request with the same token can no longer succeed.
+- **Email verification** (new `app/Modules/Auth/EmailVerification.php`; existing schema, no migration):
+  - **Tokens:** 32 random bytes, stored as SHA-256 only, valid 24 h, consumed atomically (`FOR UPDATE` plus a conditional update). A new link invalidates the account's older links.
+  - **Who must verify:** accounts created at or after `EMAIL_VERIFICATION_ENFORCED_FROM` (default `2026-12-01T00:00:00Z`; production refuses a future value).
+  - **Not locked out:**
+    - All 825 existing accounts in `conference_cms_php_test` predate the default cutoff, so they are unaffected.
+    - Platform administrators are always exempt, and the admin login path is untouched.
+    - Following an invitation, password-reset or verification link marks the address verified.
+  - **Enforcement:**
+    - Conference sign-in returns `403 email_not_verified` after a correct password (audited as a login refusal). Join-with-existing-account also returns it.
+    - Sign-up creates no session until the address is confirmed and responds with `verification_required: true`.
+  - **New PHP-only routes:**
+    - `POST /api/auth/verify-email` (`{token}`; auth rate limit).
+    - `POST /api/auth/resend-verification` (`{email, conference?}`): always the same generic response, a 60 s per-account cooldown, and rate limits of 5 per 15 min per IP plus 3 per 15 min per email.
+  - **Email:** the `email_verification` template has a built-in default body, so no reference-data row is needed; an admin may still add one. It is delivered after the response is flushed, so timing reveals nothing, and through the Stage 1 safety guards.
+  - **Frontend:**
+    - New `/verify-email` page. Confirming takes a click, so link scanners can't spend the token.
+    - The sign-in form shows "Send a new confirmation link" on `email_not_verified`.
+    - The sign-up form shows the server's confirm-your-email message.
+- **Account-enumeration review:**
+  - **Fixed:** login, admin login and join-with-existing-account now spend one bcrypt check (`TIMING_EQUALISER_HASH`, cost 12) for unknown, inactive or locked accounts. Previously they returned early, so response time revealed which emails had accounts.
+  - **Already sound:** forgot-password and resend-verification return generic messages, with email sending moved after the response.
+  - **Accepted, documented:** `POST /auth/register` returns `409 account_exists`. The sign-up UI relies on it to offer "join with your existing account". It is rate-limited (auth, 20 per 15 min per IP). Removing it would need a UX redesign.
+- **Route inventory script:** now accepts exactly the two documented PHP-only routes and still fails on any other extra route.
+
+### Verification
+- **PHPUnit 59/59 (211 assertions).** New `EmailVerificationPolicyTest` covers:
+  - grandfathered accounts
+  - new accounts must verify
+  - admins exempt
+  - default cutoff
+  - production refusing a future or invalid cutoff
+  - escaping in the built-in email
+  - `LoginTimingTest` (the equaliser hash is bcrypt at `BCRYPT_COST`)
+- **Route inventory:** 368/368 canonical plus 2 documented PHP-only routes.
+- **Frontend:** `tsc` clean, `eslint src` clean, vitest 138/138, production build succeeds.
+- **Pending for Stage 8, against the isolated DB:**
+  - concurrent reset-token redemption
+  - verify-token single use and expiry
+  - unverified login refusal versus legacy-account login
+  - resend cooldown
+  - the cross-conference download refusal
+
+### Remaining risks
+- SEC-06 (password maximum length / bcrypt 72-byte truncation) is not yet addressed, because it changes client-visible validation in both schemas.
+- Contract scenarios that sign up a *new* account and expect an immediate session will now differ from Node. This is intentional. Run them with `EMAIL_VERIFICATION_ENFORCED_FROM` set after the run, and record that as a test configuration.
