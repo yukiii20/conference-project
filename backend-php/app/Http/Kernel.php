@@ -51,6 +51,10 @@ final class Kernel
         CookieJar::drain();
         $method = strtoupper($sr->getMethod());
         $req = null;
+        $refusal = self::testModeRefusal();
+        if ($refusal !== null) {
+            return $this->finish($sr, null, $refusal);
+        }
         try {
             if ($method === 'OPTIONS') {
                 return $this->finish($sr, null, $this->preflight($sr), isPreflight: true);
@@ -63,6 +67,23 @@ final class Kernel
         $out = $this->finish($sr, $req, $response);
         SessionScope::clear();
         return $out;
+    }
+
+    /**
+     * NODE_ENV=test switches off rate limiting and other production behaviour, so an HTTP server
+     * only runs in that mode when explicitly launched as a test server (CMS_TEST_SERVER=1, as the
+     * guarded contract launchers do) or under PHPUnit. A normal local or production start that
+     * accidentally inherits NODE_ENV=test answers 503 instead of serving without protections.
+     */
+    public static function testModeRefusal(?bool $underUnitTests = null): ?Response
+    {
+        if (!Env::isTest() || Env::raw('CMS_TEST_SERVER') === '1') {
+            return null;
+        }
+        if ($underUnitTests ?? (function_exists('app') && app()->runningUnitTests())) {
+            return null;
+        }
+        return Res::json(['error' => ['message' => 'This server was started with NODE_ENV=test without CMS_TEST_SERVER=1. Start it with NODE_ENV=development (local) or production.']], 503);
     }
 
     /** Adapts an exception raised by Laravel before the compatibility route runs. */
@@ -85,7 +106,12 @@ final class Kernel
     {
         if (!in_array($req->method, self::SAFE_METHODS, true)) {
             $origin = $req->header('origin');
-            if ($origin !== null && $origin !== '' && $origin !== Env::get('CLIENT_ORIGIN')) {
+            if ($origin !== null && $origin !== '' && !TrustedOrigins::isAllowed($origin)) {
+                return Res::json(['error' => ['message' => 'Cross-origin request blocked.']], 403);
+            }
+            // A browser that omits Origin still labels a cross-site request (Fetch Metadata).
+            // Non-browser clients send neither header and are unaffected.
+            if (($origin === null || $origin === '') && strtolower((string) $req->header('sec-fetch-site')) === 'cross-site') {
                 return Res::json(['error' => ['message' => 'Cross-origin request blocked.']], 403);
             }
             $viewAs = $req->header('x-admin-view-as');
@@ -173,7 +199,7 @@ final class Kernel
                 $h->set($name, $value);
             }
         }
-        $h->set('Access-Control-Allow-Origin', (string) Env::get('CLIENT_ORIGIN'));
+        $h->set('Access-Control-Allow-Origin', TrustedOrigins::corsOrigin($sr->headers->get('origin')));
         $h->set('Access-Control-Allow-Credentials', 'true');
         $vary = $isPreflight ? ['Origin', 'Access-Control-Request-Headers'] : ['Origin', 'Accept-Encoding'];
         $existing = array_filter(array_map('trim', explode(',', (string) $h->get('Vary', ''))));
@@ -288,32 +314,63 @@ final class Kernel
     }
 
     /**
-     * req.ip under Express's "trust proxy" (proxy-addr): addresses are [socket, ...X-Forwarded-For
-     * right to left]; a hop count N trusts N of them. Not set = the socket address.
+     * The client address for rate limiting and audit: addresses are [socket, ...X-Forwarded-For
+     * right to left], and only entries appended by trusted proxies are believed.
+     *  - '' / 'false': the socket address (no proxy trusted).
+     *  - N (hop count): trust exactly N proxies in front of this process.
+     *  - named ranges / IPs / CIDRs ('loopback', 'uniquelocal', '10.0.0.0/8', ...): walk from the
+     *    socket while the current hop is in a trusted range.
+     * The walk stops at the first entry that is not a valid IP and returns the last trusted one.
+     * 'true' (trust every hop, i.e. the client-controlled leftmost entry) is refused by Env and is
+     * treated here as no proxy trusted. Intentional difference from the Node reference.
      */
     public static function clientIp(SymfonyRequest $sr): string
     {
         $remote = (string) ($sr->server->get('REMOTE_ADDR') ?? '');
-        $setting = (string) (Env::get('TRUST_PROXY') ?? '');
-        if ($setting === '' || $setting === 'false') {
+        $setting = trim((string) (Env::get('TRUST_PROXY') ?? ''));
+        if ($setting === '' || $setting === 'false' || $setting === 'true') {
             return $remote;
         }
         $xff = (string) ($sr->headers->get('x-forwarded-for') ?? '');
         $chain = $xff === '' ? [] : array_reverse(array_map('trim', explode(',', $xff)));
         $addrs = [$remote, ...$chain];
-        if ($setting === 'true') {
-            return $addrs[count($addrs) - 1];
-        }
-        if (ctype_digit($setting)) {
-            return $addrs[min((int) $setting, count($addrs) - 1)];
-        }
-        // Named ranges ("loopback", "uniquelocal", ...): walk while the hop is trusted.
-        foreach ($addrs as $i => $addr) {
-            if ($i === count($addrs) - 1 || !self::inNamedRange($addr, $setting)) {
-                return $addr;
+        $hops = ctype_digit($setting) ? min((int) $setting, count($addrs) - 1) : null;
+        for ($i = 0; $i < count($addrs) - 1; $i++) {
+            $trusted = $hops !== null ? $i < $hops : self::inNamedRange($addrs[$i], $setting);
+            if (!$trusted) {
+                return $addrs[$i];
+            }
+            if (filter_var($addrs[$i + 1], FILTER_VALIDATE_IP) === false) {
+                return $addrs[$i];
             }
         }
-        return $remote;
+        return $addrs[count($addrs) - 1];
+    }
+
+    /** Validates a TRUST_PROXY value. @return ?string error message, null when valid */
+    public static function trustProxyError(?string $setting): ?string
+    {
+        $setting = trim((string) $setting);
+        if ($setting === '' || $setting === 'false') {
+            return null;
+        }
+        if ($setting === 'true') {
+            return 'TRUST_PROXY=true trusts a client-supplied X-Forwarded-For address. Use the number of proxies in front of the app (e.g. 1) or their ranges (e.g. loopback).';
+        }
+        if (ctype_digit($setting)) {
+            return (int) $setting <= 10 ? null : 'TRUST_PROXY hop count must be between 0 and 10.';
+        }
+        foreach (array_map('trim', explode(',', $setting)) as $entry) {
+            if (in_array($entry, ['loopback', 'linklocal', 'uniquelocal'], true)) {
+                continue;
+            }
+            [$ip, $bits] = array_pad(explode('/', $entry, 2), 2, null);
+            if (filter_var($ip, FILTER_VALIDATE_IP) === false
+                || ($bits !== null && (!ctype_digit($bits) || (int) $bits > (str_contains($ip, ':') ? 128 : 32)))) {
+                return "\"$entry\" is not a hop count, loopback/linklocal/uniquelocal, an IP address or a CIDR range.";
+            }
+        }
+        return null;
     }
 
     private static function inNamedRange(string $ip, string $setting): bool

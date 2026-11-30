@@ -1,12 +1,6 @@
 #!/usr/bin/env bash
-# Starts the PHP backend on :4200 against the throwaway test database, with the same settings
-# the Node reference backend gets in tests (DB credentials come from server/.env, never printed).
-set -euo pipefail
-HERE="$(cd "$(dirname "$0")/../.." && pwd)"
-WANT_PORT="${PORT:-4200}"
-set -a; . "$HERE/../server/.env"; set +a
-export DB_NAME=conference_cms_test NODE_ENV=test STORAGE_DRIVER=local EMAIL_MODE=console
-export STORAGE_DIR="$HERE/../server/storage-test-e2e" CLIENT_ORIGIN=http://localhost:5273
-
-cd "$HERE"
-exec php -S 127.0.0.1:$WANT_PORT -t public public/index.php
+# Retired. This early launcher pointed the PHP backend at conference_cms_test, a database the
+# migration must never touch. Start contract servers as described in DEPLOY_PHP.md instead
+# (conference_cms_php_test only, NODE_ENV=test plus CMS_TEST_SERVER=1).
+echo "tests/contract/start-php.sh is retired; see DEPLOY_PHP.md for the guarded contract server." >&2
+exit 1

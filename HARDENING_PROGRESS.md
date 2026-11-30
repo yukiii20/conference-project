@@ -15,6 +15,10 @@ Tracks implementation of the approved decisions that follow `CODEBASE_AUDIT.md`.
 | Outbound email recipients | Outside production, smtp/brevo deliver only to `EMAIL_ALLOWED_RECIPIENTS` (empty = nobody). In production, reserved domains are refused | No restriction | 1 |
 | Email queue worker | Outside production: off unless `EMAIL_WORKER_ENABLED=true` and `EMAIL_WORKER_NOT_BEFORE` is set; older rows are never claimed. Tick reports gated jobs as `skipped` | Always on; tick reports `ok` | 1 |
 | Production config | Refuses `NODE_ENV=production` with a `*_test` database | No check | 1 |
+| Browser origins | `CLIENT_ORIGIN` + explicit `CLIENT_ORIGINS` allow-list; `Sec-Fetch-Site: cross-site` without Origin rejected on writes | Exactly one origin; no Fetch Metadata check | 3 |
+| Client IP | `TRUST_PROXY=true` refused; walk stops at non-IP entries | `true` trusts leftmost XFF | 3 |
+| Test mode over HTTP | Requires `CMS_TEST_SERVER=1`, else 503 | Serves normally | 3 |
+| Protected DB names | Refuses `conference_cms_test` always, `conference_cms` outside production | No check | 3 |
 
 ---
 
@@ -95,3 +99,45 @@ Tracks implementation of the approved decisions that follow `CODEBASE_AUDIT.md`.
 - `composer audit`: "No security vulnerability advisories found." (it previously reported 6)
 - PHPUnit 41/41. `composer validate` passes. Route inventory 368/368.
 - The live SMTP transport path is exercised in Stage 5 against a local mail sink.
+
+## Stage 3: Proxy, origin and runtime security: done (unit-verified; live check in Stage 7)
+
+### What changed
+- **Origin allow-list** (`app/Http/TrustedOrigins.php`, new; `Kernel.php`):
+  - State-changing requests are accepted from `CLIENT_ORIGIN` plus the exact origins in the new `CLIENT_ORIGINS` (comma-separated).
+  - Wildcards, paths, trailing slashes and `null` are refused at startup. Entries must be https in production.
+  - Origins are compared in browser-normalised form (lowercase, default port dropped).
+  - CORS echoes the request origin only when it is approved. Otherwise it sends the canonical `CLIENT_ORIGIN`.
+- **Fetch Metadata:** a state-changing request with no `Origin` but `Sec-Fetch-Site: cross-site` is rejected. Non-browser clients, which send neither header, are unaffected.
+- **Client IP** (`Kernel::clientIp`):
+  - `TRUST_PROXY=true` is refused by `Env`, because it trusted the client-controlled leftmost `X-Forwarded-For`. If it ever reaches the kernel it is treated as "no proxy".
+  - A hop count `N` trusts exactly N proxies; named ranges, IPs and CIDRs walk only through trusted hops.
+  - The walk stops at the first non-IP entry.
+  - `Kernel::trustProxyError` validates the setting. Render's `TRUST_PROXY=1` stays valid. In the Docker image, nginx talks to PHP-FPM over FastCGI, which adds no hop, so `1` stays correct there.
+- **Test-mode refusal:** an HTTP server running `NODE_ENV=test` without `CMS_TEST_SERVER=1` answers 503 for every request. Test mode disables rate limiting. PHPUnit is exempt via `runningUnitTests()`. The webhook contract router sets the flag, and the `DEPLOY_PHP.md` contract-server instructions include it.
+- **Protected databases:** `Env` refuses `DB_NAME=conference_cms_test` in every mode, and `conference_cms` outside production.
+- **Retired** `backend-php/tests/contract/start-php.sh`. It was an unreferenced early launcher that exported `DB_NAME=conference_cms_test`; it now exits 1 with a pointer to `DEPLOY_PHP.md`.
+- **Rate-limit store:** the file store now logs when it cannot open its file. It previously failed open silently.
+- **Docs:** `.env.example` and `DEPLOY_PHP.md` document `CLIENT_ORIGINS`, `TRUST_PROXY` and `CMS_TEST_SERVER`.
+
+### Verification
+- **PHPUnit 52/52 (197 assertions).** 11 new `OriginAndProxySecurityTest` tests cover:
+  - both local origins accepted
+  - 7 lookalike and unapproved origins rejected (including `https://cms.localhost`, `http://localhost:5276`, `null`, trailing slash)
+  - Fetch Metadata
+  - CORS echo
+  - the origin parser
+  - XFF spoofing with hop counts and named ranges
+  - TRUST_PROXY validation
+  - test-mode refusal and its opt-in
+  - Env refusing the protected DBs and `TRUST_PROXY=true`
+- `php -l` clean. Route inventory 368/368.
+
+### Intentional differences from Node (added to the table above)
+- Multiple approved origins (Node: one).
+- `TRUST_PROXY=true` is refused (Node: accepted).
+- Fetch Metadata check (Node: none).
+- Test-mode HTTP opt-in (Node: none).
+
+### Remaining risks
+- Rate limiting is still skipped entirely under `NODE_ENV=test`, matching Node. Only explicitly flagged test servers can run that way now.

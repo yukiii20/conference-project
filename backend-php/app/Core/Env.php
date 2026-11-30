@@ -148,7 +148,26 @@ final class Env
             $issues[] = ['NODE_ENV', 'Invalid option: expected one of "development"|"test"|"production"'];
         }
         $v['NODE_ENV'] = $nodeEnv;
+        // The PHP backend never connects to the Node reference databases (AGENTS.md).
+        if (in_array(strtolower((string) $v['DB_NAME']), ['conference_cms_test'], true)
+            || ($nodeEnv !== 'production' && strtolower((string) $v['DB_NAME']) === 'conference_cms')) {
+            $issues[] = ['DB_NAME', 'This database is reserved for the Node reference backend; use a dedicated PHP database.'];
+        }
         $v['TRUST_PROXY'] = $str('TRUST_PROXY');
+        $trustProxyError = \App\Http\Kernel::trustProxyError($v['TRUST_PROXY']);
+        if ($trustProxyError !== null) {
+            $issues[] = ['TRUST_PROXY', $trustProxyError];
+        }
+
+        // Additional exact browser origins (App\Http\TrustedOrigins). Not present in the Node reference.
+        if ($v['CLIENT_ORIGIN'] !== null && \App\Http\TrustedOrigins::normalise($v['CLIENT_ORIGIN']) === null) {
+            $issues[] = ['CLIENT_ORIGIN', 'CLIENT_ORIGIN must be an exact origin (scheme://host[:port], no path or trailing slash).'];
+        }
+        [$origins, $originsError] = \App\Http\TrustedOrigins::parse($str('CLIENT_ORIGINS'), $nodeEnv === 'production');
+        if ($originsError !== null) {
+            $issues[] = ['CLIENT_ORIGINS', $originsError];
+        }
+        $v['CLIENT_ORIGINS'] = $origins;
 
         $mode = $str('EMAIL_MODE') ?? 'console';
         if (!in_array($mode, ['console', 'smtp', 'brevo'], true)) {

@@ -6,7 +6,9 @@ Run the backend with PHP 8.3 and the packages pinned in `backend-php/composer.lo
 
 | Setting | Local migration value or purpose |
 |---|---|
-| `APP_ENV`, `NODE_ENV` | Laravel environment and compatibility API environment. Use `NODE_ENV=test` for contract services. |
+| `APP_ENV`, `NODE_ENV` | Laravel environment and compatibility API environment. Interactive local use: `development` (see `start-php.ps1`). Contract test servers only: `NODE_ENV=test` **plus** `CMS_TEST_SERVER=1`; without that flag an HTTP server in test mode answers 503, because test mode disables rate limiting. |
+| `CLIENT_ORIGINS` | Optional extra exact browser origins, comma-separated (no wildcards), e.g. `http://cms.localhost,http://127.0.0.1:5276`. https-only in production. |
+| `TRUST_PROXY` | Number of proxies in front of PHP (e.g. `1` on Render) or their ranges (`loopback`). `true` is refused because it trusts a client-supplied address. |
 | `APP_KEY`, `SESSION_SECRET` | Independently generated local secrets. Keep them out of Git, test output, and fixture files. |
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Isolated MySQL connection. Production SSL settings require separate validation. |
 | `APP_URL`, `CLIENT_ORIGIN` | Frontend URL and exact browser origin, including protocol and port. Keep loopback hostnames consistent. |
@@ -14,10 +16,11 @@ Run the backend with PHP 8.3 and the packages pinned in `backend-php/composer.lo
 | `STORAGE_DRIVER`, `STORAGE_DIR` | Use `local` and a dedicated test storage directory. Production S3-compatible storage requires its approved bucket and credentials. |
 | `CRON_SECRET`, `BREVO_WEBHOOK_SECRET` | Set synthetic values only for focused maintenance or webhook tests. Keep both unset for ordinary local API comparisons. |
 
-From `backend-php/`, start the API on loopback.
+For interactive local use, run `start-php.ps1` from the repository root. To start an isolated **contract test** API on loopback from `backend-php/`:
 
 ```powershell
 $env:NODE_ENV = 'test'
+$env:CMS_TEST_SERVER = '1'
 $env:EMAIL_MODE = 'console'
 $env:CLIENT_ORIGIN = 'http://127.0.0.1:5276'
 php -S 127.0.0.1:4244 -t public public/index.php

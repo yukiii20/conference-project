@@ -42,6 +42,8 @@ final class RateLimitStore
         $path = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'cms-rate-limit.json';
         $fh = fopen($path, 'c+');
         if ($fh === false) {
+            // Fails open (one hit) rather than blocking every user, but never silently.
+            \App\Support\Log::error('Rate-limit store file could not be opened; limits are not being counted.');
             return [1, $now + $windowMs];
         }
         try {

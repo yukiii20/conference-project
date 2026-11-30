@@ -6,6 +6,9 @@ $_ENV['NODE_ENV'] = $_SERVER['NODE_ENV'] = 'test';
 $_ENV['BREVO_WEBHOOK_SECRET'] = $_SERVER['BREVO_WEBHOOK_SECRET'] = 'migration-contract-synthetic-secret-2026';
 $_ENV['CLIENT_ORIGIN'] = $_SERVER['CLIENT_ORIGIN'] = 'http://localhost:5275';
 putenv('NODE_ENV=test');
+// Explicit opt-in for serving HTTP in test mode (see App\Http\Kernel::testModeRefusal).
+$_ENV['CMS_TEST_SERVER'] = $_SERVER['CMS_TEST_SERVER'] = '1';
+putenv('CMS_TEST_SERVER=1');
 putenv('BREVO_WEBHOOK_SECRET=migration-contract-synthetic-secret-2026');
 putenv('CLIENT_ORIGIN=http://localhost:5275');
 
