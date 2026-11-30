@@ -1,10 +1,10 @@
 # PHP Backend API Parity Report
 
-Last updated: 2026-11-28
+Last updated: 2026-11-30
 
 ## Current status
 
-**Current fully verified coverage is 125/368 (33.97%).** Verified modules are recorded in dated entries below; partially implemented modules remain excluded. Latest verified source commit: `d2c788f` on `php-backend`. The historical audience backfill remains unresolved.
+**368/368 canonical routes are implemented and verified.** The table below (dated 2026-11-28, frozen at 125/368) is a historical snapshot from partway through the migration and is kept as-is for the record; it does not reflect current coverage. See `MIGRATION_PROGRESS.md`'s "Exact endpoint reconciliation: 368/368 implemented and verified — 2026-11-30" entry for the precise, non-estimated method and result (363/368 via direct Node/PHP contract diff, 5/368 via PHPUnit or the original unchanged Playwright suite), and `FINAL_MIGRATION_REPORT.md` for the authoritative current summary. The historical Audience legacy-registration backfill remains a separate, independently unresolved item (no canonical source SQL available) and is not part of this count.
 
 | Scope | PHP status | Verification |
 |---|---|---|
@@ -634,6 +634,14 @@ The deferred certificate issuance/PDF batch is resolved: 7 routes (template/draf
 All 4 scheduled background jobs and the internal tick endpoint were verified against `server/src/jobs/*.ts`: exact cadences and SQL (email worker's backoff/batch-claim query, session cleanup, schedule-change batching). Live-tested the tick endpoint (404/401/200 paths, all 6 jobs reporting "ok"); the lock/resilience behavior is covered by existing PHPUnit tests. No code changes needed.
 
 See `MIGRATION_PROGRESS.md` for full detail, synthetic markers, and the standing running-tally reconciliation note.
+
+## Exact endpoint reconciliation: 368/368 implemented and verified (Claude continuation) — 2026-11-30
+
+The running-tally reconciliation note above is now resolved precisely instead of estimated. A new static tool (`extract-scenario-steps.mjs` + `reconcile-routes.mjs`) imports all 88 contract scenario files, extracts every step's exact method+path (no HTTP calls), and matches each of the 368 canonical routes with real segment-by-segment template matching — not substring search. Result: 363/368 routes have direct Node/PHP contract-diff coverage. The other 5 (`POST /api/internal/tick`; audience join-online, own-feedback-read, and session-rating; `GET /api/admin/dashboard`) are covered instead by PHPUnit or the original unchanged Playwright suite (`e2e/audience.spec.ts`, `e2e/adminPortal.spec.ts`), each re-run fresh this session to confirm.
+
+Two of the three routes this reconciliation found with genuinely zero verification evidence anywhere were closed, not just flagged: `DELETE /api/conferences/:id/assignments/:aid` (extended scenario 80, 35/35) and the conference-scoped `POST .../email-log/:logId/retry` (new scenario 153, 16/16). The third, platform-scoped `POST /api/admin/email-log/:id/retry`, shares the identical service code but can't be driven through the paired diff harness without the two backends racing the same shared row (the admin list is unscoped); verified instead with a dedicated per-backend sequential script (`verify-email-log-retry-admin-scope.mjs`), confirming identical success/409/404 behavior.
+
+**368/368 canonical routes are implemented (0 missing/unexpected/duplicate per `check-route-inventory.php`) and 368/368 are verified.** See `MIGRATION_PROGRESS.md` for the full method writeup.
 
 ## The full Audience journey browser test now passes end-to-end (Claude continuation) — 2026-11-30
 

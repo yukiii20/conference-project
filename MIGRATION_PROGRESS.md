@@ -867,3 +867,26 @@ No code changes were needed; this is verification evidence only.
 The test covers the entire flow in one pass: sign up as Audience (category + registration), QR ticket, star a session, ask a question in a live session, the convenor sees it on live moderation and marks it answered, join online, rate the session, conference feedback, download a material, and — now that Certificates is verified — receive a certificate after check-in and release, finishing with a check that there is no way into the organiser pages. This is strong end-to-end confirmation that Audience, Registration, Schedule/SessionTimer, Certificates and the background job/notification plumbing all genuinely interoperate correctly through the real frontend, not just in isolated contract tests.
 
 No code changes were needed to make this pass; it was purely waiting on Certificates.
+
+## Exact endpoint reconciliation: 368/368 implemented and verified — 2026-11-30
+
+The "running-tally" drift noted above is now resolved with a precise, non-estimated reconciliation, replacing incremental per-commit arithmetic entirely.
+
+**Method.** `backend-php/scripts/extract-scenario-steps.mjs` imports all 88 `tests/contract/scenarios/*.mjs` files (no HTTP calls, pure static module evaluation) and dumps every step's exact method and path template (1,632 steps). `backend-php/scripts/reconcile-routes.mjs` matches each of the 368 canonical routes from `PHP_MIGRATION_PLAN.md` Appendix A against those steps using real segment-by-segment path-template matching (`:param` segments match anything; literal segments must match exactly; a trailing `*` matches any remainder) — not substring search, which an earlier pass in this file found gave too many false positives (162/368 routes matched on only one "distinctive" segment) to trust.
+
+**Result.** 363/368 canonical routes have at least one exact-matching Node/PHP contract-diff step. The remaining 5 were checked individually against the codebase and other evidence:
+
+| Route | Evidence |
+|---|---|
+| `POST /api/internal/tick` | `tests/Feature/InternalTickTest.php` (PHPUnit) + live bearer-token HTTP verification, both re-run fresh this session |
+| `POST .../audience/sessions/:sessionId/join-online` | `e2e/audience.spec.ts` (original, unmodified) — "Join online" step |
+| `GET .../audience/feedback` | same test — loads the audience member's own feedback before the rating UI renders |
+| `PUT .../audience/sessions/:sessionId/rating` | same test — session + conference star ratings |
+| `GET /api/admin/dashboard` | `e2e/adminPortal.spec.ts` "admin dashboard shows stat tiles and the system health card" — re-run fresh this session, passed |
+
+Three routes that were genuinely unverified anywhere (contract, DB, or browser) were found and closed in this pass, not just documented:
+
+- `DELETE /api/conferences/:id/assignments/:aid` (convenor cancels a review assignment) — had zero scenario coverage. Extended `80-review-assignments.mjs` with 401/400/404/200 cases and a DB-visible status check; 35/35 steps identical.
+- `POST /api/conferences/:id/email-log/:logId/retry` and `POST /api/admin/email-log/:id/retry` (both share `EmailLogService::retry`/`retryRow`) — had zero scenario or browser coverage. Added `153-email-log-retry.mjs` (16/16 identical) for the conference-scoped success/409/404/403 flow plus platform-admin authorization. The platform route's success/409 branch on a `conference_id IS NULL` row can't be safely driven through the paired node-vs-php diff harness — the admin list endpoint is unscoped, so position-based id lookup resolves to the *same physical row* for both backends' queries and the second backend's call then races the first's mutation. Verified instead with `scripts/verify-email-log-retry-admin-scope.mjs`, which logs into each backend independently and drives the retry sequentially per backend against its own seeded row — confirmed byte-identical 200+DB transition, 409 idempotency, and 404 behavior.
+
+**368/368 canonical routes are implemented (confirmed separately by `check-route-inventory.php`: 0 missing/unexpected/duplicate against the live mounted routes) and 368/368 are verified** — 363 by direct Node/PHP contract diff, 5 by PHPUnit or the original unchanged Playwright suite. There are no remaining endpoint-level gaps.

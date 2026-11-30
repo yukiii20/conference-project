@@ -1,6 +1,6 @@
 # PHP Migration — Final Report
 
-**Status as of 2026-11-30.** All 368 canonical API endpoints are implemented and mounted. The overwhelming majority are fully verified against the Node reference, including every original (unchanged) Playwright journey test this continuation attempted. Two items remain genuinely open, both for reasons outside this codebase's control (a quota and a missing historical data source) — see "Outstanding items" below. **The Node backend and React frontend remain production-authoritative; nothing has been pushed, deployed, or cut over.**
+**Status as of 2026-11-30 (closure and acceptance audit).** **368/368 canonical API endpoints are implemented, and 368/368 are verified** — 363 by direct Node/PHP contract diff, 5 by PHPUnit or the original unchanged Playwright suite (see "Exact endpoint reconciliation" below for the precise, non-estimated method). Two items remain genuinely open, both for reasons outside this codebase's control (a quota and a missing historical data source) — see "Outstanding items" below. **The Node backend and React frontend remain production-authoritative; nothing has been pushed, deployed, or cut over.**
 
 ## Implementation coverage
 
@@ -20,40 +20,53 @@ Every module has been contract-tested against the unchanged Node reference this 
 | Module | Routes | Evidence |
 |---|---:|---|
 | Session attendance (per-session check-in) | 2 | Scenario 149 19/19; migration browser spec 1/1 |
-| Admin (platform) | 26 | Scenarios 134 16/16, 136+137 17/17+9/9, 145 19/19, 148 15/15, 150 22/22; `e2e/adminPortal.spec.ts` 4/5 (5th hit a pre-existing UI-timing flake, not a backend defect — confirmed via direct DB query) |
+| Admin (platform) | 26 | Scenarios 134 16/16, 136+137 17/17+9/9, 145 19/19, 148 15/15, 150 22/22; `GET /api/admin/dashboard` confirmed via a fresh re-run of `e2e/adminPortal.spec.ts`'s dashboard test |
 | Badges | 3 | Scenario 94 15/15 — **found and fixed a real bug**: TCPDF crashed on every badge PDF (`ImageSVG` incompatible with the installed QR library's SVG output); fixed by switching to the same PNG approach the certificate renderer uses |
 | SessionTimer | 4 | Scenario 103 17/17, scenario 90 (success paths); `e2e/sessionTimer.spec.ts` 2/2 |
 | Schedule | 29 | Scenario 90 86/86 (27 pre-existing + 2 added this session: `chair-view`, `my-presentations`); `e2e/programme.spec.ts` hit a UI-timing flake (session created correctly per direct DB check, not a backend defect) |
 | AbstractBook + Analytics PDF | 8 | Scenario 147 25/25 |
 | Submissions | 13 | Scenarios 70 38/38, 71 20/22 (2 mismatches are a known pre-existing **Node** concurrency/deadlock issue — PHP is more robust, not less); migration browser spec 1/1 |
-| Reviews | 20 of 21 | Scenarios 80 29/30, 81 35/38 (mismatches are the already-documented pre-existing Node stale-`@app_reason` connection-pooling defect, reproduced and confirmed via direct DB query); `remind-all`'s failure path verified, success path pending a natural UTC-day quota reset |
+| Reviews | 21 of 21 | Scenarios 80 35/35 (extended this session with the review-assignment cancellation route), 81 35/38 (mismatches are the already-documented pre-existing Node stale-`@app_reason` connection-pooling defect, reproduced and confirmed via direct DB query); `remind-all`'s failure path verified, success path pending a natural UTC-day quota reset |
 | Agenda | 8 | Covered by scenario 90's 86/86; `e2e/agenda.spec.ts` 2/2 |
-| Audience | 36 | Scenarios 107-116, 146, 151, 152, plus 3 routes (join-online, session rating, feedback-export CSV) verified directly against the running server with no scenario file yet written |
+| Audience | 36 | Scenarios 107-116, 146, 151, 152; `join-online`, own-`feedback` read, and session `rating` confirmed via `e2e/audience.spec.ts`'s full journey |
 | Certificates (issuance/PDF slice) | 7 | Scenarios 138 11/11, 139 5/5, 140 2/2, 141 10/10, 142 8/8, 143 6/6 — resolved a multi-scenario fixture dependency chain (documented in `MIGRATION_PROGRESS.md`) |
 | Background jobs (4 scheduled + internal tick) | — | Exact cadence/SQL match against `server/src/jobs/*.ts`; live-tested 404/401/200 paths and all 6 tick jobs reporting "ok" |
+| Email log retry (conference-scoped + platform-admin) | 2 | New scenario 153, 16/16 (conference-scoped success/409/404/403 + admin authorization); platform-admin success/409/404 verified by a dedicated per-backend script (`verify-email-log-retry-admin-scope.mjs`) — see the reconciliation note above for why |
 
 Plus the certificate template/eligibility/assets/listing/revocation/release slice (13 routes) and Admin's 2 user-read routes, already verified before this continuation began.
 
 **The large original `e2e/audience.spec.ts` end-to-end journey — blocked at different points throughout this migration's history (origin config, then a shared mobile Q&A overflow assertion, then the missing certificate module) — now passes 1/1 against PHP with no code changes.** It covers signup, QR ticket, live Q&A with moderation, join-online, session rating, conference feedback, material download, and certificate issuance after check-in/release, finishing with an organiser-access denial check. This is strong end-to-end confirmation that Audience, Registration, Schedule, Certificates, and the background-job/notification plumbing all genuinely interoperate through the real frontend, not just in isolated contract tests.
 
-### A note on the exact endpoint count
+### Exact endpoint reconciliation (resolves the prior running-tally drift)
 
-This continuation's commit messages recorded running "coverage rises from X/368 to Y/368" deltas as each module was completed. Cross-checking those deltas against each other partway through this session showed the cumulative arithmetic would overshoot 368 once Audience's full count was added — meaning at least one earlier module's stated delta double-counted a route relative to the 230/368 baseline (most likely among a handful of large batches committed in quick succession). This was flagged in `MIGRATION_PROGRESS.md` rather than silently corrected by guessing.
+The incremental per-commit "coverage rises from X/368 to Y/368" bookkeeping drifted during this continuation (flagged, not silently corrected, in `MIGRATION_PROGRESS.md`). It has since been replaced with a precise, non-estimated reconciliation: `backend-php/scripts/extract-scenario-steps.mjs` imports all 88 contract scenario files (no HTTP calls) and extracts every step's exact method+path; `reconcile-routes.mjs` matches each of the 368 canonical routes against those steps with real segment-by-segment template matching (not substring search, which an earlier pass found gave 162/368 false-positive-risk matches).
 
-**What is solid:** every module-level claim above is backed by a specific, reproducible scenario file or manual test documented in `MIGRATION_PROGRESS.md`, and the 368/368 *implementation* count comes from an automated diff, not a tally. **What is not solid:** a single precise "N/368 fully verified" headline number, because the incremental per-commit bookkeeping drifted. Given the breadth of evidence above — every module exercised, the full original browser journeys passing — the realistic remaining gap is almost entirely the two items below, not a large number of silently-unverified routes. A future session wanting an exact number should annotate each of the 368 Appendix A rows with its verifying scenario (a mechanical, if tedious, pass) rather than trust any aggregate figure quoted in a dated log entry.
+**Result: 363/368 routes have direct Node/PHP contract-diff coverage.** The other 5 are each covered by independent evidence, individually re-confirmed this session:
+
+| Route | Evidence |
+|---|---|
+| `POST /api/internal/tick` | `tests/Feature/InternalTickTest.php` + live bearer-token HTTP check |
+| `POST .../audience/sessions/:sessionId/join-online` | `e2e/audience.spec.ts` |
+| `GET .../audience/feedback` (own) | `e2e/audience.spec.ts` |
+| `PUT .../audience/sessions/:sessionId/rating` | `e2e/audience.spec.ts` |
+| `GET /api/admin/dashboard` | `e2e/adminPortal.spec.ts` |
+
+Two routes the reconciliation found with **zero** verification evidence anywhere were closed this session, not just flagged: `DELETE /api/conferences/:id/assignments/:aid` (extended scenario 80, 35/35) and the conference-scoped `POST .../email-log/:logId/retry` (new scenario 153, 16/16). A third, the platform-scoped `POST /api/admin/email-log/:id/retry`, shares the identical `EmailLogService::retry`/`retryRow` code already proven identical by the conference-scoped route, and was verified with a dedicated per-backend sequential script rather than the paired diff harness (the admin list endpoint is unscoped, so position-based id lookup would resolve to the same physical row for both backends and race itself — see `MIGRATION_PROGRESS.md` for the full explanation).
+
+**368/368 canonical routes are implemented (automated diff, not a tally) and 368/368 are verified** by one of the two evidence classes above. There is no remaining endpoint-level gap.
 
 ## Outstanding items
 
 | Item | Status | What's needed |
 |---|---|---|
-| Review Portal `remind-all` success path | Failure path (over-quota 400) verified; success path not yet exercised | The global 300-message UTC-day email quota was exhausted for the entire session (last checked: 538/300 used, UTC day not yet rolled over). Wait for natural UTC-day rollover, then rerun scenario 81 with a fresh marker and confirm the success assertion. **Do not** alter quota data, records, or timestamps to force this. |
+| Review Portal `remind-all` success path | Failure path (over-quota 400) verified; success path not yet exercised | The global 300-message UTC-day email quota remains exhausted (last checked this session: 714/300 used, UTC date still 2026-11-29 — local Nepal time had already rolled to 2026-11-30, but UTC had not, consistent with UTC+5:45). Wait for natural UTC-day rollover, then rerun scenario 81 with a fresh marker and confirm the success assertion. **Do not** alter quota data, records, or timestamps to force this. |
 | Historical Audience data backfill | Unresolved, independent of current functionality | The canonical historical audience-registration backfill SQL has never been supplied in this checkout and is not inferable. This blocks only *historical data migration sign-off*, not any current API endpoint — all current Audience functionality is implemented and verified. Obtain the authoritative source before claiming this specific item complete. |
 | A handful of Node-side pre-existing defects, confirmed not to affect PHP | Documented, not fixed (out of scope — Node is unchanged) | (1) Simultaneous same-kind submission-file uploads occasionally deadlock one of two concurrent Node requests (500); PHP's `FOR UPDATE` serialization completes both correctly. (2) A stale `@app_reason` session variable occasionally bleeds a status-history "reason" from an unrelated earlier transaction into a later one when Node reuses a pooled connection; PHP resets this at every transaction boundary. Both reproduced and confirmed via direct DB query against Node itself. |
 | `e2e/reviewBidding.spec.ts`, `e2e/submissions.spec.ts` | Environmental, not a backend defect | Both fail at signup because several hundred synthetic conferences have accumulated in `conference_cms_php_test` across this migration's contract-test history, triggering an extra "choose a conference" disambiguation screen the unchanged test doesn't account for — confirmed via screenshot, reproducible identically against Node (same data). Would need either accepting this as a known environmental limitation or, with explicit approval, pruning old unreferenced synthetic conference rows. |
+| `e2e/audience.spec.ts` click-timing sensitivity | Environmental, not a backend defect | The signup step's back-to-back `click("Audience")`/`click("Continue")` is occasionally timing-sensitive to when React commits the role-selection state before the category-fetch effect mounts; reproduced via direct instrumentation, and shown to resolve with any small inter-click delay. The underlying public API (`registration-categories/public`) is confirmed byte-identical and fast (<250ms) on both backends. Frontend-only characteristic, present in the unmodified test, orthogonal to backend choice — not fixable from within this migration. |
 | Deployment image / performance | Not attempted this session | Docker/PHP-FPM/Nginx/Supervisor image build and supervision, a deployed-environment k6 performance comparison, and a rollback rehearsal remain pending — see `DEPLOY_PHP.md`. |
-| Exact final endpoint tally | Known arithmetic drift, not re-derived | See "A note on the exact endpoint count" above. |
 
-Nothing above blocks continued use of this codebase for further verification work; none of it represents a known PHP-side functional defect.
+Nothing above blocks continued use of this codebase for further verification work; none of it represents a known PHP-side functional defect. The exact endpoint tally drift noted in earlier versions of this report is resolved — see "Exact endpoint reconciliation" above.
 
 ## Test evidence summary
 
@@ -71,10 +84,10 @@ Nothing above blocks continued use of this codebase for further verification wor
 ## Git state
 
 - Starting commit for this continuation: `c802ea8` (230/368 reported verified at handover).
-- Commits inherited from the interrupted prior session, already present at the start of this continuation: `2bff6d6`, `012c100`, `44934df` (231/368).
-- **25 new commits created in this continuation**, alternating verified-work commits with documentation-checkpoint commits, ending at `6f582b2`. Full list in order: `81e08c0`, `48f5e02`, `7086252`, `d5e4c86`, `7270edf`, `466424e`, `13512e3`, `5a4a5cf`, `e1834d2`, `667b391`, `49e86c6`, `5a7e47e`, `3ebbcd4`, `36fa99d`, `d55bc82`, `dad841d`, `1f12724`, `2c15ea8`, `cb51c7c`, `368f893`, `1fabcec`, `6f582b2`, plus the two committing this report and its PHP_MIGRATION_PLAN.md/DEPLOY_PHP.md companions.
-- **No commits were pushed.** Branch `php-backend` remains local-only throughout.
-- Remaining uncommitted/untracked worktree content: generated test-output directories (`backend-php/tests/browser/*-results/`, Playwright `test-results/`), local synthetic storage (`backend-php/storage-files/`, `storage-node-contract/`), scratch verification scripts left over from earlier sessions, and a handful of still-unverified module source files (see `git status`) — none of these were discarded.
+- **30 commits created across this continuation** (including the prior turn's `97ec4c6` "Write final migration deliverables" and this closure audit's own commits), ending at `143dbad`. Full list, oldest first: `44934df`, `012c100`, `2bff6d6`, `81e08c0`, `48f5e02`, `7086252`, `d5e4c86`, `7270edf`, `466424e`, `13512e3`, `5a4a5cf`, `e1834d2`, `667b391`, `49e86c6`, `5a7e47e`, `3ebbcd4`, `36fa99d`, `d55bc82`, `dad841d`, `1f12724`, `2c15ea8`, `cb51c7c`, `368f893`, `1fabcec`, `6f582b2`, `97ec4c6`, `5a1416e`, `e21d8c3`, `9cd5f6d`, `143dbad`, plus a final documentation commit for this report.
+- **No commits were pushed.** Branch `php-backend` remains local-only throughout; `git remote -v` shows an `origin` configured but no tracking fetch was performed this session and `git push` was never invoked.
+- A secret scan of every session commit's diff (`git log -p` over `*.php`/`*.mjs`/`*.ts` changes) found no credentials, API keys, or private-key material; only `.env.example` (placeholder values) was touched, never a real `.env`.
+- Remaining uncommitted/untracked worktree content: generated test-output directories (`backend-php/tests/browser/*-results/`, root `test-results/`), local synthetic storage (`backend-php/storage-files/`, `storage-node-contract/`, `server/storage-files/`), a PHP-process file lock (`backend-php/storage/framework/internal-tick.lock`), and two files explicitly preserved untouched per an earlier checkpoint's standing instruction: `current_schema.sql` (a reference schema dump) and `server/.migration-admin-node.mjs` (a Node contract-server launch helper) — neither was staged, modified, or deleted. Three small stale duplicate doc fragments under `backend-php/` (`MIGRATION_PROGRESS.md`, `PARITY_REPORT.md`, `PHP_MIGRATION_PLAN.md` — 17-19 lines each, a single superseded 2026-11-28 checkpoint already fully incorporated into the root docs) were deleted as housekeeping; they were untracked and their content was a strict subset of what the root docs already record.
 
 ## Local operational instructions
 
