@@ -9,3 +9,18 @@ storage/framework/sessions/*
 storage/framework/views/*
 tests
 vendor
+# Local/synthetic data and migration tooling must never ship in the image (audit DEP-01).
+storage-files
+storage-node-contract
+storage/mail-sink
+storage/framework/*.lock
+storage/app/private/*
+!storage/app/private/.gitignore
+storage/app/public/*
+!storage/app/public/.gitignore
+scripts
+*.log
+storage/framework/testing/*
+!storage/framework/testing/.gitignore
+storage/*.sql
+.phpunit.result.cache

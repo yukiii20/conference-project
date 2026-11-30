@@ -25,3 +25,16 @@ Thumbs.db
 /storage/test-schema-import.sql
 /storage/test-schema-import-resume.sql
 /storage/test-reference-seed.sql
+
+# Local env backups (may contain secrets); only the template is tracked.
+.env.*
+!.env.example
+# Synthetic local/contract storage, runtime locks and mail-catcher output.
+/storage-files/
+/storage-node-contract/
+/storage/framework/*.lock
+/storage/mail-sink/
+# Migration browser-run output (regenerated per run).
+/tests/browser/*-results*/
+/tests/browser/*-output/
+/tests/browser/test-results/

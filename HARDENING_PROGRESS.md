@@ -261,3 +261,23 @@ Tracks implementation of the approved decisions that follow `CODEBASE_AUDIT.md`.
 - A DB-backed worker test (claim → sink → `sent`; transient → `attempts+1`; final → `attempts=5`) needs a database, so it runs in Stage 8 against the isolated DB.
 - Password-reset email is queued rather than inline, so in development it arrives only when the worker is enabled with a cutoff. Production is unaffected.
 - No idempotency key exists per business event. A client retrying the same HTTP request can still enqueue twice for flows without their own uniqueness constraint.
+
+## Stage 6: Repository cleanup: done
+
+See `CLEANUP_REPORT.md` for the full inventory.
+
+### What changed
+- **Deleted the approved §7A artefacts (≈209 MB):** `test-results/`, `playwright-report/`, `test-results-tail/`, stale `dist/`, 13 migration browser-output folders, three old logs and `server/tsconfig.tsbuildinfo`. All were untracked or ignored generated output, re-checked before deletion. `laravel.log` was truncated.
+- **Preserved all §7B items**, now ignored where appropriate: the schema dump, the Node helper, synthetic storage and the zip.
+- **`.dockerignore`:** synthetic storage, migration scripts, test files, SQL dumps, locks and logs are excluded (DEP-01). Verified with a context simulation, because Docker isn't installed.
+- **`.gitignore`s:** env backups, synthetic storage, runtime locks, catcher output and browser-run output.
+- **`eslint.config.js`:** ignores `backend-php/` (QA-02).
+
+### Verification
+- `npm run lint` exit 0 (it previously failed with 2 errors).
+- The Docker-context simulation found none of `.env`, `tests/`, `scripts/`, `storage-files/` or `storage-node-contract/`.
+- `git status` after cleanup shows only the intended config changes. §7B files still exist on disk.
+
+### Noted
+- An untracked `backend-php/.env.before-origin-fix` appeared during the session. It was not created here and was not opened; it is now ignored.
+- `backend-php/.env` was also changed today outside this work: `PORT=4237`, `CLIENT_ORIGIN=http://localhost`. It was left as is; Stage 7's start script supplies the origins through the process environment.
