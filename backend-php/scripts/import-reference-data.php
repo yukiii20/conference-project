@@ -242,16 +242,20 @@ foreach ($emailTemplates as $record) {
 }
 
 $env = Env::all();
-if ($env['DB_NAME'] !== 'conference_cms_php_test') {
-    throw new RuntimeException('Refusing to import outside conference_cms_php_test.');
+// The two dedicated PHP databases: the shared migration test DB and the isolated verification DB
+// provisioned by scripts/verify-db/provision.sql. Never the Node reference databases.
+$allowedTargets = ['conference_cms_php_test', 'conference_cms_php_verify'];
+$target = (string) $env['DB_NAME'];
+if (!in_array($target, $allowedTargets, true)) {
+    throw new RuntimeException('Refusing to import outside ' . implode(' / ', $allowedTargets) . '.');
 }
 $connection = Db::pool();
 $identity = $connection->first('SELECT DATABASE() AS db, @@GLOBAL.log_bin_trust_function_creators AS trust_creators');
-if ($identity['db'] !== 'conference_cms_php_test' || (int) $identity['trust_creators'] !== 0) {
+if ($identity['db'] !== $target || (int) $identity['trust_creators'] !== 0) {
     throw new RuntimeException('Database identity mismatch or log_bin_trust_function_creators is not OFF.');
 }
 $grants = $connection->pdo()->query('SHOW GRANTS FOR CURRENT_USER()')->fetchAll(PDO::FETCH_COLUMN);
-if (count($grants) !== 2 || !str_contains(implode("\n", $grants), '`conference_cms_php_test`.*')) {
+if (count($grants) !== 2 || !str_contains(implode("\n", $grants), "`{$target}`.*")) {
     throw new RuntimeException('Restricted database grant set did not match the expected test-only grant.');
 }
 $preCounts = [

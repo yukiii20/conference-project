@@ -327,3 +327,52 @@ See `CLEANUP_REPORT.md` for the full inventory.
 - It was started with `php artisan serve --port=4237`, reading `backend-php\.env` (`CLIENT_ORIGIN=http://localhost`).
 - A validation-only write from `Origin: http://cms.localhost` through `http://cms.localhost` returns **403**. That is the INT-01 symptom.
 - Restarting with `.\stop-…` your processes, then `.\start-php.ps1`, fixes it. Not done here, to avoid interrupting your session.
+
+## Stage 8: Verification: partly done; DB-backed part blocked on provisioning (needs your MySQL admin password)
+
+### Done and passing (2026-11-30)
+
+| Check | Result |
+|---|---|
+| `php -l` over `app`, `bootstrap`, `config`, `routes`, `scripts`, `tests` | 289 files, 0 failures |
+| PHPUnit | **68/68**, 248 assertions |
+| Route inventory | 368/368 canonical + 2 documented PHP-only, 0 unexpected |
+| `composer validate` / `composer audit` | valid / no advisories |
+| Frontend `npm run lint` / vitest / `tsc` (app + node) / Vite build | exit 0 / 138/138 / clean / built |
+| Node reference `tsc --noEmit` / eslint | clean / clean |
+| Live stack (Stage 7, side-by-side ports, `conference_cms_php_test`, no writes) | health OK; both approved origins accepted; evil / https-mismatch / cross-site / view-as writes 403; CORS echo correct |
+
+### Prepared for the isolated database (`backend-php/scripts/verify-db/`)
+- **`prepare-schema.php`:** builds a reviewed copy of the local `current_schema.sql`.
+  - Refuses: USE, CREATE/DROP DATABASE, GRANT/REVOKE, user management, LOAD DATA, SOURCE, TRUNCATE/DELETE, and INSERTs outside trigger bodies.
+  - Checks for 71 tables and 14 triggers, and rewrites trigger DEFINERs to the restricted principal.
+  - Ran successfully: 71 tables, 14 triggers, 14 definers. The output is git- and docker-ignored.
+- **`provision.ps1`** (you run it; MySQL prompts for the admin password itself):
+  - Creates **`conference_cms_php_verify`** and user **`cms_php_verify`**, with grants on that database only. It fails, changing nothing, if either already exists.
+  - Imports the reviewed schema, then the authoritative reference rows through the guarded importer.
+  - The new user's random password goes only to the git-ignored `backend-php/.env.verify`.
+- **`import-reference-data.php`:** its allow-list now accepts exactly `conference_cms_php_test` and `conference_cms_php_verify`. The identity, grant and `log_bin_trust_function_creators` guards are unchanged.
+- **`run-integration.php`:** 40+ DB-backed checks. It refuses to run unless connected as `cms_php_verify` to `conference_cms_php_verify` with exactly that grant set. Fixtures are insert-only and marked. Coverage:
+  1. reset-token race with two concurrent processes; third redemption refused; reset marks the email verified
+  2. verification: legacy account and admin not blocked; sign-up issues a link; unverified sign-in refused while a wrong password stays generic; hashed storage; resend cooldown; old link invalidated; single use; expiry
+  3. a session bound to A cannot load B's submission; B can; an unbound admin can
+  4. worker: off by default; cutoff respected; allowed → sink with the stable Message-ID; blocked → final; 451 → retry with backoff
+  5. HTTP on the isolated DB: sign-in from both approved origins, authenticated writes from both, the same write from an unapproved origin refused, `email_not_verified` / `pending_approval` over HTTP, generic resend, unknown verify token refused
+- **Guard behaviour checked so far:** without `.env.verify` the suite exits 2 before connecting. A run deliberately pointed at `conference_cms_php_test` was **blocked by the session's safety policy**, so that refusal path has not been exercised. The guard is a `DATABASE()`, `CURRENT_USER()` and `SHOW GRANTS` check that runs before any write.
+
+### CI prepared
+- New `.github/workflows/ci.yml` (not pushed). Jobs:
+  - frontend: lint, unit tests, `tsc -b` plus Vite build
+  - Node reference: `tsc` and lint
+  - PHP: `composer validate`, install, `php -l`, PHPUnit, route inventory, `composer audit`
+- No job uses a database, sends email or deploys.
+
+### Not executed, and why
+| Item | Reason |
+|---|---|
+| Provisioning the isolated DB | `cms_php_test` has privileges only on `conference_cms_php_test` (verified with `SHOW GRANTS`). Creating a database and user needs the MySQL admin password, which only you should type. |
+| `run-integration.php` | Needs the isolated DB above. |
+| Contract scenarios (Node vs PHP) | Need both backends pointed at an isolated DB. Not run against the shared DBs, per the rules. |
+| Playwright e2e | The fixture seeder `server/tests/e2eSeed.ts` hard-codes `conference_cms_test` (forbidden). Running the suite on the isolated DB needs a fixture restore aimed there first: a follow-up once the DB exists. |
+| Node test suite (`server/npm test`) | Hard-wired to `conference_cms_test`. |
+| Live check through `http://cms.localhost` with the new configuration | Your own stack holds ports 4237/5276 (`php artisan serve`, `CLIENT_ORIGIN=http://localhost`). Through it, writes from `cms.localhost` currently return 403. Verifying the fix there needs your stack restarted with `.\start-php.ps1`. |

@@ -1,0 +1,71 @@
+# Automated checks for every push and pull request. Nothing here talks to a database, sends
+# email or deploys: database-backed suites (backend-php/scripts/verify-db/run-integration.php,
+# contract scenarios, Playwright) need the isolated verification database and run locally.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Frontend (lint, types, unit tests, build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build   # tsc -b + vite build
+
+  node-reference:
+    name: Node reference API (types, lint)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - run: npx tsc -p tsconfig.json --noEmit
+      - run: npm run lint
+      # server/tests need conference_cms_test, which CI must not create or use.
+
+  php:
+    name: PHP API (PHPUnit, routes, audit)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend-php
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: bcmath, curl, fileinfo, gd, intl, mbstring, openssl, pdo_mysql, zip
+          coverage: none
+      - run: composer validate --no-check-publish
+      - run: composer install --no-interaction --no-progress --prefer-dist
+      - name: Lint every PHP source file
+        run: find app bootstrap config routes scripts tests -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+      - run: php vendor/bin/phpunit --do-not-cache-result
+      - name: Route inventory (368 canonical + documented PHP-only routes)
+        run: php scripts/check-route-inventory.php
+      - name: Dependency advisories
+        run: composer audit
