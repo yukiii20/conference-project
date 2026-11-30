@@ -281,3 +281,49 @@ See `CLEANUP_REPORT.md` for the full inventory.
 ### Noted
 - An untracked `backend-php/.env.before-origin-fix` appeared during the session. It was not created here and was not opened; it is now ignored.
 - `backend-php/.env` was also changed today outside this work: `PORT=4237`, `CLIENT_ORIGIN=http://localhost`. It was left as is; Stage 7's start script supplies the origins through the process environment.
+
+## Stage 7: Local application startup: done
+
+### What changed
+- **New `start-php.ps1` (Windows PowerShell 5.1 compatible) and `stop-php.ps1`.** Usage is documented in `DEPLOY_PHP.md` §"Interactive local stack".
+- **Pre-flight checks:**
+  - tools and dependencies
+  - `.env` present, with refusal of the Node reference DB names
+  - MySQL on 3306
+  - **port conflicts**: the owning process is named, with secrets redacted from its command line, and the script exits 1
+  - Apache on 80 (warns only; XAMPP is never started or changed)
+- **Starts:** PHP `-S 127.0.0.1:4237` and Vite `127.0.0.1:5276 --strictPort`, with `NODE_ENV=development` (never test), both approved origins, `APP_URL=http://cms.localhost` and `EMAIL_WORKER_ENABLED=false`. No Node backend, email worker or scheduler.
+- **How settings reach the servers:** they go into the new processes' environment block only. Neither `backend-php\.env` nor the caller's session is modified, and nothing secret is printed.
+- **Post-start checks:** health, frontend, the origin self-test from both approved origins (a validation-only request that writes nothing to the DB), and the route through `cms.localhost` when on the default ports.
+- **`stop-php.ps1`:** stops only the recorded processes, and only if each PID still runs the same command.
+- **`.gitignore`:** `/.local-run/`.
+
+### Bug found and fixed while verifying
+- With `Start-Process`, the server processes inherited the caller's output pipe. Any caller that captured the script's output (a pipe, CI, `$x = …`) then waited forever, even though the script had exited.
+- Clearing the inherit flag on the standard handles was **not** enough (tested; it still hung).
+- The servers are now created through WMI `Win32_Process.Create` with an explicit environment block, so they inherit no handles. Each is wrapped in `cmd.exe` for log redirection, and stop uses `taskkill /T`.
+
+### Verification
+- **Conflict detection (`-CheckOnly`) while the user's own stack held 4237/5276:** exit 1, naming `php.exe -S 127.0.0.1:4237 …` and `node … vite.js --port 5276`.
+- **Full run on side-by-side ports 4238/5277**, so the user's running stack was never touched:
+  - API healthy (DB 3 ms, worker off, 1,200 queued untouched)
+  - frontend up
+  - writes accepted from `http://cms.localhost` and `http://127.0.0.1:5277` (HTTP 400 from validation)
+- **Additional live probes against that instance:**
+
+| Request | Result |
+|---|---|
+| through the Vite proxy with either approved origin | 400 |
+| `Origin: http://evil.example` | 403 |
+| `Origin: https://cms.localhost` | 403 |
+| no Origin with `Sec-Fetch-Site: cross-site` | 403 |
+| write with `X-Admin-View-As` | 403 |
+| CORS echo for the direct origin | `http://127.0.0.1:5277` |
+
+- **Piped-output run:** completes with exit 0 (previously hung).
+- **Stop:** frees both ports with 0 orphan processes; the user's processes on 4237/5276 are unaffected.
+
+### Observed on the user's currently running stack (not changed)
+- It was started with `php artisan serve --port=4237`, reading `backend-php\.env` (`CLIENT_ORIGIN=http://localhost`).
+- A validation-only write from `Origin: http://cms.localhost` through `http://cms.localhost` returns **403**. That is the INT-01 symptom.
+- Restarting with `.\stop-…` your processes, then `.\start-php.ps1`, fixes it. Not done here, to avoid interrupting your session.

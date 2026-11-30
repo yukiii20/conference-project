@@ -16,7 +16,34 @@ Run the backend with PHP 8.3 and the packages pinned in `backend-php/composer.lo
 | `STORAGE_DRIVER`, `STORAGE_DIR` | Use `local` and a dedicated test storage directory. Production S3-compatible storage requires its approved bucket and credentials. |
 | `CRON_SECRET`, `BREVO_WEBHOOK_SECRET` | Set synthetic values only for focused maintenance or webhook tests. Keep both unset for ordinary local API comparisons. |
 
-For interactive local use, run `start-php.ps1` from the repository root. To start an isolated **contract test** API on loopback from `backend-php/`:
+### Interactive local stack (`start-php.ps1`)
+
+From the repository root, in Windows PowerShell:
+
+```powershell
+.\start-php.ps1              # PHP API 127.0.0.1:4237 + Vite 127.0.0.1:5276, via http://cms.localhost
+.\start-php.ps1 -CheckOnly   # pre-flight checks only
+.\stop-php.ps1               # stops only what start-php.ps1 started
+```
+
+**What the script does:**
+- Checks for php and node, installed dependencies, `backend-php\.env`, and a safe `DB_NAME` (it refuses `conference_cms` and `conference_cms_test`).
+- Checks that MySQL is listening on 3306.
+- Checks that both ports are free. If one is taken, it names the owning process and exits.
+- Checks whether Apache is listening on 80. It never starts or changes XAMPP.
+- Starts the two servers with `NODE_ENV=development`, `CLIENT_ORIGIN=http://cms.localhost`, `CLIENT_ORIGINS=http://cms.localhost,http://127.0.0.1:5276`, `APP_URL=http://cms.localhost` and `EMAIL_WORKER_ENABLED=false`. It clears any `CMS_TEST_SERVER`.
+  - These values are passed to the server processes only; `backend-php\.env` and your shell are not changed.
+  - No Node backend, email worker or scheduler is started.
+- Verifies the result:
+  - `/api/health`
+  - the frontend
+  - a validation-only `POST /api/auth/login` from each approved origin, which must return 400 (not 403)
+  - the route through `http://cms.localhost`
+- Prints only non-secret settings. Logs and PIDs go to `.local-run\` (git-ignored).
+
+`start.bat` still starts the Node reference stack and is kept for that purpose.
+
+For interactive local use, prefer `start-php.ps1` over a manual start. To start an isolated **contract test** API on loopback from `backend-php/`:
 
 ```powershell
 $env:NODE_ENV = 'test'

@@ -67,3 +67,6 @@ reports/
 /current_schema.sql
 server/storage-files/
 server/.migration-admin-node.mjs
+
+# start-php.ps1 logs and PIDs
+/.local-run/
