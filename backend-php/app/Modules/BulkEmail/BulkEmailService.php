@@ -17,7 +17,6 @@ use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 
 final class BulkEmailService
 {
-    private const LIMIT=300;
     private const GROUPS=['all_authors','authors_accepted','authors_rejected','reviewers','reviewers_pending','attendees_registered','attendees_confirmed','attendees_checked_in','committee_members','session_chairs','speakers','staff'];
 
     /** Queries mirror the original GROUP_QUERIES map; each remains conference-scoped. */
@@ -57,8 +56,8 @@ final class BulkEmailService
 
     private static function quota(Connection $db): array
     {
-        $row=$db->first("SELECT COUNT(*) c FROM email_logs WHERE status IN ('queued','sending','sent') AND queued_at>=UTC_DATE()")??['c'=>0];$used=(int)$row['c'];
-        return ['daily_limit'=>self::LIMIT,'used_today'=>$used,'remaining_today'=>max(0,self::LIMIT-$used)];
+        $q=\App\Email\EmailQuota::snapshot($db);
+        return ['daily_limit'=>$q['limit'],'used_today'=>$q['used'],'remaining_today'=>$q['remaining']];
     }
 
     private static function conference(Connection $db,string $id): array
@@ -164,7 +163,7 @@ final class BulkEmailService
         return Db::tx($actor,static function(Connection $c)use($actor,$conference,$id):array{
             $draft=self::draft($c,$conference,$id);if($draft['status']!=='draft')throw new BadRequestError('This bulk email has already been sent.');
             $conf=self::conference($c,$conference);$people=self::recipients($c,$conference,$draft['recipient_groups']);if(!$people)throw new BadRequestError('No one matches the chosen recipient groups.');
-            $quota=self::quota($c);if(count($people)>$quota['remaining_today'])throw new BadRequestError("Sending to ".count($people)." people would exceed today's remaining email quota (".$quota['remaining_today'].' of '.self::LIMIT." left today). Choose fewer recipients or try again tomorrow.");
+            $quota=self::quota($c);if(count($people)>$quota['remaining_today'])throw new BadRequestError("Sending to ".count($people)." people would exceed today's remaining email quota (".$quota['remaining_today'].' of '.$quota['daily_limit']." left today). Choose fewer recipients or try again tomorrow.");
             foreach($people as $person){$data=['first_name'=>self::firstName($person['full_name']),'full_name'=>$person['full_name'],'conference_name'=>$conf['name'],'conference_url'=>rtrim((string)Env::get('APP_URL'),'/').'/c/'.$conf['slug'],'bulk_email_id'=>$id];
                 $log=EmailQueue::queue($c,['userId'=>$person['user_id'],'conferenceId'=>$conference,'recipientEmail'=>$person['email'],'templateKey'=>'bulk_email','subject'=>EmailQueue::render($draft['subject'],$data),'templateData'=>$data,'entityType'=>'bulk_emails','entityId'=>$id]);
                 $c->run('INSERT INTO bulk_email_recipients(bulk_email_id,email_log_id,user_id,recipient_email,recipient_name) VALUES(?,?,?,?,?)',[$id,$log,$person['user_id'],$person['email'],$person['full_name']]);

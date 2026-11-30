@@ -509,9 +509,9 @@ final class ReviewService
         $rows = self::pendingReminderRows($conference);
         if ($rows === []) return ['reviewers_notified' => 0];
         $reviewers = array_unique(array_column($rows, 'reviewer_id'));
-        $used = (int) (Db::pool()->first("SELECT COUNT(*) AS c FROM email_logs WHERE status IN ('queued','sending','sent') AND queued_at >= UTC_DATE()")['c'] ?? 0);
-        $remaining = max(0, 300 - $used);
-        if (count($reviewers) > $remaining) throw new BadRequestError("Reminding " . count($reviewers) . " reviewer(s) would exceed today's remaining email quota ($remaining of 300 left today). Try again tomorrow, or remind reviewers individually.");
+        $quota = \App\Email\EmailQuota::snapshot();
+        $remaining = $quota['remaining'];
+        if (count($reviewers) > $remaining) throw new BadRequestError("Reminding " . count($reviewers) . " reviewer(s) would exceed today's remaining email quota ($remaining of {$quota['limit']} left today). Try again tomorrow, or remind reviewers individually.");
         Db::tx($actor, static function (Connection $conn) use ($actor, $conference, $rows, $reviewers): void {
             foreach ($rows as $row) { self::queueReminder($conn, $row); self::recordManualReminder($conn, $row['assignment_id'], $actor); }
             Audit::insert($conn, ['actorUserId' => $actor, 'conferenceId' => $conference, 'action' => 'review.reminder.send_all',

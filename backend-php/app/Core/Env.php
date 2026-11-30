@@ -177,6 +177,13 @@ final class Env
         $v['SMTP_HOST'] = $str('SMTP_HOST');
         $v['SMTP_PORT'] = $posInt('SMTP_PORT', null);
         $v['SMTP_SECURE'] = $bool('SMTP_SECURE');
+        // Refuse to send over a connection that did not negotiate TLS (STARTTLS downgrade protection).
+        // On by default in production; a local mail catcher usually speaks plain SMTP.
+        $requireTls = $str('SMTP_REQUIRE_TLS');
+        if ($requireTls !== null && $requireTls !== '' && !in_array($requireTls, ['true', 'false'], true)) {
+            $issues[] = ['SMTP_REQUIRE_TLS', 'Invalid option: expected one of "true"|"false"'];
+        }
+        $v['SMTP_REQUIRE_TLS'] = ($requireTls === null || $requireTls === '') ? $nodeEnv === 'production' : $requireTls === 'true';
         $v['SMTP_USER'] = $str('SMTP_USER');
         $v['SMTP_PASS'] = $str('SMTP_PASS');
         $v['MAIL_FROM'] = $str('MAIL_FROM');
@@ -201,6 +208,7 @@ final class Env
         if ($notBeforeRaw !== null && trim($notBeforeRaw) !== '' && $v['EMAIL_WORKER_NOT_BEFORE'] === null) {
             $issues[] = ['EMAIL_WORKER_NOT_BEFORE', 'Use an ISO-8601 time with a zone, e.g. 2026-12-01T00:00:00Z.'];
         }
+        $v['EMAIL_DAILY_LIMIT'] = $posInt('EMAIL_DAILY_LIMIT', \App\Email\EmailQuota::DEFAULT_DAILY_LIMIT);
         // Accounts created at or after this instant must confirm their email (App\Modules\Auth\EmailVerification).
         $verifyFromRaw = $str('EMAIL_VERIFICATION_ENFORCED_FROM');
         $v['EMAIL_VERIFICATION_ENFORCED_FROM'] = \App\Email\EmailSafety::parseNotBefore($verifyFromRaw);
@@ -245,7 +253,9 @@ final class Env
 
         // superRefine rules, same order and messages as env.ts.
         if ($mode === 'smtp') {
-            foreach (['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS', 'MAIL_FROM'] as $k) {
+            // A local mail catcher needs no login; real SMTP in production does.
+            $smtpRequired = $nodeEnv === 'production' ? ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS', 'MAIL_FROM'] : ['SMTP_HOST', 'MAIL_FROM'];
+            foreach ($smtpRequired as $k) {
                 if (!$v[$k]) {
                     $issues[] = [$k, "{$k} is required when EMAIL_MODE=smtp."];
                 }

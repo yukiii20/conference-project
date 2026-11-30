@@ -49,7 +49,7 @@ final class InlineEmail
                 ]);
                 return;
             }
-            $messageId = EmailDelivery::send($row['recipient_email'], $row['subject'], EmailRenderer::render($body, $data));
+            $messageId = EmailDelivery::send($row['recipient_email'], $row['subject'], EmailRenderer::render($body, $data), (string) $id);
         } catch (DeliveryException $exception) {
             self::failed($id, $row['attempts'], $data, $exception->getMessage(), $exception->isFinal());
             return;

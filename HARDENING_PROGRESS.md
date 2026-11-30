@@ -209,3 +209,55 @@ Tracks implementation of the approved decisions that follow `CODEBASE_AUDIT.md`.
 ### Remaining risks
 - SEC-06 (password maximum length / bcrypt 72-byte truncation) is not yet addressed, because it changes client-visible validation in both schemas.
 - Contract scenarios that sign up a *new* account and expect an immediate session will now differ from Node. This is intentional. Run them with `EMAIL_VERIFICATION_ENFORCED_FROM` set after the run, and record that as a test configuration.
+
+## Stage 5: Email reliability: done
+
+### What changed
+- **Failure classification** (`EmailDelivery`):
+  - **SMTP:**
+    - The connection is opened explicitly first (`start()`). A connect, TLS or login failure is *transient*, because nothing was handed over.
+    - An explicit 4xx reply is *transient*. An explicit 5xx reply is *permanent*.
+    - A link lost after handover is *uncertain*, so it is never retried, which prevents duplicates.
+    - This replaces the previous rule, which made every transport error final (EML-02).
+  - **Brevo:**
+    - A connect failure is transient. A timeout after the request was sent is uncertain.
+    - HTTP 429, 5xx, 401 and 403 are transient. Other 4xx are permanent.
+    - API keys and tokens are redacted from stored errors.
+- **Retries:** bounded at 5 attempts with exponential backoff (2, 4, 8, 16 min), using the existing worker query. Permanent and uncertain failures go straight to the maximum.
+- **Duplicate prevention:**
+  - The existing atomic claim stays (`SKIP LOCKED`, conditional `queued→sending`).
+  - Uncertain outcomes are never auto-retried.
+  - SMTP now sends a stable `Message-ID: <cms-email-<email_logs.id>@<sender domain>>`, so manual retries are recognisable as the same message.
+- **TLS:** the new `SMTP_REQUIRE_TLS` (default `true` in production) refuses a session that did not negotiate TLS. Outside production, SMTP login is optional, so an unauthenticated local catcher works. Production still requires `SMTP_USER` and `SMTP_PASS`.
+- **Central quota:**
+  - New `App\Email\EmailQuota`, configured by `EMAIL_DAILY_LIMIT` (default 300).
+  - It replaces three hard-coded copies in `BulkEmailService`, `FeedbackService` and `ReviewService::remindAll`.
+  - Response field names and messages are unchanged; the limit number in messages now comes from config.
+  - It stays platform-wide, because provider caps apply to the sending account.
+- **Safe local mail catcher:** new `backend-php/scripts/dev/smtp-sink.php`. It is loopback-only, writes `.eml` files, never relays, and offers failure-injection modes.
+- **Template and workflow review:**
+  - Every template key the code queues resolves to a template row or a built-in default.
+  - Four DB templates (`attendance_confirmed`, `deadline_reminder`, `full_paper_reminder`, `registration_received`) are unused by both backends and kept as reference data.
+  - Documented in `EMAIL_SYSTEM_SETUP.md` §5.
+- **Pre-existing bug fixed:** `backend-php/.env.example` line 1 had an unquoted `APP_NAME=Conference Management System`, which Laravel's dotenv rejects. A `.env` copied from the template would not boot. Quoted it, and verified the template now parses with zero `Env` issues.
+- **Docs:** new `EMAIL_SYSTEM_SETUP.md` covers architecture, the classification table, guards, catcher usage, verification, workflows, production SMTP/Brevo configuration and a checklist. `.env.example` documents `EMAIL_DAILY_LIMIT`, `EMAIL_VERIFICATION_ENFORCED_FROM`, `SMTP_*` and `SMTP_REQUIRE_TLS`.
+
+### Verification
+- **PHPUnit 68/68 (248 assertions).** The new `SmtpDeliveryTest` (9 tests) runs real SMTP conversations against the sink on a random loopback port. It covers:
+  - delivery with the stable Message-ID
+  - a blocked recipient never connects
+  - 451 at RCPT is retried
+  - 451 after DATA is retried
+  - 550 is final
+  - a closed port is retried
+  - a dropped link after DATA is uncertain
+  - `SMTP_REQUIRE_TLS` refuses a plaintext server, and nothing is written
+  - the Brevo status table
+- No sink processes were left running.
+- `composer audit` is clean. Route inventory 368/368 plus 2.
+- No email was sent anywhere except the loopback sink inside the tests.
+
+### Remaining risks
+- A DB-backed worker test (claim → sink → `sent`; transient → `attempts+1`; final → `attempts=5`) needs a database, so it runs in Stage 8 against the isolated DB.
+- Password-reset email is queued rather than inline, so in development it arrives only when the worker is enabled with a cutoff. Production is unaffected.
+- No idempotency key exists per business event. A client retrying the same HTTP request can still enqueue twice for flows without their own uniqueness constraint.

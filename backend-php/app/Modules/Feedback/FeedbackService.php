@@ -109,7 +109,7 @@ final class FeedbackService
     }
 
     private static function quota():array
-    {$used=self::count("SELECT COUNT(*) c FROM email_logs WHERE status IN ('queued','sending','sent') AND queued_at>=UTC_DATE()",[]);return ['dailyLimit'=>300,'usedToday'=>$used,'remainingToday'=>max(0,300-$used)];}
+    {$q=\App\Email\EmailQuota::snapshot();return ['dailyLimit'=>$q['limit'],'usedToday'=>$q['used'],'remainingToday'=>$q['remaining']];}
     private static function pendingCount(string $conference,string $survey):int
     {return self::count("SELECT COUNT(*) c FROM users u WHERE u.id IN (SELECT e.user_id FROM (".self::ELIGIBLE.") e) AND u.status='active'
         AND NOT EXISTS(SELECT 1 FROM feedback_invitations fi WHERE fi.survey_id=? AND fi.user_id=u.id)
