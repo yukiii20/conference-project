@@ -70,3 +70,28 @@ Tracks implementation of the approved decisions that follow `CODEBASE_AUDIT.md`.
 ### Remaining risks
 - The guard does not stop a deliberate operator who sets `NODE_ENV=production` against a non-`test`-named copy of the synthetic data. Only the reserved-domain refusal protects in that case. All 1,200 synthetic rows use reserved domains, so they would still be refused.
 - The contract scenarios that expected tick `email: ok` in test mode now receive `skipped`. This is an intentional difference, listed in the table above.
+
+## Stage 2: Dependency security: done
+
+### What changed
+- **`backend-php/composer.lock` only.** `composer.json` is unchanged.
+- **Packages updated** with a pinned partial update (`composer update symfony/mailer:7.4.24 symfony/http-kernel:7.4.24 symfony/routing:7.4.24 symfony/html-sanitizer:7.4.24 symfony/http-foundation:7.4.24 symfony/mime:7.4.24`):
+
+| Package | Before | After | Why |
+|---|---|---|---|
+| symfony/mailer | v7.4.22 | v7.4.24 | CVE-2026-133751, CVE-2026-133755 |
+| symfony/http-kernel | v7.4.23 | v7.4.24 | CVE-2026-133743 |
+| symfony/routing | v7.4.23 | v7.4.24 | CVE-2026-133746, CVE-2026-133754 |
+| symfony/html-sanitizer | v7.4.23 | v7.4.24 | CVE-2026-133756 |
+| symfony/http-foundation | v7.4.23 | v7.4.24 | required by http-kernel 7.4.24 |
+| symfony/mime | v7.4.22 | v7.4.24 | required by mailer 7.4.24 |
+
+- **Avoided:** `--with-dependencies` would also have upgraded league/uri, league/uri-interfaces and symfony/var-dumper, so it was not used.
+- **npm advisories were deliberately not changed:**
+  - Root: 7 moderate. Server: 9 moderate.
+  - All are dev tooling except `exceljs→uuid` in the frozen Node server, where npm's only suggested fix is a semver-major downgrade.
+
+### Verification
+- `composer audit`: "No security vulnerability advisories found." (it previously reported 6)
+- PHPUnit 41/41. `composer validate` passes. Route inventory 368/368.
+- The live SMTP transport path is exercised in Stage 5 against a local mail sink.
