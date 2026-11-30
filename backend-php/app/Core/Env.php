@@ -164,6 +164,24 @@ final class Env
         $v['BREVO_API_KEY'] = $str('BREVO_API_KEY');
         $v['CRON_SECRET'] = $optionalSecret('CRON_SECRET');
         $v['BREVO_WEBHOOK_SECRET'] = $optionalSecret('BREVO_WEBHOOK_SECRET');
+
+        // Email safety (App\Email\EmailSafety). Not present in the Node reference.
+        [$allowList, $allowListError] = \App\Email\EmailSafety::parseAllowList($str('EMAIL_ALLOWED_RECIPIENTS'));
+        if ($allowListError !== null) {
+            $issues[] = ['EMAIL_ALLOWED_RECIPIENTS', $allowListError];
+        }
+        $v['EMAIL_ALLOWED_RECIPIENTS'] = $allowList;
+        $workerFlag = $str('EMAIL_WORKER_ENABLED');
+        $workerFlag = ($workerFlag === null || $workerFlag === '') ? null : $workerFlag;
+        if ($workerFlag !== null && !in_array($workerFlag, ['true', 'false'], true)) {
+            $issues[] = ['EMAIL_WORKER_ENABLED', 'Invalid option: expected one of "true"|"false"'];
+        }
+        $v['EMAIL_WORKER_ENABLED'] = $workerFlag;
+        $notBeforeRaw = $str('EMAIL_WORKER_NOT_BEFORE');
+        $v['EMAIL_WORKER_NOT_BEFORE'] = \App\Email\EmailSafety::parseNotBefore($notBeforeRaw);
+        if ($notBeforeRaw !== null && trim($notBeforeRaw) !== '' && $v['EMAIL_WORKER_NOT_BEFORE'] === null) {
+            $issues[] = ['EMAIL_WORKER_NOT_BEFORE', 'Use an ISO-8601 time with a zone, e.g. 2026-12-01T00:00:00Z.'];
+        }
         $v['APP_URL'] = $url('APP_URL', 'http://localhost:5173');
         $v['STORAGE_DIR'] = $str('STORAGE_DIR') ?: ($str('STORAGE_ROOT') ?: null);
 
@@ -237,6 +255,10 @@ final class Env
             }
             if (!str_starts_with((string) $v['APP_URL'], 'https://')) {
                 $issues[] = ['APP_URL', 'APP_URL must use https:// in production.'];
+            }
+            // Production mode turns the email worker on by default; never against a test database.
+            if (preg_match('/(^|_)test($|_)/i', (string) $v['DB_NAME'])) {
+                $issues[] = ['DB_NAME', 'NODE_ENV=production must not use a test database.'];
             }
         }
         return [$v, $issues];

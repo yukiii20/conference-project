@@ -6,37 +6,50 @@ namespace App\Jobs;
 
 use App\Db\Connection;
 use App\Db\Db;
+use App\Email\EmailSafety;
 use App\Email\InlineEmail;
 
+/**
+ * Claims and delivers queued email in batches. Every entry point (artisan emails:work, the
+ * internal tick, the scheduler's recovery job) goes through run()/recover(), which refuse to touch
+ * the queue unless EmailSafety::workerEnabled(); outside production they only see rows queued at
+ * or after EMAIL_WORKER_NOT_BEFORE.
+ */
 final class EmailWorker
 {
     private const BATCH_SIZE = 20;
     private const STUCK_SENDING_MINUTES = 10;
 
-    public static function recover(?string $conference = null): void
+    /** @return bool whether the worker was allowed to run */
+    public static function recover(?string $conference = null): bool
     {
-        $filter = $conference === null ? '' : ' AND conference_id = ?';
+        if (!EmailSafety::workerEnabled()) {
+            return false;
+        }
+        [$scope, $scopeParams] = self::scope($conference);
         Db::run(
             "UPDATE email_logs SET status = 'queued'
-             WHERE status = 'sending' AND updated_at < DATE_SUB(NOW(3), INTERVAL ? MINUTE)$filter",
-            $conference === null ? [self::STUCK_SENDING_MINUTES] : [self::STUCK_SENDING_MINUTES, $conference],
+             WHERE status = 'sending' AND updated_at < DATE_SUB(NOW(3), INTERVAL ? MINUTE)$scope",
+            [self::STUCK_SENDING_MINUTES, ...$scopeParams],
         );
+        return true;
     }
 
-    public static function run(?string $conference = null): void
+    /** @return bool whether the worker was allowed to run */
+    public static function run(?string $conference = null): bool
     {
-        $ids = Db::tx(null, static function (Connection $conn) use ($conference): array {
-            $filter = $conference === null ? '' : ' AND conference_id = ?';
-            $params = $conference === null
-                ? [InlineEmail::MAX_ATTEMPTS, self::BATCH_SIZE]
-                : [InlineEmail::MAX_ATTEMPTS, $conference, self::BATCH_SIZE];
+        if (!EmailSafety::workerEnabled()) {
+            return false;
+        }
+        [$scope, $scopeParams] = self::scope($conference);
+        $ids = Db::tx(null, static function (Connection $conn) use ($scope, $scopeParams): array {
             $ids = array_column($conn->query(
                 "SELECT id FROM email_logs
                  WHERE (status = 'queued'
                     OR (status = 'failed' AND attempts < ?
-                        AND updated_at < DATE_SUB(NOW(3), INTERVAL POW(2, attempts) MINUTE)))$filter
+                        AND updated_at < DATE_SUB(NOW(3), INTERVAL POW(2, attempts) MINUTE)))$scope
                  ORDER BY queued_at LIMIT ? FOR UPDATE SKIP LOCKED",
-                $params,
+                [InlineEmail::MAX_ATTEMPTS, ...$scopeParams, self::BATCH_SIZE],
             ), 'id');
             if ($ids !== []) {
                 $conn->run("UPDATE email_logs SET status = 'sending' WHERE id IN (?)", [$ids]);
@@ -44,7 +57,7 @@ final class EmailWorker
             return $ids;
         });
         if ($ids === []) {
-            return;
+            return true;
         }
         $rows = Db::query(
             'SELECT id, conference_id, recipient_email, template_key, subject, template_data, attempts
@@ -58,5 +71,23 @@ final class EmailWorker
                 error_log('Email worker could not update queue row ' . $row['id'] . '.');
             }
         }
+        return true;
+    }
+
+    /** @return array{0: string, 1: list<mixed>} extra WHERE clause and its parameters */
+    private static function scope(?string $conference): array
+    {
+        $sql = '';
+        $params = [];
+        $notBefore = EmailSafety::workerNotBefore();
+        if ($notBefore !== null) {
+            $sql .= ' AND queued_at >= ?';
+            $params[] = $notBefore;
+        }
+        if ($conference !== null) {
+            $sql .= ' AND conference_id = ?';
+            $params[] = $conference;
+        }
+        return [$sql, $params];
     }
 }

@@ -15,13 +15,45 @@ use Symfony\Component\Mime\Email;
 
 final class EmailDelivery
 {
+    /** @var list<array{to: string, subject: string, body: array}>|null Test-only capture (see fake()). */
+    private static ?array $captured = null;
+
     public static function send(string $to, string $subject, array $body): ?string
     {
-        return match (Env::get('EMAIL_MODE')) {
+        $mode = Env::get('EMAIL_MODE');
+        if ($mode !== 'console') {
+            // Every outbound transport passes the recipient guard first; it never connects otherwise.
+            EmailSafety::assertDeliverable($to);
+        }
+        if (self::$captured !== null) {
+            self::$captured[] = ['to' => $to, 'subject' => $subject, 'body' => $body];
+            return 'captured-' . count(self::$captured);
+        }
+        return match ($mode) {
             'smtp' => self::smtp($to, $subject, $body),
             'brevo' => self::brevo($to, $subject, $body),
             'console' => self::console(),
         };
+    }
+
+    /** Tests only: replaces the network transports with an in-memory capture (guards still run). */
+    public static function fake(): void
+    {
+        if (!Env::isTest()) {
+            throw new \LogicException('EmailDelivery::fake() is only available when NODE_ENV=test.');
+        }
+        self::$captured = [];
+    }
+
+    /** @return list<array{to: string, subject: string, body: array}> */
+    public static function captured(): array
+    {
+        return self::$captured ?? [];
+    }
+
+    public static function stopFaking(): void
+    {
+        self::$captured = null;
     }
 
     private static function console(): ?string

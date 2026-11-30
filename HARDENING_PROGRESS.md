@@ -1,0 +1,72 @@
+# Hardening Progress Report
+
+Tracks implementation of the approved decisions that follow `CODEBASE_AUDIT.md`. Each stage is verified before its local commit. Nothing is pushed.
+
+**Standing constraints:**
+- The Node backend (`server/`) stays frozen as the migration reference.
+- `conference_cms`, `conference_cms_test` and the existing `conference_cms_php_test` records are not modified.
+- No real email is sent.
+- XAMPP configuration is unchanged.
+
+## Intentional PHP ≠ Node security differences
+
+| Area | PHP behaviour | Node reference | Stage |
+|---|---|---|---|
+| Outbound email recipients | Outside production, smtp/brevo deliver only to `EMAIL_ALLOWED_RECIPIENTS` (empty = nobody). In production, reserved domains are refused | No restriction | 1 |
+| Email queue worker | Outside production: off unless `EMAIL_WORKER_ENABLED=true` and `EMAIL_WORKER_NOT_BEFORE` is set; older rows are never claimed. Tick reports gated jobs as `skipped` | Always on; tick reports `ok` | 1 |
+| Production config | Refuses `NODE_ENV=production` with a `*_test` database | No check | 1 |
+
+---
+
+## Stage 0: Audit report: done
+
+- **Commit:** `8903580`
+- **Changed files:** `CODEBASE_AUDIT.md`
+
+## Stage 1: Email safety: done
+
+### What changed
+- **`backend-php/app/Email/EmailSafety.php` (new): one central policy.**
+  - **Recipient guard:**
+    - Outside production, a recipient must match `EMAIL_ALLOWED_RECIPIENTS` (exact address or `@domain`, no wildcards, validated at startup). An empty list blocks everyone.
+    - In production, the allow-list is optional (for staging), and reserved non-deliverable domains are refused (`example.com|net|org`; `.test`, `.example`, `.invalid`, `.localhost`, `.local`).
+  - **Worker gate:**
+    - Outside production the worker is off unless `EMAIL_WORKER_ENABLED=true` **and** `EMAIL_WORKER_NOT_BEFORE` is a valid ISO-8601 time.
+    - When enabled, only rows with `queued_at >=` that cutoff are claimed or recovered.
+    - In production the worker is on unless `EMAIL_WORKER_ENABLED=false`.
+- **`EmailDelivery::send`:** every non-console transport (smtp, brevo) calls the guard **before** connecting. A blocked send raises a *permanent* `DeliveryException`, so the row is marked failed at max attempts and never retried. A test-only `fake()` capture transport is available only when `NODE_ENV=test`, and the guard still runs under it.
+- **`DeliveryException`:** gained a `permanent` flag. `InlineEmail` treats uncertain *or* permanent failures as final.
+- **`EmailWorker::run`/`recover`:** gated, and scoped by the cutoff. They return `false` when the gate blocks them.
+- **Paths covered by the gate:**
+  - `artisan emails:work` (and `--once`)
+  - `POST /api/internal/tick` (jobs `email`, `email_recover`)
+  - the scheduler's `email-recovery`
+  - the Docker supervisor's `email-worker`
+- **`TickRoutes::run`:** a job returning exactly `false` is reported as `skipped`.
+- **`routes/console.php`:** `emails:work` exits 0 with a warning when disabled. The unused `inspire` stub command was removed.
+- **`docker/supervisord.conf`:** `email-worker` uses `autorestart=unexpected` and `exitcodes=0`, so a disabled worker stays stopped instead of restart-looping.
+- **`Env.php`:**
+  - Parses and validates `EMAIL_ALLOWED_RECIPIENTS`, `EMAIL_WORKER_ENABLED` and `EMAIL_WORKER_NOT_BEFORE`.
+  - Production refuses a database name containing a `test` segment.
+- **`.env.example`:** documents the three new keys.
+- **Not changed:** the invitation inline send (`InlineEmail::sendQueued`) only claims the row its own request just created. It never touches pre-existing rows, and the recipient guard still applies.
+
+### Verification
+- **PHPUnit:** 41/41, 129 assertions. That includes 13 new `EmailSafetyTest` tests covering:
+  - blocked recipients on smtp and brevo
+  - an empty allow-list
+  - lookalike domains
+  - production reserved domains
+  - wildcard rejection
+  - worker gating in development, test and production
+  - the cutoff normalisation
+  - tick reporting `skipped`
+  - `artisan emails:work` exiting 0
+  - production refusing a test DB
+- **Mutation check:** removing the `assertDeliverable` call makes the suite fail ("Delivery to other@corp.test was not blocked."). The guard was restored afterwards.
+- **Live check against `conference_cms_php_test` with the real `.env`:** `artisan emails:work`, `--once`, and `EMAIL_WORKER_ENABLED=true … --once` (no cutoff) all refused. The `email_logs` per-status counts and `MAX(updated_at)` were identical before and after: 1,200 queued, 132 sent, 11 delivered, 10 bounced, 10 failed.
+- **Other checks:** `php -l` is clean on every changed file. The route inventory is 368/368.
+
+### Remaining risks
+- The guard does not stop a deliberate operator who sets `NODE_ENV=production` against a non-`test`-named copy of the synthetic data. Only the reserved-domain refusal protects in that case. All 1,200 synthetic rows use reserved domains, so they would still be refused.
+- The contract scenarios that expected tick `email: ok` in test mode now receive `skipped`. This is an intentional difference, listed in the table above.

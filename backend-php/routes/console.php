@@ -1,18 +1,19 @@
 <?php
 
+use App\Email\EmailSafety;
 use App\Jobs\EmailWorker;
 use App\Support\Log;
-use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
-
 Artisan::command('emails:work {--once : Process one batch and exit}', function () {
+    if (!EmailSafety::workerEnabled()) {
+        // Exit cleanly (status 0) so supervisord's autorestart=unexpected leaves it stopped.
+        $this->warn('Email worker is disabled in this environment (see EMAIL_WORKER_ENABLED and EMAIL_WORKER_NOT_BEFORE). Nothing was processed.');
+        return 0;
+    }
     if ($this->option('once')) {
         EmailWorker::run();
-        return;
+        return 0;
     }
     try {
         EmailWorker::recover();

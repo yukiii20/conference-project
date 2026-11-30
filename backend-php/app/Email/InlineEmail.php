@@ -51,7 +51,7 @@ final class InlineEmail
             }
             $messageId = EmailDelivery::send($row['recipient_email'], $row['subject'], EmailRenderer::render($body, $data));
         } catch (DeliveryException $exception) {
-            self::failed($id, $row['attempts'], $data, $exception->getMessage(), $exception->uncertain);
+            self::failed($id, $row['attempts'], $data, $exception->getMessage(), $exception->isFinal());
             return;
         } catch (\Throwable) {
             self::failed($id, $row['attempts'], $data, 'Unknown error sending this email.', false);
@@ -78,9 +78,9 @@ final class InlineEmail
         )['body_html'] ?? null;
     }
 
-    private static function failed(int $id, int $attempts, array $data, string $message, bool $uncertain): void
+    private static function failed(int $id, int $attempts, array $data, string $message, bool $final): void
     {
-        $attempts = $uncertain ? self::MAX_ATTEMPTS : $attempts + 1;
+        $attempts = $final ? self::MAX_ATTEMPTS : $attempts + 1;
         if ($attempts >= self::MAX_ATTEMPTS) {
             Db::run("UPDATE email_logs SET status = 'failed', attempts = ?, error_message = ?, template_data = ? WHERE id = ?",
                 [$attempts, $message, self::redacted($data), $id]);

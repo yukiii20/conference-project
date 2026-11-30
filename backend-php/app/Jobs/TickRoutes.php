@@ -63,8 +63,9 @@ final class TickRoutes
         $result = [];
         foreach ($jobs as $name => $job) {
             try {
-                $job();
-                $result[$name] = 'ok';
+                // A job returns exactly `false` when a safety gate kept it from running
+                // (e.g. the email worker outside production); report that instead of 'ok'.
+                $result[$name] = $job() === false ? 'skipped' : 'ok';
             } catch (\Throwable $exception) {
                 Log::error("Tick job $name failed (" . $exception::class . ').');
                 $result[$name] = 'failed';
