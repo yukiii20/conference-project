@@ -16,30 +16,18 @@ Run the backend with PHP 8.3 and the packages pinned in `backend-php/composer.lo
 | `STORAGE_DRIVER`, `STORAGE_DIR` | Use `local` and a dedicated test storage directory. Production S3-compatible storage requires its approved bucket and credentials. |
 | `CRON_SECRET`, `BREVO_WEBHOOK_SECRET` | Set synthetic values only for focused maintenance or webhook tests. Keep both unset for ordinary local API comparisons. |
 
-### Interactive local stack (`start-php.ps1`)
+### Interactive local stack (`start-php.ps1` / XAMPP automatic startup)
 
-From the repository root, in Windows PowerShell:
+Normally the stack starts and stops with XAMPP Apache; see **`XAMPP_AUTOMATIC_STARTUP.md`** for the architecture, logs, recovery and rollback. `start-php.ps1` and `stop-php.ps1` remain as compatibility wrappers around the same scripts (`scripts\start-cms.ps1`, `scripts\stop-cms.ps1`):
 
 ```powershell
-.\start-php.ps1              # PHP API 127.0.0.1:4237 + Vite 127.0.0.1:5276, via http://cms.localhost
+.\start-php.ps1              # PHP API 127.0.0.1:4237 + Vite 127.0.0.1:5276, via http://localhost
 .\start-php.ps1 -CheckOnly   # pre-flight checks only
-.\stop-php.ps1               # stops only what start-php.ps1 started
+.\stop-php.ps1               # stops only what these scripts started
+.\status-cms.bat             # report
 ```
 
-**What the script does:**
-- Checks for php and node, installed dependencies, `backend-php\.env`, and a safe `DB_NAME` (it refuses `conference_cms` and `conference_cms_test`).
-- Checks that MySQL is listening on 3306.
-- Checks that both ports are free. If one is taken, it names the owning process and exits.
-- Checks whether Apache is listening on 80. It never starts or changes XAMPP.
-- Starts the two servers with `NODE_ENV=development`, `CLIENT_ORIGIN=http://cms.localhost`, `CLIENT_ORIGINS=http://cms.localhost,http://127.0.0.1:5276`, `APP_URL=http://cms.localhost` and `EMAIL_WORKER_ENABLED=false`. It clears any `CMS_TEST_SERVER`.
-  - These values are passed to the server processes only; `backend-php\.env` and your shell are not changed.
-  - No Node backend, email worker or scheduler is started.
-- Verifies the result:
-  - `/api/health`
-  - the frontend
-  - a validation-only `POST /api/auth/login` from each approved origin, which must return 400 (not 403)
-  - the route through `http://cms.localhost`
-- Prints only non-secret settings. Logs and PIDs go to `.local-run\` (git-ignored).
+The servers run with `NODE_ENV=development`, `CLIENT_ORIGIN=APP_URL=http://localhost`, `CLIENT_ORIGINS=http://cms.localhost,http://127.0.0.1:5276`, `EMAIL_WORKER_ENABLED=false` and `VITE_API_PROXY_TARGET=http://127.0.0.1:4237`, with any `CMS_TEST_SERVER` removed. No Node backend, email worker or scheduler is started. The origin self-test posts to the GET-only `/api/health`, so it writes nothing and uses no rate limit.
 
 `start.bat` still starts the Node reference stack and is kept for that purpose.
 

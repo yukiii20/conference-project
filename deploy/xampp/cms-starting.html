@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Served by XAMPP Apache as the 503 page while the Conference CMS is starting
+     (copied to C:\xampp\htdocs\cms-starting.html; see XAMPP_AUTOMATIC_STARTUP.md). -->
+<meta http-equiv="refresh" content="3">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conference CMS is starting…</title>
+<style>
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #f8fafc; color: #1e293b;
+         display: flex; min-height: 100vh; margin: 0; align-items: center; justify-content: center; }
+  main { max-width: 32rem; padding: 2rem; text-align: center; }
+  h1 { font-size: 1.4rem; margin: 0 0 .75rem; }
+  p { margin: .4rem 0; color: #475569; line-height: 1.5; }
+  .spin { width: 2rem; height: 2rem; margin: 0 auto 1.25rem; border: 3px solid #cbd5e1; border-top-color: #2563eb;
+          border-radius: 50%; animation: s 1s linear infinite; }
+  @keyframes s { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+</style>
+</head>
+<body>
+<main role="status" aria-live="polite">
+  <div class="spin" aria-hidden="true"></div>
+  <h1>Conference CMS is starting…</h1>
+  <p>Apache is running and the application is being started. This page reloads automatically.</p>
+  <p>If it is still showing after a minute, run <strong>status-cms.bat</strong> in the project folder.</p>
+</main>
+</body>
+</html>

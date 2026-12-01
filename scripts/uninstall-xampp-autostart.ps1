@@ -11,7 +11,7 @@
 .PARAMETER KeepRunning
   Leave the CMS servers running (only the automation is removed).
 #>
-[CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'High')]
+[CmdletBinding(SupportsShouldProcess = $true)]   # -WhatIf previews; running the script is the confirmation
 param([switch]$KeepRunning, [switch]$HelperOnly)
 
 . (Join-Path $PSScriptRoot 'cms-common.ps1')
@@ -45,7 +45,7 @@ if (Get-ScheduledTask -TaskName $Cms.MySqlTaskName -ErrorAction SilentlyContinue
     } else {
         Write-Host "Removing '$($Cms.MySqlTaskName)' needs administrator rights: Windows will ask for permission (UAC)..." -ForegroundColor Yellow
         $p = Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -Verb RunAs -Wait -PassThru `
-            -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"", '-HelperOnly', '-Confirm:$false')
+            -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"", '-HelperOnly')
         if ($p.ExitCode -ne 0) { Write-Host "Could not remove '$($Cms.MySqlTaskName)' (exit $($p.ExitCode))." -ForegroundColor Red; exit 1 }
     }
 } elseif (-not $HelperOnly) { Write-Host "Scheduled task '$($Cms.MySqlTaskName)' is not installed." }

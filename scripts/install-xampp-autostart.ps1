@@ -30,7 +30,7 @@
 .PARAMETER Force
   Replace existing tasks with the same names.
 #>
-[CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'High')]
+[CmdletBinding(SupportsShouldProcess = $true)]   # -WhatIf previews; running the script is the confirmation
 param(
     [switch]$NoMySqlHelper,
     [switch]$StartNow,
@@ -46,7 +46,7 @@ $user = if ($ForUser) { $ForUser } else { $identity.Name }
 
 if (-not $NoMySqlHelper -and -not $elevated) {
     Write-Host 'The MySQL helper task needs administrator rights: Windows will ask for permission (UAC)...' -ForegroundColor Yellow
-    $argList = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"", '-ForUser', "`"$user`"", '-Confirm:$false')
+    $argList = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"", '-ForUser', "`"$user`"")
     if ($StartNow) { $argList += '-StartNow' }
     if ($Force) { $argList += '-Force' }
     $p = Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -ArgumentList $argList -Verb RunAs -Wait -PassThru
