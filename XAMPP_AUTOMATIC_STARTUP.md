@@ -170,7 +170,9 @@ powershell -ExecutionPolicy Bypass -File scripts\uninstall-xampp-autostart.ps1
 3. Delete `C:\xampp\htdocs\cms-starting.html`.
 4. Optional: restore `backend-php\.env` from `.local-run\backup\backend-php.env.<timestamp>.bak`
    (only removes the `CLIENT_ORIGINS` line; manual starts would then refuse cms.localhost again).
-5. Repository changes: `git revert` the commits listed in §12.
+5. Repository changes: `git revert` the commits that introduced this (on branch `php-backend`:
+   "Add Apache-following local runtime…" and "Document XAMPP automatic startup…"; find them with
+   `git log --oneline -- scripts/cms-monitor.ps1 XAMPP_AUTOMATIC_STARTUP.md`).
 
 ## 10. Security considerations
 
