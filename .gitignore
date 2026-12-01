@@ -70,3 +70,6 @@ server/.migration-admin-node.mjs
 
 # start-php.ps1 logs and PIDs
 /.local-run/
+
+# Conference CMS runtime logs (scripts/start-cms.ps1)
+/logs/
