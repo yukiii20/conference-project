@@ -11,10 +11,15 @@ use App\Http\Router;
 
 final class EmailWebhookRoutes
 {
+    /**
+     * The secret comes from "Authorization: Bearer <secret>". A ?token= query parameter (Node
+     * behaviour) is accepted only with BREVO_WEBHOOK_ALLOW_QUERY_TOKEN=true, because URLs are
+     * written to proxy and access logs (audit SEC-08).
+     */
     private static function token(?string $authorization,mixed $query): string
     {
         if($authorization!==null && preg_match('/^Bearer\s+(.+)$/i',$authorization,$m)===1)return trim($m[1]);
-        return is_string($query)?$query:'';
+        return (Env::get('BREVO_WEBHOOK_ALLOW_QUERY_TOKEN')===true && is_string($query))?$query:'';
     }
 
     public static function router(): Router

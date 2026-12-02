@@ -198,6 +198,8 @@ final class Env
         $v['BREVO_API_KEY'] = $str('BREVO_API_KEY');
         $v['CRON_SECRET'] = $optionalSecret('CRON_SECRET');
         $v['BREVO_WEBHOOK_SECRET'] = $optionalSecret('BREVO_WEBHOOK_SECRET');
+        // Query-string tokens end up in proxy and access logs; accepted only when explicitly allowed.
+        $v['BREVO_WEBHOOK_ALLOW_QUERY_TOKEN'] = $bool('BREVO_WEBHOOK_ALLOW_QUERY_TOKEN');
 
         // Email safety (App\Email\EmailSafety). Not present in the Node reference.
         [$allowList, $allowListError] = \App\Email\EmailSafety::parseAllowList($str('EMAIL_ALLOWED_RECIPIENTS'));
