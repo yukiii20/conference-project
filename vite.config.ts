@@ -3,9 +3,10 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
-// Overridable so a second Vite instance (e.g. for E2E tests against a
-// second backend on another port) doesn't proxy into the real dev backend.
-const apiProxyTarget = process.env.VITE_API_PROXY_TARGET ?? 'http://localhost:4000'
+// The application backend is the PHP API on 127.0.0.1:4237 (start-cms sets this explicitly too).
+// Overridable so a second Vite instance (E2E tests, or the Node reference via start.bat on 4000)
+// proxies to its own backend instead.
+const apiProxyTarget = process.env.VITE_API_PROXY_TARGET ?? 'http://127.0.0.1:4237'
 
 const fromRoot = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 
