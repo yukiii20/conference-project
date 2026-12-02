@@ -61,6 +61,7 @@ use App\Core\Env;
 use App\Db\Db;
 use App\Email\EmailSafety;
 use App\Jobs\EmailWorker;
+use App\Modules\Admin\SuperAdminProvisioner;
 use App\Modules\Auth\AuthService;
 use App\Modules\Auth\EmailVerification;
 use App\Modules\Submissions\SubmissionService;
@@ -303,8 +304,24 @@ Env::override(['EMAIL_MODE' => 'console', 'EMAIL_WORKER_ENABLED' => 'false']);
 // ---- 5. HTTP: sign-in and writes through both approved origins --------------------------------
 echo "\n[5] HTTP through the approved origins\n";
 $httpPort = (function (): int { $s = stream_socket_server('tcp://127.0.0.1:0'); $p = (int) substr((string) strrchr(stream_socket_get_name($s, false), ':'), 1); fclose($s); return $p; })();
-$serverEnv = array_merge(getenv(), $baseEnv, ['PORT' => (string) $httpPort, 'EMAIL_VERIFICATION_ENFORCED_FROM' => '2026-06-01T00:00:00Z']);
+// A private temp dir gives this server its own rate-limit file (limits stay on) so repeated runs
+// neither trip each other nor consume the real local app's buckets in the shared temp dir.
+$serverTmp = sys_get_temp_dir() . DIRECTORY_SEPARATOR . "cms-verify-$marker";
+@mkdir($serverTmp);
+$serverEnv = array_merge(getenv(), $baseEnv, ['PORT' => (string) $httpPort, 'EMAIL_VERIFICATION_ENFORCED_FROM' => '2026-06-01T00:00:00Z', 'TMP' => $serverTmp, 'TEMP' => $serverTmp]);
 $server = proc_open([PHP_BINARY, '-S', "127.0.0.1:$httpPort", '-t', 'public', 'public/index.php'], [1 => ['file', 'NUL', 'w'], 2 => ['file', 'NUL', 'w']], $hp, $backend, $serverEnv);
+// Never leave the test server behind (it would also hold the caller's output pipe open).
+register_shutdown_function(static function () use (&$server): void {
+    if (is_resource($server)) {
+        proc_terminate($server);
+    }
+    global $serverTmp;
+    if (is_string($serverTmp)) {
+        usleep(300000);
+        array_map('unlink', glob($serverTmp . DIRECTORY_SEPARATOR . '*') ?: []);
+        @rmdir($serverTmp);
+    }
+});
 $request = static function (string $method, string $path, ?string $origin, ?array $body = null, ?string $cookie = null) use ($httpPort): array {
     $headers = ['Content-Type: application/json'];
     if ($origin !== null) $headers[] = "Origin: $origin";
@@ -343,6 +360,56 @@ check('HTTP sign-in of an unverified new account returns email_not_verified', $s
 check('resend endpoint answers generically', $s === 200 && str_contains((string) $body, 'If this account'), "HTTP $s");
 [$s] = $request('POST', '/api/auth/verify-email', 'http://cms.localhost', ['token' => str_repeat('0', 64)]);
 check('verify endpoint rejects an unknown token', $s === 400, "HTTP $s");
+
+// ---- 6. CLI Super Admin provisioning and recovery (SuperAdminProvisioner) --------------------
+echo "\n[6] Super Admin provisioning and recovery\n";
+$adminEmail = "$marker-superadmin@mail.localhost";
+$adminPass = 'Strong!Admin' . $marker . 'Pw1';
+[$e] = attempt(fn () => SuperAdminProvisioner::create($adminEmail, 'Verify Super Admin', 'short1!A', false, true));
+check('a weak password is refused', $e instanceof AppError && $e->statusCode === 400);
+[$e] = attempt(fn () => SuperAdminProvisioner::create($adminEmail, 'Verify Super Admin', str_repeat('Aa1!', 19), false, true));
+check('a password over 72 bytes is refused (bcrypt truncation)', $e instanceof AppError && $e->statusCode === 400);
+check('nothing was written for refused attempts', Db::pool()->first('SELECT id FROM users WHERE email = ?', [$adminEmail]) === null);
+[$e, $created] = attempt(fn () => SuperAdminProvisioner::create(strtoupper($adminEmail), 'Verify Super Admin', $adminPass, false, true));
+check('a new Super Admin is created', $e === null && ($created['created'] ?? false) === true, $e?->getMessage() ?? '');
+$adminRow = Db::pool()->first('SELECT * FROM users WHERE email = ?', [$adminEmail]);
+check('email is stored normalised, verified, bcrypt-hashed', $adminRow !== null && $adminRow['email_verified_at'] !== null
+    && str_starts_with((string) $adminRow['password_hash'], '$2y$12$') && !str_contains((string) $adminRow['password_hash'], $adminPass));
+$adminRoles = array_column(Db::query('SELECT role_code FROM platform_user_roles WHERE user_id = ? ORDER BY role_code', [$adminRow['id'] ?? '']), 'role_code');
+check('it holds exactly the admin and super_admin platform roles', $adminRoles === ['admin', 'super_admin'], implode(',', $adminRoles));
+$auditRow = Db::pool()->first("SELECT new_values FROM audit_logs WHERE action = 'super_admin.provision' AND entity_id = ? LIMIT 1", [$adminRow['id'] ?? '']);
+check('provisioning is audited without the password', $auditRow !== null && !str_contains(json_encode($auditRow['new_values']), $adminPass) && str_contains(json_encode($auditRow['new_values']), 'cli'));
+[$e] = attempt(fn () => SuperAdminProvisioner::create("$marker-second@mail.localhost", 'Second', $adminPass . 'x', false, false));
+check('a second Super Admin needs --additional', $e instanceof AppError && $e->statusCode === 409);
+[$e] = attempt(fn () => SuperAdminProvisioner::create($adminEmail, 'Again', $adminPass, false, true));
+check('an existing address is not overwritten', $e instanceof AppError && $e->statusCode === 409);
+[$s, , $adminCookie] = $request('POST', '/api/auth/admin-login', 'http://cms.localhost', ['email' => $adminEmail, 'password' => $adminPass]);
+check('the new Super Admin can sign in through the admin sign-in', $s === 200 && $adminCookie !== null, "HTTP $s");
+[$s, $body] = $request('GET', '/api/auth/session', null, null, $adminCookie);
+$sessionBody = json_decode((string) $body, true) ?: [];
+check('its session reports isAdmin and isSuperAdmin', $s === 200 && ($sessionBody['isAdmin'] ?? false) === true && ($sessionBody['isSuperAdmin'] ?? false) === true, "HTTP $s");
+[$e] = attempt(fn () => SuperAdminProvisioner::resetPassword($legacy['email'], $adminPass . 'R'));
+check('recovery refuses a non-administrator account', $e instanceof AppError && $e->statusCode === 400);
+Db::run('UPDATE users SET failed_login_count = 9, locked_until = NOW(3) + INTERVAL 1 HOUR WHERE id = ?', [$adminRow['id']]);
+[$e] = attempt(fn () => SuperAdminProvisioner::resetPassword($adminEmail, $adminPass . 'R'));
+check('recovery sets a new password', $e === null, $e?->getMessage() ?? '');
+$after = Db::pool()->first('SELECT failed_login_count, locked_until FROM users WHERE id = ?', [$adminRow['id']]);
+check('recovery clears the lockout', (int) $after['failed_login_count'] === 0 && $after['locked_until'] === null);
+[$s] = $request('GET', '/api/auth/me', null, null, $adminCookie);
+check('recovery signs out the existing session', $s === 401, "HTTP $s");
+[$s] = $request('POST', '/api/auth/admin-login', 'http://cms.localhost', ['email' => $adminEmail, 'password' => $adminPass]);
+check('the old password no longer works', $s === 401, "HTTP $s");
+[$s] = $request('POST', '/api/auth/admin-login', 'http://cms.localhost', ['email' => $adminEmail, 'password' => $adminPass . 'R']);
+check('the new password works', $s === 200, "HTTP $s");
+$artisan = static function (array $args) use ($backend, $baseEnv): int {
+    $p = proc_open(array_merge([PHP_BINARY, 'artisan'], $args), [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pp, $backend, array_merge(getenv(), $baseEnv));
+    fclose($pp[0]);
+    stream_get_contents($pp[1]);
+    stream_get_contents($pp[2]);
+    return proc_close($p);
+};
+check('artisan refuses without --database confirmation', $artisan(['cms:create-super-admin', '--no-interaction']) === 2);
+check('artisan refuses a mismatched --database', $artisan(['cms:create-super-admin', '--database=conference_cms_local', '--no-interaction']) === 2);
 proc_terminate($server);
 proc_close($server);
 

@@ -55,6 +55,12 @@ $json = $null; try { $json = $h.Body | ConvertFrom-Json } catch { }
 if ($h.Status -eq 200 -and $json.ok) { Show 'API health' 'OK' "$($Cms.ApiUrl)/api/health" } else { Show 'API health' 'FAIL' ("HTTP {0}" -f $h.Status) 'FAIL' }
 if ($json -and $json.database.ok) { Show 'Database' 'CONNECTED' ("via the API, {0} ms" -f $json.database.latency_ms) }
 else { Show 'Database' 'UNKNOWN' 'the API did not report a database connection' 'FAIL' }
+# Which database backend-php\.env names, and whether this machine is pinned to it (no secrets read).
+$cfgDb = Read-DotEnvValue (Join-Path $Cms.Backend '.env') 'DB_NAME'
+$pinDb = if (Test-Path -LiteralPath $Cms.ExpectedDbFile) { (Get-Content -LiteralPath $Cms.ExpectedDbFile -TotalCount 1).Trim() } else { $null }
+if ($pinDb -and $pinDb -ne $cfgDb) { Show 'Database name' 'MISMATCH' ".env names $cfgDb but this machine is pinned to $pinDb" 'FAIL' }
+elseif ($pinDb) { Show 'Database name' 'PINNED' "$cfgDb (working database)" }
+else { Show 'Database name' 'NOT PINNED' "$cfgDb (see DATABASE_SETUP.md)" }
 
 # Through Apache
 if ($apache) {

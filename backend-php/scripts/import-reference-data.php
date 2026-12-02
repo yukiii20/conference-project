@@ -242,9 +242,11 @@ foreach ($emailTemplates as $record) {
 }
 
 $env = Env::all();
-// The two dedicated PHP databases: the shared migration test DB and the isolated verification DB
-// provisioned by scripts/verify-db/provision.sql. Never the Node reference databases.
-$allowedTargets = ['conference_cms_php_test', 'conference_cms_php_verify'];
+// The dedicated PHP databases: the shared migration test DB, the isolated verification DB
+// (scripts/verify-db/provision.ps1) and the working DB. Never the Node reference databases.
+// conference_cms_local is the clean working database (scripts/local-db/provision.ps1); it is only
+// ever seeded once, while empty (see the pre-count checks below).
+$allowedTargets = ['conference_cms_php_test', 'conference_cms_php_verify', 'conference_cms_local'];
 $target = (string) $env['DB_NAME'];
 if (!in_array($target, $allowedTargets, true)) {
     throw new RuntimeException('Refusing to import outside ' . implode(' / ', $allowedTargets) . '.');
@@ -255,8 +257,12 @@ if ($identity['db'] !== $target || (int) $identity['trust_creators'] !== 0) {
     throw new RuntimeException('Database identity mismatch or log_bin_trust_function_creators is not OFF.');
 }
 $grants = $connection->pdo()->query('SHOW GRANTS FOR CURRENT_USER()')->fetchAll(PDO::FETCH_COLUMN);
-if (count($grants) !== 2 || !str_contains(implode("\n", $grants), "`{$target}`.*")) {
-    throw new RuntimeException('Restricted database grant set did not match the expected test-only grant.');
+// Exactly one global USAGE line; every other grant must be on the target database (whole-database
+// or per-table least-privilege grants), never on another schema or globally.
+$usage = array_values(array_filter($grants, static fn (string $g): bool => str_starts_with($g, 'GRANT USAGE ON *.* TO ')));
+$scoped = array_filter($grants, static fn (string $g): bool => preg_match('/ ON `' . preg_quote($target, '/') . '`\.(\*|`[a-z0-9_]+`) TO /', $g) === 1);
+if (count($usage) !== 1 || count($usage) + count($scoped) !== count($grants) || $scoped === []) {
+    throw new RuntimeException('Restricted database grant set did not match the expected database-only grant.');
 }
 $preCounts = [
     'roles' => (int) $connection->first('SELECT COUNT(*) AS n FROM roles')['n'],

@@ -165,6 +165,12 @@ final class OriginAndProxySecurityTest extends TestCase
                 $_SERVER['DB_NAME'] = $db;
                 self::assertContains('DB_NAME', array_column(Env::parse()[1], 0), $db);
             }
+            // The working database is fine in development but refused in test mode.
+            $_SERVER['DB_NAME'] = 'conference_cms_local';
+            self::assertNotContains('DB_NAME', array_column(Env::parse()[1], 0));
+            $_SERVER['NODE_ENV'] = 'test';
+            self::assertContains('DB_NAME', array_column(Env::parse()[1], 0));
+            $_SERVER['NODE_ENV'] = 'development';
             $_SERVER['DB_NAME'] = 'conference_cms_php_test';
             $_SERVER['TRUST_PROXY'] = 'true';
             $_SERVER['CLIENT_ORIGINS'] = 'http://*.localhost';

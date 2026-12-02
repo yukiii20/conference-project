@@ -5,7 +5,7 @@ declare(strict_types=1);
 /**
  * Produces the reviewed, import-ready copy of the canonical schema for a fresh, empty database.
  *
- *   php scripts/verify-db/prepare-schema.php [--definer=cms_php_verify] [--source=../current_schema.sql]
+ *   php scripts/verify-db/prepare-schema.php [--definer=cms_php_verify] [--source=../current_schema.sql] [--out=verify-schema.sql]
  *
  * Reads the local schema dump (never committed), refuses anything that could act outside the
  * database it is imported into, and writes storage/verify-schema.sql (git- and docker-ignored):
@@ -17,7 +17,7 @@ declare(strict_types=1);
  * database it has just created (CREATE DATABASE fails if the name exists).
  */
 
-$opts = getopt('', ['definer::', 'source::']);
+$opts = getopt('', ['definer::', 'source::', 'out::']);
 $definer = $opts['definer'] ?? 'cms_php_verify';
 if (!preg_match('/^[a-z0-9_]{1,32}$/', $definer)) {
     fwrite(STDERR, "Invalid --definer.\n");
@@ -25,7 +25,13 @@ if (!preg_match('/^[a-z0-9_]{1,32}$/', $definer)) {
 }
 $backend = dirname(__DIR__, 2);
 $source = $opts['source'] ?? dirname($backend) . '/current_schema.sql';
-$target = $backend . '/storage/verify-schema.sql';
+// --out names a file under storage/ (default verify-schema.sql); never a path elsewhere.
+$outName = $opts['out'] ?? 'verify-schema.sql';
+if (!preg_match('/^[a-z0-9-]{1,40}\.sql$/', $outName)) {
+    fwrite(STDERR, "Invalid --out (expected a plain file name such as local-schema.sql).\n");
+    exit(2);
+}
+$target = $backend . '/storage/' . $outName;
 
 $sql = @file_get_contents($source);
 if ($sql === false) {

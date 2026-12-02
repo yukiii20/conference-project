@@ -11,6 +11,7 @@ tests
 vendor
 # Local/synthetic data and migration tooling must never ship in the image (audit DEP-01).
 storage-files
+storage-local
 storage-node-contract
 storage/mail-sink
 storage/framework/*.lock

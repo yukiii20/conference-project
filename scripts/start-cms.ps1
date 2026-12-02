@@ -58,7 +58,19 @@ try {
     else {
         $db = Read-DotEnvValue $envFile 'DB_NAME'
         if ($Cms.ReservedDbNames -contains $db) { Fail "backend-php\.env uses DB_NAME=$db, which is reserved for the Node reference backend." }
-        elseif ($db) { Write-CmsLog 'OK' "database $db" }
+        elseif (-not $db) { Fail 'backend-php\.env has no DB_NAME.' }
+        else {
+            $dbAlias = Read-DotEnvValue $envFile 'DB_DATABASE'
+            $userAlias = Read-DotEnvValue $envFile 'DB_USERNAME'
+            if ($dbAlias -and $dbAlias -ne $db) { Fail "backend-php\.env is inconsistent: DB_NAME=$db but DB_DATABASE=$dbAlias." }
+            elseif ($userAlias -and $userAlias -ne (Read-DotEnvValue $envFile 'DB_USER')) { Fail 'backend-php\.env is inconsistent: DB_USER and DB_USERNAME differ.' }
+            # Pinned machine: never start on any other database (e.g. silently back on the migration DB).
+            $pinned = if (Test-Path -LiteralPath $Cms.ExpectedDbFile) { (Get-Content -LiteralPath $Cms.ExpectedDbFile -TotalCount 1).Trim() } else { $null }
+            if ($pinned -and $pinned -ne $db) { Fail "backend-php\.env uses DB_NAME=$db, but this machine is pinned to $pinned (.local-run\expected-database.txt). Fix .env or run backend-php\scripts\local-db\switch-database.ps1 [-Rollback]." }
+            elseif ($pinned) { Write-CmsLog 'OK' "database $db (pinned working database)" }
+            elseif ($db -like '*_test' -or $db -like '*_verify') { Warn "database $db is a migration/verification database with synthetic data; see DATABASE_SETUP.md to switch to conference_cms_local." }
+            else { Write-CmsLog 'OK' "database $db" }
+        }
         $runtime = Get-CmsServerEnvironment
         foreach ($k in @('CLIENT_ORIGIN', 'CLIENT_ORIGINS', 'APP_URL', 'PORT')) {
             $v = Read-DotEnvValue $envFile $k

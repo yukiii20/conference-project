@@ -11,6 +11,9 @@ namespace App\Core;
  */
 final class Env
 {
+    /** Databases holding real operational data (never used by tests or contract servers). */
+    public const WORKING_DATABASES = ['conference_cms_local'];
+
     /** @var array<string,mixed>|null */
     private static ?array $values = null;
 
@@ -152,6 +155,11 @@ final class Env
         if (in_array(strtolower((string) $v['DB_NAME']), ['conference_cms_test'], true)
             || ($nodeEnv !== 'production' && strtolower((string) $v['DB_NAME']) === 'conference_cms')) {
             $issues[] = ['DB_NAME', 'This database is reserved for the Node reference backend; use a dedicated PHP database.'];
+        }
+        // The working database holds real data: test mode (no rate limits, fixture tooling,
+        // contract servers) must never run against it. See DATABASE_SETUP.md.
+        if ($nodeEnv === 'test' && in_array(strtolower((string) $v['DB_NAME']), self::WORKING_DATABASES, true)) {
+            $issues[] = ['DB_NAME', 'NODE_ENV=test must never use the working database; use conference_cms_php_verify.'];
         }
         $v['TRUST_PROXY'] = $str('TRUST_PROXY');
         $trustProxyError = \App\Http\Kernel::trustProxyError($v['TRUST_PROXY']);

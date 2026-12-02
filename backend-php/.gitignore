@@ -31,6 +31,7 @@ Thumbs.db
 !.env.example
 # Synthetic local/contract storage, runtime locks and mail-catcher output.
 /storage-files/
+/storage-local/
 /storage-node-contract/
 /storage/framework/*.lock
 /storage/mail-sink/
@@ -39,4 +40,5 @@ Thumbs.db
 /tests/browser/*-output/
 /tests/browser/test-results/
 /storage/verify-schema.sql
+/storage/local-schema.sql
 /.env.verify
