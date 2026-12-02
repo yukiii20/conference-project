@@ -162,3 +162,51 @@ BREVO_WEBHOOK_SECRET=…   # 24+ chars; configure Brevo to send it as "Authoriza
 - [ ] Worker and scheduler running (`supervisorctl status` or platform equivalent)
 - [ ] Send one test email to an address you control and confirm `status=sent`
 - [ ] SPF, DKIM and DMARC pass for the sender domain
+
+## 8. Email on the local working database (`conference_cms_local`, added 2026-12-02)
+
+After the switch described in `DATABASE_SETUP.md`, the XAMPP stack runs the **scheduler** automatically
+and the **email worker** only when you opt in. Until then queued mail (sign-up welcome, password reset,
+decisions, reminders…) stays `queued`; invitations and verification links are attempted immediately but,
+in `console` mode, nothing leaves the machine.
+
+### 8.1 Rehearse with the local mail catcher (no real email)
+1. Start the catcher in a terminal: `cd backend-php` then `php scripts/dev/smtp-sink.php --port=1025`
+   (messages appear as `.eml` files in `backend-php/storage/mail-sink/`).
+2. Add to `backend-php\.env`:
+   ```
+   EMAIL_MODE=smtp
+   SMTP_HOST=127.0.0.1
+   SMTP_PORT=1025
+   SMTP_SECURE=false
+   SMTP_REQUIRE_TLS=false
+   MAIL_FROM="Conference CMS <cms@mail.localhost>"
+   EMAIL_ALLOWED_RECIPIENTS=@mail.localhost
+   CMS_EMAIL_WORKER=on
+   ```
+3. `restart-cms.bat`. `status-cms.bat` shows `email-worker RUNNING`. Sign up a test account with an
+   `@mail.localhost` address and use "Forgot password": both emails land in the catcher.
+   Links point to `APP_URL` (`http://localhost`), which is right for this machine only.
+
+### 8.2 A real provider (requires your account and approval of one test recipient)
+- **Options.** A transactional provider (Brevo — already supported through `EMAIL_MODE=brevo` with
+  delivery webhooks — or any provider's SMTP relay such as Mailgun, Postmark, Amazon SES, SendGrid).
+  Gmail/Google Workspace SMTP (`smtp.gmail.com:587`, STARTTLS) works for very small volumes but requires
+  an **app password** (2-Step Verification on) and caps daily sending; not suitable for a real event.
+- **SMTP settings** (`backend-php\.env`, never committed): `EMAIL_MODE=smtp`, `SMTP_HOST`, `SMTP_PORT=587`,
+  `SMTP_SECURE=false`, `SMTP_REQUIRE_TLS=true` (keep TLS on for any real provider), `SMTP_USER`,
+  `SMTP_PASS`, `MAIL_FROM="Conference CMS <address on your verified domain>"`, `EMAIL_DAILY_LIMIT=<the
+  provider's cap>`, `CMS_EMAIL_WORKER=on`.
+- **Recipients are still restricted locally.** Outside `NODE_ENV=production` only addresses in
+  `EMAIL_ALLOWED_RECIPIENTS` receive mail (e.g. `you@example.org,@your-university.edu`). Everyone else's
+  message fails permanently with "blocked recipient" — by design, so a development machine can never mail
+  real users by accident. Sending to arbitrary recipients is a production deployment
+  (`DEPLOYMENT_GUIDE.md`), which also needs a public HTTPS `APP_URL` so links work outside this computer.
+- **Which rows are sent.** Only rows queued at or after `CMS_EMAIL_WORKER_NOT_BEFORE` (default: when the
+  machine was pinned to the working database). The migration databases are never processed.
+- **First real test.** Set `EMAIL_ALLOWED_RECIPIENTS` to exactly the one approved address, restart, trigger
+  "Forgot password" for an account with that address, then check `email_logs.status = 'sent'`, the
+  provider's dashboard ("accepted"/"delivered") and the mailbox (including spam). `queued` is not delivery.
+- **Duplicates.** If the connection drops after the provider accepted a message, the row is marked failed
+  as "uncertain" and is not retried automatically (better a missing email than a duplicate); retry it
+  from the admin email log after checking the provider's log.
