@@ -26,6 +26,7 @@ import {
 } from '../components/landing/home/homeData'
 import { SITE } from '../content/site'
 import { usePlatformSettings } from '../lib/platformSettings'
+import { serializeJsonLd } from '../lib/jsonLd'
 
 type SectionId = 'conferences' | 'features' | 'how-it-works' | 'faq' | 'contact'
 
@@ -302,7 +303,7 @@ export function HomePage() {
           : {}),
       })),
     ]
-    return JSON.stringify({ '@context': 'https://schema.org', '@graph': graph })
+    return serializeJsonLd({ '@context': 'https://schema.org', '@graph': graph })
   }, [upcoming, contactEmail])
 
   const sectionRef = (id: string) => (el: HTMLElement | null) => {
