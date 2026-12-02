@@ -366,6 +366,25 @@ function Wait-CmsHttp([string]$url, [int]$seconds, [int[]]$okStatuses = @(200)) 
 # ---------------------------------------------------------------------------------------------
 # Application components (PHP API, Vite) - shared by start-cms.ps1 and the monitor
 # ---------------------------------------------------------------------------------------------
+# OPcache for the built-in server (per process; php.ini is not changed). Measured 2026-12-02:
+# ~420 ms -> ~35 ms per API request. revalidate_freq=0 so edited PHP files take effect at once.
+# Added only when the extension ships with this PHP and is not already loaded.
+function Get-CmsOpcacheArgs([string]$php) {
+    # Never allowed to stop a start: any problem simply means "no OPcache".
+    # (No double quotes in the php arguments: Windows PowerShell 5.1 mangles them for native commands.)
+    try {
+        if (-not $php) { return '' }
+        $flags = '-d opcache.enable_cli=1 -d opcache.validate_timestamps=1 -d opcache.revalidate_freq=0 '
+        $modules = @(& $php -m)
+        if ($modules -contains 'Zend OPcache') { return $flags }
+        $extDir = [string](& $php -r 'echo ini_get(''extension_dir'');')
+        if (-not $extDir) { return '' }
+        if (-not [System.IO.Path]::IsPathRooted($extDir)) { $extDir = Join-Path (Split-Path $php -Parent) $extDir }
+        if (-not (Test-Path -LiteralPath (Join-Path $extDir 'php_opcache.dll'))) { return '' }
+        return '-d zend_extension=opcache ' + $flags + '-d opcache.memory_consumption=128 '
+    } catch { return '' }
+}
+
 function Get-CmsComponents([string]$php, [string]$node) {
     $index = Join-Path $Cms.Backend 'public\index.php'
     $docroot = Join-Path $Cms.Backend 'public'
@@ -374,7 +393,7 @@ function Get-CmsComponents([string]$php, [string]$node) {
         @{
             name = 'backend'; label = 'Laravel API'; port = $Cms.BackendPort; logPrefix = 'php'; test = ${function:Test-IsCmsBackend}
             cwd = $Cms.Backend; match = "127.0.0.1:$($Cms.BackendPort)"; healthUrl = "$($Cms.ApiUrl)/api/health"
-            command = ('cmd.exe /d /c ""{0}" -S 127.0.0.1:{1} -t "{2}" "{3}" 1>>"{{LOG}}" 2>&1"' -f $php, $Cms.BackendPort, $docroot, $index)
+            command = ('cmd.exe /d /c ""{0}" {4}-S 127.0.0.1:{1} -t "{2}" "{3}" 1>>"{{LOG}}" 2>&1"' -f $php, $Cms.BackendPort, $docroot, $index, (Get-CmsOpcacheArgs $php))
         },
         @{
             name = 'frontend'; label = 'React (Vite)'; port = $Cms.FrontendPort; logPrefix = 'vite'; test = ${function:Test-IsCmsFrontend}

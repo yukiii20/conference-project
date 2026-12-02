@@ -265,3 +265,11 @@ without it every PDF upload is refused. `start-cms` now uses qpdf from PATH, or 
 `tools\qpdf\bin` or the checksum-verified migration copy under
 `backend-php\storage\framework\testing\qpdf-12.4.2-msvc64\…\bin`, adding it to the API server's PATH
 only; it warns if none exists. Verified 2026-12-02: a TCPDF-generated PDF lost its Author/Creator.
+
+**OPcache for the built-in server.** The Laravel API is started with OPcache enabled per process
+(`-d zend_extension=opcache -d opcache.enable_cli=1 -d opcache.revalidate_freq=0`; `php.ini` unchanged;
+skipped automatically if the extension is missing). Measured 2026-12-02 through Vite on the migration
+test DB, 5 requests each after warm-up: `/api/health` 425 → 67 ms, `/api/conferences/public-stats`
+451 → 93 ms, `/api/platform-settings` 460 → 94 ms, `/api/conferences/public` (327 KB) 496 → ~160 ms.
+Edited PHP files still take effect on the next request. This supersedes the "~0.4 s per request"
+note in §12; requests are still served one at a time.
