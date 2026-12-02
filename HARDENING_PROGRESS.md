@@ -376,3 +376,19 @@ See `CLEANUP_REPORT.md` for the full inventory.
 | Playwright e2e | The fixture seeder `server/tests/e2eSeed.ts` hard-codes `conference_cms_test` (forbidden). Running the suite on the isolated DB needs a fixture restore aimed there first: a follow-up once the DB exists. |
 | Node test suite (`server/npm test`) | Hard-wired to `conference_cms_test`. |
 | Live check through `http://cms.localhost` with the new configuration | Your own stack holds ports 4237/5276 (`php artisan serve`, `CLIENT_ORIGIN=http://localhost`). Through it, writes from `cms.localhost` currently return 403. Verifying the fix there needs your stack restarted with `.\start-php.ps1`. |
+
+## Stage 9 (2026-12-02): final pass — working database, runtime fixes, remaining low findings
+
+Summary only; details are in `FINAL_PROJECT_REPORT.md`, `SECURITY_AUDIT.md`, `FINAL_CODEBASE_AUDIT.md`,
+`TESTING_REPORT.md`, `DATABASE_SETUP.md` and `FINAL_CLEANUP_REPORT.md`.
+
+- The DB-backed checks pending in Stage 8 now run: `run-integration.php` **63/63** on
+  `conference_cms_php_verify` (41 original + 19 Super Admin provisioning/recovery + 3 email content).
+- Working database tooling (`backend-php/scripts/local-db/`), CLI Super Admin provisioning, database pin,
+  backups. Provisioning itself awaits the MySQL admin password.
+- Fixed: dev-server file exposure (High), react-router advisories, missing qpdf (PDF uploads), no
+  scheduler/worker (only on the pinned working DB), certificate email placeholders, SEC-06/08/09/11/12,
+  OPcache for the local API, Node default proxy target, `start.bat` confirmation.
+- Additional intentional PHP ≠ Node differences: 72-byte password maximum (SEC-06); webhook secret only in
+  the Authorization header unless `BREVO_WEBHOOK_ALLOW_QUERY_TOKEN=true` (SEC-08); `/api/health` rate-limited;
+  certificate emails include type and number.
