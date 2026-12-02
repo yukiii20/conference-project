@@ -36,7 +36,8 @@ final class Routes
     {
         $app = new Router();
         $app->get('/files/public/*', FileSend::publicFileHandler(...));
-        $app->get('/api/health', self::health(...));
+        // Public liveness probe; rate-limited like the other machine endpoints (audit SEC-09).
+        $app->get('/api/health', RateLimit::machine(), self::health(...));
 
         $m = [['', [], $app]];
         $add = static function (string $prefix, string $class, string $method = 'router', array $middleware = []) use (&$m): void {
@@ -119,10 +120,11 @@ final class Routes
         }
         $email = ['queued' => null, 'failed_24h' => null];
         try {
+            // Two range scans on email_logs_queue_idx (status, queued_at) instead of a full-table
+            // aggregate on every probe (audit SEC-09).
             $row = Db::pool()->first(
-                "SELECT SUM(status = 'queued') AS queued,
-                        SUM(status = 'failed' AND queued_at >= NOW(3) - INTERVAL 24 HOUR) AS failed_24h
-                 FROM email_logs",
+                "SELECT (SELECT COUNT(*) FROM email_logs WHERE status = 'queued') AS queued,
+                        (SELECT COUNT(*) FROM email_logs WHERE status = 'failed' AND queued_at >= NOW(3) - INTERVAL 24 HOUR) AS failed_24h",
             );
             $email = [
                 'queued' => $row['queued'] !== null ? (int) $row['queued'] : 0,
