@@ -276,8 +276,21 @@ function Read-DotEnvValue([string]$path, [string]$key) {
 # Environment the two servers run with. These override backend-php\.env for these processes only
 # (Laravel's Dotenv never overwrites a variable that is already set). Not secrets; never printed.
 # ---------------------------------------------------------------------------------------------
+# qpdf strips metadata from uploaded submission PDFs; without it every PDF upload is refused
+# ("PDF metadata removal is unavailable"). Use one on PATH, else a portable copy in the project
+# (tools\qpdf\bin, or the checksum-verified copy from the migration work, see DEPLOY_PHP.md).
+function Get-CmsQpdfDir {
+    $onPath = Get-Command qpdf.exe -ErrorAction SilentlyContinue
+    if ($onPath) { return $null }   # nothing to add
+    foreach ($d in @((Join-Path $Cms.Root 'tools\qpdf\bin'),
+                     (Join-Path $Cms.Backend 'storage\framework\testing\qpdf-12.4.2-msvc64\qpdf-12.4.2-msvc64\bin'))) {
+        if (Test-Path -LiteralPath (Join-Path $d 'qpdf.exe')) { return $d }
+    }
+    return ''
+}
+
 function Get-CmsServerEnvironment {
-    return @{
+    $vars = @{
         NODE_ENV              = 'development'
         APP_ENV               = 'local'
         PORT                  = [string]$Cms.BackendPort
@@ -287,6 +300,9 @@ function Get-CmsServerEnvironment {
         EMAIL_WORKER_ENABLED  = 'false'
         VITE_API_PROXY_TARGET = $Cms.ApiUrl
     }
+    $qpdf = Get-CmsQpdfDir
+    if ($qpdf) { $vars.Path = "$qpdf;$env:Path" }
+    return $vars
 }
 # Never inherited: test-mode opt-in and any worker cutoff from the caller's environment.
 $CmsRemovedVariables = @('CMS_TEST_SERVER', 'EMAIL_WORKER_NOT_BEFORE')

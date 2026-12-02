@@ -259,3 +259,9 @@ PINNED / NOT PINNED`.
 - Verified 2026-12-02 against the isolated `conference_cms_php_verify` with a harness: start, tracking,
   idempotent re-sync, restart after a killed process, stop when disabled, stop with 0 orphan processes;
   the scheduler ran `announcement-publisher` successfully. On the live (unpinned) stack: no jobs started.
+
+**qpdf for PDF uploads.** Submission PDFs have their metadata (author, creator) stripped with qpdf;
+without it every PDF upload is refused. `start-cms` now uses qpdf from PATH, or else a portable copy at
+`tools\qpdf\bin` or the checksum-verified migration copy under
+`backend-php\storage\framework\testing\qpdf-12.4.2-msvc64\…\bin`, adding it to the API server's PATH
+only; it warns if none exists. Verified 2026-12-02: a TCPDF-generated PDF lost its Author/Creator.

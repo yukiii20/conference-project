@@ -95,6 +95,11 @@ try {
         else { Warn "XAMPP Apache is not running: http://localhost is unavailable until you start Apache (direct address $($Cms.FrontendUrl) still works)." }
     }
 
+    $qpdfDir = Get-CmsQpdfDir
+    if ($null -eq $qpdfDir) { Write-CmsLog 'OK' 'qpdf found on PATH (PDF submission uploads)' }
+    elseif ($qpdfDir) { Write-CmsLog 'OK' "qpdf: portable copy $qpdfDir is added to the API server's PATH" }
+    else { Warn 'qpdf was not found: PDF submission uploads will be refused. Install qpdf or extract it to tools\qpdf (see DEPLOY_PHP.md).' }
+
     foreach ($w in @(Get-CmsForbiddenProcesses)) { Warn ("A process that should not run with this stack (email worker / Node backend) is running and was left alone: {0}" -f (Format-ProcessForLog $w)) }
 
     if ($failures.Count -gt 0) { Write-CmsLog 'FAIL' "Not starting: $($failures.Count) check(s) failed. Log: $logFile"; exit 1 }
