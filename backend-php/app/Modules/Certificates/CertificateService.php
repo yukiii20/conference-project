@@ -110,12 +110,12 @@ final class CertificateService
             $certificates=$c->query("SELECT id FROM certificates WHERE conference_id=? AND status='issued'",[$conference]);
             $released=0;
             foreach($certificates as $certificate){
-                $row=$c->first("SELECT c.recipient_user_id,u.email,u.full_name,co.name AS conference_name,co.code AS conference_code
+                $row=$c->first("SELECT c.recipient_user_id,c.certificate_type,c.certificate_number,u.email,u.full_name,co.name AS conference_name,co.code AS conference_code
                     FROM certificates c JOIN users u ON u.id=c.recipient_user_id JOIN conferences co ON co.id=c.conference_id
                     WHERE c.id=? AND c.conference_id=? AND c.status='issued' AND NOT EXISTS(SELECT 1 FROM email_logs e WHERE e.template_key='certificate_available' AND e.entity_type='certificates' AND e.entity_id=c.id) LIMIT 1",[$certificate['id'],$conference]);
                 if($row===null)continue;
                 $template=$c->first("SELECT subject FROM email_templates WHERE conference_id IS NULL AND template_key='certificate_available' LIMIT 1");
-                $data=['full_name'=>$row['full_name'],'conference_name'=>$row['conference_name'],'conference_code'=>$row['conference_code']];
+                $data=['full_name'=>$row['full_name'],'certificate_type'=>str_replace('_',' ',(string)$row['certificate_type']),'certificate_number'=>$row['certificate_number'],'conference_name'=>$row['conference_name'],'conference_code'=>$row['conference_code']];
                 EmailQueue::queue($c,['userId'=>$row['recipient_user_id'],'conferenceId'=>$conference,'recipientEmail'=>$row['email'],'templateKey'=>'certificate_available','subject'=>$template['subject']??'Your certificate is ready','templateData'=>$data,'entityType'=>'certificates','entityId'=>$certificate['id']]);
                 Notifications::notifyUser($c,['userId'=>$row['recipient_user_id'],'conferenceId'=>$conference,'type'=>'certificate','title'=>'Your certificate is ready','body'=>'You can now download your certificate.','entityType'=>'certificates','entityId'=>$certificate['id']]);
                 $released++;

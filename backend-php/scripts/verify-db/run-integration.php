@@ -410,6 +410,23 @@ $artisan = static function (array $args) use ($backend, $baseEnv): int {
 };
 check('artisan refuses without --database confirmation', $artisan(['cms:create-super-admin', '--no-interaction']) === 2);
 check('artisan refuses a mismatched --database', $artisan(['cms:create-super-admin', '--database=conference_cms_local', '--no-interaction']) === 2);
+
+// ---- 7. Email content completeness (certificate_available lacked type and number) ------------
+echo "\n[7] Email content completeness\n";
+$confC = newConference('cert');
+$certUser = newUser('certificate', $now, $now);
+$certNumber = strtoupper("C-$marker-1");
+Db::run("INSERT INTO certificates (conference_id, recipient_user_id, recipient_name, certificate_type, certificate_number, verification_token) VALUES (?, ?, ?, 'session_chair', ?, ?)",
+    [$confC['id'], $certUser['id'], $certUser['full_name'], $certNumber, bin2hex(random_bytes(16))]);
+$adminId = (string) $adminRow['id'];
+[$e, $released] = attempt(fn () => \App\Modules\Certificates\CertificateService::releaseNow($adminId, $confC['id']));
+check('releasing certificates queues the email', $e === null && ($released['released'] ?? 0) === 1, $e?->getMessage() ?? '');
+$certMail = Db::pool()->first("SELECT subject, template_data FROM email_logs WHERE template_key = 'certificate_available' AND recipient_email = ? LIMIT 1", [$certUser['email']]);
+$certData = is_array($certMail['template_data'] ?? null) ? $certMail['template_data'] : json_decode(json_encode($certMail['template_data'] ?? []), true);
+check('it carries the certificate type and number', ($certData['certificate_type'] ?? null) === 'session chair' && ($certData['certificate_number'] ?? null) === $certNumber, json_encode($certData));
+$certTemplate = Db::pool()->first("SELECT body_html FROM email_templates WHERE conference_id IS NULL AND template_key = 'certificate_available' LIMIT 1");
+$rendered = \App\Email\EmailRenderer::render((string) $certTemplate['body_html'], $certData);
+check('the rendered email has no unresolved placeholder', !preg_match('/\{\{\w+\}\}/', $rendered['html'] . $rendered['text'] . $certMail['subject']) && str_contains($rendered['text'], $certNumber));
 proc_terminate($server);
 proc_close($server);
 

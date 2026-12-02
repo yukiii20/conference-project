@@ -114,10 +114,10 @@ final class CertificateIssuanceService
 
     private static function notifyReady(Connection $conn,string $conference,string $id):bool
     {
-        $row=$conn->first("SELECT c.recipient_user_id,u.email,u.full_name,co.name AS conference_name,co.code AS conference_code FROM certificates c JOIN users u ON u.id=c.recipient_user_id JOIN conferences co ON co.id=c.conference_id WHERE c.id=? AND c.conference_id=? AND c.status='issued' AND NOT EXISTS(SELECT 1 FROM email_logs e WHERE e.template_key='certificate_available' AND e.entity_type='certificates' AND e.entity_id=c.id) LIMIT 1",[$id,$conference]);
+        $row=$conn->first("SELECT c.recipient_user_id,c.certificate_type,c.certificate_number,u.email,u.full_name,co.name AS conference_name,co.code AS conference_code FROM certificates c JOIN users u ON u.id=c.recipient_user_id JOIN conferences co ON co.id=c.conference_id WHERE c.id=? AND c.conference_id=? AND c.status='issued' AND NOT EXISTS(SELECT 1 FROM email_logs e WHERE e.template_key='certificate_available' AND e.entity_type='certificates' AND e.entity_id=c.id) LIMIT 1",[$id,$conference]);
         if($row===null)return false;
         $template=$conn->first("SELECT subject FROM email_templates WHERE conference_id IS NULL AND template_key='certificate_available' LIMIT 1");
-        $data=['full_name'=>$row['full_name'],'conference_name'=>$row['conference_name'],'conference_code'=>$row['conference_code']];
+        $data=['full_name'=>$row['full_name'],'certificate_type'=>str_replace('_',' ',(string)$row['certificate_type']),'certificate_number'=>$row['certificate_number'],'conference_name'=>$row['conference_name'],'conference_code'=>$row['conference_code']];
         EmailQueue::queue($conn,['userId'=>$row['recipient_user_id'],'conferenceId'=>$conference,'recipientEmail'=>$row['email'],'templateKey'=>'certificate_available','subject'=>$template['subject']??'Your certificate is ready','templateData'=>$data,'entityType'=>'certificates','entityId'=>$id]);
         Notifications::notifyUser($conn,['userId'=>$row['recipient_user_id'],'conferenceId'=>$conference,'type'=>'certificate','title'=>'Your certificate is ready','body'=>'You can now download your certificate.','entityType'=>'certificates','entityId'=>$id]);
         return true;

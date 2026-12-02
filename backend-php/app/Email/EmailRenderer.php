@@ -10,10 +10,18 @@ final class EmailRenderer
 {
     public static function render(string $template, array $data): array
     {
-        $inner = preg_replace_callback('/\{\{(\w+)\}\}/', static function (array $match) use ($data): string {
+        $unresolved = [];
+        $inner = preg_replace_callback('/\{\{(\w+)\}\}/', static function (array $match) use ($data, &$unresolved): string {
             $value = $data[$match[1]] ?? null;
+            if ($value === null) {
+                $unresolved[$match[1]] = true;
+            }
             return $value === null ? $match[0] : self::escape(JsString::from($value));
         }, $template);
+        if ($unresolved !== []) {
+            // Names only (never values): a template expects data its sender does not supply.
+            \App\Support\Log::warn('Email template placeholder(s) without a value: ' . implode(', ', array_keys($unresolved)));
+        }
         $url = $data['sign_in_url'] ?? null;
         if (is_string($url) && preg_match('~^https?://~', $url) && !str_contains($template, '{{sign_in_url}}')) {
             $name = $data['conference_name'] ?? null;
