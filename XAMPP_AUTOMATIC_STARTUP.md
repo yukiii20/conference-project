@@ -229,3 +229,33 @@ state (would have required stopping the shared database service).
   with status 503 rather than JSON.
 - Ports, origins and service name live in `scripts\cms-common.ps1`; the vhost (`5276`) and
   `backend-php\.env` must be changed alongside it.
+
+## 13. Changes on 2026-12-02 (working database, background jobs, dev-server hardening)
+
+**Dev server file exposure fixed.** Vite (and therefore Apache, which proxies to it) used to serve any
+file under the project root: private uploads, logs, `current_schema.sql`, backend source. `vite.config.ts`
+now allows only `src/`, `public/`, `node_modules/` and `index.html`, and `start-cms` checks on every start
+that a backend file is refused ("Vite refuses to serve files outside src/, public/ and node_modules/").
+
+**Database pin.** After `backend-php\scripts\local-db\switch-database.ps1` (see `DATABASE_SETUP.md`), the
+file `.local-run\expected-database.txt` names the working database. `start-cms` (and so the XAMPP
+auto-start) then refuses to start if `backend-php\.env` names any other database, and always refuses
+inconsistent `DB_NAME`/`DB_DATABASE` or `DB_USER`/`DB_USERNAME` pairs. `status-cms` shows `Database name
+PINNED / NOT PINNED`.
+
+**Background jobs** (new step "Background jobs" in `start-cms`; supervised by the monitor):
+
+| Job | Runs when | Does |
+|---|---|---|
+| `scheduler` (`php artisan schedule:work`) | the machine is pinned to `conference_cms_local` and `.env` names it; disable with `CMS_SCHEDULER=off` | publishes due announcements (every minute), review reminders (hourly), schedule-change emails and stuck-email recovery (5 min), expired-session cleanup (daily) |
+| `email-worker` (`php artisan emails:work`) | as above **and** `CMS_EMAIL_WORKER=on` **and** `EMAIL_MODE` is `smtp`/`brevo` | sends queued email queued at or after `CMS_EMAIL_WORKER_NOT_BEFORE` (default: the time of the pin). Outside production the recipient allow-list still applies. |
+
+- Never started against `conference_cms_php_test`/`_verify` (they change data and send mail). Before the
+  switch, `start-cms` logs "Background jobs: none (not pinned…)".
+- Tracked like the servers (PID + creation time + command line in `.local-run\cms-state.json`), stopped
+  by `stop-cms`/Apache stop, restarted by the monitor if they exit (at most 5 starts per 30 min), stopped
+  automatically when disabled. Logs: `logs\cms\scheduler-*.log`, `email-worker-*.log`.
+- A worker or scheduler started by hand is reported ("Unmanaged workers") and never touched.
+- Verified 2026-12-02 against the isolated `conference_cms_php_verify` with a harness: start, tracking,
+  idempotent re-sync, restart after a killed process, stop when disabled, stop with 0 orphan processes;
+  the scheduler ran `announcement-publisher` successfully. On the live (unpinned) stack: no jobs started.

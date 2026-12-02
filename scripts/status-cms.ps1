@@ -72,8 +72,21 @@ if ($apache) {
 
 # Things that must not run
 $forbidden = @(Get-CmsForbiddenProcesses)
-if ($forbidden.Count -eq 0) { Show 'Email workers/Node' 'NONE' 'no email worker and no Node reference backend running' }
+if ($forbidden.Count -eq 0) { Show 'Unmanaged workers' 'NONE' 'no unmanaged email worker/scheduler and no Node reference backend running' }
 else { foreach ($f in $forbidden) { Show 'Must not run' 'RUNNING' (Format-ProcessForLog $f) 'FAIL' } }
+
+# Managed background jobs (scheduler, email worker): only on the pinned working database
+$plan = Get-CmsJobPlan
+if (-not $plan.eligible) { Show 'Background jobs' 'OFF' $plan.reason }
+else {
+    foreach ($j in $Cms.JobNames) {
+        $p = Get-CmsJobProcess $j
+        if ($plan.jobs -contains $j) {
+            $detail = if ($j -eq 'email-worker') { "only email queued at or after $($plan.cutoff)" } else { 'announcements, reminders, cleanup' }
+            if ($p) { Show $j 'RUNNING' ("PID {0}; {1}" -f $p.ProcessId, $detail) } else { Show $j 'STOPPED' "enabled but not running ($detail)" 'FAIL' }
+        } else { Show $j 'OFF' (($plan.notes | Where-Object { $_ -like "*$($j -replace '-', ' ')*" -or $_ -like "*$j*" }) -join '; ') }
+    }
+}
 
 # Automatic startup
 $task = Get-ScheduledTask -TaskName $Cms.TaskName -ErrorAction SilentlyContinue

@@ -125,6 +125,15 @@ try {
             if (-not (Test-CmsOrigins $Cms.PrimaryOrigin @($Cms.PrimaryOrigin))) { $failures.Add('origins-apache') }
         }
     }
+    # Background jobs (scheduler, opt-in email worker): only on the pinned working database.
+    if ($CheckOnly) {
+        $plan = Get-CmsJobPlan
+        if ($plan.eligible) { Write-CmsLog 'INFO' ("Background jobs that would run: {0}{1}" -f $(if ($plan.jobs) { $plan.jobs -join ', ' } else { 'none' }), $(if ($plan.notes) { '; ' + ($plan.notes -join '; ') } else { '' })) }
+        else { Write-CmsLog 'INFO' "Background jobs: none ($($plan.reason))." }
+    } elseif ($failures.Count -eq 0) {
+        Write-CmsLog 'STEP' 'Background jobs'
+        if ((Sync-CmsJobs $php) -gt 0) { $failures.Add('jobs') }
+    }
 } finally {
     $lock.Dispose()
 }

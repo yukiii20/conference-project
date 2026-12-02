@@ -54,6 +54,7 @@ $nextSupervise = [datetime]::MinValue
 $nextMySql = [datetime]::MinValue
 $misses = @{}; $restarts = @{}; $nextRestart = @{}; $lastKind = @{}
 foreach ($c in $components) { $misses[$c.name] = 0; $restarts[$c.name] = New-Object System.Collections.Generic.List[datetime]; $nextRestart[$c.name] = [datetime]::MinValue; $lastKind[$c.name] = '' }
+$jobStarts = New-Object System.Collections.Generic.List[datetime]; $jobsGaveUp = $false
 $lastBeat = Get-Date
 
 function Invoke-Supervise {
@@ -105,11 +106,25 @@ function Invoke-Supervise {
             $misses[$c.name] = 0
             $nextRestart[$c.name] = if ($ok) { [datetime]::MinValue } else { $now.AddSeconds($restartBackoff[[Math]::Min($recent.Count, $restartBackoff.Count - 1)]) }
         }
+        # Background jobs: restart one that exited (at most 5 starts per 30 min), stop disabled ones.
+        $plan = Get-CmsJobPlan
+        $missing = @($plan.jobs | Where-Object { -not (Get-CmsJobProcess $_) })
+        $stale = @(Read-CmsState | Where-Object { $Cms.JobNames -contains $_.name -and $plan.jobs -notcontains $_.name })
+        if ($missing.Count -gt 0 -or $stale.Count -gt 0) {
+            $recentJobs = @($script:jobStarts | Where-Object { $_ -gt (Get-Date).AddMinutes(-30) })
+            if ($missing.Count -gt 0 -and $recentJobs.Count -ge 5) {
+                if (-not $script:jobsGaveUp) { Write-CmsLog 'FAIL' ("Background job(s) {0} keep stopping; giving up until Apache is restarted or start-cms is run. See logs\cms\scheduler-*.log / email-worker-*.log." -f ($missing -join ', ')); $script:jobsGaveUp = $true }
+            } else {
+                if ($missing.Count -gt 0) { Write-CmsLog 'WARN' ("Background job(s) not running: {0}; starting." -f ($missing -join ', ')); $script:jobStarts.Add((Get-Date)) }
+                [void](Sync-CmsJobs $php -Quiet)
+            }
+        }
     } finally { $lock.Dispose() }
 }
 
 function Reset-Supervision {
     foreach ($c in $components) { $misses[$c.name] = 0; $restarts[$c.name].Clear(); $nextRestart[$c.name] = [datetime]::MinValue; $lastKind[$c.name] = '' }
+    $script:jobStarts.Clear(); $script:jobsGaveUp = $false
 }
 
 while ($true) {

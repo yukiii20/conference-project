@@ -412,7 +412,7 @@ function Start-CmsComponent($c) {
 function Stop-CmsManaged {
     $remaining = @()
     foreach ($e in @(Read-CmsState)) {
-        if ($e.name -notin @('backend', 'frontend')) { continue }
+        if ($e.name -notin (@('backend', 'frontend') + $Cms.JobNames)) { continue }
         if (Stop-TrackedEntry $e) { Write-CmsLog 'OK' "$($e.name) stopped (PID $($e.pid))." }
         else { Write-CmsLog 'INFO' "$($e.name): PID $($e.pid) is no longer the process these scripts started; nothing to stop." }
     }
@@ -464,11 +464,118 @@ function Test-CmsOrigins([string]$baseUrl, [string[]]$origins = $Cms.AllOrigins)
     return $ok
 }
 
-# Processes that must not run with this stack: email/scheduler workers and the Node reference API.
+# ---------------------------------------------------------------------------------------------
+# Background jobs: the Laravel scheduler (announcement publishing, review reminders, schedule-change
+# emails, session cleanup, stuck-email recovery) and the email worker. They change data and send
+# mail, so they run ONLY when this machine is pinned to the working database
+# (.local-run\expected-database.txt, written by backend-php\scripts\local-db\switch-database.ps1)
+# and backend-php\.env names that same database. Never against the migration/test databases.
+#   scheduler     on by default when pinned; CMS_SCHEDULER=off in backend-php\.env disables it.
+#   email worker  off unless CMS_EMAIL_WORKER=on AND EMAIL_MODE is smtp or brevo (console mode would
+#                 mark rows "sent" without sending). It only claims rows queued at or after
+#                 CMS_EMAIL_WORKER_NOT_BEFORE (ISO-8601), default: when the machine was pinned.
+#                 The recipient allow-list (EMAIL_ALLOWED_RECIPIENTS) still applies outside production.
+# ---------------------------------------------------------------------------------------------
+$Cms.WorkingDbNames = @('conference_cms_local')
+$Cms.JobNames = @('scheduler', 'email-worker')
+
+function Get-CmsJobPlan {
+    $envFile = Join-Path $Cms.Backend '.env'
+    $db = Read-DotEnvValue $envFile 'DB_NAME'
+    $pinned = if (Test-Path -LiteralPath $Cms.ExpectedDbFile) { (Get-Content -LiteralPath $Cms.ExpectedDbFile -TotalCount 1).Trim() } else { $null }
+    $plan = @{ eligible = $false; reason = ''; jobs = @(); notes = @(); cutoff = $null }
+    if (-not $pinned) { $plan.reason = 'not pinned to the working database (background jobs never run on test databases)'; return $plan }
+    if ($pinned -ne $db -or $Cms.WorkingDbNames -notcontains $db) { $plan.reason = "database $db is not the pinned working database"; return $plan }
+    $plan.eligible = $true
+    if ((Read-DotEnvValue $envFile 'CMS_SCHEDULER') -ne 'off') { $plan.jobs += 'scheduler' } else { $plan.notes += 'scheduler disabled (CMS_SCHEDULER=off)' }
+    $want = Read-DotEnvValue $envFile 'CMS_EMAIL_WORKER'
+    $mode = Read-DotEnvValue $envFile 'EMAIL_MODE'
+    if ($want -ne 'on') { $plan.notes += 'email worker off (set CMS_EMAIL_WORKER=on to enable)' }
+    elseif ($mode -notin @('smtp', 'brevo')) { $plan.notes += "email worker NOT started: EMAIL_MODE=$mode (needs smtp or brevo; see EMAIL_SYSTEM_SETUP.md)" }
+    else {
+        $cut = Read-DotEnvValue $envFile 'CMS_EMAIL_WORKER_NOT_BEFORE'
+        if (-not $cut) { $cut = (Get-Item -LiteralPath $Cms.ExpectedDbFile).CreationTimeUtc.ToString('yyyy-MM-ddTHH:mm:ssZ') }
+        $plan.cutoff = $cut
+        $plan.jobs += 'email-worker'
+    }
+    return $plan
+}
+
+function Get-CmsJobEnvironment($plan) {
+    $envVars = Get-CmsServerEnvironment
+    if ($plan.jobs -contains 'email-worker') {
+        # The scheduler gets the same gate so its stuck-email recovery covers the same rows.
+        $envVars.EMAIL_WORKER_ENABLED = 'true'
+        $envVars.EMAIL_WORKER_NOT_BEFORE = $plan.cutoff
+    }
+    return $envVars
+}
+
+function Get-CmsJobProcess([string]$name) {
+    $entry = @(Read-CmsState | Where-Object { $_.name -eq $name }) | Select-Object -First 1
+    if (-not $entry) { return $null }
+    return Test-TrackedAlive $entry
+}
+
+# Starts planned jobs that are not running and stops tracked jobs that are no longer planned.
+# Returns the number of planned jobs that could not be started.
+function Sync-CmsJobs([string]$php, [switch]$Quiet) {
+    $plan = Get-CmsJobPlan
+    $failed = 0
+    foreach ($e in @(Read-CmsState | Where-Object { $Cms.JobNames -contains $_.name })) {
+        if ($plan.jobs -notcontains $e.name) {
+            if (Stop-TrackedEntry $e) { Write-CmsLog 'OK' "$($e.name) stopped (no longer enabled for this database)." }
+            Write-CmsState @(Read-CmsState | Where-Object { $_.name -ne $e.name })
+        }
+    }
+    if (-not $plan.eligible) { if (-not $Quiet) { Write-CmsLog 'INFO' "Background jobs: none ($($plan.reason))." }; return 0 }
+    foreach ($n in $plan.notes) { if (-not $Quiet) { Write-CmsLog 'INFO' "Background jobs: $n." } }
+    $artisan = Join-Path $Cms.Backend 'artisan'
+    foreach ($name in $plan.jobs) {
+        if (Get-CmsJobProcess $name) { if (-not $Quiet) { Write-CmsLog 'OK' "$name already running (managed)." }; continue }
+        $verb = if ($name -eq 'scheduler') { 'schedule:work' } else { 'emails:work' }
+        $foreign = @(Get-CimInstance Win32_Process -Filter "Name='php.exe'" -ErrorAction SilentlyContinue | Where-Object { [string]$_.CommandLine -match [regex]::Escape($verb) })
+        if ($foreign.Count -gt 0) { Write-CmsLog 'WARN' ("{0} is already running outside these scripts and was left alone: {1}" -f $name, (Format-ProcessForLog $foreign[0])); continue }
+        New-Item -ItemType Directory -Force -Path $Cms.LogDir | Out-Null
+        $log = Join-Path $Cms.LogDir ("{0}-{1}.log" -f $name, (Get-Date -Format 'yyyyMMdd-HHmmss'))
+        $cmd = 'cmd.exe /d /c ""{0}" "{1}" {2} 1>>"{3}" 2>&1"' -f $php, $artisan, $verb, $log
+        $remove = @('CMS_TEST_SERVER') + $(if ($plan.jobs -contains 'email-worker') { @() } else { @('EMAIL_WORKER_NOT_BEFORE') })
+        $wrapper = Start-CmsDetached $name $cmd $Cms.Backend (Get-CmsJobEnvironment $plan) $remove
+        $child = $null
+        $deadline = (Get-Date).AddSeconds(15)
+        while ((Get-Date) -lt $deadline -and -not $child) {
+            Start-Sleep -Milliseconds 400
+            $child = Get-CimInstance Win32_Process -Filter "ParentProcessId=$wrapper" -ErrorAction SilentlyContinue | Where-Object { $_.Name -eq 'php.exe' -and [string]$_.CommandLine -match [regex]::Escape($verb) } | Select-Object -First 1
+        }
+        Start-Sleep -Seconds 2
+        if (-not $child -or -not (Get-Process -Id $child.ProcessId -ErrorAction SilentlyContinue)) {
+            Stop-CmsProcessTree $wrapper
+            $failed++
+            Write-CmsLog 'FAIL' "$name did not keep running. Last log lines:"
+            Get-Content -LiteralPath $log -Tail 8 -ErrorAction SilentlyContinue | ForEach-Object { Write-CmsLog 'FAIL' "    $_" }
+            continue
+        }
+        $wrapperProc = Get-CimInstance Win32_Process -Filter "ProcessId=$wrapper" -ErrorAction SilentlyContinue
+        $entries = @(Read-CmsState | Where-Object { $_.name -ne $name })
+        $entries += [pscustomobject]@{
+            name = $name; pid = [int]$child.ProcessId; created = (Get-CreationKey $child); match = $verb
+            wrapper = $wrapper; wrapperCreated = (Get-CreationKey $wrapperProc); log = $log; started = (Get-Date).ToString('o')
+        }
+        Write-CmsState $entries
+        $extra = if ($name -eq 'email-worker') { " (only email queued at or after $($plan.cutoff))" } else { '' }
+        Write-CmsLog 'OK' ("{0} started: PID {1}{2} (log {3})" -f $name, $child.ProcessId, $extra, (Split-Path $log -Leaf))
+    }
+    return $failed
+}
+
+# Processes that must not run with this stack: email/scheduler workers not started by these scripts
+# (the managed jobs above and the scheduler's schedule:run children are expected) and the Node API.
 function Get-CmsForbiddenProcesses {
+    $own = @(Read-CmsState | Where-Object { $Cms.JobNames -contains $_.name } | ForEach-Object { [int]$_.pid })
     $found = @()
     $found += @(Get-CimInstance Win32_Process -Filter "Name='php.exe'" -ErrorAction SilentlyContinue |
-        Where-Object { [string]$_.CommandLine -match 'emails:work|schedule:work|schedule:run|queue:work|queue:listen' })
+        Where-Object { [string]$_.CommandLine -match 'emails:work|schedule:work|schedule:run|queue:work|queue:listen' } |
+        Where-Object { $own -notcontains [int]$_.ProcessId -and $own -notcontains [int]$_.ParentProcessId })
     $found += @(Get-CimInstance Win32_Process -Filter "Name='node.exe'" -ErrorAction SilentlyContinue |
         Where-Object { [string]$_.CommandLine -like "*$($Cms.Root)\server*" -or [string]$_.CommandLine -match 'server[\\/](src|dist)[\\/]server' })
     return $found
