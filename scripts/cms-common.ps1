@@ -36,6 +36,8 @@ $Cms.MonitorLockFile = Join-Path $Cms.StateDir 'cms-monitor.lock'
 $Cms.MonitorStopFlag = Join-Path $Cms.StateDir 'cms-monitor-stop.flag'
 # Written by stop-cms.ps1: "keep the servers stopped" until start-cms.ps1 runs or Apache starts again.
 $Cms.HoldFlag = Join-Path $Cms.StateDir 'cms-hold.flag'
+# Written by backend-php\scripts\local-db\switch-database.ps1: the only database this machine may run on.
+$Cms.ExpectedDbFile = Join-Path $Cms.StateDir 'expected-database.txt'
 $Cms.ApiUrl = "http://127.0.0.1:$($Cms.BackendPort)"
 $Cms.FrontendUrl = "http://127.0.0.1:$($Cms.FrontendPort)"
 $Cms.AllOrigins = @($Cms.PrimaryOrigin) + $Cms.ExtraOrigins
@@ -435,6 +437,13 @@ function Test-CmsHealth([int]$apiWait = 30, [int]$frontWait = 60, [switch]$Quiet
     $p = Invoke-CmsHttpRetry "$($Cms.FrontendUrl)/api/health"
     if ($p.Status -eq 200 -and $p.Body -match '"database"') { if (-not $Quiet) { Write-CmsLog 'OK' "Vite proxies /api to the PHP API at $($Cms.ApiUrl)" } }
     else { $ok = $false; Write-CmsLog 'FAIL' ("Vite /api proxy check failed (HTTP {0}); is VITE_API_PROXY_TARGET wrong?" -f $p.Status) }
+    if (-not $Quiet) {
+        # The dev server must serve only the frontend (vite.config.ts server.fs): project files such
+        # as backend sources, private uploads, logs and dumps must be refused.
+        $leak = Invoke-CmsHttp "$($Cms.FrontendUrl)/backend-php/composer.json"
+        if ($leak.Status -eq 403) { Write-CmsLog 'OK' 'Vite refuses to serve files outside src/, public/ and node_modules/' }
+        else { $ok = $false; Write-CmsLog 'FAIL' ("Vite served a backend file (HTTP {0}); check server.fs in vite.config.ts before using the CMS." -f $leak.Status) }
+    }
     return $ok
 }
 
