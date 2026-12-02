@@ -62,11 +62,19 @@ export function getPasswordChecklist(password: string) {
   return PASSWORD_RULES.map((rule) => ({ ...rule, passed: rule.test(password) }))
 }
 
+// bcrypt ignores everything after 72 bytes, so a longer password would be silently truncated.
+// Kept identical to backend-php AuthValidation::password() (MAX_PASSWORD_BYTES).
+export const MAX_PASSWORD_BYTES = 72
+export const PASSWORD_TOO_LONG_MESSAGE = `Password must be at most ${MAX_PASSWORD_BYTES} bytes long.`
+
 export const passwordSchema = z.string().superRefine((value, ctx) => {
   for (const rule of PASSWORD_RULES) {
     if (!rule.test(value)) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: `Password needs ${rule.label.toLowerCase()}.` })
     }
+  }
+  if (new TextEncoder().encode(value).length > MAX_PASSWORD_BYTES) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: PASSWORD_TOO_LONG_MESSAGE })
   }
 })
 

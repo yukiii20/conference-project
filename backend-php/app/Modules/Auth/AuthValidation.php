@@ -14,6 +14,8 @@ use App\Validation\Z;
 final class AuthValidation
 {
     public const APPROVAL_ROLE_CODES = ['author', 'reviewer', 'session_chair', 'staff', 'manager'];
+    /** bcrypt input limit; also enforced by the client (src/lib/validation.ts). */
+    public const MAX_PASSWORD_BYTES = 72;
     public const AUDIENCE_ROLE = 'attendee';
     public const SIGNUP_ROLE_CODES = ['author', 'reviewer', 'session_chair', 'staff', 'manager', 'attendee'];
     public const LOGIN_ROLE_CODES = ['author', 'reviewer', 'session_chair', 'staff', 'manager', 'convenor', 'attendee'];
@@ -62,6 +64,11 @@ final class AuthValidation
                 if (!$test($value)) {
                     $ctx->addIssue(['code' => 'custom', 'message' => "Password needs {$label}."]);
                 }
+            }
+            // bcrypt ignores bytes beyond 72; refuse instead of silently truncating (audit SEC-06).
+            // Same rule and message as src/lib/validation.ts passwordSchema.
+            if (strlen($value) > self::MAX_PASSWORD_BYTES) {
+                $ctx->addIssue(['code' => 'custom', 'message' => 'Password must be at most ' . self::MAX_PASSWORD_BYTES . ' bytes long.']);
             }
         });
     }

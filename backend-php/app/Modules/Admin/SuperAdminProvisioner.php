@@ -24,8 +24,6 @@ use App\Support\Audit;
  */
 final class SuperAdminProvisioner
 {
-    /** bcrypt silently ignores bytes beyond 72. */
-    public const MAX_PASSWORD_BYTES = 72;
 
     /** @return list<string> human-readable policy problems; empty when acceptable */
     public static function passwordProblems(string $password, string $email): array
@@ -37,9 +35,7 @@ final class SuperAdminProvisioner
                 $problems[] = (string) $issue['message'];
             }
         }
-        if (strlen($password) > self::MAX_PASSWORD_BYTES) {
-            $problems[] = 'Password must be at most ' . self::MAX_PASSWORD_BYTES . ' bytes.';
-        }
+        // The 72-byte bcrypt limit comes from AuthValidation::password() above.
         if (mb_strlen($password) < 12) {
             $problems[] = 'An administrator password needs at least 12 characters.';
         }
