@@ -5,6 +5,20 @@ REM Installs dependencies first so packages added in a pull are never missing.
 
 cd /d "%~dp0"
 
+REM This is NOT how the application runs. The application is the PHP backend started by
+REM start-cms.bat (or automatically with XAMPP Apache; see XAMPP_AUTOMATIC_STARTUP.md).
+echo.
+echo ============================================================================
+echo  start.bat starts the ORIGINAL NODE REFERENCE backend (migration comparison
+echo  only), using server\.env. It is not the Conference CMS application.
+echo  To run the application use start-cms.bat or start Apache in XAMPP.
+echo ============================================================================
+set /p CMS_NODE_CONFIRM=Type NODE to start the reference stack anyway, anything else to stop: 
+if /i not "%CMS_NODE_CONFIRM%"=="NODE" (
+  echo Nothing was started.
+  exit /b 0
+)
+
 REM The backend starts even without MySQL, but then every page that needs data fails.
 REM Stop here with a clear message instead (see LOCAL_SETUP.md, "Start MySQL").
 netstat -an | find ":3306" | find "LISTENING" >nul

@@ -1,5 +1,8 @@
 # Local setup (Windows)
 
+> **Note (2026-12-02):** this guide describes the original **Node** stack, which is now kept only as the migration reference. The application runs on the PHP backend: see `XAMPP_AUTOMATIC_STARTUP.md` (start/stop), `DATABASE_SETUP.md` (working database) and `EMAIL_SYSTEM_SETUP.md`. `start.bat` now asks for confirmation before starting the Node reference.
+
+
 How to run the Conference Management System on your own computer against a local MySQL server.
 The old hosted (Aiven) database is no longer used anywhere in this setup.
 
