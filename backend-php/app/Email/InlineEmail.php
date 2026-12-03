@@ -6,6 +6,7 @@ namespace App\Email;
 
 use App\Core\Json;
 use App\Db\Db;
+use App\Support\Timezone;
 
 final class InlineEmail
 {
@@ -49,7 +50,8 @@ final class InlineEmail
                 ]);
                 return;
             }
-            $messageId = EmailDelivery::send($row['recipient_email'], $row['subject'], EmailRenderer::render($body, $data), (string) $id);
+            [$subject, $shown] = self::withLocalTimes($row, $data);
+            $messageId = EmailDelivery::send($row['recipient_email'], $subject, EmailRenderer::render($body, $shown), (string) $id);
         } catch (DeliveryException $exception) {
             self::failed($id, $row['attempts'], $data, $exception->getMessage(), $exception->isFinal());
             return;
@@ -61,6 +63,31 @@ final class InlineEmail
             "UPDATE email_logs SET status = 'sent', sent_at = NOW(3), provider_message_id = ?, template_data = ? WHERE id = ?",
             [$messageId, self::redacted($data), $id],
         );
+    }
+
+    /**
+     * Senders store due_at / starts_at as UTC timestamps; people get them in the conference's time
+     * zone. Only the outgoing copy changes, never the stored row.
+     * @return array{0: string, 1: array}
+     */
+    private static function withLocalTimes(array $row, array $data): array
+    {
+        $pattern = '/\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z/';
+        $keys = array_filter(['due_at', 'starts_at'], static fn (string $k): bool => is_string($data[$k] ?? null) && preg_match($pattern, $data[$k]) === 1);
+        if ($keys === []) {
+            return [$row['subject'], $data];
+        }
+        $zone = $row['conference_id'] === null ? null
+            : (Db::pool()->first('SELECT timezone FROM conferences WHERE id = ? LIMIT 1', [$row['conference_id']])['timezone'] ?? null);
+        $zone = $zone ?: Timezone::PLATFORM;
+        $format = static fn (array $m): string => (new \DateTimeImmutable($m[0]))->setTimezone(new \DateTimeZone($zone))->format('j F Y, g:i a') . " ($zone)";
+        $subject = $row['subject'];
+        foreach ($keys as $key) {
+            $local = preg_replace_callback($pattern, $format, $data[$key]);
+            $subject = str_replace($data[$key], $local, $subject);
+            $data[$key] = $local;
+        }
+        return [$subject, $data];
     }
 
     private static function loadBody(string $key, ?string $conference, array $data): ?string
@@ -79,6 +106,9 @@ final class InlineEmail
         // PHP-only template with a built-in default, so no reference-data row is required.
         if ($body === null && $key === \App\Modules\Auth\EmailVerification::TEMPLATE_KEY) {
             return \App\Modules\Auth\EmailVerification::DEFAULT_BODY;
+        }
+        if ($body === null && $key === EmailHealth::TEST_TEMPLATE_KEY) {
+            return EmailHealth::TEST_BODY;
         }
         return $body;
     }

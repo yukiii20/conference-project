@@ -6,6 +6,8 @@ namespace App\Jobs;
 
 use App\Db\Connection;
 use App\Db\Db;
+use App\Core\Env;
+use App\Email\EmailQuota;
 use App\Email\EmailSafety;
 use App\Email\InlineEmail;
 
@@ -35,8 +37,17 @@ final class EmailWorker
         return true;
     }
 
-    /** @return bool whether the worker was allowed to run */
-    public static function run(?string $conference = null): bool
+    /** Created by the stop scripts to ask a running worker to finish its current message and exit. */
+    public static function stopFile(): string
+    {
+        return storage_path('framework/email-worker.stop');
+    }
+
+    /**
+     * @param (callable(): bool)|null $shouldStop checked between messages; unsent claimed rows go back to the queue
+     * @return bool whether the worker was allowed to run
+     */
+    public static function run(?string $conference = null, ?callable $shouldStop = null): bool
     {
         if (!EmailSafety::workerEnabled()) {
             return false;
@@ -51,6 +62,10 @@ final class EmailWorker
                  ORDER BY queued_at LIMIT ? FOR UPDATE SKIP LOCKED",
                 [InlineEmail::MAX_ATTEMPTS, ...$scopeParams, self::BATCH_SIZE],
             ), 'id');
+            if ($ids !== [] && Env::get('EMAIL_MODE') !== 'console') {
+                // Never send past the provider's daily cap; the rest stays queued for the next UTC day.
+                $ids = array_slice($ids, 0, EmailQuota::sendableNow($conn));
+            }
             if ($ids !== []) {
                 $conn->run("UPDATE email_logs SET status = 'sending' WHERE id IN (?)", [$ids]);
             }
@@ -64,7 +79,12 @@ final class EmailWorker
              FROM email_logs WHERE id IN (?)',
             [$ids],
         );
-        foreach ($rows as $row) {
+        foreach ($rows as $i => $row) {
+            if ($shouldStop !== null && $shouldStop()) {
+                Db::run("UPDATE email_logs SET status = 'queued' WHERE id IN (?) AND status = 'sending'",
+                    [array_column(array_slice($rows, $i), 'id')]);
+                break;
+            }
             try {
                 InlineEmail::processClaimed($row);
             } catch (\Throwable) {

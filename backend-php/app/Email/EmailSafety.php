@@ -9,7 +9,11 @@ use App\Core\Env;
 /**
  * Fail-closed guards that keep application email from leaving the machine by accident.
  *
- * Two independent layers:
+ * Three independent layers:
+ *  0. Database guard (worker and every outbound transport): real mail leaves only from a working
+ *     database (Env::WORKING_DATABASES; in production, the production database). Test, verification
+ *     and restore databases can never send, whatever else is configured. A loopback SMTP catcher is
+ *     exempt because it relays nothing.
  *  1. Recipient guard (every outbound transport: smtp, brevo). Outside production a recipient must
  *     match EMAIL_ALLOWED_RECIPIENTS (exact addresses and/or "@domain" entries); an empty list
  *     blocks everyone. In production the list is optional (staging can set it), and reserved
@@ -83,12 +87,35 @@ final class EmailSafety
         return false;
     }
 
+    /** True when the configured transport can reach the outside world (not console, not a loopback catcher). */
+    public static function transportIsExternal(): bool
+    {
+        return match (Env::get('EMAIL_MODE')) {
+            'brevo' => true,
+            'smtp' => !in_array(strtolower((string) Env::get('SMTP_HOST')), ['127.0.0.1', 'localhost', '::1'], true),
+            default => false,
+        };
+    }
+
+    /** Whether the connected database may send real email. */
+    public static function databaseMayDeliver(): bool
+    {
+        $name = strtolower((string) Env::get('DB_NAME'));
+        if (preg_match('/(^|_)(test|verify|restore)(_|$)/', $name)) {
+            return false;
+        }
+        return Env::isProduction() || in_array($name, Env::WORKING_DATABASES, true);
+    }
+
     /**
      * Throws a permanent DeliveryException when this recipient must not be sent to through an
      * outbound transport. Called by EmailDelivery for every non-console mode, before connecting.
      */
     public static function assertDeliverable(string $recipient): void
     {
+        if (self::transportIsExternal() && !self::databaseMayDeliver()) {
+            throw new DeliveryException('Not delivered: this database is not allowed to send real email.', permanent: true);
+        }
         $allowList = Env::get('EMAIL_ALLOWED_RECIPIENTS') ?? [];
         if (Env::isProduction()) {
             if (self::isReservedRecipient($recipient)) {
@@ -110,6 +137,9 @@ final class EmailSafety
     /** Whether the queue worker may claim/recover rows in this process. */
     public static function workerEnabled(): bool
     {
+        if (self::transportIsExternal() && !self::databaseMayDeliver()) {
+            return false;
+        }
         $flag = Env::get('EMAIL_WORKER_ENABLED');
         if (Env::isProduction()) {
             return $flag !== 'false';

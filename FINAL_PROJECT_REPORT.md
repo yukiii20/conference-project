@@ -7,6 +7,11 @@ XAMPP Apache front door. Branch `php-backend`; nothing pushed. Rollback point: t
 Legend — **Implemented**: code/docs committed · **Verified**: a test or live check passed after the change ·
 **Partial** · **Not tested** · **Blocked** · **Needs your approval**.
 
+> **Update 2026-12-03.** The working database `conference_cms_local` and its Super Admin now exist and are in use, so
+> sections 8, 9 and 19 (items 1-3) are done. Section 10 is superseded: Brevo (HTTP API, as in the original deployment) is
+> implemented and tested locally, but the key must be re-entered by you and **no real email has been sent**. Current task
+> list: `REMAINING_TASKS.md`; email details: `EMAIL_SYSTEM_SETUP.md` section 8.
+
 ## 1. Executive summary
 
 The application is locally operational on the PHP backend with all 368 canonical routes present, and the

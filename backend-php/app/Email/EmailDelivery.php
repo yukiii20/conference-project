@@ -7,6 +7,7 @@ namespace App\Email;
 use App\Core\Env;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Exception\RequestException;
 use GuzzleHttp\Exception\TransferException;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\Mailer\Exception\UnexpectedResponseException;
@@ -16,8 +17,12 @@ use Symfony\Component\Mime\Email;
 
 final class EmailDelivery
 {
+    private const CURLE_PEER_FAILED_VERIFICATION = 60;
+
     /** @var list<array{to: string, subject: string, body: array}>|null Test-only capture (see fake()). */
     private static ?array $captured = null;
+    /** Test-only Guzzle handler for the Brevo client (see fakeBrevo()). */
+    private static mixed $brevoHandler = null;
 
     /** @param ?string $reference the email_logs id, used for a stable Message-ID */
     public static function send(string $to, string $subject, array $body, ?string $reference = null): ?string
@@ -45,6 +50,33 @@ final class EmailDelivery
             throw new \LogicException('EmailDelivery::fake() is only available when NODE_ENV=test.');
         }
         self::$captured = [];
+    }
+
+    /** Tests only: answers Brevo API calls from a Guzzle handler instead of the network. Null restores it. */
+    public static function fakeBrevo(?callable $handler): void
+    {
+        if ($handler !== null && !Env::isTest()) {
+            throw new \LogicException('EmailDelivery::fakeBrevo() is only available when NODE_ENV=test.');
+        }
+        self::$brevoHandler = $handler;
+    }
+
+    /**
+     * Client for https://api.brevo.com. Certificate verification always stays on. PHP for Windows ships
+     * without a CA list, so unless php.ini names one, the Windows certificate store is used.
+     */
+    public static function brevoClient(): Client
+    {
+        $options = ['base_uri' => 'https://api.brevo.com/v3/', 'timeout' => 8, 'connect_timeout' => 8,
+            'http_errors' => false, 'allow_redirects' => false,
+            'headers' => ['Accept' => 'application/json', 'api-key' => (string) Env::get('BREVO_API_KEY')]];
+        if (PHP_OS_FAMILY === 'Windows' && !ini_get('curl.cainfo') && !ini_get('openssl.cafile')) {
+            $options['curl'] = [CURLOPT_SSL_OPTIONS => CURLSSLOPT_NATIVE_CA];
+        }
+        if (self::$brevoHandler !== null) {
+            $options['handler'] = self::$brevoHandler;
+        }
+        return new Client($options);
     }
 
     /** @return list<array{to: string, subject: string, body: array}> */
@@ -130,8 +162,8 @@ final class EmailDelivery
 
     /**
      * Brevo HTTP API, classified like SMTP: no connection is transient; a timeout after the
-     * request was sent is uncertain; 429/5xx and auth/config errors (401/403) are transient;
-     * other 4xx (bad address or payload) are permanent.
+     * request was sent is uncertain; 429/5xx, exhausted credits (402) and auth/config errors
+     * (401/403) are transient; other 4xx (bad address or payload) are permanent.
      */
     private static function brevo(string $to, string $subject, array $body): ?string
     {
@@ -141,19 +173,15 @@ final class EmailDelivery
             $sender['name'] = $from->getName();
         }
         try {
-            $response = (new Client())->post('https://api.brevo.com/v3/smtp/email', [
-                'headers' => ['Accept' => 'application/json', 'api-key' => Env::get('BREVO_API_KEY')],
+            $response = self::brevoClient()->post('smtp/email', [
                 'json' => ['sender' => $sender, 'to' => [['email' => $to]], 'subject' => $subject,
                     'htmlContent' => $body['html'], 'textContent' => $body['text']],
-                'timeout' => 8,
-                'connect_timeout' => 8,
-                'http_errors' => false,
-                'allow_redirects' => false,
             ]);
-        } catch (ConnectException) {
-            throw new DeliveryException('Brevo could not be reached; will retry.');
-        } catch (TransferException) {
-            throw new DeliveryException('Brevo delivery outcome unknown; automatic retry suppressed.', uncertain: true);
+        } catch (TransferException $e) {
+            if (self::requestMayHaveArrived($e)) {
+                throw new DeliveryException('Brevo delivery outcome unknown; automatic retry suppressed.', uncertain: true);
+            }
+            throw new DeliveryException('Brevo could not be reached' . self::certificateHint($e) . '; will retry.');
         }
         $status = $response->getStatusCode();
         if ($status < 200 || $status >= 300) {
@@ -161,6 +189,29 @@ final class EmailDelivery
         }
         $data = json_decode((string) $response->getBody(), true);
         return is_string($data['messageId'] ?? null) ? $data['messageId'] : null;
+    }
+
+    /**
+     * Guzzle also reports a timeout or dropped connection AFTER the request was sent as a
+     * ConnectException. Brevo may have accepted that message, so it must not be retried.
+     */
+    private static function requestMayHaveArrived(TransferException $e): bool
+    {
+        $context = $e instanceof ConnectException || $e instanceof RequestException ? $e->getHandlerContext() : [];
+        return match ($context['errno'] ?? null) {
+            null => !$e instanceof ConnectException,
+            CURLE_COULDNT_RESOLVE_PROXY, CURLE_COULDNT_RESOLVE_HOST, CURLE_COULDNT_CONNECT, CURLE_SSL_CONNECT_ERROR,
+            self::CURLE_PEER_FAILED_VERIFICATION, CURLE_SSL_CACERT_BADFILE => false,
+            CURLE_OPERATION_TIMEOUTED => (float) ($context['pretransfer_time'] ?? 1) > 0,
+            default => true,
+        };
+    }
+
+    public static function certificateHint(TransferException $e): string
+    {
+        $context = $e instanceof ConnectException || $e instanceof RequestException ? $e->getHandlerContext() : [];
+        return in_array($context['errno'] ?? null, [self::CURLE_PEER_FAILED_VERIFICATION, CURLE_SSL_CACERT_BADFILE], true)
+            ? ' (its HTTPS certificate could not be verified)' : '';
     }
 
     public static function brevoError(int $status, string $details): DeliveryException
@@ -171,7 +222,7 @@ final class EmailDelivery
         }
         $details = (string) preg_replace('/(?<=token=)[A-Za-z0-9_-]+/i', '[redacted]', $details);
         $message = "Brevo API error $status: " . mb_substr($details, 0, 500);
-        $transient = $status === 429 || $status >= 500 || $status === 401 || $status === 403;
+        $transient = $status === 429 || $status === 402 || $status >= 500 || $status === 401 || $status === 403;
         return new DeliveryException($message, permanent: !$transient);
     }
 }

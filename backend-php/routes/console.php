@@ -1,5 +1,8 @@
 <?php
 
+use App\Core\Env;
+use App\Email\DeliveryException;
+use App\Email\EmailHealth;
 use App\Email\EmailSafety;
 use App\Jobs\EmailWorker;
 use App\Support\Log;
@@ -15,19 +18,30 @@ Artisan::command('emails:work {--once : Process one batch and exit}', function (
         EmailWorker::run();
         return 0;
     }
+    // Stop scripts create this file so the worker finishes its current message before exiting.
+    $stopFile = EmailWorker::stopFile();
+    @unlink($stopFile);
+    $stopping = static function () use ($stopFile): bool {
+        clearstatcache(true, $stopFile);
+        return is_file($stopFile);
+    };
     try {
         EmailWorker::recover();
     } catch (\Throwable) {
         Log::error('Email worker startup recovery failed.');
     }
-    while (true) {
+    while (!$stopping()) {
         try {
-            EmailWorker::run();
+            EmailWorker::run(null, $stopping);
         } catch (\Throwable) {
             Log::error('Email worker could not process the batch.');
         }
-        sleep(10);
+        for ($i = 0; $i < 10 && !$stopping(); $i++) {
+            sleep(1);
+        }
     }
+    @unlink($stopFile);
+    return 0;
 })->purpose('Process due application email in batches');
 
 /*
@@ -127,3 +141,49 @@ Artisan::command(
         return 0;
     },
 )->purpose('Recovery: set a new password for a platform administrator');
+
+/*
+ * Email health and the one-message delivery test (EMAIL_SYSTEM_SETUP.md section 8). Keys are never printed.
+ */
+Artisan::command(
+    'emails:check {--provider : Also ask Brevo whether the key and sender are accepted (sends nothing)} {--require-test : Fail unless a test email has been sent successfully}',
+    function () {
+        $failed = false;
+        foreach (EmailHealth::report((bool) $this->option('provider'), (bool) $this->option('require-test')) as [$level, $label, $detail]) {
+            $failed = $failed || $level === 'FAIL';
+            $this->line(sprintf('  %-5s %-18s %s', $level, $label, $detail));
+        }
+        return $failed ? 1 : 0;
+    },
+)->purpose('Check the email configuration and queue without sending anything');
+
+Artisan::command(
+    'emails:test {--database= : Name of the connected database, to confirm the source} {--to= : The approved recipient}',
+    function () use ($cmsConfirmDatabase) {
+        if (!$cmsConfirmDatabase($this)) {
+            return 2;
+        }
+        $to = strtolower(trim((string) $this->option('to')));
+        if (Env::get('EMAIL_MODE') === 'console') {
+            $this->error('EMAIL_MODE=console sends nothing. Configure a provider first (EMAIL_SYSTEM_SETUP.md section 8).');
+            return 1;
+        }
+        try {
+            EmailSafety::assertDeliverable($to);
+        } catch (DeliveryException $e) {
+            $this->error($e->getMessage());
+            return 1;
+        }
+        if (!$this->confirm("Send ONE real email to {$to} now?", false)) {
+            $this->warn('Nothing was sent.');
+            return 1;
+        }
+        $result = EmailHealth::sendTest($to);
+        if ($result['status'] !== 'sent') {
+            $this->error('Not sent: ' . ($result['error_message'] ?? 'still queued'));
+            return 1;
+        }
+        $this->info('The provider accepted the message. Delivery is confirmed only when it arrives: check the inbox and the spam folder.');
+        return 0;
+    },
+)->purpose('Send one test email to an approved recipient');

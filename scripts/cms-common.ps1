@@ -167,8 +167,20 @@ function Stop-CmsProcessTree([int]$processId) {
     while ((Get-Process -Id $processId -ErrorAction SilentlyContinue) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 200 }
 }
 
+# Asks the email worker to finish the message it is sending and exit (app\Jobs\EmailWorker::stopFile).
+# Killing it mid-send could leave an email that Brevo accepted marked unsent, and so sent twice.
+function Request-EmailWorkerStop([int]$processId) {
+    $flag = Join-Path $Cms.Backend 'storage\framework\email-worker.stop'
+    try { Set-Content -LiteralPath $flag -Value (Get-Date -Format o) -Encoding ascii -ErrorAction Stop } catch { return }
+    # One SMTP conversation can take several 8 s timeouts; normal stops take about a second.
+    $deadline = (Get-Date).AddSeconds(30)
+    while ((Get-Process -Id $processId -ErrorAction SilentlyContinue) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 250 }
+    Remove-Item -LiteralPath $flag -Force -ErrorAction SilentlyContinue
+}
+
 function Stop-TrackedEntry($entry) {
     $stopped = $false
+    if ($entry.name -eq 'email-worker' -and (Test-TrackedAlive $entry)) { Request-EmailWorkerStop ([int]$entry.pid); $stopped = $true }
     if (Test-TrackedAlive $entry) { Stop-CmsProcessTree ([int]$entry.pid); $stopped = $true }
     # The cmd.exe wrapper normally ends with its child; stop it too if it is still the same process.
     if ($entry.wrapper) {

@@ -16,7 +16,9 @@ final class EmailRenderer
             if ($value === null) {
                 $unresolved[$match[1]] = true;
             }
-            return $value === null ? $match[0] : self::escape(JsString::from($value));
+            return $value === null ? $match[0] : str_replace(["
+", "
+"], '<br>', self::escape(JsString::from($value)));
         }, $template);
         if ($unresolved !== []) {
             // Names only (never values): a template expects data its sender does not supply.

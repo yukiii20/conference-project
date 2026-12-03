@@ -32,6 +32,15 @@ final class EmailQuota
         return (int) ($row['c'] ?? 0);
     }
 
+    /** How many more messages the provider's daily cap still allows; the worker never claims beyond it. */
+    public static function sendableNow(?Connection $conn = null): int
+    {
+        $row = ($conn ?? Db::pool())->first(
+            "SELECT COUNT(*) AS c FROM email_logs WHERE status IN ('sent','delivered','bounced') AND sent_at >= UTC_DATE()",
+        );
+        return max(0, self::dailyLimit() - (int) ($row['c'] ?? 0));
+    }
+
     /** @return array{limit: int, used: int, remaining: int} */
     public static function snapshot(?Connection $conn = null): array
     {
