@@ -144,12 +144,17 @@ async function performFetch(url: string, method: string, options: RequestOptions
 /** Fired on window after any successful POST/PATCH/PUT/DELETE through this client. */
 export const API_SAVED_EVENT = 'cms:api-saved'
 
+let savesInFlight = 0
+/** True while a POST/PATCH/PUT/DELETE made through this client has not been answered yet. */
+export const isSaving = () => savesInFlight > 0
+
 async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const method = options.method ?? 'GET'
   const url = buildUrl(path, options.query)
 
   if (method !== 'GET') {
-    const data = await performFetch(url, method, options)
+    savesInFlight++
+    const data = await performFetch(url, method, options).finally(() => savesInFlight--)
     clearGetCache()
     // Lets the unsaved-changes guard (DirtyGuard) know a save went through, including saves
     // made by a plain button rather than a <form> submit.

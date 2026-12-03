@@ -1,111 +1,83 @@
-# Remaining tasks (updated 2026-12-03, after the Brevo work)
+# Remaining tasks (updated 2026-12-03, after final verification)
 
-This is the one file to read first. It replaces the lost final message of the previous session.
-Detail lives in the reports listed at the end.
+Read this file first. The application works on this computer with the real database and Brevo email.
+**It is not ready for public use yet** (section 3).
 
-**Where things stand:** the application runs on the clean working database `conference_cms_local` with a Super Admin.
-Email is ready for Brevo but **still off**: the Brevo key is not stored anywhere in this project, so only you can enter it.
+## 1. Your tasks, most important first
 
-## 1. Current status
+### 1.1 Move the project out of OneDrive (about 10 minutes)
+OneDrive is signed in and starts when you sign in to Windows. Windows marks the project files, including `.env` with the
+Brevo key and database passwords, as waiting to upload.
 
-| Area | Status |
-|---|---|
-| Application and XAMPP startup | Running; starts with Apache |
-| Database | `conference_cms_local`, pinned. No synthetic email in it |
-| Super Admin | Created |
-| Scheduler | Running |
-| Real email | **Off.** Brevo tested locally only; no real email has been sent |
-| Synthetic emails in `conference_cms_php_test` | Untouched, and now blocked from sending by an extra guard |
-
-## 2. Your tasks: turn on Brevo email
-
-1. **Copy the old key:** Render → the backend service → Environment → `BREVO_API_KEY`. If it is gone, generate a new key
-   in the same Brevo account (Settings → SMTP & API → API Keys). Look at `MAIL_FROM` there too.
-2. **Enter it** at the hidden prompt. Never paste it into a chat.
+1. Quit OneDrive if its icon is near the clock.
+2. Run:
    ```powershell
-   cd "C:\Users\ADMIN\OneDrive\Desktop\conference project\backend-php"
-   powershell -ExecutionPolicy Bypass -File scripts\local-db\configure-email.ps1
+   cd "C:\Users\ADMIN\OneDrive\Desktop\conference project"
+   powershell -ExecutionPolicy Bypass -File scripts\move-out-of-onedrive.ps1 -CheckOnly
+   powershell -ExecutionPolicy Bypass -File scripts\move-out-of-onedrive.ps1
    ```
-3. **Send one test email** to the address you approved:
-   ```powershell
-   php artisan emails:test --database=conference_cms_local --to=<approved address>
-   ```
-4. **After it arrives, turn on automatic sending:**
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File scripts\local-db\configure-email.ps1 -EnableWorker
-   ```
+3. Check http://localhost, then delete the old folder and empty the OneDrive recycle bin.
+4. Look at onedrive.com. If the folder was ever uploaded, replace the Brevo key and database passwords
+   (`SECURITY_AUDIT.md` section 3).
 
-Problems? Run `php artisan emails:check --provider` and see `EMAIL_SYSTEM_SETUP.md` section 8.3.
+The check mode was run and passed. The move itself was not run.
 
-## 3. Your task: backups
-
-No backup of the working database exists yet. Make one and prove it restores (asks for the MySQL root password):
-
+### 1.2 Stop other devices on your network reaching MySQL and XAMPP
+MySQL (3306, 33060) and Apache (80, 443) listen on every network interface, firewall rules allow them, and your network is
+marked Public. The CMS itself accepts only this computer, but MySQL and `C:\xampp\htdocs` over HTTPS do not.
+In PowerShell **as administrator**:
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\local-db\backup.ps1
-powershell -ExecutionPolicy Bypass -File scripts\local-db\restore-test.ps1
+Disable-NetFirewallRule -DisplayName 'Port 3306','Port 33060','mysqld','Apache HTTP Server','httpd.exe'
 ```
+The CMS keeps working. Other devices can then no longer open your XAMPP sites; undo with `Enable-NetFirewallRule` and the
+same names.
 
-## 4. Credentials you need (never share them in a conversation)
+### 1.3 Backups
+A backup was made and restored successfully. Repeat regularly, and copy backups to another disk:
+```powershell
+powershell -ExecutionPolicy Bypass -File backend-php\scripts\local-db\backup.ps1
+```
+They are in `%LOCALAPPDATA%\ConferenceCMS\backups`, readable only by your account, SYSTEM and Administrators.
 
-| What | Where you type it |
+## 2. Unfinished verification
+
+The computer ran low on memory and the long test runs were stopped. They were not restarted.
+
+| Check | Result |
 |---|---|
-| Brevo API key | Only at the hidden prompt of `configure-email.ps1` |
-| MySQL `root` password | Only at MySQL's own prompt (restore test) |
+| Browser tests (118) | 115 passed in the last run. 3 usability checks (convenor, manager, super admin) did not pass; two ended in crashes or never ran, and the convenor one failed a page check. All 3 passed in the previous full run |
+| API comparison, Node and PHP (88 scenarios) | 39 run: **25 identical (461 steps)**, 14 incomplete, 49 not run. One real difference was found (upload size, fixed). The other 13 mostly lack one-off test data from November |
+| Emails created by the browser tests | Not inspected. All 26 email types were checked separately the same day |
+| Slow database queries under load | Not measured. Live pages answer in about 45 ms with little data |
 
-The database passwords for the application are generated automatically.
+To finish these, close some programs (browsers used most of the memory) and ask for the tests to be run again.
 
-## 5. Decisions for you (not urgent)
+## 3. Before public use
 
-- **OneDrive.** The project is inside your OneDrive folder. If OneDrive syncs it, the `.env` passwords, uploads
-  and backups are copied to the cloud too. Consider excluding the folder from sync, or sending backups elsewhere
-  with `backup.ps1 -Destination <folder>`.
-- **Production:** hosting, HTTPS domain, durable file storage, and when to replace the Node service
-  (`DEPLOYMENT_GUIDE.md`).
-- **Optional clean-up:** `backend-php/.env.before-origin-fix`, the qpdf zip, `demo-video/work/`, and later `server/`
-  (`FINAL_CLEANUP_REPORT.md`).
-
-## 6. What the database session found and fixed
-
-| Problem | Result |
+| Need | Why |
 |---|---|
-| `provision.ps1` and `switch-database.ps1` treated success as failure, so **the steps you were given before could not have worked** | Fixed |
-| `provision.ps1` called its final check with a wrong option | Fixed |
-| The final check could not see the database triggers, so it always failed | Fixed (reads them with the backup account) |
-| New high-severity Laravel advisory, CVE-2026-142612 (crafted JSON can overload the API) | Patched: 12.73.0 → 12.75.0 |
+| A server with PHP-FPM (Docker image in `backend-php/`, never built here) | The local PHP server handles one request at a time |
+| A domain with HTTPS | Sign-in cookies and email links require it; links now point to `localhost` |
+| Your own sender domain verified in Brevo (SPF, DKIM, DMARC) | A gmail.com sender may be replaced or land in spam |
+| A new production database and durable file storage | Never copy a test database |
+| `EMAIL_ALLOWED_RECIPIENTS` emptied on that server only | Here, only approved addresses receive email |
+| Automatic off-site backups, monitoring, a load test and a rollback drill | None has been done |
 
-The setup sequence was then rehearsed on a temporary, separate MySQL server, since deleted: provision, switch,
-backup, restore test and rollback all succeeded. The API also worked on that database with its restricted
-account (admin sign-in, create and publish a conference). **Not rehearsed:** the password prompts (MySQL's and
-the Super Admin's), because they need a person typing, and the automatic CMS restart after the switch.
+Steps: `DEPLOYMENT_GUIDE.md`. `vercel.json` and `render.yaml` still point to the old Node service.
 
-## 7. Email work (2026-12-03)
+## 4. Useful commands
 
-| Problem found | Result |
+| Purpose | Command |
 |---|---|
-| PHP could not verify Brevo's HTTPS certificate, so every send would have failed | Fixed; verification stays on |
-| A timeout after sending was retried, which could send an email twice | Fixed |
-| Stopping Apache killed the worker mid-send, which could send an email twice | Fixed: it finishes the current message |
-| The worker could exceed Brevo's daily limit, and "no credits" lost the email for good | Fixed |
-| Nothing tied real sending to the working database | Fixed |
-| Due dates were sent as raw UTC timestamps; announcements lost their line breaks | Fixed |
+| Is everything running? | `status-cms.bat` |
+| Is email healthy? | in `backend-php`: `php artisan emails:check --provider` |
+| Stop automatic email | `backend-php\scripts\local-db\configure-email.ps1 -DisableWorker` |
+| Lost administrator password | in `backend-php`: `php artisan cms:reset-admin-password --database=conference_cms_local` |
 
-**Tests:** PHP 86/86, database integration 63/63 (on a temporary MySQL server, since deleted), local delivery of all
-26 emails. Frontend unchanged since 144/144 earlier the same day.
+Email only reaches addresses in `EMAIL_ALLOWED_RECIPIENTS` (`backend-php\.env`). Add an address **before** the system needs
+to write to it: a blocked message is not retried.
 
-**Not run:** real Brevo delivery, Node-vs-PHP contract suite, Playwright browser suite, Docker build, load test,
-production deployment, and an actual Apache stop with the worker running (its stop function was tested directly).
+## 5. Optional clean-up
 
-## 8. Previously completed work
-
-- Migration of the API from Node to PHP: all 368 routes.
-- Security hardening: sign-in, tokens, origins, rate limits, private files, email safety guards, dependencies.
-- Working-database tooling, command-line Super Admin creation, backups.
-- XAMPP automatic startup, with scheduler and email worker support.
-- Codebase clean-up, CI workflow, faster local API.
-
-Known open items accepted earlier: `FINAL_PROJECT_REPORT.md` section 18.
-
-**Reports:** `FINAL_PROJECT_REPORT.md` (overview), `DATABASE_SETUP.md`, `EMAIL_SYSTEM_SETUP.md`, `SECURITY_AUDIT.md`,
-`TESTING_REPORT.md`, `DEPLOYMENT_GUIDE.md`, `XAMPP_AUTOMATIC_STARTUP.md`, `HARDENING_PROGRESS.md`,
-`FINAL_CODEBASE_AUDIT.md`, `FINAL_CLEANUP_REPORT.md`.
+`demo-video/work/` (200 MB), the qpdf zip (27 MB), `backend-php/.env.before-origin-fix`, and later `server/`. The old `.env`
+copies in `.local-run/backup/` contain passwords; delete them once you no longer need to roll back.

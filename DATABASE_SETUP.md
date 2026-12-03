@@ -96,7 +96,7 @@ command cannot act on a database you did not intend. Every action is written to 
 ## 6. Backups
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\local-db\backup.ps1                       # -> backups\local-db\<timestamp>\
+powershell -ExecutionPolicy Bypass -File scripts\local-db\backup.ps1                       # -> %LOCALAPPDATA%\ConferenceCMS\backups\<timestamp>\
 powershell -ExecutionPolicy Bypass -File scripts\local-db\backup.ps1 -Destination E:\cms-backups -Keep 30
 ```
 
@@ -104,9 +104,9 @@ Each backup folder holds `conference_cms_local.sql` (full dump: schema, triggers
 transaction), `uploads.zip` (`storage-local`) and `manifest.json` (SHA-256 of both). The dump account's
 password is passed through a temporary option file readable only by you and deleted afterwards.
 
-- **Backups contain personal data and password hashes.** Keep them off shared folders; `backups\` is
-  git-ignored, excluded from the Docker image and refused by the dev server. Copy them to another disk for
-  real protection (the default folder is on the same disk as the database).
+- **Backups contain personal data and password hashes.** The default folder is outside the project, OneDrive and every
+  web root, and only your Windows account, SYSTEM and Administrators can open it. It is on the same disk as the
+  database, so also copy backups to another disk you control.
 - Schedule it daily if you like (Task Scheduler → "Start a program": `powershell.exe`, arguments
   `-ExecutionPolicy Bypass -File "<repo>\backend-php\scripts\local-db\backup.ps1"`). Not set up automatically.
 

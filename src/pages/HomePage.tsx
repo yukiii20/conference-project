@@ -16,7 +16,7 @@ import { CommunitySection } from '../components/landing/home/CommunitySection'
 import { NewsAndDates, buildKeyDates } from '../components/landing/home/NewsAndDates'
 import { ContactSection } from '../components/landing/home/ContactSection'
 import {
-  scrollBehavior,
+  scrollToSection,
   todayDateString,
   windowState,
   type Announcement,
@@ -234,7 +234,7 @@ export function HomePage() {
     if (!hash) return
     const el = sectionRefs.current[hash] ?? document.getElementById(hash)
     if (!el) return
-    el.scrollIntoView({ behavior: 'auto', block: 'start' })
+    scrollToSection(el)
     if (SECTION_IDS.includes(hash as SectionId)) setActiveSection(hash as SectionId)
   }, [headerHeight])
 
@@ -244,7 +244,7 @@ export function HomePage() {
     if (SECTION_IDS.includes(id as SectionId)) setActiveSection(id as SectionId)
     ignoreSpyRef.current = true
     if (ignoreSpyTimeoutRef.current) window.clearTimeout(ignoreSpyTimeoutRef.current)
-    el.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
+    scrollToSection(el)
     window.history.replaceState(null, '', `#${id}`)
     function stopIgnoring() {
       ignoreSpyRef.current = false
@@ -261,7 +261,7 @@ export function HomePage() {
   const goFeedback = useCallback(() => handleNavigate('suggestions'), [handleNavigate])
 
   const handleWatchDemo = useCallback(() => {
-    demoSectionRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
+    if (demoSectionRef.current) scrollToSection(demoSectionRef.current)
     const video = demoVideoRef.current
     if (video) {
       video.focus({ preventScroll: true })

@@ -270,6 +270,14 @@ function diff(a, b, p = '') {
   return [`${p || '.'}: node=${JSON.stringify(a)} php=${JSON.stringify(b)}`]
 }
 
+// These scenarios create accounts and change data: refuse any server without the seeded test conference.
+for (const base of [NODE, PHP]) {
+  const seeded = await fetch(base + '/api/conferences/e2e-conf').then((r) => r.status === 200, () => false)
+  if (!seeded) {
+    throw new Error('Refusing to run: ' + base + ' is not a seeded contract server (no e2e-conf conference).')
+  }
+}
+
 let failures = 0
 let total = 0
 for (const file of files) {

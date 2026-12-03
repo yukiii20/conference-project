@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ConfirmDialog } from '../../components/ui/Modal'
-import { API_SAVED_EVENT } from '../../lib/api'
+import { API_SAVED_EVENT, isSaving } from '../../lib/api'
 import { DirtyTracker, type TrackableControl } from '../../lib/dirtyTracker'
 
 type DirtyGuardValue = {
@@ -44,7 +44,7 @@ function asControl(target: EventTarget | null): TrackableControl | null {
  */
 export function DirtyGuardProvider({ children }: { children: ReactNode }) {
   const trackerRef = useRef(new DirtyTracker())
-  const [pending, setPending] = useState<{ proceed?: () => void } | null>(null)
+  const [pending, setPending] = useState<{ proceed?: () => void; whileSaving: boolean } | null>(null)
 
   const beginEdit = useCallback((event: { target: EventTarget | null }) => {
     const el = asControl(event.target)
@@ -59,13 +59,22 @@ export function DirtyGuardProvider({ children }: { children: ReactNode }) {
   }, [])
 
   useEffect(() => {
-    window.addEventListener(API_SAVED_EVENT, clearDirty)
-    return () => window.removeEventListener(API_SAVED_EVENT, clearDirty)
-  }, [clearDirty])
+    function onSaved() {
+      clearDirty()
+      // The person left while this save was still running: it has succeeded, so nothing is lost
+      // and the question no longer applies.
+      if (pending?.whileSaving) {
+        setPending(null)
+        pending.proceed?.()
+      }
+    }
+    window.addEventListener(API_SAVED_EVENT, onSaved)
+    return () => window.removeEventListener(API_SAVED_EVENT, onSaved)
+  }, [clearDirty, pending])
 
   const confirmLeave = useCallback((proceed?: () => void) => {
     if (!trackerRef.current.isDirty()) return true
-    setPending({ proceed })
+    setPending({ proceed, whileSaving: isSaving() })
     return false
   }, [])
 

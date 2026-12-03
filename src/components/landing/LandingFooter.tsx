@@ -3,6 +3,7 @@ import { ArrowRight, CalendarCheck, Mail, MapPin } from 'lucide-react'
 import { SITE } from '../../content/site'
 import { usePlatformSettings } from '../../lib/platformSettings'
 import { LogoMark } from './LandingHeader'
+import { scrollToSection } from './home/homeData'
 
 function gmailComposeHref(email: string): string {
   return `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(email)}`
@@ -29,7 +30,8 @@ export function LandingFooter() {
   function handleSectionLink(e: React.MouseEvent<HTMLAnchorElement>, hash: string) {
     e.preventDefault()
     if (location.pathname === '/') {
-      document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      const section = document.getElementById(hash.slice(1))
+      if (section) scrollToSection(section)
       window.history.replaceState(null, '', hash)
     } else {
       navigate(`/${hash}`)

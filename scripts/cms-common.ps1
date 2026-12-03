@@ -397,6 +397,9 @@ function Get-CmsOpcacheArgs([string]$php) {
     } catch { return '' }
 }
 
+# PHP's own defaults (2 MB uploads) reject papers the application allows; its limits apply instead.
+$CmsPhpLimits = '-d upload_max_filesize=101M -d post_max_size=105M -d memory_limit=512M '
+
 function Get-CmsComponents([string]$php, [string]$node) {
     $index = Join-Path $Cms.Backend 'public\index.php'
     $docroot = Join-Path $Cms.Backend 'public'
@@ -405,7 +408,7 @@ function Get-CmsComponents([string]$php, [string]$node) {
         @{
             name = 'backend'; label = 'Laravel API'; port = $Cms.BackendPort; logPrefix = 'php'; test = ${function:Test-IsCmsBackend}
             cwd = $Cms.Backend; match = "127.0.0.1:$($Cms.BackendPort)"; healthUrl = "$($Cms.ApiUrl)/api/health"
-            command = ('cmd.exe /d /c ""{0}" {4}-S 127.0.0.1:{1} -t "{2}" "{3}" 1>>"{{LOG}}" 2>&1"' -f $php, $Cms.BackendPort, $docroot, $index, (Get-CmsOpcacheArgs $php))
+            command = ('cmd.exe /d /c ""{0}" {4}{5}-S 127.0.0.1:{1} -t "{2}" "{3}" 1>>"{{LOG}}" 2>&1"' -f $php, $Cms.BackendPort, $docroot, $index, (Get-CmsOpcacheArgs $php), $CmsPhpLimits)
         },
         @{
             name = 'frontend'; label = 'React (Vite)'; port = $Cms.FrontendPort; logPrefix = 'vite'; test = ${function:Test-IsCmsFrontend}

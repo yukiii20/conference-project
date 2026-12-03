@@ -24,9 +24,9 @@ $Backend = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $Root = Split-Path $Backend -Parent
 $Mysql = 'C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe'
 if (-not $Backup) {
-    $Backup = Get-ChildItem -LiteralPath (Join-Path $Root 'backups\local-db') -Directory -ErrorAction SilentlyContinue |
+    $Backup = Get-ChildItem -LiteralPath (Join-Path $env:LOCALAPPDATA 'ConferenceCMS\backups') -Directory -ErrorAction SilentlyContinue |
         Where-Object { $_.Name -match '^\d{8}-\d{6}$' } | Sort-Object Name -Descending | Select-Object -First 1 -ExpandProperty FullName
-    if (-not $Backup) { throw 'No backup found in backups\local-db. Run scripts\local-db\backup.ps1 first.' }
+    if (-not $Backup) { throw 'No backup found in %LOCALAPPDATA%\ConferenceCMS\backups. Run scripts\local-db\backup.ps1 first.' }
 }
 $manifestPath = Join-Path $Backup 'manifest.json'
 $dump = Join-Path $Backup 'conference_cms_local.sql'

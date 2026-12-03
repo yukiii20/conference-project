@@ -7,10 +7,36 @@ XAMPP Apache front door. Branch `php-backend`; nothing pushed. Rollback point: t
 Legend — **Implemented**: code/docs committed · **Verified**: a test or live check passed after the change ·
 **Partial** · **Not tested** · **Blocked** · **Needs your approval**.
 
-> **Update 2026-12-03.** The working database `conference_cms_local` and its Super Admin now exist and are in use, so
-> sections 8, 9 and 19 (items 1-3) are done. Section 10 is superseded: Brevo (HTTP API, as in the original deployment) is
-> implemented and tested locally, but the key must be re-entered by you and **no real email has been sent**. Current task
-> list: `REMAINING_TASKS.md`; email details: `EMAIL_SYSTEM_SETUP.md` section 8.
+## 0. Final verification, 2026-12-03 (newest; sections 1-20 are the 2026-12-02 report)
+
+The working database, Super Admin, Brevo email, scheduler and email worker are in use. **Local use: verified as listed
+below. Production: not ready** (`REMAINING_TASKS.md` section 3).
+
+**Verified**
+- Apache stop and start: the email worker, scheduler and servers stop cleanly and come back.
+- Backup of the real database, restored on a separate throwaway server: 71 tables identical, 14 triggers.
+- No secret, backup or source file was served: 25 addresses on Apache, Vite and the API.
+- PHP 86/86, frontend 144/144, lint and types clean, 368/368 API routes present.
+- Database integration 63/63 and delivery of 26 test emails to a local catcher (earlier the same day).
+- Dependency audits: Composer 0, frontend 0, Node reference 2 moderate (accepted).
+
+**Partly verified** (stopped when the computer ran low on memory)
+- Browser tests: 115 of 118 in the last run; the other 3 passed in the previous full run.
+- Node/PHP API comparison: 25 of 88 scenarios identical (461 steps), 14 incomplete, 49 not run.
+
+**Found and fixed**
+| Problem | Severity |
+|---|---|
+| Uploads over 2 MB failed on the local server (papers up to 20 MB are allowed) | High |
+| Browser and API tests could have been run against the real site and changed real data | High |
+| PHP tests inherited the real Brevo key and settings | Medium |
+| Backups were saved inside OneDrive | Medium |
+| "Feedback", "Watch the demo" and links such as `/#faq` scrolled to the wrong place | Medium |
+| False "Discard changes?" warning while a save was finishing | Low |
+| Page too wide on 320px phones while the dashboard loads | Low |
+
+**Open risks:** secrets in a OneDrive folder; MySQL and XAMPP HTTPS reachable from the local network; incomplete API
+comparison; no production deployment, load test or HTTPS. Not every permission check was tested individually.
 
 ## 1. Executive summary
 

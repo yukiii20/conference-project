@@ -1,5 +1,6 @@
 import { existsSync, readdirSync } from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { defineConfig, devices } from '@playwright/test'
 
 // Deliberately NOT 4000/5173 (the user's real dev servers) — see
@@ -33,6 +34,8 @@ function chromiumExecutablePathOverride(): string | undefined {
 
 export default defineConfig({
   testDir: './e2e',
+  // Absolute, so configs in other folders that spread this one keep the guard.
+  globalSetup: fileURLToPath(new URL('./e2e/requireIsolatedSite.ts', import.meta.url)),
   timeout: 45_000,
   fullyParallel: false,
   workers: 1,

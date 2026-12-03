@@ -11,8 +11,9 @@
                               transaction (--single-transaction); restores into an EMPTY database
     uploads.zip               backend-php\storage-local (private and public uploads), if any
     manifest.json             sizes and SHA-256 of both files, for integrity checks before restore
-  Default destination: <repo>\backups\local-db (git-ignored, docker-ignored and refused by the dev
-  server). For real protection also copy backups to another disk or machine.
+  Default destination: %LOCALAPPDATA%\ConferenceCMS\backups, outside the project, OneDrive and every
+  web root, readable only by you (plus SYSTEM and Administrators). Backups hold personal data and
+  password hashes. For real protection also copy them to another disk you control.
 
   Uses the dedicated dump account from .env.local-db (never the application's login). Its
   password goes into a temporary MySQL option file readable only by you, deleted afterwards, so
@@ -30,7 +31,7 @@ $Root = Split-Path $Backend -Parent
 $EnvLocal = Join-Path $Backend '.env.local-db'
 $MysqlDump = 'C:\Program Files\MySQL\MySQL Server 8.0\bin\mysqldump.exe'
 $Db = 'conference_cms_local'
-if (-not $Destination) { $Destination = Join-Path $Root 'backups\local-db' }
+if (-not $Destination) { $Destination = Join-Path $env:LOCALAPPDATA 'ConferenceCMS\backups' }
 if ($Keep -lt 1) { throw '-Keep must be at least 1.' }
 
 if (-not (Test-Path $MysqlDump)) { throw "mysqldump not found at $MysqlDump" }
@@ -43,6 +44,17 @@ if ($cfg.DB_NAME -ne $Db -or -not $cfg.BACKUP_DB_USER -or -not $cfg.BACKUP_DB_PA
 
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $target = Join-Path $Destination $stamp
+if (-not (Test-Path -LiteralPath $Destination)) {
+    New-Item -ItemType Directory -Force -Path $Destination | Out-Null
+    # New folder: no inherited access, only this user, SYSTEM and Administrators.
+    $dirAcl = New-Object System.Security.AccessControl.DirectorySecurity
+    $dirAcl.SetAccessRuleProtection($true, $false)
+    foreach ($sid in @([System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value, 'S-1-5-18', 'S-1-5-32-544')) {
+        $who = New-Object System.Security.Principal.SecurityIdentifier $sid
+        $dirAcl.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule($who, 'FullControl', 'ContainerInherit,ObjectInherit', 'None', 'Allow')))
+    }
+    Set-Acl -LiteralPath $Destination -AclObject $dirAcl
+}
 New-Item -ItemType Directory -Force -Path $target | Out-Null
 $dumpFile = Join-Path $target "$Db.sql"
 $zipFile = Join-Path $target 'uploads.zip'

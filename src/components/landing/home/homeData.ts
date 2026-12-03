@@ -111,3 +111,22 @@ export function dateTile(date: string): { day: string; month: string } {
 export function scrollBehavior(): ScrollBehavior {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
 }
+
+/**
+ * Scrolls a section into view and keeps aiming at it while late content (e.g. the conference list)
+ * still changes the page height. Stops after 2.5 s, or as soon as the person scrolls or clicks.
+ */
+export function scrollToSection(el: HTMLElement): void {
+  const aim = () => el.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
+  aim()
+  const observer = new ResizeObserver(aim)
+  const userInput = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
+  const stop = () => {
+    observer.disconnect()
+    window.clearTimeout(timer)
+    userInput.forEach((name) => window.removeEventListener(name, stop))
+  }
+  const timer = window.setTimeout(stop, 2500)
+  observer.observe(document.body)
+  userInput.forEach((name) => window.addEventListener(name, stop, { passive: true }))
+}

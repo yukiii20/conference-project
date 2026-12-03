@@ -23,7 +23,7 @@ export function Spinner({
 }
 
 export function Skeleton({ className = '' }: { className?: string }) {
-  return <div className={`animate-pulse rounded-md bg-surface-muted/80 ${className}`} />
+  return <div className={`max-w-full animate-pulse rounded-md bg-surface-muted/80 ${className}`} />
 }
 
 export function SkeletonText({ lines = 3, className = '' }: { lines?: number; className?: string }) {
