@@ -27,26 +27,34 @@ if (!preg_match('/^\.env(\.[a-z0-9-]+)?$/', $credFile)) {
     fwrite(STDERR, "--credentials must name a .env file inside backend-php/.\n");
     exit(2);
 }
-$vars = [];
-foreach (@file($backend . '/' . $credFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $line) {
-    if (preg_match('/^\s*([A-Z0-9_]+)\s*=\s*(.*)$/', $line, $m)) {
-        $v = trim($m[2]);
-        if (strlen($v) > 1 && ($v[0] === '"' || $v[0] === "'") && $v[-1] === $v[0]) {
-            $v = substr($v, 1, -1);
+$readEnv = static function (string $file) use ($backend): array {
+    $vars = [];
+    foreach (@file($backend . '/' . $file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $line) {
+        if (preg_match('/^\s*([A-Z0-9_]+)\s*=\s*(.*)$/', $line, $m)) {
+            $v = trim($m[2]);
+            if (strlen($v) > 1 && ($v[0] === '"' || $v[0] === "'") && $v[-1] === $v[0]) {
+                $v = substr($v, 1, -1);
+            }
+            $vars[$m[1]] = $v;
         }
-        $vars[$m[1]] = $v;
     }
-}
+    return $vars;
+};
+$vars = $readEnv($credFile);
 $db = $vars['DB_NAME'] ?? $vars['DB_DATABASE'] ?? '';
 $user = $vars['DB_USER'] ?? $vars['DB_USERNAME'] ?? '';
 if ($db !== WORKING_DB) {
     fwrite(STDERR, "Refusing: $credFile does not point at " . WORKING_DB . ".\n");
     exit(2);
 }
-try {
+$connect = static function (string $user, string $password) use ($vars, $db): PDO {
     $pdo = new PDO('mysql:host=' . ($vars['DB_HOST'] ?? '127.0.0.1') . ';port=' . ($vars['DB_PORT'] ?? '3306') . ';dbname=' . $db . ';charset=utf8mb4',
-        $user, $vars['DB_PASSWORD'] ?? '', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
+        $user, $password, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
     $pdo->exec('SET SESSION TRANSACTION READ ONLY');
+    return $pdo;
+};
+try {
+    $pdo = $connect($user, $vars['DB_PASSWORD'] ?? '');
 } catch (PDOException $e) {
     fwrite(STDERR, "Could not connect to " . WORKING_DB . " (" . preg_replace('/using password.*/i', '', $e->getMessage()) . ")\n");
     exit(2);
@@ -87,7 +95,16 @@ $schemaFile = is_file($backend . '/storage/local-schema.sql') ? $backend . '/sto
 $dump = @file_get_contents($schemaFile) ?: '';
 $tables = (int) $one("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'");
 $check('71 tables', $tables === 71, (string) $tables);
-$triggerRows = $pdo->query('SELECT trigger_name AS trigger_name, definer AS definer FROM information_schema.triggers WHERE trigger_schema = DATABASE()')->fetchAll();
+// MySQL lists triggers only to accounts with the TRIGGER privilege, which the application must not
+// have, so this one query uses the dump account that provision.ps1 stores in .env.local-db.
+$dumpAccount = $readEnv('.env.local-db');
+$triggerRows = [];
+try {
+    $triggerRows = $connect($dumpAccount['BACKUP_DB_USER'] ?? '', $dumpAccount['BACKUP_DB_PASSWORD'] ?? '')
+        ->query('SELECT trigger_name AS trigger_name, definer AS definer FROM information_schema.triggers WHERE trigger_schema = DATABASE()')->fetchAll();
+} catch (PDOException) {
+    $check('dump account from .env.local-db can connect (needed to read triggers)', false);
+}
 $check('14 triggers', count($triggerRows) === 14, (string) count($triggerRows));
 $definers = array_unique(array_column($triggerRows, 'definer'));
 $check('every trigger runs as the locked owner account', $definers === [OWNER], implode(',', $definers));

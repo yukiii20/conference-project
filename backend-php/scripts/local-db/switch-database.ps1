@@ -36,7 +36,8 @@ $Db = 'conference_cms_local'
 
 function Invoke-Verify([string]$credentials) {
     Push-Location $Backend
-    try { & php $Verify "--credentials=$credentials"; return $LASTEXITCODE } finally { Pop-Location }
+    # Out-Host: without it PHP's output joins the return value and success reads as failure.
+    try { & php $Verify "--credentials=$credentials" | Out-Host; return $LASTEXITCODE } finally { Pop-Location }
 }
 function Restart-CmsIfRunning {
     if ($NoRestart) { Write-Host 'Not restarting (-NoRestart). Run restart-cms.bat when ready.'; return }

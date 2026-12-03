@@ -119,7 +119,8 @@ $php = { param([string[]]$ScriptArgs)
     $env:NODE_ENV = 'development'; $env:EMAIL_MODE = 'console'
     try {
         Push-Location $Backend
-        & php @ScriptArgs
+        # Out-Host: without it PHP's output joins the return value and success reads as failure.
+        & php @ScriptArgs | Out-Host
         return $LASTEXITCODE
     } finally {
         Pop-Location
@@ -131,7 +132,7 @@ Write-Host '==> Importing the authoritative reference rows (roles, permissions, 
 if ((& $php @('scripts\import-reference-data.php')) -ne 0) { throw 'Reference import failed (see above).' }
 
 Write-Host '==> Verifying the new database (read-only)'
-if ((& $php @('scripts\local-db\verify-local.php', '--env=.env.local-db', '--fresh')) -ne 0) { throw 'Verification failed (see above).' }
+if ((& $php @('scripts\local-db\verify-local.php', '--credentials=.env.local-db', '--fresh')) -ne 0) { throw 'Verification failed (see above).' }
 
 Write-Host ''
 Write-Host "Done. $Db is ready; its credentials are in backend-php\.env.local-db (git-ignored)." -ForegroundColor Green
