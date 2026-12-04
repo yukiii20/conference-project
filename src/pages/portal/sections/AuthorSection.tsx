@@ -33,8 +33,6 @@ export function AuthorSection({ conferenceId }: { conferenceId: string }) {
         setMaxAbstractWords(300)
         setGuidelines(null)
       }
-      setSelectedId(null)
-      setTab('submissions')
     }
     reload()
     return () => {

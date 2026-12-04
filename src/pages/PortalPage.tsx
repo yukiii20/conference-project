@@ -172,7 +172,7 @@ function PortalPageInner() {
                 path="author"
                 element={
                   sectionIds.has('author') && conferenceId ? (
-                    <AuthorSection conferenceId={conferenceId} />
+                    <AuthorSection key={conferenceId} conferenceId={conferenceId} />
                   ) : (
                     <Navigate to={`${base}/dashboard`} replace />
                   )
