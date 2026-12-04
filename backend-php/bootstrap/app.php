@@ -25,6 +25,9 @@ use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
+// Composer does not ship TCPDF's generated font tables, so the app carries the ones it uses.
+defined('K_PATH_FONTS') || define('K_PATH_FONTS', dirname(__DIR__).'/resources/pdf-fonts/');
+
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
