@@ -59,7 +59,9 @@ final class AdminAuditLog
         if ($conditions !== []) {
             $sql .= ' WHERE ' . implode(' AND ', $conditions);
         }
-        $sql .= ' ORDER BY a.occurred_at DESC LIMIT ?';
+        // Entries are only ever appended, so without a filter the primary key gives the same order
+        // without sorting the whole log.
+        $sql .= ' ORDER BY ' . ($conditions === [] ? 'a.id' : 'a.occurred_at') . ' DESC LIMIT ?';
         $params[] = $limit;
         if ($offset !== null) {
             $sql .= ' OFFSET ?';

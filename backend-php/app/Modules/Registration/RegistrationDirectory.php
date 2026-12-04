@@ -60,12 +60,15 @@ final class RegistrationDirectory
             : 1;
         $offset = ($page - 1) * self::PAGE_SIZE;
         $where = 'WHERE ' . implode(' AND ', $conditions);
+        // Choose the page first: the payment and audience lookups then run for 50 rows, not for all.
         $registrations = $offset >= PHP_INT_MAX ? [] : Db::query(
             'SELECT ' . self::COLUMNS . ', ' . self::AUDIENCE . ' AS is_audience,
                 r.receipt_path IS NOT NULL AS has_receipt, r.receipt_original_name, r.receipt_mime_type,
                 r.receipt_amount, r.receipt_paid_on, r.receipt_reference, r.receipt_uploaded_at,
-                r.rejection_reason, r.rejected_at ' . self::FROM . ' ' . self::CATEGORY . " $where
-             ORDER BY r.registered_at DESC LIMIT ? OFFSET ?",
+                r.rejection_reason, r.rejected_at
+             FROM (SELECT r.id ' . self::FROM . " $where ORDER BY r.registered_at DESC LIMIT ? OFFSET ?) page
+             JOIN registrations r ON r.id = page.id JOIN users u ON u.id = r.user_id " . self::CATEGORY . '
+             ORDER BY r.registered_at DESC',
             [...$params, self::PAGE_SIZE, (int) $offset],
         );
         $total = Db::pool()->first('SELECT COUNT(*) AS count ' . self::FROM . " $where", $params);
