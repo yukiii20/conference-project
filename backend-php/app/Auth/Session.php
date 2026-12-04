@@ -18,6 +18,7 @@ final class Session
     public const REMEMBER_ME_MS = 30 * 24 * 60 * 60 * 1000;
     public const DEFAULT_SESSION_MS = 12 * 60 * 60 * 1000;
     public const ADMIN_IDLE_MS = 30 * 60 * 1000;
+    public const LAST_SEEN_EVERY_MS = 60 * 1000;
 
     /** Creates the auth_sessions row (inside the caller's transaction) and queues the cookie. */
     public static function create(
@@ -93,21 +94,28 @@ final class Session
             return null;
         }
 
+        // Written at most once a minute instead of on every request; the administrator idle limit can
+        // only end up to a minute early because of it, never late.
+        $lastSeen = Crypto::toMs($row['last_seen_at']);
+        $stale = $nowMs - $lastSeen > self::LAST_SEEN_EVERY_MS;
         if ($row['is_admin_session']) {
-            $lastSeen = Crypto::toMs($row['last_seen_at']);
             if ($nowMs - $lastSeen > self::ADMIN_IDLE_MS) {
                 Db::run('UPDATE auth_sessions SET revoked_at = NOW(3) WHERE id = ?', [$row['session_id']]);
                 return null;
             }
-            Db::run('UPDATE auth_sessions SET last_seen_at = NOW(3), expires_at = ? WHERE id = ?', [
-                Crypto::nowPlusMs(self::ADMIN_IDLE_MS),
-                $row['session_id'],
-            ]);
+            if ($stale) {
+                Db::run('UPDATE auth_sessions SET last_seen_at = NOW(3), expires_at = ? WHERE id = ?', [
+                    Crypto::nowPlusMs(self::ADMIN_IDLE_MS),
+                    $row['session_id'],
+                ]);
+            }
         } else {
             if (Crypto::toMs($row['expires_at']) < $nowMs) {
                 return null;
             }
-            Db::run('UPDATE auth_sessions SET last_seen_at = NOW(3) WHERE id = ?', [$row['session_id']]);
+            if ($stale) {
+                Db::run('UPDATE auth_sessions SET last_seen_at = NOW(3) WHERE id = ?', [$row['session_id']]);
+            }
         }
 
         if ($row['status'] !== 'active') {

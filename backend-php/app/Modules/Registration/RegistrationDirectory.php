@@ -48,7 +48,9 @@ final class RegistrationDirectory
             $conditions[] = $payment;
         }
         $search = $query['search'] ?? null;
+        $from = 'FROM registrations r';
         if (is_string($search) && $search !== '') {
+            $from = self::FROM;   // only a search needs the person's details to find the rows
             $conditions[] = '(u.full_name LIKE ? OR u.email LIKE ? OR r.registration_number LIKE ?)';
             $pattern = '%' . $search . '%';
             array_push($params, $pattern, $pattern, $pattern);
@@ -66,12 +68,12 @@ final class RegistrationDirectory
                 r.receipt_path IS NOT NULL AS has_receipt, r.receipt_original_name, r.receipt_mime_type,
                 r.receipt_amount, r.receipt_paid_on, r.receipt_reference, r.receipt_uploaded_at,
                 r.rejection_reason, r.rejected_at
-             FROM (SELECT r.id ' . self::FROM . " $where ORDER BY r.registered_at DESC LIMIT ? OFFSET ?) page
+             FROM (SELECT r.id ' . $from . " $where ORDER BY r.registered_at DESC LIMIT ? OFFSET ?) page
              JOIN registrations r ON r.id = page.id JOIN users u ON u.id = r.user_id " . self::CATEGORY . '
              ORDER BY r.registered_at DESC',
             [...$params, self::PAGE_SIZE, (int) $offset],
         );
-        $total = Db::pool()->first('SELECT COUNT(*) AS count ' . self::FROM . " $where", $params);
+        $total = Db::pool()->first("SELECT COUNT(*) AS count $from $where", $params);
         return [
             'registrations' => $registrations, 'page' => $page, 'page_size' => self::PAGE_SIZE,
             'total' => (int) ($total['count'] ?? 0),

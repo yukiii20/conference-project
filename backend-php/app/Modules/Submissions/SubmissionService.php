@@ -88,12 +88,13 @@ final class SubmissionService
         $rows = Db::query(
             'SELECT s.id, s.submission_code, s.title, s.status, t.name AS track_name, s.updated_at,
                 COALESCE(sp.is_published, FALSE) AS is_published, sp.published_in, sp.doi_or_link, sp.publication_date
-            FROM submissions s JOIN conference_tracks t ON t.id = s.track_id
+            FROM (
+                SELECT id FROM submissions WHERE created_by = ?
+                UNION SELECT submission_id FROM submission_authors WHERE user_id = ?
+            ) own JOIN submissions s ON s.id = own.id JOIN conference_tracks t ON t.id = s.track_id
             LEFT JOIN submission_publications sp ON sp.submission_id = s.id
-            WHERE s.conference_id = ? AND s.deleted_at IS NULL AND (s.created_by = ? OR EXISTS (
-                SELECT 1 FROM submission_authors sa WHERE sa.submission_id = s.id AND sa.user_id = ?
-            )) ORDER BY s.updated_at DESC',
-            [$conferenceId, $user, $user],
+            WHERE s.conference_id = ? AND s.deleted_at IS NULL ORDER BY s.updated_at DESC',
+            [$user, $user, $conferenceId],
         );
         foreach ($rows as &$row) {
             $row['is_published'] = (bool) $row['is_published'];
