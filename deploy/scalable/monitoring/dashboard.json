@@ -287,7 +287,7 @@
   },
   {
    "id": 8,
-   "title": "CPU",
+   "title": "CPU cores used (all containers)",
    "type": "timeseries",
    "datasource": {
     "type": "prometheus",
@@ -301,7 +301,7 @@
    },
    "fieldConfig": {
     "defaults": {
-     "unit": "percentunit",
+     "unit": "short",
      "min": 0
     },
     "overrides": []
@@ -313,14 +313,14 @@
       "type": "prometheus",
       "uid": "prom"
      },
-     "expr": "sum by (name) (rate(container_cpu_usage_seconds_total{name=~\"cms-scalable.*\"}[1m]))",
-     "legendFormat": "{{name}}"
+     "expr": "sum(rate(container_cpu_usage_seconds_total{id=\"/\"}[1m]))",
+     "legendFormat": "cores"
     }
    ]
   },
   {
    "id": 9,
-   "title": "Memory",
+   "title": "Memory (all containers and Docker)",
    "type": "timeseries",
    "datasource": {
     "type": "prometheus",
@@ -346,8 +346,8 @@
       "type": "prometheus",
       "uid": "prom"
      },
-     "expr": "sum by (name) (container_memory_working_set_bytes{name=~\"cms-scalable.*\"})",
-     "legendFormat": "{{name}}"
+     "expr": "container_memory_working_set_bytes{id=\"/\"}",
+     "legendFormat": "memory"
     }
    ]
   },

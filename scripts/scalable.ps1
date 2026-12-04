@@ -42,7 +42,7 @@ function Set-Setting([string]$Name, [string]$Value) {
 function Initialize-Environment {
     New-Item -ItemType Directory -Force -Path (Join-Path $Home_ 'init') | Out-Null
     if (-not (Test-Path $EnvFile)) {
-        $text = "CMS_SCALE_HOME=$($Home_ -replace '\\', '/')`nAPP_REPLICAS=2`n"
+        $text = "CMS_SCALE_HOME=$($Home_ -replace '\\', '/')`nAPP_REPLICAS=2`nSHOW_REPLICA=1`n"
         foreach ($k in 'SESSION_SECRET', 'DB_PASSWORD', 'REDIS_PASSWORD', 'S3_SECRET', 'MYSQL_ROOT_PASSWORD', 'GRAFANA_PASSWORD') { $text += "$k=$(New-Password)$(New-Password)`n" }
         Write-Utf8 $EnvFile $text
     }
@@ -178,7 +178,7 @@ switch ($Action) {
         Invoke-Compose exec -T mysql sh -c "MYSQL_PWD=`$MYSQL_ROOT_PASSWORD mysqldump -uroot --single-transaction --triggers --hex-blob --set-gtid-purged=OFF $Db | gzip > /tmp/db.sql.gz && gzip -t /tmp/db.sql.gz"
         if ($LASTEXITCODE -ne 0) { Stop-Script 'The database backup failed.' }
         Invoke-Compose cp mysql:/tmp/db.sql.gz "$dir\database.sql.gz"
-        & $docker run --rm --network none -v cms-scalable_storage-data:/data:ro -v "${dir}:/out" redis:7-alpine tar czf /out/files.tar.gz -C /data .
+        & $docker run --rm --network none -v cms-scalable_storage-data:/data:ro -v "${dir}:/out" --user root conference-cms:local tar --xattrs --xattrs-include=user.* -czf /out/files.tar.gz -C /data .
         if ($LASTEXITCODE -ne 0) { Stop-Script 'The file backup failed.' }
         Get-ChildItem $dir\*.gz | ForEach-Object { "$((Get-FileHash $_).Hash)  $($_.Name)" } | Set-Content "$dir\SHA256SUMS.txt"
         Get-ChildItem (Join-Path $Home_ 'backups') -Directory | Sort-Object Name -Descending | Select-Object -Skip 7 | Remove-Item -Recurse -Force
@@ -194,7 +194,7 @@ switch ($Action) {
         Invoke-Compose cp "$Backup\database.sql.gz" mysql:/tmp/restore.sql.gz
         Invoke-Compose exec -T -u root mysql sh -c "export MYSQL_PWD=`$MYSQL_ROOT_PASSWORD; mysql -uroot -e 'DROP DATABASE IF EXISTS $Db; CREATE DATABASE $Db CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci' && gunzip -c /tmp/restore.sql.gz | mysql -uroot $Db; s=`$?; rm /tmp/restore.sql.gz; exit `$s"
         if ($LASTEXITCODE -ne 0) { Stop-Script 'The database restore failed.' }
-        & $docker run --rm --network none -v cms-scalable_storage-data:/data -v "${Backup}:/in:ro" redis:7-alpine sh -c 'find /data -mindepth 1 -delete; tar xzf /in/files.tar.gz -C /data'
+        & $docker run --rm --network none -v cms-scalable_storage-data:/data -v "${Backup}:/in:ro" --user root conference-cms:local sh -c "find /data -mindepth 1 -delete; tar --xattrs --xattrs-include=user.* -xzf /in/files.tar.gz -C /data"
         if ($LASTEXITCODE -ne 0) { Stop-Script 'The file restore failed.' }
         Start-Environment
         Write-Host ("Restored in {0:N0} seconds." -f ((Get-Date) - $started).TotalSeconds) -ForegroundColor Green

@@ -7,6 +7,9 @@ email notifications, and a platform admin console. The frontend is React 19
 + Vite; the backend is Node/Express + MySQL (no Supabase or other
 third-party backend — everything runs on your own database and server).
 
+> **The current application is the Laravel version in `backend-php/`.** Start with `REMAINING_TASKS.md`; run it with
+> `start-cms.bat` (daily use) or `start-scalable.bat` (Docker). The steps below are for the old Node server.
+
 ## 1. Install dependencies
 
 ```bash

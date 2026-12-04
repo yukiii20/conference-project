@@ -88,3 +88,11 @@ jobs:
           curl -fsS http://localhost:10000/ | grep -q 'id="root"'
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:10000/.env)" = 404
           docker exec cms sh -c 'test -z "$(find / -name ".env*" -not -path "/proc/*" 2>/dev/null)"'
+      - name: Known vulnerabilities with a fix available
+        run: docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 conference-cms
+      - name: Compose files are valid
+        run: |
+          docker build --target gateway -t conference-cms-gateway .
+          export CMS_SCALE_HOME=/tmp SESSION_SECRET=x DB_PASSWORD=x REDIS_PASSWORD=x S3_SECRET=x MYSQL_ROOT_PASSWORD=x GRAFANA_PASSWORD=x SITE=cms.example.org
+          docker compose -f deploy/scalable/compose.yaml --profile monitoring config --quiet
+          touch deploy/vps/.env && docker compose -f deploy/vps/compose.yaml config --quiet

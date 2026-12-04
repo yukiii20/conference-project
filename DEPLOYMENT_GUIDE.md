@@ -1,83 +1,67 @@
-# Deployment Guide
+# Deployment guide
 
-**Status (2026-12-02): the PHP application is prepared for, but not verified in, a production
-deployment.** Nothing was deployed. The current public configuration (`vercel.json` → Render) still
-points at the **Node** service; changing that is a cutover decision for you (see §6).
+Status 2026-12-04: the production image is built and tested on this computer, including https, secure cookies, the first
+administrator and an empty production database. **Nothing is deployed publicly**, and no real domain, real server or real
+email domain has been tested.
 
-## 1. Local vs production — what is and is not ready
+## 1. Which option
 
-| Area | Local (this machine) | Production |
-|---|---|---|
-| Web server | XAMPP Apache → Vite dev server → PHP built-in server (single-threaded, OPcache on). Fine for one local user. | **Not** the built-in server. Use the Docker image (`backend-php/Dockerfile`: nginx + PHP-FPM + supervisord) or nginx/Apache + PHP-FPM 8.3. Image not built here (no Docker). |
-| Frontend | Vite dev server | `npm run build` → static `dist/` (Vercel config exists: SPA fallback, cache and security headers) |
-| HTTPS | none (HTTP, loopback only) | required: `NODE_ENV=production` refuses non-https `CLIENT_ORIGIN(S)` and sets `Secure` cookies |
-| Database | `conference_cms_local` (once provisioned) | a fresh MySQL 8 database provisioned the same way (schema + reference rows only); never a copy of a test DB (`*test*` names are refused in production) |
-| Email | console / mail catcher / allow-listed real provider | SMTP or Brevo with TLS; SPF, DKIM, DMARC on the sender domain; public HTTPS `APP_URL` so links work |
-| Workers | scheduler + opt-in email worker started by `start-cms` (only on the pinned working DB) | supervisord `email-worker` and `scheduler` in the image, or cron → `POST /api/internal/tick` with `CRON_SECRET` |
-| Files | local disk `backend-php/storage-local` | durable storage (S3-compatible driver or a persistent volume). Render's default disk is ephemeral. |
-| Backups | `scripts/local-db/backup.ps1` | `deploy/backup.sh` (cron) + an off-host copy; test restores |
+| | A. One small server | B. Render | C. Several servers |
+|---|---|---|---|
+| For | One organisation, a few conferences | No server to look after | Hundreds of people at once, every day |
+| You run | `deploy/vps` (Docker) | `render.yaml` | The same image behind a load balancer, with managed MySQL, Redis and S3 storage |
+| Estimated cost per month | 6-20 EUR | 30-45 USD | 150 USD or more |
+| Single point of failure | The server | Database plan | None, if every part has a standby |
 
-## 2. Environment (production values)
+**Recommendation: A.** In the load test, one copy answered 196 requests per second for 100 people at once.
+Minimum: 2 processors, 4 GB memory, 40 GB disk.
 
-Set in the platform's secret store, never in Git. Template: `backend-php/.env.example`.
+Prices found on 2026-12-04; check them before buying:
+- Server with 4 GB (Hetzner CX23): about 6 EUR, but often sold out; the next plan was about 20 EUR.
+- Render: web service with 2 GB 25 USD; disk 0.25 USD per GB. The 7 USD plan has 512 MB, which is too little. A free service
+  sleeps and stops the email worker.
+- Aiven MySQL: from 5 USD. **The free MySQL plan has ended for new databases.** Aiven does not say what happens to existing
+  free ones: if your old site uses one, sign in at Aiven and export it.
+- Brevo: 300 emails a day free; from 9 USD without the daily limit.
+- Cloudflare R2 storage: 10 GB free. Domain name: roughly 10-15 USD a year.
 
-```
-NODE_ENV=production
-APP_URL=https://cms.example.org            # public HTTPS address used in email links
-CLIENT_ORIGIN=https://cms.example.org      # exact origin, no trailing slash
-CLIENT_ORIGINS=                            # extra exact https origins only if really needed
-SESSION_SECRET=<48+ random chars>
-DB_HOST=… DB_PORT=3306 DB_NAME=… DB_USER=… DB_PASSWORD=…   (keep DB_DATABASE/DB_USERNAME equal)
-DB_SSL=true                                # when the DB is not on the same host
-TRUST_PROXY=1                              # number of proxies in front (never "true")
-RATE_LIMIT_STORE=apcu                      # required in production
-STORAGE_DRIVER=…                           # durable storage
-EMAIL_MODE=smtp|brevo, SMTP_* or BREVO_API_KEY, MAIL_FROM, EMAIL_DAILY_LIMIT
-EMAIL_ALLOWED_RECIPIENTS=                  # empty in production (or a staging list)
-CRON_SECRET=<24+ chars>                    # if an external cron calls /api/internal/tick
-BREVO_WEBHOOK_SECRET=<24+ chars>           # sent as "Authorization: Bearer …"
-APP_DEBUG=false
-```
+## 2. Before you start
+1. A domain name.
+2. In Brevo, verify your own sender domain and add the SPF, DKIM and DMARC records it shows. A gmail.com sender may land in spam.
+3. A new Brevo key for this server, not the one on this computer.
 
-`Env` refuses to start in production with weak/missing secrets, non-https origins, a `test` database
-name, `TRUST_PROXY=true`, a future `EMAIL_VERIFICATION_ENFORCED_FROM`, or without APCu.
+## 3. Option A: one server, step by step
+1. Point the domain at the server's address. Open only ports 22, 80 and 443 in its firewall. Install Docker.
+2. On this computer, copy `deploy/vps/.env.example` to `deploy/vps/.env` and fill it in. Then, in Git Bash, create the empty
+   database file: `bash scripts/test-lab/lab.sh production-sql`.
+3. Copy the project folder to the server, including `deploy/vps/.env` and `deploy/vps/init`, but not `backend-php/.env*`.
+4. On the server: `chmod 600 deploy/vps/.env`, then `cd deploy/vps && docker compose up -d --build`. The https certificate
+   is created automatically.
+5. First administrator (asks for a password):
+   `docker compose exec app php artisan cms:create-super-admin --database=conference_cms`
+6. Check `https://your-domain/api/health`, sign in, and send one email to yourself: `docker compose exec app php artisan emails:test --database=conference_cms --to=you@...`
+7. Daily backup of the two volumes `cms_mysql-data` (with `mysqldump`) and `cms_files`, copied to another place. Test one restore.
 
-## 3. Steps
+**Update:** copy the new code, `docker compose up -d --build`. **Roll back:** put the earlier code back and repeat. The
+database does not change with an update.
 
-1. **Database:** create it with a least-privilege app account as in `backend-php/scripts/local-db/provision.ps1`
-   (same SQL; adapt names), import the reviewed schema (`scripts/verify-db/prepare-schema.php --out=…`)
-   and the reference rows (`scripts/import-reference-data.php`; add your DB name to its allow-list in a
-   reviewed change). Create the first administrator with `php artisan cms:create-super-admin --database=<name>`.
-2. **API image:** `docker build -t conference-cms-api backend-php` (the `.dockerignore` excludes `.env*`,
-   tests, scripts, synthetic storage, SQL dumps and logs). Run with the env above; check
-   `supervisorctl status` shows php-fpm, nginx, email-worker, scheduler RUNNING.
-3. **Frontend:** `npm ci && npm run build`; host `dist/` with the SPA fallback and the headers in
-   `vercel.json`; proxy `/api` and `/files` to the API (same origin, so cookies stay first-party).
-4. **Edge:** HTTPS with HSTS; the HTML security headers from `vercel.json` (nosniff, SAMEORIGIN,
-   `frame-ancestors`/`base-uri`/`object-src` CSP, Permissions-Policy). The API sets its own headers.
-5. **Email:** verify the sender domain (SPF, DKIM, DMARC), send one test to an address you control, confirm
-   `email_logs.status='sent'` and receipt.
-6. **Backups:** `deploy/backup.sh` daily via cron (reads `backend-php/.env`, password via a 0600 option
-   file), plus `REMOTE_BACKUP_DEST`; rehearse a restore into a scratch database.
-7. **Monitoring:** poll `GET /api/health` (rate-limited, 60/min per client); alert on `ok=false`,
-   `email_queue.failed_24h > 0`, and on supervisor restarts.
+## 4. Option B: Render
+Create a Blueprint from `render.yaml` (new service `conference-cms`; the old Node service is not touched), fill in the
+settings it asks for, deploy by hand, and create the administrator in the service's shell. Load the database file from step
+2 above into the MySQL service first. Use S3/R2 storage (`docs/cloudflare-r2-setup.md`); files on Render's own disk are lost
+on every deploy.
 
-## 4. Production gates still open
+**`vercel.json` still points to the old Node service on purpose.** The live site uses it. The new image serves the website
+itself, so Vercel is no longer needed: move the domain to the new service, and delete the Vercel project once it works.
 
-- Docker image build and run (no Docker here); PHP-FPM behaviour under concurrency.
-- k6 performance run on a production-like environment (`load/README.md`).
-- TLS, cookie and origin behaviour on the real domain.
-- Durable storage with existing objects readable; migration of any existing uploads.
-- A rollback drill (below).
-- Legacy audience-membership backfill SQL (only if migrating old Node data; see `PARITY_REPORT.md`).
+## 5. Option C: several servers
+Same image on each server with `RATE_LIMIT_STORE=redis`, `REDIS_HOST`, `STORAGE_DRIVER=s3` and one shared MySQL. The local
+Docker environment is the working example (`deploy/scalable/compose.yaml`). Run the scheduler and email worker once (more are
+safe). Put a CDN only in front of `/assets/`. `TRUST_PROXY` is the number of proxies in front of the application.
 
-## 5. Database changes in production
+## 6. Settings that must be right
+`Env` refuses to start in production with a weak `SESSION_SECRET`, a non-https address, a test database, or no shared rate
+limits. `EMAIL_ALLOWED_RECIPIENTS` stays empty in production. Full list: `backend-php/.env.example`.
 
-Schema changes only as reviewed SQL, tested on `conference_cms_php_verify`, with a rollback script, after a
-backup. None were made in this work.
-
-## 6. Cutover and rollback
-
-Follow `DEPLOY_PHP.md` §"Cutover and rollback": record the current Node origin, scheduler and storage;
-switch `vercel.json` rewrites to the PHP API; to roll back, point them back to Node, stop PHP workers,
-re-enable the Node scheduler. Keep the database and object storage intact either way.
+## 7. Still to do on the real server
+Load test, restore test, monitoring alerts (poll `/api/health`), and a rollback rehearsal.

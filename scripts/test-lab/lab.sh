@@ -8,6 +8,7 @@
 #   lab.sh contract [NN ...]  Node/PHP comparison, one scenario at a time, skipping ones that already passed
 #   lab.sh e2e-docker         the browser tests against the scalable Docker environment
 #   lab.sh load [N ...]       response times with a large data set, then with N requests at once
+#   lab.sh production-sql     an empty production database for deploy/vps
 #   lab.sh status | reset-progress | down
 #
 # Everything runs against 127.0.0.1:3399, a MySQL server of its own with its own data folder. It never
@@ -179,7 +180,26 @@ baseline(){
   wait_http http://127.0.0.1:4300/api/conferences/e2e-conf && echo "baseline ready on port 4300"
 }
 
+# An empty production database: tables, triggers and reference rows only. Writes deploy/vps/init/10-cms.sql.
+production_sql(){
+  up || return 1; use verify; local out="$ROOT/deploy/vps/init/10-cms.sql" pw; pw="$(sed -n 's/^DB_PASSWORD=//p' "$ROOT/deploy/vps/.env" | tr -d '')"
+  [ ${#pw} -ge 16 ] || { echo "Set DB_PASSWORD (16 or more characters) in deploy/vps/.env first."; return 1; }
+  (cd "$CODE/backend-php" && php scripts/verify-db/prepare-schema.php --definer=cms_owner --out=lab-production.sql) || return 1
+  root_sql -e "DROP DATABASE IF EXISTS $DB_NAME; CREATE DATABASE $DB_NAME CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci; CREATE USER IF NOT EXISTS 'cms_owner'@'localhost' IDENTIFIED BY '$DB_PASSWORD' ACCOUNT LOCK"
+  root_sql --default-character-set=utf8mb4 "$DB_NAME" < "$CODE/backend-php/storage/lab-production.sql" && (cd "$CODE/backend-php" && php scripts/import-reference-data.php >/dev/null) || return 1
+  mkdir -p "$(dirname "$out")"
+  { echo "CREATE DATABASE conference_cms CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE USER 'cms_owner'@'localhost' IDENTIFIED BY '$(head -c 24 /dev/urandom | base64 | tr '+/=' 'xxx')' ACCOUNT LOCK;
+GRANT SELECT, INSERT, UPDATE, DELETE, TRIGGER ON conference_cms.* TO 'cms_owner'@'localhost';
+CREATE USER 'cms_app'@'%' IDENTIFIED BY '$pw'; GRANT SELECT, INSERT ON conference_cms.* TO 'cms_app'@'%'; USE conference_cms;"
+    "$MYSQL_BIN/mysqldump.exe" --no-defaults -uroot --skip-password -h127.0.0.1 -P$DBPORT --triggers --hex-blob --set-gtid-purged=OFF "$DB_NAME" 2>/dev/null
+    root_sql -N -e "SELECT CONCAT('GRANT UPDATE, DELETE ON conference_cms.', table_name, \" TO 'cms_app'@'%';\") FROM information_schema.tables WHERE table_schema='$DB_NAME' AND table_name<>'audit_logs'" 2>/dev/null
+  } > "$out"
+  restore_db verify; echo "written: $out"
+}
+
 case "${1:-}" in
+  production-sql) production_sql;;
   baseline) baseline;;
   e2e-docker) e2e_docker;;
   load) shift; load "$@";;
@@ -189,5 +209,5 @@ case "${1:-}" in
   status) alive && echo "database: running" || echo "database: stopped"; echo "browser spec files passed: $(sort -u "$LAB/e2e-passed.txt" 2>/dev/null | wc -l)/$(ls "$ROOT"/e2e/*.spec.ts | wc -l)"; echo "comparison scenarios passed: $(sort -u "$LAB/contract-passed.txt" 2>/dev/null | wc -l)/$(ls "$ROOT"/backend-php/tests/contract/scenarios/*.mjs | wc -l)";;
   down) for p in 4100 4200 4201 4300 5273 1027; do stop_port $p; done; "$MYSQL_BIN/mysqladmin.exe" --no-defaults -uroot --skip-password -h127.0.0.1 -P$DBPORT shutdown 2>/dev/null; echo stopped;;
   source) ;;
-  *) sed -n 2,16p "$0";;
+  *) sed -n 2,17p "$0";;
 esac

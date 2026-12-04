@@ -74,3 +74,7 @@ server/.migration-admin-node.mjs
 
 # Conference CMS runtime logs (scripts/start-cms.ps1)
 /logs/
+
+# Production server settings and database (deploy/vps)
+/deploy/vps/.env
+/deploy/vps/init/

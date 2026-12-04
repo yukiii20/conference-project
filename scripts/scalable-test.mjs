@@ -64,7 +64,7 @@ const ids = apps(), ran = await Promise.all([0, 1, 2].map((i) => new Promise((r)
 check('three schedulers at once publish a notice only once', sql(`SELECT COUNT(*) FROM audit_logs a JOIN announcements n ON n.id=a.entity_id WHERE n.title='${title}' AND a.action='announcement.publish_scheduled'`) === '1' && ran.every(Boolean), `${ran.filter(Boolean).length} ran`)
 
 // Email: several workers, one delivery each, nothing leaves this computer
-const stamp = Date.now(); sql(`DELETE FROM email_logs WHERE status='queued' OR recipient_email LIKE 'mail-%'`); sql(`INSERT INTO email_logs (recipient_email,template_key,subject,template_data) SELECT CONCAT('mail-${stamp}-',n,'@example.com'),'account_created','Queue test','{}' FROM (WITH RECURSIVE s AS (SELECT 1 n UNION ALL SELECT n+1 FROM s WHERE n<60) SELECT n FROM s) x`)
+const stamp = Date.now(); sql('DELETE FROM email_logs'); sql(`INSERT INTO email_logs (recipient_email,template_key,subject,template_data) SELECT CONCAT('mail-${stamp}-',n,'@example.com'),'account_created','Queue test','{}' FROM (WITH RECURSIVE s AS (SELECT 1 n UNION ALL SELECT n+1 FROM s WHERE n<60) SELECT n FROM s) x`)
 dc('up', '-d', '--no-build', '--no-recreate', '--scale', 'worker=3', 'worker')
 for (let i = 0; i < 60 && sql(`SELECT COUNT(*) FROM email_logs WHERE recipient_email LIKE 'mail-${stamp}-%' AND status<>'sent'`) !== '0'; i++) await sleep(1000)
 const caught = (await (await fetch(`http://localhost:8025/api/v1/search?query=${encodeURIComponent(`to:"mail-${stamp}"`)}&limit=200`)).json()).messages ?? []

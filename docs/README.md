@@ -4,6 +4,10 @@
 
 | Doc | What it's for |
 |---|---|
+| `../REMAINING_TASKS.md` | **Start here:** what works and what is left |
+| `../DEPLOYMENT_GUIDE.md` | Putting the current application on a server, with costs |
+| `../INFRASTRUCTURE_SETUP.md` | The scalable Docker version on this computer |
+| `ARCHITECTURE_DIAGRAMS.md` | Diagrams of the current and scalable systems |
 | `ARCHITECTURE.md` | How the system fits together (frontend, API, database, jobs, storage) |
 | `DEPLOYMENT_CHECKLIST.md` | **Start here before going live:** SQL run order, new env vars, post-deploy checks |
 | `deploy-guide.md` | **How the live site is deployed** (Vercel + Render + Aiven) |

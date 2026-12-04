@@ -12,7 +12,10 @@ COPY src src
 RUN npm run build
 
 # Load balancer for running several copies of the API (deploy/scalable). Not part of the default image.
-FROM nginxinc/nginx-unprivileged:1.28-alpine AS gateway
+FROM nginxinc/nginx-unprivileged:1.31-alpine AS gateway
+USER root
+RUN apk upgrade --no-cache
+USER 101
 COPY --from=web /app/dist /var/www/web
 COPY backend-php/docker/site.conf /etc/nginx/cms-site.conf
 COPY backend-php/docker/gateway.conf.template /etc/nginx/templates/default.conf.template
@@ -28,6 +31,9 @@ RUN apt-get update \
     && pecl install apcu \
     && docker-php-ext-enable apcu \
     && rm -rf /var/lib/apt/lists/* /tmp/pear
+
+# Security updates released since the base image was published.
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
 
 # Only used when several servers share their rate limits.
 RUN pecl install redis && docker-php-ext-enable redis && rm -rf /tmp/pear

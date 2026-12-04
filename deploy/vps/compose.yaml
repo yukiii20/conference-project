@@ -1,0 +1,36 @@
+# One server: https certificate, the application and MySQL. Steps: DEPLOYMENT_GUIDE.md section 3.
+name: cms
+services:
+  https:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    command: ["caddy", "reverse-proxy", "--from", "${SITE:?the domain name, without https://}", "--to", "app:10000"]
+    ports: ["${HTTP_PORT:-80}:80", "${HTTPS_PORT:-443}:443"]
+    volumes: ["caddy-data:/data"]
+  app:
+    image: conference-cms:local
+    build: { context: ../.. }
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      APP_URL: https://${SITE}${PORT_SUFFIX:-}
+      CLIENT_ORIGIN: https://${SITE}${PORT_SUFFIX:-}
+      TRUST_PROXY: "1"
+      DB_HOST: mysql
+      DB_NAME: conference_cms
+      DB_USER: cms_app
+      DB_PASSWORD: ${DB_PASSWORD:?}
+      DB_SSL: "false"
+      RATE_LIMIT_STORE: apcu
+    volumes: ["files:/data"]
+    depends_on: { mysql: { condition: service_healthy } }
+    stop_grace_period: 40s
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    command: ["--innodb-buffer-pool-size=512M", "--skip-log-bin", "--skip-name-resolve", "--mysqlx=OFF", "--performance-schema=OFF"]
+    environment: { MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:?}" }
+    # init/10-cms.sql is made by: bash scripts/test-lab/lab.sh production-sql. Read once.
+    volumes: ["mysql-data:/var/lib/mysql", "./init:/docker-entrypoint-initdb.d:ro"]
+    healthcheck: { test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_ROOT_PASSWORD mysql -h127.0.0.1 -uroot -e 'SELECT 1 FROM conference_cms.roles LIMIT 1'"], interval: 10s, timeout: 5s, retries: 30 }
+volumes: { mysql-data: {}, files: {}, caddy-data: {} }

@@ -92,3 +92,26 @@ No secret was found committed. Local secrets were exposed only to this machine. 
 - Backups contain password hashes and personal data; their protection is operational.
 - Production configuration (HTTPS, cookies, proxy hop count, CSP at the edge) is prepared but not deployed
   or tested against a real domain.
+
+## 5. Update 2026-12-04: scalable environment and production image
+
+| Check | Result |
+|---|---|
+| Packages in both images with a known high or critical weakness that has a fix | 0 (about 100 before) |
+| Secrets, `.env` files or database dumps in the images | none |
+| Composer / frontend npm / old Node reference | 0 / 0 / 2 moderate (accepted, not in the images) |
+| Published ports | only 127.0.0.1: 8080, 8025 and, with monitoring, 3000 |
+| MySQL, Redis, PHP-FPM, file storage | private network without internet access |
+| Containers | application not run as root, no extra privileges |
+| Database account | cannot change tables; audit log is add-only |
+| Private files | 401 without sign-in; storage refuses unsigned requests (403) |
+| Sign-in limit | shared by all copies; stays on if Redis is down (then counted per copy) |
+| Production mode over https | `Secure`, `HttpOnly`, `SameSite=Lax` cookie; other origins 403; http redirects to https |
+| Windows firewall | unchanged; the 10 rules are disabled, no enabled rule opens 80, 443, 3306, 33060 |
+
+Changed on purpose: a session's "last seen" time is saved at most once a minute, so an administrator can be signed out up to a
+minute before the 30 idle minutes are over, never later. In non-production use, the SMTP host name `mail-catcher` counts as a
+local catcher; it exists only inside the Docker network.
+
+Accepted: anyone who can use Docker on this computer can read the synthetic environment's passwords. The optional monitoring
+container `cadvisor` can read (not change) the computer's Docker files.
