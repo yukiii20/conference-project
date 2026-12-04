@@ -53,7 +53,11 @@ final class EmailWorker
             return false;
         }
         [$scope, $scopeParams] = self::scope($conference);
-        $ids = Db::tx(null, static function (Connection $conn) use ($scope, $scopeParams): array {
+        // Claimed and loaded in one transaction: if the database connection fails, the rows stay queued
+        // instead of waiting for recover() as "sending".
+        $rows = Db::tx(null, static function (Connection $conn) use ($scope, $scopeParams): array {
+            // Workers claim one after the other, or each would see the same remaining daily allowance.
+            $conn->first('SELECT id FROM email_templates ORDER BY id LIMIT 1 FOR UPDATE');
             $ids = array_column($conn->query(
                 "SELECT id FROM email_logs
                  WHERE (status = 'queued'
@@ -66,19 +70,16 @@ final class EmailWorker
                 // Never send past the provider's daily cap; the rest stays queued for the next UTC day.
                 $ids = array_slice($ids, 0, EmailQuota::sendableNow($conn));
             }
-            if ($ids !== []) {
-                $conn->run("UPDATE email_logs SET status = 'sending' WHERE id IN (?)", [$ids]);
+            if ($ids === []) {
+                return [];
             }
-            return $ids;
+            $conn->run("UPDATE email_logs SET status = 'sending' WHERE id IN (?)", [$ids]);
+            return $conn->query(
+                'SELECT id, conference_id, recipient_email, template_key, subject, template_data, attempts
+                 FROM email_logs WHERE id IN (?)',
+                [$ids],
+            );
         });
-        if ($ids === []) {
-            return true;
-        }
-        $rows = Db::query(
-            'SELECT id, conference_id, recipient_email, template_key, subject, template_data, attempts
-             FROM email_logs WHERE id IN (?)',
-            [$ids],
-        );
         foreach ($rows as $i => $row) {
             if ($shouldStop !== null && $shouldStop()) {
                 Db::run("UPDATE email_logs SET status = 'queued' WHERE id IN (?) AND status = 'sending'",

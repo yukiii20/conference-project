@@ -249,16 +249,22 @@ final class Env
             $issues[] = ['S3_FORCE_PATH_STYLE', 'Invalid option: expected one of "true"|"false"'];
         }
         $rateLimitStore = $str('RATE_LIMIT_STORE') ?: ($nodeEnv === 'production' ? 'apcu' : 'file');
-        if (!in_array($rateLimitStore, ['apcu', 'file'], true)) {
-            $issues[] = ['RATE_LIMIT_STORE', 'Invalid option: expected one of "apcu"|"file"'];
+        if (!in_array($rateLimitStore, ['apcu', 'file', 'redis'], true)) {
+            $issues[] = ['RATE_LIMIT_STORE', 'Invalid option: expected one of "apcu"|"file"|"redis"'];
         }
-        if ($nodeEnv === 'production' && $rateLimitStore !== 'apcu') {
-            $issues[] = ['RATE_LIMIT_STORE', 'RATE_LIMIT_STORE must be apcu in production.'];
+        if ($nodeEnv === 'production' && $rateLimitStore === 'file') {
+            $issues[] = ['RATE_LIMIT_STORE', 'RATE_LIMIT_STORE must be apcu (one server) or redis (several) in production.'];
         }
         if ($nodeEnv === 'production' && (!function_exists('apcu_enabled') || !apcu_enabled())) {
             $issues[] = ['RATE_LIMIT_STORE', 'The APCu extension must be enabled in production.'];
         }
         $v['RATE_LIMIT_STORE'] = $rateLimitStore;
+        $v['REDIS_HOST'] = $str('REDIS_HOST');
+        $v['REDIS_PORT'] = $posInt('REDIS_PORT', 6379);
+        $v['REDIS_PASSWORD'] = $str('REDIS_PASSWORD');
+        if ($rateLimitStore === 'redis' && (!$v['REDIS_HOST'] || !extension_loaded('redis'))) {
+            $issues[] = ['REDIS_HOST', 'RATE_LIMIT_STORE=redis needs REDIS_HOST and the PHP redis extension.'];
+        }
         $v['LOG_LEVEL'] = $str('LOG_LEVEL') ?: 'info';
 
         // superRefine rules, same order and messages as env.ts.

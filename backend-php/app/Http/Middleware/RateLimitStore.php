@@ -6,15 +6,59 @@ namespace App\Http\Middleware;
 
 use App\Core\Env;
 
-/** Fixed-window counters shared by every PHP worker: APCu when available, else one locked JSON file. */
+/**
+ * Fixed-window counters. redis: shared by every server. apcu: shared by the PHP workers of one server.
+ * file: local development. When Redis cannot be reached each server counts for itself in APCu, so
+ * sign-in and password limits keep working during an outage (at most one allowance per server).
+ */
 final class RateLimitStore
 {
     /** @return array{0: int, 1: int} [hits in the current window, window reset time in ms] */
     public static function increment(string $key, int $windowMs): array
     {
         $now = (int) floor(microtime(true) * 1000);
+        if (Env::get('RATE_LIMIT_STORE') === 'redis') {
+            $entry = self::redis($key, $windowMs, $now);
+            if ($entry !== null) {
+                return $entry;
+            }
+        }
         $useApcu = Env::get('RATE_LIMIT_STORE') !== 'file' && function_exists('apcu_enabled') && apcu_enabled();
         return $useApcu ? self::apcu($key, $windowMs, $now) : self::file($key, $windowMs, $now);
+    }
+
+    /** @return array{0: int, 1: int}|null null when Redis is unavailable */
+    private static function redis(string $key, int $windowMs, int $now): ?array
+    {
+        $apcu = function_exists('apcu_enabled') && apcu_enabled();
+        if ($apcu && apcu_exists('rl-redis-down')) {
+            return null;
+        }
+        try {
+            $redis = new \Redis();
+            $redis->pconnect((string) Env::get('REDIS_HOST'), (int) Env::get('REDIS_PORT'), 0.25, 'rate-limit');
+            $redis->setOption(\Redis::OPT_READ_TIMEOUT, 0.25);
+            if (Env::get('REDIS_PASSWORD')) {
+                $redis->auth((string) Env::get('REDIS_PASSWORD'));
+            }
+            // One atomic step, so a counter can never be left without an expiry time. Keys are hashed
+            // because some contain email addresses.
+            $result = $redis->eval(
+                "local n = redis.call('INCR', KEYS[1]) if n == 1 then redis.call('PEXPIRE', KEYS[1], ARGV[1]) end return {n, redis.call('PTTL', KEYS[1])}",
+                ['rl:' . hash('sha256', $key), $windowMs],
+                1,
+            );
+            if (!is_array($result)) {
+                throw new \RedisException((string) $redis->getLastError());
+            }
+            return [(int) $result[0], $now + max(0, (int) $result[1])];
+        } catch (\RedisException $e) {
+            \App\Support\Log::error('Redis is unavailable; this server is counting rate limits by itself.');
+            if ($apcu) {
+                apcu_store('rl-redis-down', 1, 5);
+            }
+            return null;
+        }
     }
 
     private static function apcu(string $key, int $windowMs, int $now): array

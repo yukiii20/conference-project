@@ -21,9 +21,14 @@ Artisan::command('emails:work {--once : Process one batch and exit}', function (
     // Stop scripts create this file so the worker finishes its current message before exiting.
     $stopFile = EmailWorker::stopFile();
     @unlink($stopFile);
-    $stopping = static function () use ($stopFile): bool {
+    // "docker stop" and supervisor send a signal instead (not available on Windows).
+    $signalled = false;
+    $this->trap(static fn (): array => [SIGTERM, SIGINT], static function () use (&$signalled): void {
+        $signalled = true;
+    });
+    $stopping = static function () use ($stopFile, &$signalled): bool {
         clearstatcache(true, $stopFile);
-        return is_file($stopFile);
+        return $signalled || is_file($stopFile);
     };
     try {
         EmailWorker::recover();
@@ -31,6 +36,8 @@ Artisan::command('emails:work {--once : Process one batch and exit}', function (
         Log::error('Email worker startup recovery failed.');
     }
     while (!$stopping()) {
+        // Fresh connections for every batch: after a database restart the old ones never work again.
+        \App\Db\Db::closeAll();
         try {
             EmailWorker::run(null, $stopping);
         } catch (\Throwable) {

@@ -36,7 +36,8 @@ final class EmailQuota
     public static function sendableNow(?Connection $conn = null): int
     {
         $row = ($conn ?? Db::pool())->first(
-            "SELECT COUNT(*) AS c FROM email_logs WHERE status IN ('sent','delivered','bounced') AND sent_at >= UTC_DATE()",
+            "SELECT COUNT(*) AS c FROM email_logs
+             WHERE status = 'sending' OR (status IN ('sent','delivered','bounced') AND sent_at >= UTC_DATE())",
         );
         return max(0, self::dailyLimit() - (int) ($row['c'] ?? 0));
     }

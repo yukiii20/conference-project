@@ -87,12 +87,18 @@ final class EmailSafety
         return false;
     }
 
+    /**
+     * Mail catchers that relay nothing: this computer, and the catcher service of the local Docker
+     * environment (a one-word name that does not exist outside its private network).
+     */
+    private const LOCAL_CATCHERS = ['127.0.0.1', 'localhost', '::1', 'mail-catcher'];
+
     /** True when the configured transport can reach the outside world (not console, not a loopback catcher). */
     public static function transportIsExternal(): bool
     {
         return match (Env::get('EMAIL_MODE')) {
             'brevo' => true,
-            'smtp' => !in_array(strtolower((string) Env::get('SMTP_HOST')), ['127.0.0.1', 'localhost', '::1'], true),
+            'smtp' => !in_array(strtolower((string) Env::get('SMTP_HOST')), self::LOCAL_CATCHERS, true),
             default => false,
         };
     }
