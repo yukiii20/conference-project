@@ -10,7 +10,7 @@ param([string]$Label = 'test', [int[]]$Levels = @(10, 25, 50, 100), [int]$Second
 $docker = 'C:\Program Files\Docker\Docker\resources\bin\docker.exe'; $env:PATH = (Split-Path $docker) + ';' + $env:PATH
 $root = Split-Path $PSScriptRoot -Parent; $home_ = Join-Path $env:LOCALAPPDATA 'ConferenceCMS\scalable'
 $compose = @('compose', '--env-file', "$home_\scalable.env", '-f', "$root\deploy\scalable\compose.yaml")
-function Sql([string]$q) { & $docker @compose exec -T mysql sh -c "MYSQL_PWD=`$MYSQL_ROOT_PASSWORD mysql -uroot -N conference_cms_scale -e `"$q`"" }
+function Sql([string]$q) { $q | & $docker @compose exec -T mysql sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -uroot -N conference_cms_scale' }
 if ((Sql "SELECT COUNT(*) FROM users WHERE email LIKE 'load-%'") -eq '0') {
     Write-Host '==> Adding the large synthetic data set (10,000 people, 8,000 registrations, 100,000 log entries)'
     & $docker @compose cp "$root\scripts\test-lab\load-seed.sql" mysql:/tmp/load.sql
@@ -20,6 +20,8 @@ if ((Sql "SELECT COUNT(*) FROM users WHERE email LIKE 'load-%'") -eq '0') {
 foreach ($vus in $Levels) {
     $free = [int]((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1024)
     if ($free -lt 900) { Write-Host "Stopped: only $free MB of memory is free." -ForegroundColor Yellow; break }
+    # Every run starts from the same data: remove the drafts an earlier run wrote.
+    Sql "DELETE a FROM submission_authors a JOIN submissions s ON s.id=a.submission_id WHERE s.title LIKE 'Load draft%'; DELETE h FROM submission_status_history h JOIN submissions s ON s.id=h.submission_id WHERE s.title LIKE 'Load draft%'; DELETE FROM submissions WHERE title LIKE 'Load draft%'" | Out-Null
     # The test signs in from one address, so start each run with a fresh sign-in allowance.
     & $docker @compose exec -T redis sh -c 'REDISCLI_AUTH=$REDIS_PASSWORD redis-cli FLUSHALL' | Out-Null
     & $docker rm -f cms-k6 2>$null | Out-Null

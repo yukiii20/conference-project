@@ -6,6 +6,7 @@
 #   lab.sh build              build the frontend for the browser tests
 #   lab.sh e2e [spec ...]     browser tests, one spec file at a time, skipping files that already passed
 #   lab.sh contract [NN ...]  Node/PHP comparison, one scenario at a time, skipping ones that already passed
+#   lab.sh e2e-docker         the browser tests against the scalable Docker environment
 #   lab.sh load [N ...]       response times with a large data set, then with N requests at once
 #   lab.sh status | reset-progress | down
 #
@@ -151,7 +152,36 @@ CONF
   for p in 4400 9010; do stop_port $p; done
 }
 
+# The same browser tests against the scalable Docker environment (2 copies, production frontend, shared files).
+e2e_docker(){
+  export PATH="/c/Program Files/Docker/Docker/resources/bin:$PATH" CMS_PORT=5273 CMS_MODE=test CMS_TEST_SERVER=1
+  local h; h="$(cygpath -m "$LOCALAPPDATA")/ConferenceCMS/scalable"; local dc=(docker compose --env-file "$h/scalable.env" -f "$(cygpath -m "$ROOT")/deploy/scalable/compose.yaml")
+  for p in 4300 5273; do stop_port $p; done
+  "${dc[@]}" up -d --no-build >/dev/null 2>&1; touch "$LAB/e2e-docker-passed.txt"
+  sed 's/DEFINER=`[^`]*`@`[^`]*`/DEFINER=`cms_scale_owner`@`localhost`/' "$LAB/verify.sql" > "$LAB/docker-seed.sql"
+  local spec name; for spec in "$ROOT"/e2e/*.spec.ts; do
+    name="$(basename "$spec" .spec.ts)"; grep -qx "$name" "$LAB/e2e-docker-passed.txt" && continue
+    "${dc[@]}" exec -T mysql sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -uroot conference_cms_scale' < "$LAB/docker-seed.sql"
+    wait_http http://localhost:5273/api/conferences/e2e-conf || return 1
+    (cd "$ROOT" && npx playwright test --workers=1 --reporter=list --output "$(cygpath -m "$LAB/pw/docker-$name")" "\b$name\.spec\.ts") > "$LAB/logs/docker-e2e-$name.log" 2>&1
+    local rc=$?; [ $rc = 0 ] && echo "$name" >> "$LAB/e2e-docker-passed.txt"
+    echo "$([ $rc = 0 ] && echo PASS || echo FAIL) $name:$(grep -E '^ +[0-9]+ (passed|failed|flaky|did not run|skipped)' "$LAB/logs/docker-e2e-$name.log" | tr -s ' 
+' ' ')" | tee -a "$LAB/e2e-docker-results.txt"
+  done
+  unset CMS_PORT CMS_MODE CMS_TEST_SERVER; "${dc[@]}" up -d --no-build >/dev/null 2>&1   # back to http://localhost:8080 with rate limits on
+}
+
+# The single development server that XAMPP uses, with the large data set (baseline for load tests): port 4300.
+baseline(){
+  up || return 1; use verify; export STORAGE_DIR="$(cygpath -m "$LAB/storage-e2e")"; stop_port 4300
+  restore_db verify; root_sql conference_cms_php_verify < "$ROOT/scripts/test-lab/load-seed.sql" >/dev/null || return 1
+  (cd "$CODE/backend-php" && nohup php "${PHPINI[@]}" -S 127.0.0.1:4300 -t public public/index.php > "$LAB/logs/baseline.log" 2>&1 &)
+  wait_http http://127.0.0.1:4300/api/conferences/e2e-conf && echo "baseline ready on port 4300"
+}
+
 case "${1:-}" in
+  baseline) baseline;;
+  e2e-docker) e2e_docker;;
   load) shift; load "$@";;
   up) up;; sync) sync_code;; build) build;; e2e) shift; e2e "$@";; contract) shift; contract "$@";;
   reseed) start_db && seed_db verify && seed_db test;;
@@ -159,5 +189,5 @@ case "${1:-}" in
   status) alive && echo "database: running" || echo "database: stopped"; echo "browser spec files passed: $(sort -u "$LAB/e2e-passed.txt" 2>/dev/null | wc -l)/$(ls "$ROOT"/e2e/*.spec.ts | wc -l)"; echo "comparison scenarios passed: $(sort -u "$LAB/contract-passed.txt" 2>/dev/null | wc -l)/$(ls "$ROOT"/backend-php/tests/contract/scenarios/*.mjs | wc -l)";;
   down) for p in 4100 4200 4201 4300 5273 1027; do stop_port $p; done; "$MYSQL_BIN/mysqladmin.exe" --no-defaults -uroot --skip-password -h127.0.0.1 -P$DBPORT shutdown 2>/dev/null; echo stopped;;
   source) ;;
-  *) sed -n 2,15p "$0";;
+  *) sed -n 2,16p "$0";;
 esac

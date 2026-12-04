@@ -1,0 +1,10 @@
+flowchart LR
+  A[PHP copies, worker, scheduler]:::new -->|account without table rights<br/>audit log: add only| M[(MySQL 8<br/>71 tables)]:::new
+  M --> T[14 triggers<br/>status rules, overlaps, history]:::new
+  M --> K[Foreign keys and unique keys<br/>no double registration]:::new
+  A -->|transactions and row locks| M
+  classDef now fill:#dbeafe,stroke:#1d4ed8,color:#0f172a
+  classDef new fill:#dcfce7,stroke:#15803d,color:#0f172a
+  classDef opt fill:#fef9c3,stroke:#a16207,color:#0f172a
+  classDef future fill:#f1f5f9,stroke:#64748b,color:#0f172a,stroke-dasharray:5 4
+  classDef old fill:#fee2e2,stroke:#b91c1c,color:#0f172a

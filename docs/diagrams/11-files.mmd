@@ -1,0 +1,10 @@
+flowchart LR
+  U[Browser] -->|upload| P[Any PHP copy<br/>type, size, remove author data]:::new
+  P -->|signed request| S[(S3 storage<br/>private bucket)]:::new
+  U -->|download| Q[Any PHP copy<br/>permission check]:::new --> S
+  X[Direct access] -->|403| S
+  classDef now fill:#dbeafe,stroke:#1d4ed8,color:#0f172a
+  classDef new fill:#dcfce7,stroke:#15803d,color:#0f172a
+  classDef opt fill:#fef9c3,stroke:#a16207,color:#0f172a
+  classDef future fill:#f1f5f9,stroke:#64748b,color:#0f172a,stroke-dasharray:5 4
+  classDef old fill:#fee2e2,stroke:#b91c1c,color:#0f172a

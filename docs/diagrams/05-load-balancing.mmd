@@ -1,0 +1,13 @@
+flowchart LR
+  Q[Request] --> N[nginx]:::new
+  N -->|takes turns| A1[Copy 1]:::new
+  N -->|takes turns| A2[Copy 2]:::new
+  N --> X{Copy cannot be reached?}
+  X -->|connection never opened, or a read request| T[Try the other copy]:::new
+  X -->|a write was already sent| E[Report an error<br/>never send it twice]:::new
+  Z[Docker name service] -->|list of running copies<br/>every 5 seconds| N
+  classDef now fill:#dbeafe,stroke:#1d4ed8,color:#0f172a
+  classDef new fill:#dcfce7,stroke:#15803d,color:#0f172a
+  classDef opt fill:#fef9c3,stroke:#a16207,color:#0f172a
+  classDef future fill:#f1f5f9,stroke:#64748b,color:#0f172a,stroke-dasharray:5 4
+  classDef old fill:#fee2e2,stroke:#b91c1c,color:#0f172a

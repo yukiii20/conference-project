@@ -1,0 +1,19 @@
+global: { scrape_interval: 10s }
+scrape_configs:
+  - job_name: web
+    static_configs: [{ targets: ["log-exporter:4040"] }]
+  # Every copy of the application, through a private page of the load balancer.
+  - job_name: php
+    metrics_path: /fpm-status
+    params: { openmetrics: [""] }
+    dns_sd_configs: [{ names: [app], type: A, port: 9000, refresh_interval: 10s }]
+    relabel_configs:
+      - { source_labels: [__address__], regex: "(.+):9000", target_label: __param_target }
+      - { source_labels: [__param_target], target_label: instance }
+      - { target_label: __address__, replacement: "gateway:8081" }
+  - job_name: redis
+    static_configs: [{ targets: ["redis-exporter:9121"] }]
+  - job_name: mysql
+    static_configs: [{ targets: ["mysql-exporter:9104"] }]
+  - job_name: containers
+    static_configs: [{ targets: ["cadvisor:8080"] }]

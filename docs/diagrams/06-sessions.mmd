@@ -1,0 +1,13 @@
+sequenceDiagram
+  participant B as Browser
+  participant A as Copy 1
+  participant C as Copy 2
+  participant M as MySQL
+  B->>A: sign in (email, password, role, conference)
+  A->>M: store SHA-256 of a random session token
+  A-->>B: cookie: HttpOnly, SameSite=Lax (Secure with https)
+  B->>C: next request, same cookie
+  C->>M: look up the hash, check expiry and role
+  M-->>C: valid
+  C-->>B: answer
+  Note over A,C: Copies keep nothing themselves, so any copy can answer

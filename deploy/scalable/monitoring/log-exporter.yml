@@ -1,0 +1,8 @@
+listen: { port: 4040, address: 0.0.0.0 }
+namespaces:
+  - name: cms
+    # Same as log_format "timing" in backend-php/docker/gateway.conf.template.
+    format: '$remote_addr - - [$time_local] "$request" $status $body_bytes_sent rt=$request_time'
+    source: { syslog: { listen_address: "udp://0.0.0.0:5531", format: rfc3164, tags: [nginx] } }
+    relabel_configs: [{ target_label: area, from: request, split: 2 }]
+    histogram_buckets: [0.01, 0.025, 0.05, 0.1, 0.2, 0.4, 0.8, 1.5, 3, 6]

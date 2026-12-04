@@ -1,0 +1,14 @@
+flowchart LR
+  W[Email worker] --> G{Recipient and<br/>database allowed?}
+  G -->|no| X[Not sent]
+  G -->|yes| L{Daily limit<br/>300}
+  L -->|reached| T[Waits until tomorrow]
+  L -->|free| M{Environment}
+  M -->|XAMPP| B[Brevo<br/>approved addresses]:::now
+  M -->|Docker| C[Mail catcher<br/>localhost:8025]:::new
+  M -->|Production| P[Brevo<br/>verified domain]:::future
+  classDef now fill:#dbeafe,stroke:#1d4ed8,color:#0f172a
+  classDef new fill:#dcfce7,stroke:#15803d,color:#0f172a
+  classDef opt fill:#fef9c3,stroke:#a16207,color:#0f172a
+  classDef future fill:#f1f5f9,stroke:#64748b,color:#0f172a,stroke-dasharray:5 4
+  classDef old fill:#fee2e2,stroke:#b91c1c,color:#0f172a

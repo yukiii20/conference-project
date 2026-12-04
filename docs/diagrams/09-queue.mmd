@@ -1,0 +1,14 @@
+flowchart LR
+  P[PHP copy]:::new -->|same transaction<br/>as the change| Q[(email_logs<br/>queued)]:::new
+  Q -->|FOR UPDATE SKIP LOCKED| W1[Worker]:::new
+  Q -.-> W2[More workers]:::opt
+  W1 --> S{Sent?}
+  S -->|yes| D[sent]:::new
+  S -->|temporary problem| R[try again later,<br/>longer each time]:::new --> Q
+  S -->|final problem| F[failed, shown in the email log]:::new
+  H[Scheduler] -->|stuck for 10 minutes| Q
+  classDef now fill:#dbeafe,stroke:#1d4ed8,color:#0f172a
+  classDef new fill:#dcfce7,stroke:#15803d,color:#0f172a
+  classDef opt fill:#fef9c3,stroke:#a16207,color:#0f172a
+  classDef future fill:#f1f5f9,stroke:#64748b,color:#0f172a,stroke-dasharray:5 4
+  classDef old fill:#fee2e2,stroke:#b91c1c,color:#0f172a

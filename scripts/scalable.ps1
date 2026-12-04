@@ -105,7 +105,12 @@ function Start-Environment {
     }
     Invoke-Compose config --quiet
     if ($LASTEXITCODE -ne 0) { Stop-Script 'The configuration is not valid (see above).' }
-    $profileArgs = @(); if ($Monitoring) { $profileArgs = '--profile', 'monitoring' }
+    $profileArgs = @(); $metrics = ''
+    if ($Monitoring) {
+        $profileArgs = '--profile', 'monitoring'; $metrics = 'access_log syslog:server=log-exporter:5531,tag=nginx timing;'
+        Invoke-Compose @profileArgs up -d --no-build --no-deps log-exporter   # the load balancer looks it up when it starts
+    }
+    Set-Setting 'METRICS_LOG' $metrics
     Invoke-Compose @profileArgs up -d --no-build
     if ($LASTEXITCODE -ne 0) { Stop-Script 'Some services did not start (see above).' }
     # Uploads go to a private bucket; create it once.

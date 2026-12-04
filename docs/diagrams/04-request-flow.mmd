@@ -1,0 +1,18 @@
+sequenceDiagram
+  participant B as Browser
+  participant N as nginx gateway
+  participant P as PHP-FPM copy
+  participant R as Redis
+  participant M as MySQL
+  B->>N: GET /convenor
+  N-->>B: index.html (React)
+  B->>N: GET /api/conferences/:id/submissions + session cookie
+  N->>P: FastCGI, with the real client address
+  P->>P: check origin (write requests)
+  opt Sign-in, password and upload routes
+    P->>R: count this request
+    R-->>P: within the limit?
+  end
+  P->>M: session, role in this conference, data
+  M-->>P: rows
+  P-->>B: JSON
