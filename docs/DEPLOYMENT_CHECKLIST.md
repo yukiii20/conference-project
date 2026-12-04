@@ -1,5 +1,8 @@
 # Production checklist: November 2026 reconstruction
 
+> **Old instructions, for the retired Node service only.** To deploy the current application, use
+> [DEPLOYMENT_GUIDE.md](../DEPLOYMENT_GUIDE.md).
+
 Every push to `main` deploys on its own: Render rebuilds the backend and Vercel rebuilds the
 frontend. All code merged so far is built to **keep working on the old database** until the SQL
 below has been run. Nothing here needs to happen in a hurry, but do it in this order.

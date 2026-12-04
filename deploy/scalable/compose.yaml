@@ -1,0 +1,165 @@
+# Scalable local environment: http://localhost:8080. Start it with start-scalable.bat, which creates the
+# passwords and the synthetic database (INFRASTRUCTURE_SETUP.md). It is separate from the XAMPP application:
+# own database, own files, own network. The "private" network has no internet access.
+name: cms-scalable
+
+x-logging: &logging { driver: json-file, options: { max-size: 5m, max-file: "2" } }
+
+x-php: &php
+  image: conference-cms:local
+  restart: unless-stopped
+  user: www-data
+  init: true   # passes stop signals on, so nothing waits for the time limit
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging: *logging
+  networks: [private]
+  stop_grace_period: 40s
+  environment: &php-env
+    # "production" needs https, which a local address does not have. "test" is for the browser tests only:
+    # it turns rate limits off.
+    NODE_ENV: ${CMS_MODE:-development}
+    CMS_TEST_SERVER: ${CMS_TEST_SERVER:-}
+    APP_ENV: local
+    APP_DEBUG: "false"
+    APP_URL: http://localhost:8080
+    CLIENT_ORIGIN: http://localhost:8080
+    SESSION_SECRET: ${SESSION_SECRET:?run start-scalable.bat}
+    DB_HOST: mysql
+    DB_PORT: "3306"
+    DB_NAME: conference_cms_scale
+    DB_DATABASE: conference_cms_scale
+    DB_USER: cms_scale_app
+    DB_USERNAME: cms_scale_app
+    DB_PASSWORD: ${DB_PASSWORD:?run start-scalable.bat}
+    DB_SSL: "false"
+    RATE_LIMIT_STORE: ${RATE_LIMIT_STORE:-redis}
+    REDIS_HOST: redis
+    REDIS_PASSWORD: ${REDIS_PASSWORD:?run start-scalable.bat}
+    STORAGE_DRIVER: s3
+    S3_ENDPOINT: http://storage:7070
+    S3_REGION: us-east-1
+    S3_BUCKET: cms-files
+    S3_ACCESS_KEY_ID: cms-local
+    S3_SECRET_ACCESS_KEY: ${S3_SECRET:?run start-scalable.bat}
+    EMAIL_MODE: smtp
+    SMTP_HOST: mail-catcher
+    SMTP_PORT: "1025"
+    SMTP_SECURE: "false"
+    SMTP_REQUIRE_TLS: "false"
+    MAIL_FROM: Conference CMS <cms@example.com>
+    EMAIL_ALLOWED_RECIPIENTS: "@example.com,@example.test,@test.local"
+    EMAIL_WORKER_ENABLED: "true"
+    EMAIL_WORKER_NOT_BEFORE: "2020-01-01T00:00:00Z"
+    EMAIL_VERIFICATION_ENFORCED_FROM: ${EMAIL_VERIFICATION_ENFORCED_FROM:-2030-01-01T00:00:00Z}
+    FPM_MAX_CHILDREN: ${FPM_MAX_CHILDREN:-8}
+  depends_on:
+    mysql: { condition: service_healthy }
+    redis: { condition: service_healthy }
+    storage: { condition: service_started }
+
+services:
+  gateway:
+    image: conference-cms-gateway:local
+    build: { context: ../.., target: gateway }
+    restart: unless-stopped
+    ports: ["127.0.0.1:${CMS_PORT:-8080}:8080"]
+    environment:
+      SHOW_REPLICA: ${SHOW_REPLICA:-0}
+      METRICS_LOG: ${METRICS_LOG:-}
+    networks: [edge, private]
+    depends_on:
+      app: { condition: service_healthy }
+    healthcheck: { test: ["CMD", "wget", "-qO/dev/null", "http://127.0.0.1:8080/api/health"], interval: 15s, timeout: 5s, retries: 4 }
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 96m
+    logging: *logging
+
+  app:
+    <<: *php
+    build: { context: ../.. }
+    command: ["php-fpm"]
+    deploy: { replicas: "${APP_REPLICAS:-2}" }
+    healthcheck: { test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 9000) ? 0 : 1);"], interval: 10s, timeout: 5s, retries: 5 }
+    mem_limit: 640m
+    cpus: 3
+
+  worker:
+    <<: *php
+    command: ["php", "artisan", "emails:work"]
+    # artisan finishes the message it is sending when it receives SIGTERM.
+    stop_signal: SIGTERM
+    healthcheck: { disable: true }
+    mem_limit: 192m
+    cpus: 1
+
+  scheduler:
+    <<: *php
+    command: ["php", "artisan", "schedule:work"]
+    stop_signal: SIGTERM
+    healthcheck: { disable: true }
+    mem_limit: 256m
+    cpus: 1
+
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    command:
+      - --innodb-buffer-pool-size=${MYSQL_BUFFER:-256M}
+      - --max-connections=80
+      - --performance-schema=OFF
+      - --skip-log-bin
+      - --skip-name-resolve
+      - --mysqlx=OFF
+      - --slow-query-log=ON
+      - --long-query-time=0.5
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?run start-scalable.bat}
+    volumes:
+      - mysql-data:/var/lib/mysql
+      # Read once, when the volume is empty.
+      - ${CMS_SCALE_HOME:?run start-scalable.bat}/init:/docker-entrypoint-initdb.d:ro
+    healthcheck: { test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_ROOT_PASSWORD mysql -h127.0.0.1 -uroot -e 'SELECT 1 FROM conference_cms_scale.users LIMIT 1'"], interval: 10s, timeout: 5s, retries: 30, start_period: 20s }
+    networks: [private]
+    mem_limit: 900m
+    cpus: 4
+    logging: *logging
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # Only rate-limit counters, which expire by themselves; nothing is written to disk.
+    command: ["sh", "-c", "exec redis-server --save '' --appendonly no --maxmemory 64mb --maxmemory-policy volatile-ttl --requirepass \"$$REDIS_PASSWORD\""]
+    environment: { REDIS_PASSWORD: "${REDIS_PASSWORD}" }
+    healthcheck: { test: ["CMD-SHELL", "REDISCLI_AUTH=$$REDIS_PASSWORD redis-cli ping | grep -q PONG"], interval: 10s, timeout: 3s, retries: 5 }
+    networks: [private]
+    mem_limit: 96m
+    logging: *logging
+
+  storage:
+    image: versity/versitygw:latest
+    restart: unless-stopped
+    command: ["posix", "/data"]
+    environment: { ROOT_ACCESS_KEY: cms-local, ROOT_SECRET_KEY: "${S3_SECRET}" }
+    volumes: ["storage-data:/data"]
+    networks: [private]
+    mem_limit: 192m
+    logging: *logging
+
+  mail-catcher:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    environment: { MP_MAX_MESSAGES: "2000" }
+    ports: ["127.0.0.1:8025:8025"]
+    networks: [edge, private]
+    mem_limit: 96m
+    logging: *logging
+
+volumes:
+  mysql-data:
+  storage-data:
+
+networks:
+  edge:
+  private: { internal: true }

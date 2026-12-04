@@ -1,0 +1,26 @@
+# Docker's name server gives the address of every running copy of "app"; it is asked again every 5 seconds.
+resolver 127.0.0.11 valid=5s ipv6=off;
+upstream php {
+    zone php 64k;
+    server app:9000 resolve max_fails=2 fail_timeout=2s;
+}
+
+# Development only: SHOW_REPLICA=1 adds a header naming the copy that answered.
+map "${SHOW_REPLICA}" $served_by { "1" $upstream_addr; default ""; }
+
+# Addresses can contain invitation, reset and calendar tokens: only the first part is logged.
+map $uri $area { "~^(/(api|files)/[a-z-]+)" $1; default "page"; }
+log_format timing escape=json '$remote_addr - - [$time_local] "$request_method $area HTTP/1.1" $status $body_bytes_sent rt=$request_time';
+
+server {
+    listen 8080;
+    access_log /dev/stdout timing;
+    ${METRICS_LOG}
+    error_log /dev/stderr warn;
+    include /etc/nginx/cms-site.conf;
+}
+server {
+    listen 8081;
+    access_log off;
+    location = /nginx-status { stub_status; }
+}

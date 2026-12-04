@@ -1,0 +1,5 @@
+# Files that run on Linux must keep Linux line endings, also when checked out on Windows.
+*.sh text eol=lf
+Dockerfile text eol=lf
+.dockerignore text eol=lf
+backend-php/docker/* text eol=lf

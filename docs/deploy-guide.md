@@ -1,5 +1,8 @@
 # Deploying: Vercel + Render + Aiven (beginner guide)
 
+> **Old instructions, for the retired Node service only.** To deploy the current application, use
+> [DEPLOYMENT_GUIDE.md](../DEPLOYMENT_GUIDE.md).
+
 Three pieces, each hosted separately:
 
 - **Vercel** — serves the built frontend (static files) at

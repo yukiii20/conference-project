@@ -1,5 +1,8 @@
 # Deploying to a production server
 
+> **Old instructions, for the retired Node service only.** To deploy the current application, use
+> [DEPLOYMENT_GUIDE.md](../DEPLOYMENT_GUIDE.md).
+
 This is a plain-English walkthrough for putting the app on a fresh Ubuntu
 VPS. It does **not** deploy anything by itself — follow it by hand, step by
 step, and check each step worked before moving to the next.

@@ -1,69 +1,58 @@
+# Render blueprint for the PHP application: one Docker service with the React site, the API, the email
+# worker and the scheduler. The name is new on purpose: the old Node service ("conference-cms-backend")
+# is left alone, so it stays available for a rollback. Steps and costs: DEPLOYMENT_GUIDE.md.
 services:
   - type: web
-    name: conference-cms-backend
-    runtime: node
-    rootDir: server
-    plan: free
-    region: oregon
-    buildCommand: npm ci && npm run build
-    startCommand: npm run start
+    name: conference-cms
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    # A free service sleeps when idle, which stops the email worker and scheduler.
+    plan: standard
+    region: singapore
     healthCheckPath: /api/health
-    autoDeploy: true
+    # Deploy by hand after testing; a push never changes the live site by itself.
+    autoDeploy: false
     envVars:
-      - key: NODE_ENV
-        value: production
+      # Public address, e.g. https://cms.example.org (used for sign-in cookies, security checks, email links)
+      - key: APP_URL
+        sync: false
+      - key: CLIENT_ORIGIN
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: TRUST_PROXY
+        value: "1"
+      - key: FPM_MAX_CHILDREN
+        value: "12"
 
-      # --- Database (Aiven) - values from the Aiven console, see docs/aiven-mysql-setup.md ---
+      # MySQL 8 with TLS
       - key: DB_HOST
         sync: false
       - key: DB_PORT
-        value: 3306
+        sync: false
+      - key: DB_NAME
+        sync: false
       - key: DB_USER
         sync: false
       - key: DB_PASSWORD
         sync: false
-      - key: DB_NAME
-        sync: false
-      - key: DB_POOL_SIZE
-        value: 10
       - key: DB_SSL
-        value: true
+        value: "true"
       - key: DB_SSL_CA
         sync: false
 
-      # --- Session / CORS - CLIENT_ORIGIN and APP_URL are the final Vercel URL ---
-      - key: SESSION_SECRET
-        sync: false
-      - key: CLIENT_ORIGIN
-        sync: false
-      - key: APP_URL
-        sync: false
-
-      # Exactly one proxy hop (Render's own) sits in front of this service -
-      # Vercel's rewrite forwards the original connection rather than adding
-      # a hop of its own. See src/app.ts's parseTrustProxySetting.
-      - key: TRUST_PROXY
-        value: "1"
-
-      # --- Email - brevo works on Render's free plan (smtp needs a paid plan: free
-      # services block outbound SMTP ports 25/465/587) - see docs/deploy-guide.md ---
       - key: EMAIL_MODE
         value: brevo
       - key: BREVO_API_KEY
         sync: false
-      - key: BREVO_WEBHOOK_SECRET
-        sync: false
-      - key: CRON_SECRET
-        sync: false
       - key: MAIL_FROM
         sync: false
+      - key: BREVO_WEBHOOK_SECRET
+        generateValue: true
 
-      # --- Uploaded files: an S3-compatible bucket (Cloudflare R2 or Backblaze B2). The free
-      # plan's own disk is wiped on every deploy/restart/wake-up. See docs/cloudflare-r2-setup.md.
-      # Set STORAGE_DRIVER=s3 in the Render dashboard only AFTER the S3_* values are filled in
-      # (the server refuses to start with STORAGE_DRIVER=s3 and missing settings).
+      # Uploaded files must live outside the container (docs/cloudflare-r2-setup.md).
       - key: STORAGE_DRIVER
-        sync: false
+        value: s3
       - key: S3_ENDPOINT
         sync: false
       - key: S3_REGION

@@ -69,3 +69,22 @@ jobs:
         run: php scripts/check-route-inventory.php
       - name: Dependency advisories
         run: composer audit
+
+  image:
+    name: Production image (build and start)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t conference-cms .
+      - name: All four processes start and the site is served
+        run: |
+          docker run -d --name cms -p 10000:10000 \
+            -e APP_URL=https://cms.example.org -e CLIENT_ORIGIN=https://cms.example.org \
+            -e SESSION_SECRET="$(openssl rand -hex 32)" -e DB_HOST=127.0.0.1 -e DB_NAME=cms -e DB_USER=cms -e DB_PASSWORD=x \
+            -e EMAIL_MODE=console conference-cms
+          sleep 10
+          docker exec cms supervisorctl -c /etc/supervisor/cms.conf status | tee status.txt
+          [ "$(grep -c RUNNING status.txt)" = 4 ]
+          curl -fsS http://localhost:10000/ | grep -q 'id="root"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:10000/.env)" = 404
+          docker exec cms sh -c 'test -z "$(find / -name ".env*" -not -path "/proc/*" 2>/dev/null)"'
