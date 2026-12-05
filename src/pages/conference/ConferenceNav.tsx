@@ -75,7 +75,7 @@ function AboutPanel({ conference, tracks, accent, onJump }: { conference: Confer
       {lines.length > 0 ? (
         <p className="mt-1 line-clamp-2 text-sm text-ink/70">{lines.join(' ')}</p>
       ) : !conference.tagline ? (
-        <p className="text-sm text-ink/60">No description yet.</p>
+        <p className="text-sm text-ink/70">No description yet.</p>
       ) : null}
       {tracks.length > 0 ? (
         <div className="mt-2 flex flex-wrap gap-1">
@@ -97,7 +97,7 @@ function SupportersPanel({ supporters, accent, onJump }: { supporters: Supporter
   if (supporters.length === 0) {
     return (
       <div>
-        <p className="text-sm text-ink/60">Supporters will be announced soon.</p>
+        <p className="text-sm text-ink/70">Supporters will be announced soon.</p>
         <PanelLink onClick={onJump} accent={accent}>
           See all supporters
         </PanelLink>
@@ -134,7 +134,7 @@ function ProgrammePanel({ conference, schedule, accent, onJump }: { conference: 
   if (schedule.length === 0) {
     return (
       <div>
-        <p className="text-sm text-ink/60">Programme coming soon.</p>
+        <p className="text-sm text-ink/70">Programme coming soon.</p>
       </div>
     )
   }
@@ -182,7 +182,7 @@ function LocationPanel({ conference, accent }: { conference: Conference; accent:
       {conference.city || conference.country ? (
         <p className="text-sm text-ink/70">{[conference.city, conference.country].filter(Boolean).join(', ')}</p>
       ) : null}
-      {!hasVenue ? <p className="text-sm text-ink/60">Venue details will be announced soon.</p> : null}
+      {!hasVenue ? <p className="text-sm text-ink/70">Venue details will be announced soon.</p> : null}
       {mapsHref ? (
         <a
           href={mapsHref}
@@ -202,7 +202,7 @@ function KeyDatesPanel({ deadlines, accent, onJump }: { deadlines: Deadline[]; a
   if (deadlines.length === 0) {
     return (
       <div>
-        <p className="text-sm text-ink/60">Key dates will be announced soon.</p>
+        <p className="text-sm text-ink/70">Key dates will be announced soon.</p>
         <PanelLink onClick={onJump} accent={accent}>
           All key dates
         </PanelLink>
@@ -235,7 +235,7 @@ function KeyDatesPanel({ deadlines, accent, onJump }: { deadlines: Deadline[]; a
           })()}
         </p>
       ) : (
-        <p className="text-sm text-ink/60">All key dates have passed.</p>
+        <p className="text-sm text-ink/70">All key dates have passed.</p>
       )}
       {rest.length > 0 ? (
         <ul className="mt-2 space-y-1 text-xs text-ink/70">

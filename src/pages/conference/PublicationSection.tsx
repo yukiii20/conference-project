@@ -65,7 +65,7 @@ export function PublicationSection({ conferenceId, style }: { conferenceId: stri
           <dl className={`grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr] ${pub.note ? 'mt-4' : ''}`}>
             {rows.map(([label, value]) => (
               <div key={label} className="contents">
-                <dt className="font-medium text-ink/60">{label}</dt>
+                <dt className="font-medium text-ink/70">{label}</dt>
                 <dd className="text-ink">{value}</dd>
               </div>
             ))}

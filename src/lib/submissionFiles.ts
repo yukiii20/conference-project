@@ -1,4 +1,4 @@
-import { api, ApiError } from './api'
+import { api, ApiError, type UploadProgress } from './api'
 import { downloadFile } from './download'
 
 export type FileKind = 'abstract' | 'full_paper' | 'camera_ready' | 'supplementary' | 'slides'
@@ -68,11 +68,12 @@ export async function uploadSubmissionFile(
   submissionId: string,
   fileKind: FileKind,
   file: File,
+  onProgress?: (progress: UploadProgress) => void,
 ): Promise<string | null> {
   try {
     const formData = new FormData()
     formData.append('file', file)
-    await api.upload<UploadedSubmissionFile>(`/submissions/${submissionId}/files/${fileKind}`, formData)
+    await api.upload<UploadedSubmissionFile>(`/submissions/${submissionId}/files/${fileKind}`, formData, onProgress)
     return null
   } catch (err) {
     return err instanceof ApiError ? err.message : 'Upload failed. Please try again.'

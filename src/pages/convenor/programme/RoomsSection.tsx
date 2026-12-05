@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError } from '../../../lib/api'
 import { ROOM_EQUIPMENT, ROOM_EQUIPMENT_LABELS, roomSchema } from '../../../lib/validation'
-import { Alert, Button, Checkbox, EmptyState, Input, SkeletonText, StatusChip } from '../../../components/ui'
+import { Alert, Button, Checkbox, EmptyState, ErrorState, Input, SkeletonText, StatusChip } from '../../../components/ui'
 import { EMPTY_ROOM, type Room } from './shared'
 
 export function RoomsSection({ conferenceId, onRoomsChanged }: { conferenceId: string; onRoomsChanged: () => void }) {
   const [rooms, setRooms] = useState<Room[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  // A failed load must not look like an empty list ("No ... yet").
+  const [loadFailed, setLoadFailed] = useState(false)
   const [newRoom, setNewRoom] = useState(EMPTY_ROOM)
   const [creating, setCreating] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -18,8 +20,10 @@ export function RoomsSection({ conferenceId, onRoomsChanged }: { conferenceId: s
       const data = await api.get<{ rooms: Room[] }>(`/conferences/${conferenceId}/rooms`)
       setRooms(data.rooms)
       setError(null)
+      setLoadFailed(false)
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not load rooms.')
+      setLoadFailed(true)
     } finally {
       setLoading(false)
     }
@@ -76,10 +80,14 @@ export function RoomsSection({ conferenceId, onRoomsChanged }: { conferenceId: s
   return (
     <div>
       <h2 className="font-display text-xl font-semibold text-brand">Rooms</h2>
-      {error ? <Alert variant="danger">{error}</Alert> : null}
+      {error && !loadFailed ? <Alert variant="danger">{error}</Alert> : null}
 
       {loading ? (
         <SkeletonText lines={3} className="mt-3" />
+      ) : loadFailed ? (
+        <div className="mt-3 rounded-lg border border-border bg-surface">
+          <ErrorState message={error ?? 'Could not load rooms.'} onRetry={load} />
+        </div>
       ) : rooms.length === 0 ? (
         <div className="mt-3 rounded-lg border border-dashed border-border bg-surface">
           <EmptyState title="No rooms yet." />

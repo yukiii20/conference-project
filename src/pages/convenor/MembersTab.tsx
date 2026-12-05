@@ -1,3 +1,4 @@
+import { useLatestRequest } from '../../lib/useLatestRequest'
 import { useCallback, useEffect, useState } from 'react'
 import { RotateCw, Save, Send, X } from 'lucide-react'
 import { api, ApiError } from '../../lib/api'
@@ -64,6 +65,7 @@ export function MembersTab({ conferenceId }: { conferenceId: string }) {
   const [error, setError] = useState<string | null>(null)
   const [q, setQ] = useState('')
   const [debouncedQ, setDebouncedQ] = useState('')
+  const startRequest = useLatestRequest()
   const [roleFilter, setRoleFilter] = useState('')
   const [busyId, setBusyId] = useState<string | null>(null)
   const [rowErrors, setRowErrors] = useState<Record<string, string>>({})
@@ -91,20 +93,22 @@ export function MembersTab({ conferenceId }: { conferenceId: string }) {
   }, [q])
 
   const load = useCallback(async () => {
+    const isCurrent = startRequest()
     setLoading(true)
     try {
       const data = await api.get<{ members: Member[] }>(`/conferences/${conferenceId}/members`, {
         q: debouncedQ || undefined,
         role: roleFilter || undefined,
       })
+      if (!isCurrent()) return
       setMembers(data.members)
       setError(null)
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not load members.')
     } finally {
-      setLoading(false)
+      if (isCurrent()) setLoading(false)
     }
-  }, [conferenceId, debouncedQ, roleFilter])
+  }, [conferenceId, debouncedQ, roleFilter, startRequest])
 
   useEffect(() => {
     load()

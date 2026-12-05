@@ -1,3 +1,4 @@
+import { useLatestRequest } from '../../lib/useLatestRequest'
 import { useCallback, useEffect, useState } from 'react'
 import { Download, Eye, EyeOff, Trash2 } from 'lucide-react'
 import { API_BASE, api, ApiError } from '../../lib/api'
@@ -53,6 +54,7 @@ export function AudienceFeedbackPanel({ conferenceId }: { conferenceId: string }
   const [error, setError] = useState<string | null>(null)
   const [filters, setFilters] = useState<Filters>(EMPTY)
   const [debouncedQ, setDebouncedQ] = useState('')
+  const startRequest = useLatestRequest()
   const [busyId, setBusyId] = useState<string | null>(null)
   const [confirm, setConfirm] = useState<Item | null>(null)
 
@@ -65,13 +67,16 @@ export function AudienceFeedbackPanel({ conferenceId }: { conferenceId: string }
   const queryKey = JSON.stringify(toQuery(effective))
 
   const load = useCallback(async () => {
+    const isCurrent = startRequest()
     try {
-      setData(await api.get<Summary>(`/conferences/${conferenceId}/audience-feedback`, JSON.parse(queryKey)))
+      const next = await api.get<Summary>(`/conferences/${conferenceId}/audience-feedback`, JSON.parse(queryKey))
+      if (!isCurrent()) return
+      setData(next)
       setError(null)
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not load audience feedback.')
     }
-  }, [conferenceId, queryKey])
+  }, [conferenceId, queryKey, startRequest])
 
   useEffect(() => {
     load()

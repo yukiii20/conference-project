@@ -3,13 +3,15 @@ import { useNavigate } from 'react-router-dom'
 import { api, ApiError } from '../../lib/api'
 import type { NotificationRow } from '../../lib/types'
 import { formatKathmandu } from '../../lib/datetime'
-import { Alert, Button, EmptyState, PageHeader, SkeletonText } from '../../components/ui'
+import { Alert, Button, EmptyState, ErrorState, PageHeader, SkeletonText } from '../../components/ui'
 
 export function NotificationsTab() {
   const navigate = useNavigate()
   const [notifications, setNotifications] = useState<NotificationRow[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  // A failed load must not look like an empty list ("No ... yet").
+  const [loadFailed, setLoadFailed] = useState(false)
 
   const unreadCount = notifications.filter((n) => !n.read_at).length
 
@@ -19,8 +21,10 @@ export function NotificationsTab() {
       const data = await api.get<{ notifications: NotificationRow[] }>('/me/notifications')
       setNotifications(data.notifications)
       setError(null)
+      setLoadFailed(false)
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not load notifications.')
+      setLoadFailed(true)
     } finally {
       setLoading(false)
     }
@@ -59,12 +63,14 @@ export function NotificationsTab() {
         }
       />
 
-      {error ? (
-        <Alert variant="danger">{error}</Alert>
-      ) : null}
+      {error && !loadFailed ? <Alert variant="danger">{error}</Alert> : null}
 
       {loading ? (
         <SkeletonText lines={4} className="mt-4" />
+      ) : loadFailed ? (
+        <div className="mt-4 rounded-lg border border-border bg-surface">
+          <ErrorState message={error ?? 'Could not load notifications.'} onRetry={load} />
+        </div>
       ) : notifications.length === 0 ? (
         <div className="mt-4 rounded-lg border border-dashed border-border bg-surface">
           <EmptyState title="No notifications yet." />

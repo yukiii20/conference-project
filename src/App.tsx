@@ -9,6 +9,7 @@ import {
 import { AuthProvider } from "./lib/authContext";
 import { ToastProvider } from "./components/ui/Toast";
 import { SlowRequestBanner } from "./components/SlowRequestBanner";
+import { SessionExpiredNotice } from "./components/SessionExpiredNotice";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { SuperAdminRoute } from "./components/SuperAdminRoute";
 import { PageLoading } from "./components/PageLoading";
@@ -140,6 +141,7 @@ export default function App() {
       <AuthProvider>
         <ToastProvider>
           <SlowRequestBanner />
+          <SessionExpiredNotice />
           <Suspense fallback={<PageLoading />}>
             <Routes>
               <Route path="/" element={<HomePage />} />

@@ -217,13 +217,14 @@ function SearchButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      aria-label="Search pages and sections"
       aria-keyshortcuts={isMac ? 'Meta+K' : 'Control+K'}
       className="flex h-10 items-center gap-2 rounded-lg text-sm text-text-muted transition-colors hover:bg-surface-muted hover:text-text max-xl:w-10 max-xl:justify-center xl:w-56 xl:border xl:border-border-soft xl:bg-page-bg xl:px-3 xl:hover:border-border"
     >
       <Search size={17} aria-hidden="true" className="shrink-0" />
-      <span className="flex-1 text-left max-xl:hidden">Search…</span>
-      <kbd className="rounded border border-border bg-surface px-1.5 font-sans text-[11px] leading-5 max-xl:hidden">{isMac ? '⌘ K' : 'Ctrl K'}</kbd>
+      <span className="flex-1 text-left max-xl:sr-only">
+        Search…<span className="sr-only"> pages and sections</span>
+      </span>
+      <kbd aria-hidden="true" className="rounded border border-border bg-surface px-1.5 font-sans text-[11px] leading-5 max-xl:hidden">{isMac ? '⌘ K' : 'Ctrl K'}</kbd>
     </button>
   )
 }
@@ -421,7 +422,7 @@ export function ShellConferenceContext({
 export function SidebarGroupLabel({ children, collapsed }: { children: ReactNode; collapsed: boolean }) {
   return (
     <p
-      className={`px-3 pb-1.5 pt-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/35 first:pt-0 ${
+      className={`px-3 pb-1.5 pt-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/55 first:pt-0 ${
         collapsed ? 'md:hidden' : ''
       }`}
     >

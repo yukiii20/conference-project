@@ -1,3 +1,4 @@
+import { useLatestRequest } from '../../lib/useLatestRequest'
 import { useCallback, useEffect, useState } from 'react'
 import { API_BASE, api, ApiError } from '../../lib/api'
 import { formatKathmandu } from '../../lib/datetime'
@@ -81,6 +82,7 @@ export function RegistrationsList({
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
+  const startRequest = useLatestRequest()
   const [status, setStatus] = useState(initialStatus)
   const [categoryId, setCategoryId] = useState('')
   const [audience, setAudience] = useState<'' | 'only' | 'without'>('')
@@ -110,6 +112,7 @@ export function RegistrationsList({
   }, [search])
 
   const load = useCallback(async () => {
+    const isCurrent = startRequest()
     setLoading(true)
     try {
       const query: Record<string, string | undefined> = { page: String(page) }
@@ -122,6 +125,7 @@ export function RegistrationsList({
         `/conferences/${conferenceId}/registrations`,
         query,
       )
+      if (!isCurrent()) return
       setRegistrations(data.registrations)
       setSelected(new Set())
       setTotal(data.total)
@@ -130,9 +134,9 @@ export function RegistrationsList({
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not load registrations.')
     } finally {
-      setLoading(false)
+      if (isCurrent()) setLoading(false)
     }
-  }, [conferenceId, debouncedSearch, status, categoryId, audience, payment, page])
+  }, [conferenceId, debouncedSearch, status, categoryId, audience, payment, page, startRequest])
 
   useEffect(() => {
     load()

@@ -1,3 +1,4 @@
+import { useLatestRequest } from '../../lib/useLatestRequest'
 import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError } from '../../lib/api'
 import { groupByTrack, type AbstractLike } from '../../lib/audienceFiles'
@@ -16,6 +17,7 @@ export function AcceptedAbstractsList({ endpoint, onUnavailable }: { endpoint: s
   const [error, setError] = useState<string | null>(null)
   const [q, setQ] = useState('')
   const [debouncedQ, setDebouncedQ] = useState('')
+  const startRequest = useLatestRequest()
   const [trackId, setTrackId] = useState('')
   const [openId, setOpenId] = useState<string | null>(null)
 
@@ -25,11 +27,13 @@ export function AcceptedAbstractsList({ endpoint, onUnavailable }: { endpoint: s
   }, [q])
 
   const load = useCallback(async () => {
+    const isCurrent = startRequest()
     try {
       const query: Record<string, string> = {}
       if (debouncedQ.trim()) query.q = debouncedQ.trim()
       if (trackId) query.track_id = trackId
       const next = await api.get<Data>(endpoint, query)
+      if (!isCurrent()) return
       // Keep the full track list from the unfiltered first load.
       setData((prev) => ({ tracks: prev && (debouncedQ || trackId) ? prev.tracks : next.tracks, abstracts: next.abstracts }))
       setError(null)
@@ -38,7 +42,7 @@ export function AcceptedAbstractsList({ endpoint, onUnavailable }: { endpoint: s
       if (err instanceof ApiError && (err.status === 403 || err.status === 404) && onUnavailable) onUnavailable(message)
       setError(message)
     }
-  }, [endpoint, debouncedQ, trackId, onUnavailable])
+  }, [endpoint, debouncedQ, trackId, onUnavailable, startRequest])
 
   useEffect(() => {
     load()

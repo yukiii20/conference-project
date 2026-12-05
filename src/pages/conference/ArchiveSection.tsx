@@ -38,7 +38,7 @@ function PaperItem({ paper, accent }: { paper: ArchivePaper; accent: string }) {
     <li className="rounded-xl border border-border-soft bg-surface p-4 shadow-card">
       <p className="font-medium text-ink">{paper.title}</p>
       {paper.presenters.length > 0 ? <p className="mt-1 text-sm text-ink/70">{paper.presenters.join(', ')}</p> : null}
-      <p className="mt-1 text-xs text-ink/60">
+      <p className="mt-1 text-xs text-ink/70">
         {[
           paper.presented_at ? formatKathmandu(paper.presented_at) : null,
           paper.session_title,
@@ -144,7 +144,7 @@ export function ArchiveSection({ conferenceId, accent, style }: { conferenceId: 
 
       <h3 className="mt-6 font-display text-xl font-semibold">Presentations and papers</h3>
       {archive.papers.length === 0 ? (
-        <p className="mt-2 text-sm text-ink/60">No presentations are listed for this conference.</p>
+        <p className="mt-2 text-sm text-ink/70">No presentations are listed for this conference.</p>
       ) : (
         <>
           <div className="mt-3 flex flex-col gap-2 sm:flex-row">
@@ -175,11 +175,11 @@ export function ArchiveSection({ conferenceId, accent, style }: { conferenceId: 
               </select>
             ) : null}
           </div>
-          <p className="mt-2 text-xs text-ink/60" aria-live="polite">
+          <p className="mt-2 text-xs text-ink/70" aria-live="polite">
             {papers.length === archive.papers.length ? `${papers.length} presentations` : `${papers.length} of ${archive.papers.length} presentations`}
           </p>
           {papers.length === 0 ? (
-            <p className="mt-2 text-sm text-ink/60">Nothing matches your search.</p>
+            <p className="mt-2 text-sm text-ink/70">Nothing matches your search.</p>
           ) : (
             <ul className="mt-3 space-y-3">
               {papers.map((p) => (

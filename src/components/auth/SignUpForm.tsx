@@ -368,7 +368,7 @@ export function SignUpForm({
                 } ${code === AUDIENCE_ROLE ? 'sm:col-span-2' : ''}`}
               >
                 <span className="block font-medium text-text">{getRoleDefinition(code)?.label}</span>
-                <span id={`su-role-hint-${code}`} className="mt-0.5 block text-xs text-text-muted">
+                <span id={`su-role-hint-${code}`} aria-hidden="true" className="mt-0.5 block text-xs text-text-muted">
                   {SIGNUP_ROLE_HINTS[code]}
                 </span>
               </button>

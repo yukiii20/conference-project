@@ -1,3 +1,4 @@
+import { useLatestRequest } from '../../lib/useLatestRequest'
 import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError } from '../../lib/api'
 import {
@@ -37,12 +38,15 @@ export function UsersTab() {
   const [total, setTotal] = useState(0)
   const [pageSize, setPageSize] = useState(50)
 
+  const startRequest = useLatestRequest()
   const reload = useCallback(async (): Promise<void> => {
+    const isCurrent = startRequest()
     try {
       const data = await api.get<{ users: ProfileRow[]; page: number; page_size: number; total: number }>(
         '/admin/users',
         { query: query.trim() || undefined, page: String(page) },
       )
+      if (!isCurrent()) return
       setResults(data.users)
       setTotal(data.total)
       setPageSize(data.page_size)
@@ -51,7 +55,7 @@ export function UsersTab() {
       setError(err instanceof ApiError ? err.message : 'Could not load users.')
     }
      
-  }, [query, page])
+  }, [query, page, startRequest])
 
   // A new search invalidates the current page - start back at page 1 rather
   // than risk landing past the end of a now-smaller result set.

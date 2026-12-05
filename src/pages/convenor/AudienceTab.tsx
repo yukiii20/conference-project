@@ -1,3 +1,5 @@
+import type { UploadProgress as UploadProgressValue } from '../../lib/api'
+import { UploadProgress } from '../../components/ui/UploadProgress'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Download, Eye, EyeOff, Trash2, Upload } from 'lucide-react'
 import { API_BASE, api, ApiError } from '../../lib/api'
@@ -153,6 +155,7 @@ function MaterialsManager({ conferenceId }: { conferenceId: string }) {
   const [description, setDescription] = useState('')
   const [file, setFile] = useState<File | null>(null)
   const [uploading, setUploading] = useState(false)
+  const [progress, setProgress] = useState<UploadProgressValue | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [confirm, setConfirm] = useState<Material | null>(null)
@@ -183,7 +186,8 @@ function MaterialsManager({ conferenceId }: { conferenceId: string }) {
     form.append('file', file)
     setUploading(true)
     try {
-      await api.upload(`/conferences/${conferenceId}/materials`, form)
+      setProgress(null)
+      await api.upload(`/conferences/${conferenceId}/materials`, form, setProgress)
       setTitle('')
       setDescription('')
       setFile(null)
@@ -193,6 +197,7 @@ function MaterialsManager({ conferenceId }: { conferenceId: string }) {
       setFormError(err instanceof ApiError ? err.message : 'Could not upload the file.')
     } finally {
       setUploading(false)
+      setProgress(null)
     }
   }
 
@@ -243,6 +248,7 @@ function MaterialsManager({ conferenceId }: { conferenceId: string }) {
         <Button type="submit" loading={uploading} className="w-full sm:w-auto">
           <Upload aria-hidden className="h-4 w-4" /> Upload
         </Button>
+        {uploading && file ? <UploadProgress fileName={file.name} progress={progress} /> : null}
         <p className="text-xs text-text-muted sm:col-span-2">PDF, Word, PowerPoint, PNG or JPG, up to 25 MB.</p>
       </form>
       {formError ? <Alert variant="danger">{formError}</Alert> : null}

@@ -35,9 +35,12 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             <p className="mt-2 text-sm text-text-muted">
               This page hit an unexpected error. Reloading usually fixes it; if it keeps happening, please let us know.
             </p>
-            <p className="mt-3 break-words rounded-md bg-surface-muted px-3 py-2 text-left text-xs text-text-muted">
-              {this.state.error.message}
-            </p>
+            {/* The technical message is for developers; visitors see it only in a development build. */}
+            {import.meta.env.DEV ? (
+              <p className="mt-3 break-words rounded-md bg-surface-muted px-3 py-2 text-left text-xs text-text-muted">
+                {this.state.error.message}
+              </p>
+            ) : null}
             <button
               type="button"
               onClick={() => window.location.reload()}

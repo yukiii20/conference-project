@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { API_BASE, api, ApiError } from '../../lib/api'
 import { formatKathmandu } from '../../lib/datetime'
-import { Alert, Button, EmptyState, PageHeader, SkeletonText } from '../../components/ui'
+import { Alert, Button, EmptyState, ErrorState, PageHeader, SkeletonText } from '../../components/ui'
 
 type MyCertificate = {
   id: string
@@ -31,6 +31,8 @@ export function MyCertificatesTab() {
   const [certificates, setCertificates] = useState<MyCertificate[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  // A failed load must not look like an empty list ("No ... yet").
+  const [loadFailed, setLoadFailed] = useState(false)
   const [copiedId, setCopiedId] = useState<string | null>(null)
   // Shown when the browser refuses clipboard access (e.g. no HTTPS, or permission denied).
   const [manualCopy, setManualCopy] = useState<{ id: string; url: string } | null>(null)
@@ -41,8 +43,10 @@ export function MyCertificatesTab() {
       const data = await api.get<{ certificates: MyCertificate[] }>('/me/certificates')
       setCertificates(data.certificates)
       setError(null)
+      setLoadFailed(false)
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not load your certificates.')
+      setLoadFailed(true)
     } finally {
       setLoading(false)
     }
@@ -66,10 +70,14 @@ export function MyCertificatesTab() {
   return (
     <div className="mt-6 max-w-3xl">
       <PageHeader title="My certificates" subtitle="Certificates released to you across every conference you've attended." />
-      {error ? <Alert variant="danger">{error}</Alert> : null}
+      {error && !loadFailed ? <Alert variant="danger">{error}</Alert> : null}
 
       {loading ? (
         <SkeletonText lines={4} className="mt-4" />
+      ) : loadFailed ? (
+        <div className="mt-4 rounded-lg border border-border bg-surface">
+          <ErrorState message={error ?? 'Could not load your certificates.'} onRetry={load} />
+        </div>
       ) : certificates.length === 0 ? (
         <div className="mt-4 rounded-lg border border-dashed border-border bg-surface">
           <EmptyState title="No certificates yet." />

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, ApiError } from '../../lib/api'
 import { formatKathmandu } from '../../lib/datetime'
+import type { UploadProgress as UploadProgressValue } from '../../lib/api'
+import { UploadProgress } from '../../components/ui/UploadProgress'
 import { downloadSubmissionFile, uploadSubmissionFile, validateSubmissionFile, SUBMISSION_FILE_RULES } from '../../lib/submissionFiles'
 import { buildSubmissionSchema, coAuthorSchema } from '../../lib/validation'
 import {
@@ -141,7 +143,9 @@ export function SubmissionDetail({
   const [authorBusy, setAuthorBusy] = useState<string | null>(null)
 
   const [uploadingKind, setUploadingKind] = useState<string | null>(null)
-  const [uploadError, setUploadError] = useState<string | null>(null)
+  // Which upload the error belongs to, so it appears next to that button rather than under the abstract.
+  const [uploadError, setUploadErrorState] = useState<{ kind: string; message: string } | null>(null)
+  const [uploadProgress, setUploadProgress] = useState<{ fileName: string; progress: UploadProgressValue | null } | null>(null)
   const abstractFileInputRef = useRef<HTMLInputElement>(null)
   const fullPaperFileInputRef = useRef<HTMLInputElement>(null)
   const slidesFileInputRef = useRef<HTMLInputElement>(null)
@@ -403,24 +407,27 @@ export function SubmissionDetail({
 
   async function handleFilePick(kind: 'abstract' | 'full_paper' | 'slides', file: File | undefined) {
     if (!id || !file) return
-    setUploadError(null)
+    setUploadErrorState(null)
     const ref = fileInputRefs[kind].current
 
     const validationError = validateSubmissionFile(kind, file)
     if (validationError) {
-      setUploadError(validationError)
+      setUploadErrorState({ kind, message: validationError })
       if (ref) ref.value = ''
       return
     }
 
     setUploadingKind(kind)
-    const error = await uploadSubmissionFile(id, kind, file)
+    setUploadProgress({ fileName: file.name, progress: null })
+    const error = await uploadSubmissionFile(id, kind, file, (progress) => setUploadProgress({ fileName: file.name, progress }))
     setUploadingKind(null)
+    setUploadProgress(null)
     if (ref) ref.value = ''
     if (error) {
-      setUploadError(error)
+      setUploadErrorState({ kind, message: error })
       return
     }
+    showToast(`Uploaded ${file.name}.`, 'success')
     await load(id)
   }
 
@@ -545,11 +552,12 @@ export function SubmissionDetail({
                   {uploadingKind === 'abstract' ? 'Uploading…' : 'Upload abstract file'}
                 </Button>
               </div>
-              {uploadError ? (
-                <p className="mt-1 text-sm text-danger" role="alert">
-                  {uploadError}
-                </p>
-              ) : null}
+                {uploadingKind === 'abstract' && uploadProgress ? <UploadProgress fileName={uploadProgress.fileName} progress={uploadProgress.progress} /> : null}
+                {uploadError?.kind === 'abstract' ? (
+                  <p className="mt-1 text-sm text-danger" role="alert">
+                    {uploadError.message}
+                  </p>
+                ) : null}
             </div>
 
             <FormField label="Keywords" error={errors.keywords}>
@@ -731,12 +739,6 @@ export function SubmissionDetail({
 
           <Card>
             <CardHeader title="Files" subtitle="The abstract file upload is above, with the abstract text." />
-            {uploadError ? (
-              <div className="mb-3">
-                <Alert variant="danger">{uploadError}</Alert>
-              </div>
-            ) : null}
-
             {canUpload.full_paper || canUpload.slides ? (
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
@@ -762,6 +764,12 @@ export function SubmissionDetail({
                       {uploadingKind === 'full_paper' ? 'Uploading…' : 'Upload full paper'}
                     </Button>
                   </div>
+                  {uploadingKind === 'full_paper' && uploadProgress ? <UploadProgress fileName={uploadProgress.fileName} progress={uploadProgress.progress} /> : null}
+                  {uploadError?.kind === 'full_paper' ? (
+                    <p className="mt-1 text-sm text-danger" role="alert">
+                      {uploadError.message}
+                    </p>
+                  ) : null}
                 </div>
                 <div>
                   <label className="block text-sm text-text-muted">Presentation</label>
@@ -786,6 +794,12 @@ export function SubmissionDetail({
                       {uploadingKind === 'slides' ? 'Uploading…' : 'Upload presentation'}
                     </Button>
                   </div>
+                  {uploadingKind === 'slides' && uploadProgress ? <UploadProgress fileName={uploadProgress.fileName} progress={uploadProgress.progress} /> : null}
+                  {uploadError?.kind === 'slides' ? (
+                    <p className="mt-1 text-sm text-danger" role="alert">
+                      {uploadError.message}
+                    </p>
+                  ) : null}
                 </div>
               </div>
             ) : null}

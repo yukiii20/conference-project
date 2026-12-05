@@ -1,3 +1,4 @@
+import { useLatestRequest } from '../../lib/useLatestRequest'
 import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError } from '../../lib/api'
 import { formatKathmandu } from '../../lib/datetime'
@@ -40,6 +41,7 @@ export function BidOnPapersTab({ conferenceId }: { conferenceId: string }) {
   const [trackFilter, setTrackFilter] = useState('')
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
+  const startRequest = useLatestRequest()
   const [data, setData] = useState<BidsResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -52,6 +54,7 @@ export function BidOnPapersTab({ conferenceId }: { conferenceId: string }) {
   }, [search])
 
   const load = useCallback(async () => {
+    const isCurrent = startRequest()
     setLoading(true)
     try {
       const bidsData = await api.get<BidsResponse>('/reviewer/bids', {
@@ -59,6 +62,7 @@ export function BidOnPapersTab({ conferenceId }: { conferenceId: string }) {
         track_id: trackFilter || undefined,
         q: debouncedSearch || undefined,
       })
+      if (!isCurrent()) return
       setTracks((prev) => {
         const next = new Map(prev)
         for (const s of bidsData.submissions) next.set(s.track_id, s.track_name)
@@ -69,8 +73,8 @@ export function BidOnPapersTab({ conferenceId }: { conferenceId: string }) {
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not load papers to bid on.')
     }
-    setLoading(false)
-  }, [conferenceId, trackFilter, debouncedSearch])
+    if (isCurrent()) setLoading(false)
+  }, [conferenceId, trackFilter, debouncedSearch, startRequest])
 
   useEffect(() => {
     load()

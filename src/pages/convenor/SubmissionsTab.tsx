@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError } from '../../lib/api'
 import { SUBMISSION_STATUS_LABELS } from '../../lib/submissionDisplay'
 import { StatusChip } from '../../components/ui/Badge'
-import { EmptyState } from '../../components/ui/EmptyState'
+import { EmptyState, ErrorState } from '../../components/ui/EmptyState'
 import { TableContainer } from '../../components/ui/Table'
 import { Select, Spinner, Alert, Button, PageHeader } from '../../components/ui'
 import { SubmissionDetailPanel } from './SubmissionDetailPanel'
@@ -26,6 +26,8 @@ export function SubmissionsTab({ conferenceId }: { conferenceId: string }) {
   const [tracks, setTracks] = useState<Track[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  // A failed load must not look like an empty list ("No ... yet").
+  const [loadFailed, setLoadFailed] = useState(false)
   const [statusFilter, setStatusFilter] = useState('')
   const [trackFilter, setTrackFilter] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -44,8 +46,10 @@ export function SubmissionsTab({ conferenceId }: { conferenceId: string }) {
       setTracks(tracksData.tracks)
       setRows(subsData.submissions)
       setError(null)
+      setLoadFailed(false)
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not load submissions.')
+      setLoadFailed(true)
     }
     setLoading(false)
   }, [conferenceId, statusFilter, trackFilter])
@@ -74,14 +78,14 @@ export function SubmissionsTab({ conferenceId }: { conferenceId: string }) {
   return (
     <div className="mt-6">
       <PageHeader title="Submissions" subtitle="Browse submitted papers, their review progress, and status." />
-      {error ? (
+      {error && !loadFailed ? (
         <div className="mb-4">
           <Alert variant="danger">{error}</Alert>
         </div>
       ) : null}
 
       <div className="flex flex-wrap gap-3" data-no-dirty>
-        <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="w-auto">
+        <Select aria-label="Filter by status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="w-auto">
           <option value="">All statuses</option>
           {Object.entries(SUBMISSION_STATUS_LABELS)
             .filter(([code]) => code !== 'draft')
@@ -91,7 +95,7 @@ export function SubmissionsTab({ conferenceId }: { conferenceId: string }) {
               </option>
             ))}
         </Select>
-        <Select value={trackFilter} onChange={(e) => setTrackFilter(e.target.value)} className="w-auto">
+        <Select aria-label="Filter by track" value={trackFilter} onChange={(e) => setTrackFilter(e.target.value)} className="w-auto">
           <option value="">All tracks</option>
           {tracks.map((t) => (
             <option key={t.id} value={t.id}>
@@ -107,6 +111,10 @@ export function SubmissionsTab({ conferenceId }: { conferenceId: string }) {
       {loading ? (
         <div className="mt-6 flex items-center gap-2 text-sm text-text-muted">
           <Spinner size="sm" /> Loading…
+        </div>
+      ) : loadFailed ? (
+        <div className="mt-6 rounded-lg border border-border bg-surface">
+          <ErrorState message={error ?? 'Could not load submissions.'} onRetry={load} />
         </div>
       ) : rows.length === 0 ? (
         <div className="mt-6 rounded-lg border border-dashed border-border bg-surface">

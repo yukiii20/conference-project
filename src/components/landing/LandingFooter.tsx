@@ -134,7 +134,7 @@ export function LandingFooter() {
           <Link to="/SYPN" className="group inline-flex flex-wrap items-center gap-x-1.5 hover:text-white">
             Made by
             <span className="font-semibold tracking-[0.1em] text-gold">SYPN</span>
-            <span className="text-white/35 group-hover:text-white/70">— Sonika, Yuki, Prashant &amp; Nabin</span>
+            <span className="text-white/55 group-hover:text-white/70">— Sonika, Yuki, Prashant &amp; Nabin</span>
           </Link>
         </div>
       </div>

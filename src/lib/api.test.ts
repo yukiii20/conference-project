@@ -94,3 +94,55 @@ describe('api GET cache vs. a save (date saved once must stay saved)', () => {
     expect((await api.get<{ date: string }>('/conferences/c1/details')).date).toBe('new-date')
   })
 })
+
+describe('api errors without a usable answer', () => {
+  function htmlResponse(status: number) {
+    return { ok: false, status, headers: { get: () => 'text/html' }, json: async () => null }
+  }
+
+  it('a read that cannot reach the server says so and suggests trying again', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch') }))
+    await expect(api.get('/offline-read')).rejects.toMatchObject({ status: 0, code: 'network', message: 'Could not reach the server. Check your connection and try again.' })
+  })
+
+  it('a write that was cut off does not claim it failed or succeeded', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch') }))
+    await expect(api.post('/offline-write', { a: 1 })).rejects.toMatchObject({ status: 0, message: expect.stringContaining('may not have been saved') })
+  })
+
+  it('a timed-out read becomes a clear message', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new DOMException('signal timed out', 'TimeoutError') }))
+    await expect(api.get('/slow-read')).rejects.toMatchObject({ status: 0, code: 'timeout' })
+  })
+
+  it('only reads carry a time limit', async () => {
+    const fetchMock = vi.fn(async () => jsonResponse({}))
+    vi.stubGlobal('fetch', fetchMock)
+    await api.get('/limited')
+    await api.post('/unlimited', {})
+    const calls = fetchMock.mock.calls as unknown as Array<[string, RequestInit]>
+    expect(calls[0][1].signal).toBeInstanceOf(AbortSignal)
+    expect(calls[1][1].signal).toBeUndefined()
+  })
+
+  it('a proxy error page (no JSON) is explained as the server being busy', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => htmlResponse(502)))
+    await expect(api.get('/restarting')).rejects.toMatchObject({ status: 502, message: 'The server is busy or restarting. Please try again in a moment.' })
+  })
+
+  it('the server\'s own message still wins', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ...jsonResponse({ error: { message: 'Too many attempts.' } }, false), status: 429 })))
+    await expect(api.get('/limited-by-server')).rejects.toMatchObject({ status: 429, message: 'Too many attempts.' })
+  })
+
+  it('a 401 outside sign-in announces that the session ended; sign-in requests do not', async () => {
+    const seen = vi.fn()
+    vi.stubGlobal('window', new EventTarget())
+    window.addEventListener('cms:session-expired', seen)
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ...jsonResponse({ error: { message: 'Sign in' } }, false), status: 401 })))
+    await expect(api.get('/conferences/x/members')).rejects.toMatchObject({ status: 401 })
+    await expect(api.post('/auth/login', {})).rejects.toMatchObject({ status: 401 })
+    window.removeEventListener('cms:session-expired', seen)
+    expect(seen).toHaveBeenCalledTimes(1)
+  })
+})

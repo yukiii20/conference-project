@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Save, Send, Trash2 } from 'lucide-react'
 import { api, ApiError } from '../../lib/api'
 import { ANNOUNCEMENT_AUDIENCES, announcementSchema, type AnnouncementInput } from '../../lib/validation'
-import { PageHeader, Card, Badge, Button, Input, Textarea, Checkbox, Alert, Spinner } from '../../components/ui'
+import { PageHeader, Card, Badge, Button, Input, Textarea, Checkbox, Alert, Spinner, ErrorState } from '../../components/ui'
 import { Icon } from '../../components/ui/Icon'
 import { formatKathmandu, fromKathmanduInputValue } from '../../lib/datetime'
 import { useToast } from '../../components/ui/Toast'
@@ -41,6 +41,8 @@ export function AnnouncementsTab({ conferenceId }: { conferenceId: string }) {
   const [announcements, setAnnouncements] = useState<Announcement[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  // A failed load must not look like an empty list ("No ... yet").
+  const [loadFailed, setLoadFailed] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
 
   const [form, setForm] = useState<AnnouncementInput>(EMPTY)
@@ -53,8 +55,10 @@ export function AnnouncementsTab({ conferenceId }: { conferenceId: string }) {
       const data = await api.get<{ announcements: Announcement[] }>(`/conferences/${conferenceId}/announcements`)
       setAnnouncements(data.announcements)
       setError(null)
+      setLoadFailed(false)
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not load announcements.')
+      setLoadFailed(true)
     } finally {
       setLoading(false)
     }
@@ -153,9 +157,13 @@ export function AnnouncementsTab({ conferenceId }: { conferenceId: string }) {
   return (
     <div className="mt-6 max-w-3xl space-y-6">
       <PageHeader title="Announcements" subtitle="Draft, schedule, and publish announcements to the conference." />
-      {error ? <Alert variant="danger">{error}</Alert> : null}
+      {error && !loadFailed ? <Alert variant="danger">{error}</Alert> : null}
 
-      {announcements.length === 0 ? (
+      {loadFailed ? (
+        <div className="rounded-lg border border-border bg-surface">
+          <ErrorState message={error ?? 'Could not load announcements.'} onRetry={load} />
+        </div>
+      ) : announcements.length === 0 ? (
         <p className="rounded-lg border border-dashed border-border bg-surface px-4 py-6 text-sm text-text-muted">No announcements yet.</p>
       ) : (
         <div className="space-y-3">
@@ -239,6 +247,7 @@ export function AnnouncementsTab({ conferenceId }: { conferenceId: string }) {
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <Input
             type="datetime-local"
+            aria-label="Publish at"
             value={form.publish_at}
             onChange={(e) => setForm((p) => ({ ...p, publish_at: e.target.value }))}
             className="w-auto"

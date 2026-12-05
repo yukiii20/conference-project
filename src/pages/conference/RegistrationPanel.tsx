@@ -148,7 +148,7 @@ export function RegistrationPanel({
   }
 
   if (authLoading || loading) {
-    return <p className="text-sm text-ink/60">Loading…</p>
+    return <p className="text-sm text-ink/70">Loading…</p>
   }
 
   if (!user) {
@@ -172,9 +172,9 @@ export function RegistrationPanel({
 
       {!registration ? (
         ended ? (
-          <p className="text-sm text-ink/60">Registration is closed because this conference has ended.</p>
+          <p className="text-sm text-ink/70">Registration is closed because this conference has ended.</p>
         ) : categories.length === 0 ? (
-          <p className="text-sm text-ink/60">Registration is not open yet.</p>
+          <p className="text-sm text-ink/70">Registration is not open yet.</p>
         ) : (
           <div className="rounded-lg border border-line bg-white p-5">
             <p className="text-sm font-medium text-ink">Register to attend</p>
@@ -207,7 +207,7 @@ export function RegistrationPanel({
               if (!chosen?.current_fee || chosen.current_fee.amount === 0) return null
               return (
                 <>
-                  <p className="mt-2 text-xs text-ink/60">
+                  <p className="mt-2 text-xs text-ink/70">
                     Fee {formatMoney(chosen.current_fee.amount, chosen.current_fee.currency)} — this price applies until{' '}
                     {formatKathmandu(chosen.current_fee.valid_until)}. After registering, upload your payment receipt; your QR ticket is issued
                     once the organisers confirm it.
@@ -237,7 +237,7 @@ export function RegistrationPanel({
           {(() => {
             // changes-nov2, Part 6: a paid, pending registration goes through the receipt flow.
             const paid = registration.status === 'pending' && Number(registration.amount_due ?? 0) > 0
-            if (!paid) return <p className="mt-1 text-sm text-ink/60">{STATUS_NOTE[registration.status]}</p>
+            if (!paid) return <p className="mt-1 text-sm text-ink/70">{STATUS_NOTE[registration.status]}</p>
             const rejected = Boolean(registration.rejected_at)
             const hasReceipt = Boolean(registration.has_receipt)
             const showForm = !ended && (!hasReceipt || rejected || replacingReceipt)
@@ -291,7 +291,7 @@ export function RegistrationPanel({
             )
           })()}
           {registration.status === 'pending' && contactEmail ? (
-            <p className="mt-1 text-sm text-ink/60">
+            <p className="mt-1 text-sm text-ink/70">
               Already paid? Contact{' '}
               <a href={`mailto:${contactEmail}`} className="underline hover:text-ink">
                 {contactEmail}

@@ -344,6 +344,7 @@ input[type='number']::-webkit-inner-spin-button {
 }
 
 .sa-login__toggle {
+  min-width: 2rem; /* touch target (WCAG 2.5.8) */
   position: absolute;
   top: 0;
   right: 12px;

@@ -1,3 +1,5 @@
+import type { UploadProgress as UploadProgressValue } from '../../lib/api'
+import { UploadProgress } from '../../components/ui/UploadProgress'
 import { useEffect, useState, type FormEvent } from 'react'
 import { API_BASE, api, ApiError } from '../../lib/api'
 import { kathmanduToday } from '../../lib/datetime'
@@ -63,6 +65,7 @@ export function ReceiptUploadForm({
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [message, setMessage] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [progress, setProgress] = useState<UploadProgressValue | null>(null)
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -83,8 +86,9 @@ export function ReceiptUploadForm({
     form.append('reference', reference.trim())
     form.append('file', file!)
     setBusy(true)
+    setProgress(null)
     try {
-      await api.upload(`/conferences/${conferenceId}/my-registration/receipt`, form)
+      await api.upload(`/conferences/${conferenceId}/my-registration/receipt`, form, setProgress)
       onUploaded()
     } catch (err) {
       if (err instanceof ApiError) {
@@ -149,6 +153,7 @@ export function ReceiptUploadForm({
       >
         {busy ? 'Uploading…' : 'Upload receipt'}
       </button>
+      {busy && file ? <UploadProgress fileName={file.name} progress={progress} /> : null}
     </form>
   )
 }

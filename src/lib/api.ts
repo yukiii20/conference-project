@@ -116,29 +116,62 @@ function trackSlowRequest<T>(promise: Promise<T>): Promise<T> {
  * (the session lives in an httpOnly cookie, never in JS) and throws ApiError
  * with the server's { error: { message, fields? } } body on non-2xx.
  */
+/** Reads that get no answer within this time end with an error the page can offer to retry. Writes never time out. */
+export const READ_TIMEOUT_MS = 30_000
+
+/** Fired on window when the server says the session is over (401) on a request that needed one. */
+export const SESSION_EXPIRED_EVENT = 'cms:session-expired'
+
+/**
+ * The message people see when no HTTP answer arrived at all. A write that was cut off may or may not have been saved,
+ * so it says so instead of claiming either.
+ */
+export function connectionError(err: unknown, method: string): ApiError {
+  if (err instanceof DOMException && (err.name === 'TimeoutError' || err.name === 'AbortError')) {
+    return new ApiError(0, 'The server took too long to answer. Please try again.', undefined, 'timeout')
+  }
+  const offline = typeof navigator !== 'undefined' && navigator.onLine === false
+  const reach = offline ? 'You appear to be offline.' : 'Could not reach the server.'
+  return method === 'GET'
+    ? new ApiError(0, `${reach} Check your connection and try again.`, undefined, offline ? 'offline' : 'network')
+    : new ApiError(0, `${reach} Your change may not have been saved: check, then try again.`, undefined, offline ? 'offline' : 'network')
+}
+
+/** Turns an error response into an ApiError. Proxy pages (no JSON) get a message about the server instead of a generic one. */
+async function responseError(res: Response, path: string): Promise<ApiError> {
+  const isJson = res.headers.get('content-type')?.includes('application/json')
+  const data = isJson ? await res.json().catch(() => null) : null
+  if (res.status === 401 && !path.includes('/auth/') && typeof window !== 'undefined') window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))
+  const fallback = [502, 503, 504].includes(res.status)
+    ? 'The server is busy or restarting. Please try again in a moment.'
+    : 'Something went wrong. Please try again.'
+  return new ApiError(res.status, data?.error?.message ?? fallback, data?.error?.fields, data?.error?.code)
+}
+
 async function performFetch(url: string, method: string, options: RequestOptions): Promise<unknown> {
   const headers: Record<string, string> = {}
   if (options.body) headers['Content-Type'] = 'application/json'
   if (adminViewAsActive) headers['X-Admin-View-As'] = '1'
 
-  const res = await trackSlowRequest(
-    fetch(url, {
-      method,
-      credentials: 'include',
-      headers: Object.keys(headers).length > 0 ? headers : undefined,
-      body: options.body ? JSON.stringify(options.body) : undefined,
-    }),
-  )
-
-  const isJson = res.headers.get('content-type')?.includes('application/json')
-  const data = isJson ? await res.json().catch(() => null) : null
-
-  if (!res.ok) {
-    const message = data?.error?.message ?? 'Something went wrong. Please try again.'
-    throw new ApiError(res.status, message, data?.error?.fields, data?.error?.code)
+  let res: Response
+  try {
+    res = await trackSlowRequest(
+      fetch(url, {
+        method,
+        credentials: 'include',
+        headers: Object.keys(headers).length > 0 ? headers : undefined,
+        body: options.body ? JSON.stringify(options.body) : undefined,
+        signal: method === 'GET' && typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal ? AbortSignal.timeout(READ_TIMEOUT_MS) : undefined,
+      }),
+    )
+  } catch (err) {
+    throw connectionError(err, method)
   }
 
-  return data
+  if (!res.ok) throw await responseError(res, url)
+
+  const isJson = res.headers.get('content-type')?.includes('application/json')
+  return isJson ? await res.json().catch(() => null) : null
 }
 
 /** Fired on window after any successful POST/PATCH/PUT/DELETE through this client. */
@@ -185,24 +218,44 @@ async function apiRequest<T>(path: string, options: RequestOptions = {}): Promis
   return request as Promise<T>
 }
 
-/** POSTs a multipart/form-data body (file uploads) — never JSON-encoded, so the browser sets its own boundary header. */
-async function apiUpload<T>(path: string, formData: FormData): Promise<T> {
-  const res = await trackSlowRequest(
-    fetch(buildUrl(path), {
-      method: 'POST',
-      credentials: 'include',
-      headers: adminViewAsActive ? { 'X-Admin-View-As': '1' } : undefined,
-      body: formData,
-    }),
-  )
+/** Bytes sent so far and in total. `total` is 0 when the browser cannot tell. */
+export type UploadProgress = { loaded: number; total: number }
 
+/**
+ * Sends a multipart body with XMLHttpRequest, the only browser API that reports upload progress. Same cookies,
+ * headers and error handling as fetch. The returned object stands in for a fetch Response.
+ */
+function xhrUpload(url: string, formData: FormData, onProgress: (p: UploadProgress) => void): Promise<Response> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open('POST', url)
+    xhr.withCredentials = true
+    if (adminViewAsActive) xhr.setRequestHeader('X-Admin-View-As', '1')
+    xhr.upload.onprogress = (e) => onProgress({ loaded: e.loaded, total: e.lengthComputable ? e.total : 0 })
+    xhr.onload = () => resolve(new Response(xhr.status === 204 ? null : xhr.responseText, { status: xhr.status, headers: { 'content-type': xhr.getResponseHeader('content-type') ?? '' } }))
+    xhr.onerror = () => reject(new TypeError('Network error'))
+    xhr.ontimeout = () => reject(new DOMException('Timed out', 'TimeoutError'))
+    xhr.send(formData)
+  })
+}
+
+/** POSTs a multipart/form-data body (file uploads) — never JSON-encoded, so the browser sets its own boundary header. */
+async function apiUpload<T>(path: string, formData: FormData, onProgress?: (p: UploadProgress) => void): Promise<T> {
+  const url = buildUrl(path)
+  let res: Response
+  try {
+    res = await trackSlowRequest(
+      onProgress
+        ? xhrUpload(url, formData, onProgress)
+        : fetch(url, { method: 'POST', credentials: 'include', headers: adminViewAsActive ? { 'X-Admin-View-As': '1' } : undefined, body: formData }),
+    )
+  } catch (err) {
+    throw connectionError(err, 'POST')
+  }
+
+  if (!res.ok) throw await responseError(res, url)
   const isJson = res.headers.get('content-type')?.includes('application/json')
   const data = isJson ? await res.json().catch(() => null) : null
-
-  if (!res.ok) {
-    const message = data?.error?.message ?? 'Something went wrong. Please try again.'
-    throw new ApiError(res.status, message, data?.error?.fields, data?.error?.code)
-  }
 
   clearGetCache()
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(API_SAVED_EVENT))
@@ -213,11 +266,13 @@ async function apiUpload<T>(path: string, formData: FormData): Promise<T> {
 async function apiPostBlob(path: string, body: unknown): Promise<Blob> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
   if (adminViewAsActive) headers['X-Admin-View-As'] = '1'
-  const res = await fetch(buildUrl(path), { method: 'POST', credentials: 'include', headers, body: JSON.stringify(body) })
-  if (!res.ok) {
-    const data = res.headers.get('content-type')?.includes('application/json') ? await res.json().catch(() => null) : null
-    throw new ApiError(res.status, data?.error?.message ?? 'Something went wrong. Please try again.', data?.error?.fields, data?.error?.code)
+  let res: Response
+  try {
+    res = await fetch(buildUrl(path), { method: 'POST', credentials: 'include', headers, body: JSON.stringify(body) })
+  } catch (err) {
+    throw connectionError(err, 'GET')   // a preview changes nothing, so it can simply be tried again
   }
+  if (!res.ok) throw await responseError(res, path)
   return res.blob()
 }
 
@@ -233,6 +288,7 @@ export const api = {
   patch: <T>(path: string, body?: unknown) => apiRequest<T>(path, { method: 'PATCH', body }),
   put: <T>(path: string, body?: unknown) => apiRequest<T>(path, { method: 'PUT', body }),
   del: <T>(path: string) => apiRequest<T>(path, { method: 'DELETE' }),
-  upload: <T>(path: string, formData: FormData) => apiUpload<T>(path, formData),
+  /** With onProgress the upload reports real progress (bytes sent); without it, it is a plain fetch. */
+  upload: <T>(path: string, formData: FormData, onProgress?: (p: UploadProgress) => void) => apiUpload<T>(path, formData, onProgress),
   postBlob: (path: string, body: unknown) => apiPostBlob(path, body),
 }

@@ -258,7 +258,7 @@ export function ConferencePage() {
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background text-ink">
-        <p className="text-sm text-ink/60">Loading…</p>
+        <p className="text-sm text-ink/70">Loading…</p>
       </div>
     )
   }
@@ -445,7 +445,7 @@ export function ConferencePage() {
             {conference.description ? (
               <p className="mt-4 max-w-prose whitespace-pre-line leading-relaxed text-ink/80">{conference.description}</p>
             ) : conference.welcome_text ? null : (
-              <p className="mt-4 text-sm text-ink/60">No description yet.</p>
+              <p className="mt-4 text-sm text-ink/70">No description yet.</p>
             )}
           </div>
           {conference.banner_path && !bannerFailed ? (
@@ -502,7 +502,7 @@ export function ConferencePage() {
       >
         <h2 className="font-display text-3xl font-semibold tracking-tight">Announcements</h2>
         {announcements.length === 0 ? (
-          <p className="mt-4 rounded-xl border border-dashed border-border bg-surface/60 px-4 py-5 text-center text-sm text-ink/60">No announcements yet.</p>
+          <p className="mt-4 rounded-xl border border-dashed border-border bg-surface/60 px-4 py-5 text-center text-sm text-ink/70">No announcements yet.</p>
         ) : (
           <ul className="mt-6 space-y-4">
             {announcements.map((a) => (
@@ -526,7 +526,7 @@ export function ConferencePage() {
       >
         <h2 className="font-display text-3xl font-semibold tracking-tight">Committees</h2>
         {committees.length === 0 ? (
-          <p className="mt-4 rounded-xl border border-dashed border-border bg-surface/60 px-4 py-5 text-center text-sm text-ink/60">Committees will be announced soon.</p>
+          <p className="mt-4 rounded-xl border border-dashed border-border bg-surface/60 px-4 py-5 text-center text-sm text-ink/70">Committees will be announced soon.</p>
         ) : (
           <div className="mt-6 space-y-8">
             {committees.map((c) => (
@@ -538,7 +538,7 @@ export function ConferencePage() {
                     {c.members.map((m, i) => (
                       <li key={i} className="rounded-xl border border-border-soft bg-surface shadow-card p-3 text-sm">
                         <p className="font-medium text-ink">{m.member_name}</p>
-                        <p className="text-xs text-ink/60">
+                        <p className="text-xs text-ink/70">
                           {m.member_role.replace('_', '-')}
                           {m.affiliation ? ` · ${m.affiliation}` : ''}
                         </p>
@@ -562,7 +562,7 @@ export function ConferencePage() {
       >
         <h2 className="font-display text-3xl font-semibold tracking-tight">Speakers</h2>
         {speakers.length === 0 ? (
-          <p className="mt-4 rounded-xl border border-dashed border-border bg-surface/60 px-4 py-5 text-center text-sm text-ink/60">Speakers will be announced soon.</p>
+          <p className="mt-4 rounded-xl border border-dashed border-border bg-surface/60 px-4 py-5 text-center text-sm text-ink/70">Speakers will be announced soon.</p>
         ) : (
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {speakers.map((s) => {
@@ -580,9 +580,9 @@ export function ConferencePage() {
                     }
                   />
                   <p className="mt-3 font-medium text-ink">{s.full_name}</p>
-                  {s.designation ? <p className="text-xs text-ink/60">{s.designation}</p> : null}
+                  {s.designation ? <p className="text-xs text-ink/70">{s.designation}</p> : null}
                   {s.affiliation ? <p className="text-xs text-ink/50">{s.affiliation}</p> : null}
-                  <span className="mt-2 inline-block rounded-full bg-background px-2 py-0.5 text-xs capitalize text-ink/60">
+                  <span className="mt-2 inline-block rounded-full bg-background px-2 py-0.5 text-xs capitalize text-ink/70">
                     {s.speaker_type}
                   </span>
                 </div>
@@ -602,7 +602,7 @@ export function ConferencePage() {
       >
         <h2 className="font-display text-3xl font-semibold tracking-tight">Supporters</h2>
         {groupedSupporters.length === 0 ? (
-          <p className="mt-4 rounded-xl border border-dashed border-border bg-surface/60 px-4 py-5 text-center text-sm text-ink/60">Supporters will be announced soon.</p>
+          <p className="mt-4 rounded-xl border border-dashed border-border bg-surface/60 px-4 py-5 text-center text-sm text-ink/70">Supporters will be announced soon.</p>
         ) : (
           <div className="mt-6 space-y-8">
             {groupedSupporters.map((group) => (
@@ -671,7 +671,7 @@ export function ConferencePage() {
           ) : null}
         </div>
         {groupedSchedule.length === 0 ? (
-          <p className="mt-4 rounded-xl border border-dashed border-border bg-surface/60 px-4 py-5 text-center text-sm text-ink/60">The programme will be announced soon.</p>
+          <p className="mt-4 rounded-xl border border-dashed border-border bg-surface/60 px-4 py-5 text-center text-sm text-ink/70">The programme will be announced soon.</p>
         ) : (
           <div className="mt-6 space-y-8">
             {groupedSchedule.map((day) => (
@@ -683,7 +683,7 @@ export function ConferencePage() {
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div>
                           <p className="font-medium text-ink">{row.title}</p>
-                          <p className="text-sm text-ink/60">
+                          <p className="text-sm text-ink/70">
                             {formatKathmanduTime(row.starts_at)} – {formatKathmanduTime(row.ends_at)}
                             {row.room ? ` · ${row.room.name}` : ''}
                             {row.track ? ` · ${row.track.name}` : ''}
@@ -710,7 +710,7 @@ export function ConferencePage() {
                       </div>
                       {row.description ? <p className="mt-2 text-sm text-ink/70">{row.description}</p> : null}
                       {row.chairs.length > 0 ? (
-                        <p className="mt-2 text-xs text-ink/60">
+                        <p className="mt-2 text-xs text-ink/70">
                           Chair{row.chairs.length > 1 ? 's' : ''}: {row.chairs.map((c) => c.full_name).join(', ')}
                         </p>
                       ) : null}
@@ -720,9 +720,9 @@ export function ConferencePage() {
                             <li key={p.id}>
                               <span className="text-ink/50">{formatKathmanduTime(p.starts_at)}</span> {p.title}
                               {p.authors && p.authors.length > 0 ? (
-                                <span className="text-ink/60"> — {p.authors.join(', ')}</span>
+                                <span className="text-ink/70"> — {p.authors.join(', ')}</span>
                               ) : p.speaker_name ? (
-                                <span className="text-ink/60"> — {p.speaker_name}</span>
+                                <span className="text-ink/70"> — {p.speaker_name}</span>
                               ) : null}
                             </li>
                           ))}
@@ -778,7 +778,7 @@ export function ConferencePage() {
               <p className="mt-1 text-ink/70">{[conference.city, conference.country].filter(Boolean).join(', ')}</p>
             ) : null}
             {!conference.venue_name && !conference.address ? (
-              <p className="text-sm text-ink/60">Venue details will be announced soon.</p>
+              <p className="text-sm text-ink/70">Venue details will be announced soon.</p>
             ) : null}
           </div>
           {conference.location_map_url ? (
@@ -803,12 +803,12 @@ export function ConferencePage() {
           </p>
         ) : null}
         {deadlines.length === 0 ? (
-          <p className="mt-4 rounded-xl border border-dashed border-border bg-surface/60 px-4 py-5 text-center text-sm text-ink/60">Key dates will be announced soon.</p>
+          <p className="mt-4 rounded-xl border border-dashed border-border bg-surface/60 px-4 py-5 text-center text-sm text-ink/70">Key dates will be announced soon.</p>
         ) : (
           <div className="mt-6 overflow-x-auto rounded-xl border border-border-soft bg-surface shadow-card">
             <table className="w-full min-w-[480px] text-left text-sm">
               <thead>
-                <tr className="border-b border-line text-ink/60">
+                <tr className="border-b border-line text-ink/70">
                   <th className="px-4 py-3 font-medium">Milestone</th>
                   <th className="px-4 py-3 font-medium">Date</th>
                   <th className="px-4 py-3 font-medium">Status</th>
@@ -826,7 +826,7 @@ export function ConferencePage() {
                         <td className="px-4 py-3">{DEADLINE_LABELS[d.deadline_type] ?? d.deadline_type}</td>
                         <td className="px-4 py-3 whitespace-nowrap">{formatKathmandu(closes)}</td>
                         <td className="px-4 py-3">{isPast ? (
-                          <span className="inline-flex rounded-full bg-surface-muted/60 px-2.5 py-0.5 text-xs font-medium text-ink/60">Closed</span>
+                          <span className="inline-flex rounded-full bg-surface-muted/60 px-2.5 py-0.5 text-xs font-medium text-ink/70">Closed</span>
                         ) : (
                           <span className="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-medium text-success">
                             <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
