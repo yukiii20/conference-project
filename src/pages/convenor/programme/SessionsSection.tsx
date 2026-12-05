@@ -390,6 +390,7 @@ export function SessionsSection({
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Select
+            aria-label="Session type"
             value={form.session_type}
             onChange={(e) => setForm((p) => ({ ...p, session_type: e.target.value as (typeof SESSION_TYPES)[number] }))}
             className="capitalize"
@@ -401,7 +402,7 @@ export function SessionsSection({
             ))}
           </Select>
 
-          <Select value={form.track_id} onChange={(e) => setForm((p) => ({ ...p, track_id: e.target.value }))}>
+          <Select aria-label="Track" value={form.track_id} onChange={(e) => setForm((p) => ({ ...p, track_id: e.target.value }))}>
             <option value="">No track</option>
             {tracks.map((t) => (
               <option key={t.id} value={t.id}>
@@ -410,7 +411,7 @@ export function SessionsSection({
             ))}
           </Select>
 
-          <Select value={form.room_id} onChange={(e) => setForm((p) => ({ ...p, room_id: e.target.value }))}>
+          <Select aria-label="Room" value={form.room_id} onChange={(e) => setForm((p) => ({ ...p, room_id: e.target.value }))}>
             <option value="">Choose a room</option>
             {rooms.map((r) => (
               <option key={r.id} value={r.id}>
@@ -420,6 +421,7 @@ export function SessionsSection({
           </Select>
 
           <Select
+            aria-label="Status"
             value={form.status}
             onChange={(e) => setForm((p) => ({ ...p, status: e.target.value as (typeof SESSION_STATUSES)[number] }))}
             className="capitalize"

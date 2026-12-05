@@ -177,7 +177,7 @@ export function SessionManagePanel({
           <p className="mt-1 text-sm text-text-muted">No chairs assigned yet.</p>
         )}
         <div className="mt-2 flex flex-wrap items-end gap-2">
-          <Select value={chairUserId} onChange={(e) => setChairUserId(e.target.value)} className="w-auto">
+          <Select aria-label="Person to add as chair" value={chairUserId} onChange={(e) => setChairUserId(e.target.value)} className="w-auto">
             <option value="">Choose a person</option>
             {candidates.map((c) => (
               <option key={c.user_id} value={c.user_id}>
@@ -185,7 +185,7 @@ export function SessionManagePanel({
               </option>
             ))}
           </Select>
-          <Select value={chairRole} onChange={(e) => setChairRole(e.target.value as 'chair' | 'co_chair')} className="w-auto">
+          <Select aria-label="Chair role" value={chairRole} onChange={(e) => setChairRole(e.target.value as 'chair' | 'co_chair')} className="w-auto">
             <option value="chair">Chair</option>
             <option value="co_chair">Co-chair</option>
           </Select>
@@ -248,7 +248,7 @@ export function SessionManagePanel({
         <div className="mt-3 rounded-md border border-dashed border-border p-3">
           <p className="text-xs font-medium text-text-muted">Add an accepted paper</p>
           <div className="mt-1 flex flex-wrap items-end gap-2">
-            <Select value={paperId} onChange={(e) => setPaperId(e.target.value)} className="min-w-[200px] flex-1">
+            <Select aria-label="Accepted paper" value={paperId} onChange={(e) => setPaperId(e.target.value)} className="min-w-[200px] flex-1">
               <option value="">Choose a paper</option>
               {submissions.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -274,7 +274,7 @@ export function SessionManagePanel({
         <div className="mt-3 rounded-md border border-dashed border-border p-3">
           <p className="text-xs font-medium text-text-muted">Add a speaker talk</p>
           <div className="mt-1 flex flex-wrap items-end gap-2">
-            <Select value={speakerId} onChange={(e) => setSpeakerId(e.target.value)} className="w-auto">
+            <Select aria-label="Speaker" value={speakerId} onChange={(e) => setSpeakerId(e.target.value)} className="w-auto">
               <option value="">Choose a speaker</option>
               {speakers.map((s) => (
                 <option key={s.id} value={s.id}>
