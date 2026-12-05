@@ -1,0 +1,10 @@
+# Live copy (real data). scripts/scalable.ps1 -Live adds this file to compose.yaml.
+# Settings: %LOCALAPPDATA%/ConferenceCMS/live/live.env
+# Email (Brevo) needs the internet, so the application and its workers also join "internet".
+# MySQL, Redis, file storage and monitoring stay on the private network only.
+services:
+  app: { networks: [private, internet] }
+  worker: { networks: [private, internet] }
+  scheduler: { networks: [private, internet] }
+networks:
+  internet:

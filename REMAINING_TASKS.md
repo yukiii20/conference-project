@@ -1,17 +1,23 @@
-# Remaining tasks (2026-12-05)
+# Remaining tasks (2026-12-05, after preparing the live Docker copy)
 
 Read this file first. Your daily application (http://localhost) and the scalable version (http://localhost:8080) both work on
 this computer. **Nothing is public, and it is not ready for public use** until section 2 is done.
 
 ## 1. Your tasks now
 
-1. **Copy a backup to an external disk.** Every backup is on this disk. Folder: `%LOCALAPPDATA%\ConferenceCMS\backups`.
-2. **Delete the old copy** `OneDrive\Desktop\conference project`. It was checked: it holds nothing the new copy
-   (`C:\Users\ADMIN\Projects\conference-project`) lacks. Open Claude Code in the new folder from now on.
-3. **Look at onedrive.com.** If that folder was ever uploaded, replace the Brevo key and the database passwords
+1. **Email is being refused by Brevo, also in XAMPP.** In Brevo, *Security > Authorised IPs*: add your current IPv4 address,
+   or switch the restriction off (`LIVE_DOCKER.md` section 6). Check with
+   `powershell -ExecutionPolicy Bypass -File scripts\scalable.ps1 -Live email-check` (sends nothing).
+2. **Sign in to the live Docker copy** at http://localhost:8080/super-admin/login with your usual Super Admin email and
+   password, and look around. Do no real work there yet.
+3. **Decide about the cutover.** When you approve, run `scripts\scalable.ps1 -Live cutover` (`LIVE_DOCKER.md` section 4).
+   Until then XAMPP stays your CMS.
+4. **Copy a backup to an external disk.** Every backup is on this disk: `%LOCALAPPDATA%\ConferenceCMS\backups` (XAMPP) and
+   `%LOCALAPPDATA%\ConferenceCMS\live\backups` (Docker).
+5. **Delete the old copy** `OneDrive\Desktop\conference project`. It holds nothing the new copy lacks.
+6. **Look at onedrive.com.** If that folder was ever uploaded, replace the Brevo key and the database passwords
    (`SECURITY_AUDIT.md` section 3), and empty the OneDrive recycle bin.
-4. **If your old public site uses a free Aiven MySQL database, sign in at Aiven and export it.** Aiven no longer offers that
-   plan to new databases and does not say what happens to existing ones.
+7. **If your old public site uses a free Aiven MySQL database, sign in at Aiven and export it.**
 
 ## 2. Before public use
 

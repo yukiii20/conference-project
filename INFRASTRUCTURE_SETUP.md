@@ -1,4 +1,6 @@
-# Scalable environment: setup and use
+# Scalable environment (test copy): setup and use
+
+This is the **test copy** with synthetic data. Your real data runs in the separate **live copy**: see `LIVE_DOCKER.md`.
 
 Needs Docker Desktop (running), Git for Windows, 1.2 GB of free memory and 10 GB of disk. Your real data and the XAMPP
 application are not used or changed.
@@ -7,18 +9,18 @@ application are not used or changed.
 
 | What | Command |
 |---|---|
-| Start | `start-scalable.bat` then open http://localhost:8080 |
+| Start | `start-scalable.bat` then open http://localhost:8090 |
 | Stop (keeps all data) | `stop-scalable.bat` |
 | Restart / status | `restart-scalable.bat` / `status-scalable.bat` |
 | Number of copies (1-4; 2 is best on this computer) | `powershell -ExecutionPolicy Bypass -File scripts\scale-app.ps1 2` |
-| Start with monitoring | `start-scalable.bat -Monitoring` then http://localhost:3000 |
+| Start with monitoring | `start-scalable.bat -Monitoring` then http://localhost:3001 |
 | Use changed code | `powershell -ExecutionPolicy Bypass -File scripts\scalable.ps1 update` |
 | Undo the last update | `... scripts\scalable.ps1 rollback` |
 | Backup / restore | `... scripts\backup-scalable.ps1` / `... scripts\restore-scalable.ps1` |
 
 - Example accounts: `e2e-convenor@example.com`, `e2e-author@example.com`, `e2e-admin@example.com` (administrator sign-in);
   password `Str0ng!Pass1`. They exist only here.
-- Every email appears at http://localhost:8025. None leaves this computer.
+- Every email appears at http://localhost:8026. None leaves this computer.
 - Passwords are generated on first start and kept in `%LOCALAPPDATA%\ConferenceCMS\scalable\scalable.env`.
 
 Optional Redis copy of the public conference pages: add `PUBLIC_CACHE_SECONDS=60` to `scalable.env` and run `start-scalable.bat`
@@ -42,7 +44,7 @@ The load test adds a large data set. To return to the small one, restore a backu
 |---|---|
 | Docker Desktop is not running | Open it and wait for "Engine running" |
 | Less than 1.2 GB of free memory | Close browser windows, or stop monitoring |
-| Port 8080 is already used | Close the other program |
+| Port 8090 is already used | Close the other program |
 | The first build is slow | Downloads are kept; start it again if it stops |
 
 To delete everything of this environment, **including its data**:

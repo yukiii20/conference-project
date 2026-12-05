@@ -5,6 +5,7 @@
 | Doc | What it's for |
 |---|---|
 | `../REMAINING_TASKS.md` | **Start here:** what works and what is left |
+| `../LIVE_DOCKER.md` | Your real data on Docker: status, cutover and going back |
 | `../DEPLOYMENT_GUIDE.md` | Putting the current application on a server, with costs |
 | `../INFRASTRUCTURE_SETUP.md` | The scalable Docker version on this computer |
 | `ARCHITECTURE_DIAGRAMS.md` | Diagrams of the current and scalable systems |

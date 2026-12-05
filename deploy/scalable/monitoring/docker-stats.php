@@ -5,7 +5,7 @@ declare(strict_types=1);
 header('Content-Type: text/plain; version=0.0.4');
 $api = 'http://docker-api:2375';
 $get = static fn (string $path) => json_decode((string) @file_get_contents($api . $path, false, stream_context_create(['http' => ['timeout' => 5]])), true);
-$filter = rawurlencode('{"label":["com.docker.compose.project=cms-scalable"]}');
+$filter = rawurlencode(json_encode(["label" => ["com.docker.compose.project=" . (getenv("PROJECT") ?: "cms-scalable")]]));
 $list = $get("/containers/json?filters=$filter") ?? [];
 // Ask for all containers at once.
 $multi = curl_multi_init(); $handles = [];

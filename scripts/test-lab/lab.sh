@@ -156,7 +156,7 @@ CONF
 # The same browser tests against the scalable Docker environment (2 copies, production frontend, shared files).
 e2e_docker(){
   export PATH="/c/Program Files/Docker/Docker/resources/bin:$PATH" CMS_PORT=5273 CMS_MODE=test CMS_TEST_SERVER=1
-  local h; h="$(cygpath -m "$LOCALAPPDATA")/ConferenceCMS/scalable"; local dc=(docker compose --env-file "$h/scalable.env" -f "$(cygpath -m "$ROOT")/deploy/scalable/compose.yaml")
+  local h; h="$(cygpath -m "$LOCALAPPDATA")/ConferenceCMS/scalable"; local dc=(docker compose -p cms-scalable --env-file "$h/scalable.env" -f "$(cygpath -m "$ROOT")/deploy/scalable/compose.yaml")
   for p in 4300 5273; do stop_port $p; done
   "${dc[@]}" up -d --no-build >/dev/null 2>&1; touch "$LAB/e2e-docker-passed.txt"
   sed 's/DEFINER=`[^`]*`@`[^`]*`/DEFINER=`cms_scale_owner`@`localhost`/' "$LAB/verify.sql" > "$LAB/docker-seed.sql"
@@ -170,7 +170,7 @@ e2e_docker(){
     echo "$([ $rc = 0 ] && echo PASS || echo FAIL) $name:$(grep -E '^ +[0-9]+ (passed|failed|flaky|did not run|skipped)' "$LAB/logs/docker-e2e-$name.log" | tr -s ' 
 ' ' ')" | tee -a "$LAB/e2e-docker-results.txt"
   done
-  unset CMS_PORT CMS_MODE CMS_TEST_SERVER; "${dc[@]}" up -d --no-build >/dev/null 2>&1   # back to http://localhost:8080 with rate limits on
+  unset CMS_PORT CMS_MODE CMS_TEST_SERVER; "${dc[@]}" up -d --no-build >/dev/null 2>&1   # back to its normal port with rate limits on
 }
 
 # The single development server that XAMPP uses, with the large data set (baseline for load tests): port 4300.
@@ -183,7 +183,8 @@ baseline(){
 
 # An empty production database: tables, triggers and reference rows only. Writes deploy/vps/init/10-cms.sql.
 production_sql(){
-  up || return 1; use verify; local out="$ROOT/deploy/vps/init/10-cms.sql" pw; pw="$(sed -n 's/^DB_PASSWORD=//p' "$ROOT/deploy/vps/.env" | tr -d '')"
+  up || return 1; use verify; local out="$ROOT/deploy/vps/init/10-cms.sql" pw; pw="$(sed -n 's/^DB_PASSWORD=//p' "$ROOT/deploy/vps/.env" | tr -d '
+')"
   [ ${#pw} -ge 16 ] || { echo "Set DB_PASSWORD (16 or more characters) in deploy/vps/.env first."; return 1; }
   (cd "$CODE/backend-php" && php scripts/verify-db/prepare-schema.php --definer=cms_owner --out=lab-production.sql) || return 1
   root_sql -e "DROP DATABASE IF EXISTS $DB_NAME; CREATE DATABASE $DB_NAME CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci; CREATE USER IF NOT EXISTS 'cms_owner'@'localhost' IDENTIFIED BY '$DB_PASSWORD' ACCOUNT LOCK"

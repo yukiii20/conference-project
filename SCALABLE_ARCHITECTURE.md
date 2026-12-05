@@ -1,7 +1,8 @@
 # Scalable architecture
 
-Status 2026-12-04: **built and tested on this computer** at http://localhost:8080, separate from the daily application at
-http://localhost. Diagrams: [docs/ARCHITECTURE_DIAGRAMS.md](docs/ARCHITECTURE_DIAGRAMS.md). Measurements:
+Status 2026-12-05: **built and tested on this computer.** Two separate copies use it: the test copy (synthetic data,
+http://localhost:8090) and the live copy (your real data, http://localhost:8080, `LIVE_DOCKER.md`). The daily XAMPP
+application at http://localhost is unchanged. Diagrams: [docs/ARCHITECTURE_DIAGRAMS.md](docs/ARCHITECTURE_DIAGRAMS.md). Measurements:
 [LOAD_TEST_REPORT.md](LOAD_TEST_REPORT.md). How to run it: [INFRASTRUCTURE_SETUP.md](INFRASTRUCTURE_SETUP.md).
 
 It stays one Laravel application (a modular monolith). Several identical copies run behind a load balancer and share the

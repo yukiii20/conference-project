@@ -9,7 +9,7 @@
 param([string]$Label = 'test', [int[]]$Levels = @(10, 25, 50, 100), [int]$Seconds = 30, [string]$BaseUrl = 'http://gateway:8080', [string]$Network = 'cms-scalable_private', [string]$Mix = 'all')
 $docker = 'C:\Program Files\Docker\Docker\resources\bin\docker.exe'; $env:PATH = (Split-Path $docker) + ';' + $env:PATH
 $root = Split-Path $PSScriptRoot -Parent; $home_ = Join-Path $env:LOCALAPPDATA 'ConferenceCMS\scalable'
-$compose = @('compose', '--env-file', "$home_\scalable.env", '-f', "$root\deploy\scalable\compose.yaml")
+$compose = @('compose', '-p', 'cms-scalable', '--env-file', "$home_\scalable.env", '-f', "$root\deploy\scalable\compose.yaml")
 function Sql([string]$q) { $q | & $docker @compose exec -T mysql sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -uroot -N conference_cms_scale' }
 if ((Sql "SELECT COUNT(*) FROM users WHERE email LIKE 'load-%'") -eq '0') {
     Write-Host '==> Adding the large synthetic data set (10,000 people, 8,000 registrations, 100,000 log entries)'

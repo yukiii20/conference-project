@@ -1,4 +1,6 @@
-# Scalable local environment: http://localhost:8080. Start it with start-scalable.bat, which creates the
+# Scalable local environment. Test copy (synthetic data): start-scalable.bat, http://localhost:8090.
+# Live copy (real data): start-live.bat, http://localhost:8080, which adds live.yaml. Both use scripts/scalable.ps1.
+# The test copy, which creates the
 # passwords and the synthetic database (INFRASTRUCTURE_SETUP.md). It is separate from the XAMPP application:
 # own database, own files, own network. The "private" network has no internet access.
 name: cms-scalable
@@ -27,10 +29,10 @@ x-php: &php
     SESSION_SECRET: ${SESSION_SECRET:?run start-scalable.bat}
     DB_HOST: mysql
     DB_PORT: "3306"
-    DB_NAME: conference_cms_scale
-    DB_DATABASE: conference_cms_scale
-    DB_USER: cms_scale_app
-    DB_USERNAME: cms_scale_app
+    DB_NAME: ${DB_NAME:-conference_cms_scale}
+    DB_DATABASE: ${DB_NAME:-conference_cms_scale}
+    DB_USER: ${DB_USER:-cms_scale_app}
+    DB_USERNAME: ${DB_USER:-cms_scale_app}
     DB_PASSWORD: ${DB_PASSWORD:?run start-scalable.bat}
     DB_SSL: "false"
     RATE_LIMIT_STORE: ${RATE_LIMIT_STORE:-redis}
@@ -42,16 +44,17 @@ x-php: &php
     S3_BUCKET: cms-files
     S3_ACCESS_KEY_ID: cms-local
     S3_SECRET_ACCESS_KEY: ${S3_SECRET:?run start-scalable.bat}
-    EMAIL_MODE: smtp
+    EMAIL_MODE: ${EMAIL_MODE:-smtp}
     SMTP_HOST: mail-catcher
     SMTP_PORT: "1025"
     SMTP_SECURE: "false"
     SMTP_REQUIRE_TLS: "false"
-    MAIL_FROM: Conference CMS <cms@example.com>
-    EMAIL_ALLOWED_RECIPIENTS: "@example.com,@example.test,@test.local"
-    EMAIL_WORKER_ENABLED: "true"
-    EMAIL_WORKER_NOT_BEFORE: "2020-01-01T00:00:00Z"
-    EMAIL_VERIFICATION_ENFORCED_FROM: ${EMAIL_VERIFICATION_ENFORCED_FROM:-2030-01-01T00:00:00Z}
+    BREVO_API_KEY: ${BREVO_API_KEY:-}
+    MAIL_FROM: ${MAIL_FROM:-Conference CMS <cms@example.com>}
+    EMAIL_ALLOWED_RECIPIENTS: ${EMAIL_ALLOWED_RECIPIENTS:-@example.com,@example.test,@test.local}
+    EMAIL_WORKER_ENABLED: ${EMAIL_WORKER_ENABLED:-true}
+    EMAIL_WORKER_NOT_BEFORE: ${EMAIL_WORKER_NOT_BEFORE:-2020-01-01T00:00:00Z}
+    EMAIL_VERIFICATION_ENFORCED_FROM: ${EMAIL_VERIFICATION_ENFORCED_FROM:-}
     FPM_MAX_CHILDREN: ${FPM_MAX_CHILDREN:-8}
     # Seconds the public conference pages are kept in Redis (0 = off); they already allow 60 seconds of browser caching.
     PUBLIC_CACHE_SECONDS: ${PUBLIC_CACHE_SECONDS:-0}
@@ -65,7 +68,7 @@ services:
     image: conference-cms-gateway:local
     build: { context: ../.., target: gateway }
     restart: unless-stopped
-    ports: ["127.0.0.1:${CMS_PORT:-8080}:8080"]
+    ports: ["127.0.0.1:${CMS_PORT:?}:8080"]
     environment:
       SHOW_REPLICA: ${SHOW_REPLICA:-0}
       METRICS_LOG: ${METRICS_LOG:-}
@@ -89,8 +92,9 @@ services:
 
   worker:
     <<: *php
-    command: ["php", "artisan", "emails:work"]
-    # artisan finishes the message it is sending when it receives SIGTERM.
+    # emails:work ends at once when email is switched off (EMAIL_WORKER_ENABLED); it then waits instead of being
+    # restarted every few seconds. On SIGTERM it finishes the message it is sending.
+    command: ["sh", "-c", "php artisan emails:work && [ \"$$EMAIL_WORKER_ENABLED\" != true ] && exec sleep infinity"]
     stop_signal: SIGTERM
     healthcheck: { disable: true }
     mem_limit: 192m
@@ -118,11 +122,12 @@ services:
       - --long-query-time=0.5
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?run start-scalable.bat}
+      DB_NAME: ${DB_NAME:-conference_cms_scale}
     volumes:
       - mysql-data:/var/lib/mysql
       # Read once, when the volume is empty.
       - ${CMS_SCALE_HOME:?run start-scalable.bat}/init:/docker-entrypoint-initdb.d:ro
-    healthcheck: { test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_ROOT_PASSWORD mysql -h127.0.0.1 -uroot -e 'SELECT 1 FROM conference_cms_scale.users LIMIT 1'"], interval: 10s, timeout: 5s, retries: 30, start_period: 20s }
+    healthcheck: { test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_ROOT_PASSWORD mysql -h127.0.0.1 -uroot -D $$DB_NAME -e 'SELECT 1 FROM roles LIMIT 1'"], interval: 10s, timeout: 5s, retries: 30, start_period: 20s }
     networks: [private]
     mem_limit: 900m
     cpus: 4
@@ -153,7 +158,7 @@ services:
     image: axllent/mailpit:latest
     restart: unless-stopped
     environment: { MP_MAX_MESSAGES: "2000" }
-    ports: ["127.0.0.1:8025:8025"]
+    ports: ["127.0.0.1:${MAIL_PORT:-8026}:8025"]
     networks: [edge, private]
     mem_limit: 96m
     logging: *logging
@@ -181,7 +186,7 @@ services:
   mysql-exporter:
     profiles: [monitoring]
     image: prom/mysqld-exporter:latest
-    command: ["--mysqld.address=mysql:3306", "--mysqld.username=cms_scale_app", "--no-collect.slave_status"]
+    command: ["--mysqld.address=mysql:3306", "--mysqld.username=${DB_USER:-cms_scale_app}", "--no-collect.slave_status"]
     environment: { MYSQLD_EXPORTER_PASSWORD: "${DB_PASSWORD}" }
     networks: [private]
     restart: unless-stopped
@@ -206,6 +211,7 @@ services:
     image: conference-cms:local
     user: www-data
     command: ["php", "-S", "0.0.0.0:9417", "/stats/docker-stats.php"]
+    environment: { PROJECT: "${COMPOSE_PROJECT_NAME}" }
     volumes: ["./monitoring/docker-stats.php:/stats/docker-stats.php:ro"]
     networks: [private, docker-api]
     restart: unless-stopped
@@ -231,11 +237,13 @@ services:
       GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
       GF_USERS_ALLOW_SIGN_UP: "false"
       DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME:-conference_cms_scale}
+      DB_USER: ${DB_USER:-cms_scale_app}
     volumes:
       - ./monitoring/datasources.yml:/etc/grafana/provisioning/datasources/cms.yml:ro
       - ./monitoring/dashboards.yml:/etc/grafana/provisioning/dashboards/cms.yml:ro
       - ./monitoring/dashboard.json:/var/lib/grafana/dashboards/cms.json:ro
-    ports: ["127.0.0.1:3000:3000"]
+    ports: ["127.0.0.1:${GRAFANA_PORT:-3001}:3000"]
     networks: [edge, private]
     restart: unless-stopped
     mem_limit: 320m

@@ -1,5 +1,9 @@
 # Final project report, 2026-12-05
 
+**Latest:** a live Docker copy of your real data is ready at http://localhost:8080 and waits for your approval to become
+your CMS (`LIVE_DOCKER.md`). XAMPP is unchanged and still your CMS. Brevo currently refuses email from this computer's
+address, for XAMPP too (`LIVE_DOCKER.md` section 6).
+
 ## 1. Summary
 The Conference Management System runs on this computer in two separate forms. The **daily application** at http://localhost
 uses XAMPP, your real database and Brevo email. The **scalable version** at http://localhost:8080 runs in Docker: two copies of
@@ -23,6 +27,7 @@ database or sent real email.
 | S3 file storage (local server, private bucket) | Implemented and verified |
 | Monitoring: Prometheus, Grafana, per-container CPU and memory | Implemented and verified; optional |
 | Backup and restore of both systems | Verified; **no off-site copy** |
+| Live Docker copy of your real data, automatic start, cutover and return procedures | Implemented and verified; cutover waits for your approval |
 | GitHub Actions, Render blueprint, single-server https setup | Prepared; the https setup tested here, the others not run |
 | High availability, public domain, CDN | Future production requirement |
 
@@ -99,7 +104,8 @@ servers 150 USD or more, domain about 10-15 USD a year.
 ## 9. Commands
 | | |
 |---|---|
-| Start / stop / status | `start-scalable.bat` / `stop-scalable.bat` (keeps data) / `status-scalable.bat` |
+| Live copy (real data, :8080) | `start-live.bat` / `stop-live.bat` / `status-live.bat` |
+| Test copy (synthetic, :8090) | `start-scalable.bat` / `stop-scalable.bat` (keeps data) / `status-scalable.bat` |
 | Copies | `powershell -ExecutionPolicy Bypass -File scripts\scale-app.ps1 2` |
 | Monitoring | `start-scalable.bat -Monitoring`, then http://localhost:3000 |
 | Update / undo | `scripts\scalable.ps1 update` / `scripts\scalable.ps1 rollback` |

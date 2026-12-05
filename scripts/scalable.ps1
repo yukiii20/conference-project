@@ -1,6 +1,10 @@
 <#
 .SYNOPSIS
-  Manages the scalable local environment (Docker, http://localhost:8080). See INFRASTRUCTURE_SETUP.md.
+  Manages the Docker environments. See INFRASTRUCTURE_SETUP.md and LIVE_DOCKER.md.
+
+  Test copy (synthetic data, http://localhost:8090):  scripts\scalable.ps1 <action>
+  Live copy (your real data, http://localhost:8080):  scripts\scalable.ps1 -Live <action>
+  The two have separate databases, files, passwords, networks and ports.
 
 .DESCRIPTION
   scripts\scalable.ps1 start [-Replicas 2] [-Build] [-Monitoring]
@@ -9,27 +13,37 @@
   scripts\scalable.ps1 update                        builds the current code and replaces the copies one at a time
   scripts\scalable.ps1 rollback                      returns to the version before the last update
   scripts\scalable.ps1 backup
-  scripts\scalable.ps1 restore [-Backup <folder>]     replaces the synthetic data; asks first unless -Force
+  scripts\scalable.ps1 restore [-Backup <folder>]     replaces the data of that copy; asks first unless -Force
+  scripts\scalable.ps1 -Live migrate                  copies conference_cms_local and its files into the live copy and
+                                                     checks every row; email stays off. Never changes the XAMPP database.
+  scripts\scalable.ps1 -Live cutover                  (only with your approval) LIVE_DOCKER.md section 4
 
   It never touches the XAMPP application, its database or its files. Stopping keeps all data.
   Passwords are generated once and stored in %LOCALAPPDATA%\ConferenceCMS\scalable.
 #>
 [CmdletBinding()]
-param([Parameter(Position = 0)][ValidateSet('start', 'stop', 'restart', 'status', 'scale', 'update', 'rollback', 'backup', 'restore')][string]$Action = 'status',
-      [ValidateRange(1, 4)][int]$Replicas = 0, [switch]$Build, [switch]$Monitoring, [string]$Backup, [switch]$Force)
+param([Parameter(Position = 0)][ValidateSet('start', 'stop', 'restart', 'status', 'scale', 'update', 'rollback', 'backup', 'restore', 'migrate', 'cutover', 'email-check')][string]$Action = 'status',
+      [ValidateRange(1, 4)][int]$Replicas = 0, [switch]$Build, [switch]$Monitoring, [string]$Backup, [switch]$Force, [switch]$Live, [switch]$WaitForDocker)
 
 $Root = Split-Path $PSScriptRoot -Parent
-$Home_ = Join-Path $env:LOCALAPPDATA 'ConferenceCMS\scalable'
-$EnvFile = Join-Path $Home_ 'scalable.env'
-$Compose = Join-Path $Root 'deploy\scalable\compose.yaml'
-$Db = 'conference_cms_scale'
-$Url = 'http://localhost:8080'
+if ($Live) {
+    $Home_ = Join-Path $env:LOCALAPPDATA 'ConferenceCMS\live'; $EnvFile = Join-Path $Home_ 'live.env'; $Project = 'cms-live'
+    $Db = 'conference_cms_local'; $DbUser = 'cms_local_app'; $Port = 8080; $MailPort = 8025; $GrafanaPort = 3000
+} else {
+    $Home_ = Join-Path $env:LOCALAPPDATA 'ConferenceCMS\scalable'; $EnvFile = Join-Path $Home_ 'scalable.env'; $Project = 'cms-scalable'
+    $Db = 'conference_cms_scale'; $DbUser = 'cms_scale_app'; $Port = 8090; $MailPort = 8026; $GrafanaPort = 3001
+}
+$ComposeFiles = @('-f', (Join-Path $Root 'deploy\scalable\compose.yaml'))
+if ($Live) { $ComposeFiles += @('-f', (Join-Path $Root 'deploy\scalable\live.yaml')) }
+$Url = "http://localhost:$Port"
 $docker = (Get-Command docker -ErrorAction SilentlyContinue).Source
 if (-not $docker) { $docker = 'C:\Program Files\Docker\Docker\resources\bin\docker.exe' }
 if (-not (Test-Path $docker)) { Write-Host 'Docker Desktop is not installed.' -ForegroundColor Red; exit 1 }
 $env:PATH = (Split-Path $docker) + ';' + $env:PATH   # its credential helper and Compose live there
 
-function Invoke-Compose { & $docker compose --env-file $EnvFile -f $Compose @args }
+function Invoke-Compose { & $docker compose -p $Project --env-file $EnvFile @ComposeFiles @args }
+# Same, with text for the program's standard input (a function does not pass pipeline input on by itself).
+function Send-Compose([string]$StdinText) { $StdinText | & $docker compose -p $Project --env-file $EnvFile @ComposeFiles @args }
 function Stop-Script([string]$Message) { Write-Host "PROBLEM  $Message" -ForegroundColor Red; exit 1 }
 function New-Password { $b = New-Object byte[] 24; $r = [Security.Cryptography.RandomNumberGenerator]::Create(); $r.GetBytes($b); ([Convert]::ToBase64String($b)) -replace '[+/=]', 'x' }
 function Read-Setting([string]$Name) { ((Get-Content $EnvFile | Where-Object { $_ -like "$Name=*" }) -replace "^$Name=", '') }
@@ -42,12 +56,45 @@ function Set-Setting([string]$Name, [string]$Value) {
 function Initialize-Environment {
     New-Item -ItemType Directory -Force -Path (Join-Path $Home_ 'init') | Out-Null
     if (-not (Test-Path $EnvFile)) {
-        $text = "CMS_SCALE_HOME=$($Home_ -replace '\\', '/')`nAPP_REPLICAS=2`nSHOW_REPLICA=1`n"
+        if ($Live) {
+            # Only you can read this folder: it will hold the Brevo key.
+            $acl = New-Object System.Security.AccessControl.DirectorySecurity; $acl.SetAccessRuleProtection($true, $false)
+            foreach ($sid in @([Security.Principal.WindowsIdentity]::GetCurrent().User.Value, 'S-1-5-18', 'S-1-5-32-544')) {
+                $acl.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule((New-Object Security.Principal.SecurityIdentifier $sid), 'FullControl', 'ContainerInherit,ObjectInherit', 'None', 'Allow')))
+            }
+            Set-Acl -LiteralPath $Home_ -AclObject $acl
+        }
+        $text = "CMS_SCALE_HOME=$($Home_ -replace '\\', '/')`nAPP_REPLICAS=2`nSHOW_REPLICA=$(if ($Live) { 0 } else { 1 })`n"
         foreach ($k in 'SESSION_SECRET', 'DB_PASSWORD', 'REDIS_PASSWORD', 'S3_SECRET', 'MYSQL_ROOT_PASSWORD', 'GRAFANA_PASSWORD') { $text += "$k=$(New-Password)$(New-Password)`n" }
         Write-Utf8 $EnvFile $text
     }
+    $settings = @{ CMS_PORT = $Port; MAIL_PORT = $MailPort; GRAFANA_PORT = $GrafanaPort; DB_NAME = $Db; DB_USER = $DbUser }
+    # Until the cutover the live copy sends no email at all (console mode, no worker).
+    if ($Live) {
+        $settings += @{ EMAIL_MODE = 'console'; EMAIL_WORKER_ENABLED = 'false'; EMAIL_WORKER_NOT_BEFORE = '' }
+        # The Brevo settings of the XAMPP application, copied without being shown. Unused while EMAIL_MODE=console.
+        $xampp = Join-Path $Root 'backend-php\.env'
+        foreach ($k in 'BREVO_API_KEY', 'MAIL_FROM', 'EMAIL_ALLOWED_RECIPIENTS') {
+            $line = Get-Content $xampp | Where-Object { $_ -match "^$k=" } | Select-Object -Last 1
+            if ($line) { $settings[$k] = ($line -replace "^$k=", '').Trim().Trim('"') }
+        }
+    }
+    else { $settings += @{ EMAIL_VERIFICATION_ENFORCED_FROM = '2030-01-01T00:00:00Z' } }
+    foreach ($k in $settings.Keys) { if (-not (Select-String -Path $EnvFile -Pattern "^$k=" -Quiet)) { Set-Setting $k $settings[$k] } }
     $sqlFile = Join-Path $Home_ 'init\10-cms.sql'
     if (Test-Path $sqlFile) { return }
+    if ($Live) {
+        # Accounts only. The data comes from "scalable.ps1 -Live migrate". The owner account (locked) owns the triggers.
+        Write-Utf8 $sqlFile ((@"
+CREATE DATABASE $Db CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE USER 'cms_local_owner'@'localhost' IDENTIFIED BY '$(New-Password)' ACCOUNT LOCK;
+GRANT SELECT, INSERT, UPDATE, DELETE, TRIGGER ON ``$Db``.* TO 'cms_local_owner'@'localhost';
+CREATE USER '$DbUser'@'%' IDENTIFIED BY '$(Read-Setting 'DB_PASSWORD')';
+GRANT SELECT, INSERT ON ``$Db``.* TO '$DbUser'@'%';
+CREATE TABLE $Db.roles (code VARCHAR(40) PRIMARY KEY);
+"@) -replace "`r`n", "`n")
+        return
+    }
     # The synthetic data set (schema, reference rows, example accounts) comes from the test lab.
     $dump = Join-Path $env:LOCALAPPDATA 'ConferenceCMS\test-lab\verify.sql'
     if (-not (Test-Path $dump)) {
@@ -84,19 +131,26 @@ function Wait-Healthy([int]$Seconds) {
 
 function Start-Environment {
     & $docker info --format '{{.ServerVersion}}' 2>$null | Out-Null
+    if ($LASTEXITCODE -ne 0 -and $WaitForDocker) {
+        # Used at sign-in: open Docker Desktop and give it up to five minutes.
+        $desktop = 'C:\Program Files\Docker\Docker\Docker Desktop.exe'
+        if (-not (Get-Process 'Docker Desktop' -ErrorAction SilentlyContinue) -and (Test-Path $desktop)) { Start-Process $desktop }
+        for ($i = 0; $i -lt 150 -and $LASTEXITCODE -ne 0; $i++) { Start-Sleep 2; & $docker info --format '{{.ServerVersion}}' 2>$null | Out-Null }
+    }
     if ($LASTEXITCODE -ne 0) { Stop-Script 'Docker Desktop is not running. Start it, wait until it says "Engine running", and try again.' }
     $free = [int]((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1024)
     $disk = [int]((Get-PSDrive C).Free / 1GB)
     Write-Host "Free memory: $free MB; free disk: $disk GB"
     if ($disk -lt 10) { Stop-Script 'Less than 10 GB of free disk space.' }
-    $running = @(& $docker ps -q --filter 'label=com.docker.compose.project=cms-scalable').Count -gt 0
+    $running = @(& $docker ps -q --filter "label=com.docker.compose.project=$Project").Count -gt 0
     if (-not $running) {
         if ($free -lt 1200) { Stop-Script 'Less than 1.2 GB of free memory. Close some programs (browsers use the most) and try again.' }
-        foreach ($port in 8080, 8025) {
+        foreach ($port in $Port, $MailPort) {
             if (Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue) { Stop-Script "Port $port is already used by another program." }
         }
     }
     Initialize-Environment
+    if ($Live -and -not (Test-Path (Join-Path $Home_ 'migrated.txt'))) { Stop-Script 'The live copy has no data yet. Run: scripts\scalable.ps1 -Live migrate' }
     if ($Replicas) { Set-Setting 'APP_REPLICAS' $Replicas }
     if ($Build -or -not (& $docker images -q conference-cms:local) -or -not (& $docker images -q conference-cms-gateway:local)) {
         Write-Host '==> Building the images (several minutes the first time)'
@@ -118,9 +172,9 @@ function Start-Environment {
     if ($LASTEXITCODE -ne 0) { Stop-Script 'File storage is not ready.' }
     if (-not (Wait-Healthy 90)) { Invoke-Compose ps; Stop-Script "$Url does not answer." }
     Write-Host "`nReady: $Url" -ForegroundColor Green
-    Write-Host '  Caught email:  http://localhost:8025'
-    if ($Monitoring) { Write-Host "  Monitoring:    http://localhost:3000 (user admin, password: GRAFANA_PASSWORD in $EnvFile)" }
-    Write-Host '  Example sign-in: e2e-convenor@example.com / Str0ng!Pass1 (synthetic data only)'
+    if ($Live) { Write-Host "  Your real data. Email: $(Read-Setting 'EMAIL_MODE')$(if ((Read-Setting 'EMAIL_WORKER_ENABLED') -ne 'true') { ', worker off' })" }
+    else { Write-Host "  Caught email:  http://localhost:$MailPort"; Write-Host '  Example sign-in: e2e-convenor@example.com / Str0ng!Pass1 (synthetic data only)' }
+    if ($Monitoring) { Write-Host "  Monitoring:    http://localhost:$GrafanaPort (user admin, password: GRAFANA_PASSWORD in $EnvFile)" }
 }
 
 # New copies start and answer before the old ones stop. The load balancer itself is replaced last (about two seconds).
@@ -141,9 +195,107 @@ function Switch-Version {
     if (-not (Wait-Healthy 60)) { Stop-Script "$Url does not answer." }
 }
 
-if ($Action -ne 'start' -and -not (Test-Path $EnvFile)) { Write-Host 'The scalable environment has not been created yet. Run start-scalable.bat.'; exit 0 }
+# Copies the XAMPP database and its uploaded files into the live copy and proves the copy is identical.
+# The XAMPP database is only read (by its backup account). Whatever the live copy held before is replaced.
+function Invoke-Migration {
+    if (-not $Live) { Stop-Script 'migrate is only for the live copy (-Live).' }
+    Initialize-Environment
+    $backupScript = Join-Path $Root 'backend-php\scripts\local-db\backup.ps1'
+    Write-Host '==> Fresh backup of conference_cms_local (read only)'
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $backupScript | Out-Host
+    if ($LASTEXITCODE -ne 0) { Stop-Script 'The backup failed; nothing was changed.' }
+    $source = (Get-ChildItem (Join-Path $env:LOCALAPPDATA 'ConferenceCMS\backups') -Directory | Sort-Object Name | Select-Object -Last 1).FullName
+    $manifest = Get-Content (Join-Path $source 'manifest.json') -Raw | ConvertFrom-Json
+    $dump = Join-Path $source "$Db.sql"
+    if ((Get-FileHash $dump -Algorithm SHA256).Hash -ne ($manifest.files | Where-Object { $_.name -eq "$Db.sql" }).sha256.ToUpper()) { Stop-Script 'The backup does not match its checksum.' }
+    Write-Host "    $source"
+
+    Write-Host '==> Stopping the live application (nothing may write during the copy)'
+    Invoke-Compose stop gateway app worker scheduler 2>$null
+    Invoke-Compose up -d --no-build mysql redis storage
+    for ($i = 0; $i -lt 60; $i++) {
+        # "ping" answers during MySQL's first-time setup too; a real query does not.
+        Invoke-Compose exec -T mysql sh -c "MYSQL_PWD=`$MYSQL_ROOT_PASSWORD mysql -uroot -D $Db -e 'SELECT 1'" 2>$null | Out-Null
+        if ($LASTEXITCODE -eq 0) { break }; Start-Sleep 2
+    }
+    $mysql = 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -uroot --default-character-set=utf8mb4'
+    $dumpCmd = "MYSQL_PWD=`$MYSQL_ROOT_PASSWORD mysqldump -uroot --single-transaction --triggers --no-tablespaces --set-gtid-purged=OFF --hex-blob --default-character-set=utf8mb4 $Db"
+    Write-Host '==> Loading the copy'
+    Invoke-Compose cp $dump mysql:/tmp/source.sql
+    Invoke-Compose exec -T mysql sh -c "$mysql -e 'DROP DATABASE IF EXISTS $Db; CREATE DATABASE $Db CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci' && $mysql $Db < /tmp/source.sql"
+    if ($LASTEXITCODE -ne 0) { Stop-Script 'The copy could not be loaded.' }
+    $grants = "SELECT CONCAT('GRANT UPDATE, DELETE ON $Db.', table_name, ' TO ''$DbUser''@''%'';') FROM information_schema.tables WHERE table_schema='$Db' AND table_type='BASE TABLE' AND table_name<>'audit_logs'"
+    # SQL goes in through standard input: PowerShell 5.1 damages quotes inside arguments.
+    Send-Compose $grants exec -T mysql sh -c "$mysql -N | $mysql"
+    if ($LASTEXITCODE -ne 0) { Stop-Script 'The account rights could not be set.' }
+
+    Write-Host '==> Checking that the copy is identical'
+    # Both dumps without their comment lines (dates, versions), compared by checksum.
+    $check = Invoke-Compose exec -T mysql sh -c "a=`$(grep -v '^-- ' /tmp/source.sql | sha256sum | cut -c1-64); b=`$($dumpCmd 2>/dev/null | grep -v '^-- ' | sha256sum | cut -c1-64); echo `$a `$b; rm /tmp/source.sql"
+    $counts = Send-Compose "SELECT (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$Db' AND table_type='BASE TABLE'), (SELECT COUNT(*) FROM information_schema.triggers WHERE trigger_schema='$Db')" exec -T mysql sh -c "$mysql -N"
+    $a, $b = "$check".Trim() -split '\s+'
+    Write-Host "    tables and triggers: $counts; source $($a.Substring(0,12)), copy $($b.Substring(0,12))"
+    if ($a -ne $b -or "$counts".Trim() -notmatch '^71\s+14$') { Stop-Script 'The copy is NOT identical. The live copy must not be used; XAMPP is unchanged.' }
+
+    Write-Host '==> Uploaded files'
+    $zip = Join-Path $source 'uploads.zip'
+    $files = 0
+    if (Test-Path $zip) {
+        $tmp = Join-Path $Home_ ('files-' + [guid]::NewGuid().ToString('N')); Expand-Archive $zip $tmp
+        $files = @(Get-ChildItem $tmp -Recurse -File).Count
+        Invoke-Compose up -d --no-build --no-deps --scale app=1 app | Out-Null
+        $app = @(Invoke-Compose ps -q app)[0]
+        & $docker cp "$tmp\." "${app}:/tmp/import" | Out-Null
+        # Each file through the application's own storage, so keys and types are exactly what it expects;
+        # then every file is read back and compared.
+        & $docker exec $app php -r '
+            require "vendor/autoload.php"; $app = require "bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+            $d = App\Storage\Storage::driver(); $n = 0; $bad = 0;
+            foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator("/tmp/import", FilesystemIterator::SKIP_DOTS)) as $f) {
+                $rel = str_replace("\\", "/", substr($f->getPathname(), strlen("/tmp/import/")));
+                [$area, $key] = explode("/", $rel, 2) + [1 => ""];
+                if (!in_array($area, ["public", "private"], true) || $key === "") { fwrite(STDERR, "skipped $rel\n"); continue; }
+                $body = file_get_contents($f->getPathname()); $d->put($area, $key, $body);
+                if ($d->get($area, $key) !== $body) $bad++; $n++;
+            }
+            echo "$n copied, $bad different\n"; exit($bad ? 1 : 0);'
+        $ok = $LASTEXITCODE -eq 0
+        & $docker exec -u root $app rm -rf /tmp/import
+        Remove-Item -Recurse -Force -LiteralPath $tmp
+        if (-not $ok) { Stop-Script 'Some files were not copied correctly.' }
+    }
+    Write-Host "    $files file(s)"
+    Write-Utf8 (Join-Path $Home_ 'migrated.txt') "$(Get-Date -Format o)`nsource=$source`nfiles=$files`n"
+    Write-Host 'The live copy now holds an identical copy of your data. Email is still off.' -ForegroundColor Green
+}
+
+# The switch from XAMPP to the live Docker copy. Run only after you approved it (LIVE_DOCKER.md section 4).
+function Invoke-Cutover {
+    if (-not $Live) { Stop-Script 'cutover is only for the live copy (-Live).' }
+    Write-Host 'This makes the Docker copy your CMS: XAMPP stops, your data is copied once more, and email is switched on.'
+    if ((Read-Host 'Type CUTOVER to continue') -cne 'CUTOVER') { Write-Host 'Nothing was changed.'; exit 0 }
+    Write-Host '==> Stopping the XAMPP application (its database and files stay as they are)'
+    try { Stop-ScheduledTask -TaskName 'ConferenceCMS-XamppMonitor' -ErrorAction Stop; Disable-ScheduledTask -TaskName 'ConferenceCMS-XamppMonitor' -ErrorAction Stop | Out-Null }
+    catch { Write-Host '    The XAMPP monitor could not be paused. Do not start Apache again until this is finished.' -ForegroundColor Yellow }
+    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Root 'scripts\stop-cms.ps1') | Out-Host
+    Invoke-Migration
+    # Only email queued from now on can be sent: nothing copied from XAMPP is sent again.
+    Set-Setting 'EMAIL_MODE' 'brevo'
+    Set-Setting 'EMAIL_WORKER_ENABLED' 'true'
+    Set-Setting 'EMAIL_WORKER_NOT_BEFORE' ((Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ'))
+    Write-Utf8 (Join-Path $Home_ 'cutover.txt') "$(Get-Date -Format o)`n"
+    Start-Environment
+    Invoke-Compose exec -T app php artisan emails:check --provider
+    Write-Host "`nDone: your CMS is $Url. To go back: scripts\restore-xampp-from-live.ps1 (LIVE_DOCKER.md section 5)." -ForegroundColor Green
+}
+
+if ($Action -notin 'start', 'migrate' -and -not (Test-Path $EnvFile)) { Write-Host 'The scalable environment has not been created yet. Run start-scalable.bat.'; exit 0 }
 switch ($Action) {
     'start'   { Start-Environment }
+    'migrate' { if (Test-Path (Join-Path $Home_ 'cutover.txt')) { Stop-Script 'The live copy is your CMS since the cutover; migrate would replace its data with the old XAMPP data.' }; Invoke-Migration; Start-Environment }
+    'cutover' { Invoke-Cutover }
+    # Asks Brevo whether the key and sender are accepted from this computer. Sends nothing.
+    'email-check' { Invoke-Compose run --rm --no-deps -e EMAIL_MODE=brevo app php artisan emails:check --provider }
     'stop'    { Invoke-Compose --profile monitoring --profile load stop; Write-Host 'Stopped. Data is kept.' }
     'restart' { Invoke-Compose --profile monitoring stop; Start-Environment }
     'scale'   {
@@ -178,7 +330,7 @@ switch ($Action) {
         Invoke-Compose exec -T mysql sh -c "MYSQL_PWD=`$MYSQL_ROOT_PASSWORD mysqldump -uroot --single-transaction --triggers --hex-blob --set-gtid-purged=OFF $Db | gzip > /tmp/db.sql.gz && gzip -t /tmp/db.sql.gz"
         if ($LASTEXITCODE -ne 0) { Stop-Script 'The database backup failed.' }
         Invoke-Compose cp mysql:/tmp/db.sql.gz "$dir\database.sql.gz"
-        & $docker run --rm --network none -v cms-scalable_storage-data:/data:ro -v "${dir}:/out" --user root conference-cms:local tar --xattrs --xattrs-include=user.* -czf /out/files.tar.gz -C /data .
+        & $docker run --rm --network none -v ${Project}_storage-data:/data:ro -v "${dir}:/out" --user root conference-cms:local tar --xattrs --xattrs-include=user.* -czf /out/files.tar.gz -C /data .
         if ($LASTEXITCODE -ne 0) { Stop-Script 'The file backup failed.' }
         Get-ChildItem $dir\*.gz | ForEach-Object { "$((Get-FileHash $_).Hash)  $($_.Name)" } | Set-Content "$dir\SHA256SUMS.txt"
         Get-ChildItem (Join-Path $Home_ 'backups') -Directory | Sort-Object Name -Descending | Select-Object -Skip 7 | Remove-Item -Recurse -Force
@@ -194,7 +346,7 @@ switch ($Action) {
         Invoke-Compose cp "$Backup\database.sql.gz" mysql:/tmp/restore.sql.gz
         Invoke-Compose exec -T -u root mysql sh -c "export MYSQL_PWD=`$MYSQL_ROOT_PASSWORD; mysql -uroot -e 'DROP DATABASE IF EXISTS $Db; CREATE DATABASE $Db CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci' && gunzip -c /tmp/restore.sql.gz | mysql -uroot $Db; s=`$?; rm /tmp/restore.sql.gz; exit `$s"
         if ($LASTEXITCODE -ne 0) { Stop-Script 'The database restore failed.' }
-        & $docker run --rm --network none -v cms-scalable_storage-data:/data -v "${Backup}:/in:ro" --user root conference-cms:local sh -c "find /data -mindepth 1 -delete; tar --xattrs --xattrs-include=user.* -xzf /in/files.tar.gz -C /data"
+        & $docker run --rm --network none -v ${Project}_storage-data:/data -v "${Backup}:/in:ro" --user root conference-cms:local sh -c "find /data -mindepth 1 -delete; tar --xattrs --xattrs-include=user.* -xzf /in/files.tar.gz -C /data"
         if ($LASTEXITCODE -ne 0) { Stop-Script 'The file restore failed.' }
         Start-Environment
         Write-Host ("Restored in {0:N0} seconds." -f ((Get-Date) - $started).TotalSeconds) -ForegroundColor Green

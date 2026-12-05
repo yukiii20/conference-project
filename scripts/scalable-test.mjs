@@ -1,12 +1,15 @@
-// Verifies the running scalable environment (synthetic data only): several copies, shared state, failures.
+// Verifies the running TEST copy of the Docker environment (synthetic data only): several copies, shared state, failures.
+// It refuses to run against anything without the synthetic test conference, so it can never touch the live copy.
 //   node scripts/scalable-test.mjs
 import { execFileSync, execFile } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-const BASE = 'http://localhost:8080', password = 'Str0ng!Pass1', slug = 'e2e-conf', HOME = path.join(process.env.LOCALAPPDATA, 'ConferenceCMS', 'scalable')
+const password = 'Str0ng!Pass1', slug = 'e2e-conf', HOME = path.join(process.env.LOCALAPPDATA, 'ConferenceCMS', 'scalable')
+const setting = (k, d) => readFileSync(path.join(HOME, 'scalable.env'), 'utf8').match(new RegExp(`^${k}=(.*)$`, 'm'))?.[1].trim() || d
+const BASE = `http://localhost:${setting('CMS_PORT', '8090')}`, MAIL = `http://localhost:${setting('MAIL_PORT', '8026')}`
 const bin = 'C:\\Program Files\\Docker\\Docker\\resources\\bin', env = { ...process.env, PATH: `${bin};${process.env.PATH}` }, docker = `${bin}\\docker.exe`
-const compose = ['compose', '--env-file', path.join(HOME, 'scalable.env'), '-f', fileURLToPath(new URL('../deploy/scalable/compose.yaml', import.meta.url))]
+const compose = ['compose', '-p', 'cms-scalable', '--env-file', path.join(HOME, 'scalable.env'), '-f', fileURLToPath(new URL('../deploy/scalable/compose.yaml', import.meta.url))]
 const dc = (...a) => execFileSync(docker, [...compose, ...a], { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
 const dcAsync = (...a) => new Promise((r) => execFile(docker, [...compose, ...a], { env }, (e, out) => r(String(out))))
 const secret = (k) => readFileSync(path.join(HOME, 'scalable.env'), 'utf8').match(new RegExp(`^${k}=(.*)$`, 'm'))[1].trim()
@@ -22,6 +25,7 @@ const apps = () => dc('ps', '-q', 'app').split(/\s+/)
 const raw = (...a) => execFileSync(docker, a, { env, encoding: 'utf8' }).trim()
 const healthy = async (s = 60) => { for (let i = 0; i < s; i++) { if ((await api('/api/health').catch(() => ({}))).status === 200) return true; await sleep(1000) } return false }
 
+if ((await fetch(`${BASE}/api/conferences/${slug}`).catch(() => ({}))).status !== 200) { console.log(`Refusing: ${BASE} is not the test copy.`); process.exit(2) }
 flush()
 const conf = (await (await api(`/api/conferences/${slug}`)).json()).conference.id, c = `/api/conferences/${conf}`
 const convenor = await role('convenor'), author = await role('author')
@@ -67,7 +71,7 @@ check('three schedulers at once publish a notice only once', sql(`SELECT COUNT(*
 const stamp = Date.now(); sql('DELETE FROM email_logs'); sql(`INSERT INTO email_logs (recipient_email,template_key,subject,template_data) SELECT CONCAT('mail-${stamp}-',n,'@example.com'),'account_created','Queue test','{}' FROM (WITH RECURSIVE s AS (SELECT 1 n UNION ALL SELECT n+1 FROM s WHERE n<60) SELECT n FROM s) x`)
 dc('up', '-d', '--no-build', '--no-recreate', '--scale', 'worker=3', 'worker')
 for (let i = 0; i < 60 && sql(`SELECT COUNT(*) FROM email_logs WHERE recipient_email LIKE 'mail-${stamp}-%' AND status<>'sent'`) !== '0'; i++) await sleep(1000)
-const caught = (await (await fetch(`http://localhost:8025/api/v1/search?query=${encodeURIComponent(`to:"mail-${stamp}"`)}&limit=200`)).json()).messages ?? []
+const caught = (await (await fetch(`${MAIL}/api/v1/search?query=${encodeURIComponent(`to:"mail-${stamp}"`)}&limit=200`)).json()).messages ?? []
 const to = caught.map((m) => m.To[0].Address)
 check('60 queued emails, 3 workers: each caught exactly once', to.length === 60 && new Set(to).size === 60, `${to.length} caught, ${new Set(to).size} different`)
 dc('up', '-d', '--no-build', '--no-recreate', '--scale', 'worker=1', 'worker')
@@ -78,7 +82,7 @@ const sentToday = sql(`SELECT COUNT(*) FROM email_logs WHERE status='sent'`)
 check('4 workers at once stay within the daily email allowance', sentToday === '300', `${sentToday} of 300`); sql('DELETE FROM email_logs')
 const egress = dc('exec', '-T', 'app', 'php', '-r', "echo @fsockopen('api.brevo.com', 443, $e, $s, 4) ? 'open' : 'closed';")
 check('application containers cannot reach the internet or Brevo', egress === 'closed', egress)
-check('no Brevo key in any container', !dc('ps', '-aq').split(/\s+/).some((id) => /BREVO_API_KEY=.|xkeysib/.test(raw('inspect', id))))
+check('no Brevo key in any container', !dc('ps', '-aq').split(/\s+/).some((id) => /BREVO_API_KEY=[^"]|xkeysib/.test(raw('inspect', id))))
 const ports = raw('ps', '--filter', 'label=com.docker.compose.project=cms-scalable', '--format', '{{.Ports}}')
 check('only loopback ports are published', !/(0\.0\.0\.0|\[::\]):\d+->/.test(ports), [...ports.matchAll(/127\.0\.0\.1:\d+/g)].map((m) => m[0]).join(' '))
 
