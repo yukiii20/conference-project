@@ -1,0 +1,38 @@
+[
+ {
+  "name": "offline-dashboard",
+  "file": "before-offline-dashboard.png",
+  "note": "Dashboard data cannot be loaded: no connection",
+  "text": "Skip to content Conference CMS CONVENOR WORKSPACE E2E Test Conference Dashboard SET UP Conference setup Dates and tracks People RUN THE CONFERENCE Papers Event COMMUNICATE Communication Collapse E2E Test Conference Dashboard Convenor Search… Ctrl K E2E Test Conference 9+ EC E2E Convenor Could not lo"
+ },
+ {
+  "name": "server-restarting",
+  "file": "before-server-restarting.png",
+  "note": "Dashboard request answered 502 by the load balancer",
+  "text": "Skip to content Conference CMS CONVENOR WORKSPACE E2E Test Conference Dashboard SET UP Conference setup Dates and tracks People RUN THE CONFERENCE Papers Event COMMUNICATE Communication Collapse E2E Test Conference Dashboard Convenor Search… Ctrl K E2E Test Conference 9+ EC E2E Convenor Something we"
+ },
+ {
+  "name": "no-answer-35s",
+  "file": "before-no-answer-35s.png",
+  "note": "Dashboard request has had no answer for 35 seconds",
+  "text": "Waking up the server, this can take up to a minute… Skip to content Conference CMS CONVENOR WORKSPACE E2E Test Conference Dashboard SET UP Conference setup Dates and tracks People RUN THE CONFERENCE Papers Event COMMUNICATE Communication Collapse E2E Test Conference Dashboard Convenor Search… Ctrl K"
+ },
+ {
+  "name": "session-expired",
+  "file": "before-session-expired.png",
+  "note": "The session ended; the next page asks the server for data",
+  "text": "Skip to content Conference CMS CONVENOR WORKSPACE E2E Test Conference Dashboard SET UP Conference setup Dates and tracks People RUN THE CONFERENCE Papers 750 Event COMMUNICATE Communication Collapse E2E Test Conference Papers Submissions Convenor Search… Ctrl K E2E Test Conference 9+ EC E2E Convenor"
+ },
+ {
+  "name": "upload-in-progress",
+  "file": "before-upload-in-progress.png",
+  "note": "A 3 MB paper is being uploaded on a slow connection (6 s in)",
+  "text": "Waking up the server, this can take up to a minute… Skip to content Conference CMS MY PORTAL E2E Test Conference OVERVIEW Dashboard My agenda MY ROLES My submissions PERSONAL My ticket My certificates Give feedback Notifications Programme Speakers Q&A Materials Accepted papers Profile Collapse My po"
+ },
+ {
+  "name": "too-many-attempts-mobile",
+  "file": "before-too-many-attempts-mobile.png",
+  "note": "Sign-in refused with 429 (phone width)",
+  "text": "E2E Test Conference E E2E Test Conference Sign in Welcome back. Sign in to continue to E2E Test Conference. Too many attempts. Please wait a few minutes and try again. Email Password Forgotten your password? Role Choose a role Author Reviewer Session Chair Staff Manager Convenor Audience Remember me"
+ }
+]

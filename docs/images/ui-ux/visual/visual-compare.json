@@ -1,0 +1,30 @@
+[
+ {
+  "page": "home",
+  "changed_pct": 0
+ },
+ {
+  "page": "conference",
+  "changed_pct": 0.1
+ },
+ {
+  "page": "sign-in",
+  "changed_pct": 0
+ },
+ {
+  "page": "convenor-dashboard",
+  "changed_pct": 0.11
+ },
+ {
+  "page": "convenor-papers",
+  "changed_pct": 0.11
+ },
+ {
+  "page": "author-submissions",
+  "changed_pct": 0.08
+ },
+ {
+  "page": "author-profile-mobile",
+  "changed_pct": 0
+ }
+]

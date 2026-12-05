@@ -1,0 +1,329 @@
+{
+ "byRule": {
+  "color-contrast": {
+   "impact": "serious",
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "pages": 14,
+   "nodes": 57,
+   "sample": ".text-white\\/35 :: Element has insufficient color contrast of 3.19 (foreground color: #606671, background color: #0b1424, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1"
+  },
+  "label-content-name-mismatch": {
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "pages": 13,
+   "nodes": 27,
+   "sample": ".sm\\:col-span-2 :: Text inside the element is not included in the accessible name"
+  },
+  "target-size": {
+   "impact": "serious",
+   "help": "All touch targets must be 24px large, or leave sufficient space",
+   "pages": 1,
+   "nodes": 1,
+   "sample": ".sa-login__toggle :: Target has insufficient size (18px by 44px, should be at least 24px by 24px)"
+  },
+  "select-name": {
+   "impact": "critical",
+   "help": "Select element must have an accessible name",
+   "pages": 2,
+   "nodes": 6,
+   "sample": "select:nth-child(1) :: Element does not have an implicit (wrapped) <label>"
+  },
+  "label": {
+   "impact": "critical",
+   "help": "Form elements must have labels",
+   "pages": 2,
+   "nodes": 13,
+   "sample": ".grid-cols-2.sm\\:grid-cols-4.grid:nth-child(1) > div:nth-child(1) > .mt-1.border-border-strong\\/70[value=\"\"] :: Element does not have an implicit (wrapped) <label>"
+  }
+ },
+ "all": [
+  {
+   "who": "visitor",
+   "url": "/",
+   "id": "color-contrast",
+   "impact": "serious",
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "nodes": 1,
+   "sample": ".text-white\\/35 :: Element has insufficient color contrast of 3.19 (foreground color: #606671, background color: #0b1424, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1"
+  },
+  {
+   "who": "visitor",
+   "url": "/c/e2e-conf",
+   "id": "color-contrast",
+   "impact": "serious",
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "nodes": 11,
+   "sample": "div > .mt-4.text-ink\\/60 :: Element has insufficient color contrast of 3.91 (foreground color: #757b83, background color: #f7f5f0, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1"
+  },
+  {
+   "who": "visitor",
+   "url": "/c/e2e-conf/signup",
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 6,
+   "sample": ".sm\\:col-span-2 :: Text inside the element is not included in the accessible name"
+  },
+  {
+   "who": "visitor",
+   "url": "/super-admin/login",
+   "id": "target-size",
+   "impact": "serious",
+   "help": "All touch targets must be 24px large, or leave sufficient space",
+   "nodes": 1,
+   "sample": ".sa-login__toggle :: Target has insufficient size (18px by 44px, should be at least 24px by 24px)"
+  },
+  {
+   "who": "convenor",
+   "url": "/convenor/dashboard",
+   "id": "color-contrast",
+   "impact": "serious",
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "nodes": 4,
+   "sample": ".pb-1\\.5.pt-4.tracking-\\[0\\.14em\\]:nth-child(2) :: Element has insufficient color contrast of 3.18 (foreground color: #646b7a, background color: #101c32, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+  },
+  {
+   "who": "convenor",
+   "url": "/convenor/dashboard",
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 2,
+   "sample": ".max-xl\\:w-10 :: Text inside the element is not included in the accessible name"
+  },
+  {
+   "who": "convenor",
+   "url": "/convenor/setup",
+   "id": "color-contrast",
+   "impact": "serious",
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "nodes": 4,
+   "sample": ".pb-1\\.5.pt-4.tracking-\\[0\\.14em\\]:nth-child(2) :: Element has insufficient color contrast of 3.18 (foreground color: #646b7a, background color: #101c32, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+  },
+  {
+   "who": "convenor",
+   "url": "/convenor/setup",
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 2,
+   "sample": ".max-xl\\:w-10 :: Text inside the element is not included in the accessible name"
+  },
+  {
+   "who": "convenor",
+   "url": "/convenor/papers",
+   "id": "color-contrast",
+   "impact": "serious",
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "nodes": 4,
+   "sample": ".pb-1\\.5.pt-4.tracking-\\[0\\.14em\\]:nth-child(2) :: Element has insufficient color contrast of 3.18 (foreground color: #646b7a, background color: #101c32, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+  },
+  {
+   "who": "convenor",
+   "url": "/convenor/papers",
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 2,
+   "sample": ".max-xl\\:w-10 :: Text inside the element is not included in the accessible name"
+  },
+  {
+   "who": "convenor",
+   "url": "/convenor/papers",
+   "id": "select-name",
+   "impact": "critical",
+   "help": "Select element must have an accessible name",
+   "nodes": 2,
+   "sample": "select:nth-child(1) :: Element does not have an implicit (wrapped) <label>"
+  },
+  {
+   "who": "convenor",
+   "url": "/convenor/people",
+   "id": "color-contrast",
+   "impact": "serious",
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "nodes": 4,
+   "sample": ".pb-1\\.5.pt-4.tracking-\\[0\\.14em\\]:nth-child(2) :: Element has insufficient color contrast of 3.18 (foreground color: #646b7a, background color: #101c32, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+  },
+  {
+   "who": "convenor",
+   "url": "/convenor/people",
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 2,
+   "sample": ".max-xl\\:w-10 :: Text inside the element is not included in the accessible name"
+  },
+  {
+   "who": "convenor",
+   "url": "/convenor/event",
+   "id": "color-contrast",
+   "impact": "serious",
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "nodes": 4,
+   "sample": ".pb-1\\.5.pt-4.tracking-\\[0\\.14em\\]:nth-child(2) :: Element has insufficient color contrast of 3.18 (foreground color: #646b7a, background color: #101c32, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+  },
+  {
+   "who": "convenor",
+   "url": "/convenor/event",
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 2,
+   "sample": ".max-xl\\:w-10 :: Text inside the element is not included in the accessible name"
+  },
+  {
+   "who": "convenor",
+   "url": "/convenor/event",
+   "id": "label",
+   "impact": "critical",
+   "help": "Form elements must have labels",
+   "nodes": 12,
+   "sample": ".grid-cols-2.sm\\:grid-cols-4.grid:nth-child(1) > div:nth-child(1) > .mt-1.border-border-strong\\/70[value=\"\"] :: Element does not have an implicit (wrapped) <label>"
+  },
+  {
+   "who": "convenor",
+   "url": "/convenor/event",
+   "id": "select-name",
+   "impact": "critical",
+   "help": "Select element must have an accessible name",
+   "nodes": 4,
+   "sample": "select:nth-child(1) :: Element does not have an implicit (wrapped) <label>"
+  },
+  {
+   "who": "convenor",
+   "url": "/convenor/communication",
+   "id": "color-contrast",
+   "impact": "serious",
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "nodes": 4,
+   "sample": ".pb-1\\.5.pt-4.tracking-\\[0\\.14em\\]:nth-child(2) :: Element has insufficient color contrast of 3.18 (foreground color: #646b7a, background color: #101c32, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+  },
+  {
+   "who": "convenor",
+   "url": "/convenor/communication",
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 2,
+   "sample": ".max-xl\\:w-10 :: Text inside the element is not included in the accessible name"
+  },
+  {
+   "who": "convenor",
+   "url": "/convenor/communication",
+   "id": "label",
+   "impact": "critical",
+   "help": "Form elements must have labels",
+   "nodes": 1,
+   "sample": ".w-auto :: Element does not have an implicit (wrapped) <label>"
+  },
+  {
+   "who": "author",
+   "url": "/portal/dashboard",
+   "id": "color-contrast",
+   "impact": "serious",
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "nodes": 4,
+   "sample": ".pb-1\\.5.pt-4.tracking-\\[0\\.14em\\]:nth-child(1) :: Element has insufficient color contrast of 3.18 (foreground color: #646b7a, background color: #101c32, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+  },
+  {
+   "who": "author",
+   "url": "/portal/dashboard",
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 2,
+   "sample": ".max-xl\\:w-10 :: Text inside the element is not included in the accessible name"
+  },
+  {
+   "who": "author",
+   "url": "/portal/author",
+   "id": "color-contrast",
+   "impact": "serious",
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "nodes": 4,
+   "sample": ".pb-1\\.5.pt-4.tracking-\\[0\\.14em\\]:nth-child(1) :: Element has insufficient color contrast of 3.18 (foreground color: #646b7a, background color: #101c32, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+  },
+  {
+   "who": "author",
+   "url": "/portal/author",
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 2,
+   "sample": ".max-xl\\:w-10 :: Text inside the element is not included in the accessible name"
+  },
+  {
+   "who": "author",
+   "url": "/portal/profile",
+   "id": "color-contrast",
+   "impact": "serious",
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "nodes": 1,
+   "sample": ".max-w-\\[16rem\\] :: Element has insufficient color contrast of 4.28 (foreground color: #8a6a2e, background color: #f5ecdb, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+  },
+  {
+   "who": "author",
+   "url": "/portal/profile",
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 1,
+   "sample": ".h-10 :: Text inside the element is not included in the accessible name"
+  },
+  {
+   "who": "author",
+   "url": "/portal/notifications",
+   "id": "color-contrast",
+   "impact": "serious",
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "nodes": 4,
+   "sample": ".pb-1\\.5.pt-4.tracking-\\[0\\.14em\\]:nth-child(1) :: Element has insufficient color contrast of 3.18 (foreground color: #646b7a, background color: #101c32, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+  },
+  {
+   "who": "author",
+   "url": "/portal/notifications",
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 2,
+   "sample": ".max-xl\\:w-10 :: Text inside the element is not included in the accessible name"
+  },
+  {
+   "who": "reviewer",
+   "url": "/portal/reviewer",
+   "id": "color-contrast",
+   "impact": "serious",
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "nodes": 4,
+   "sample": ".pb-1\\.5.pt-4.tracking-\\[0\\.14em\\]:nth-child(1) :: Element has insufficient color contrast of 3.18 (foreground color: #646b7a, background color: #101c32, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+  },
+  {
+   "who": "reviewer",
+   "url": "/portal/reviewer",
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 1,
+   "sample": ".max-xl\\:w-10 :: Text inside the element is not included in the accessible name"
+  },
+  {
+   "who": "super admin",
+   "url": "/super-admin",
+   "id": "color-contrast",
+   "impact": "serious",
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "nodes": 4,
+   "sample": ".pb-1\\.5.pt-4.tracking-\\[0\\.14em\\]:nth-child(2) :: Element has insufficient color contrast of 3.18 (foreground color: #646b7a, background color: #101c32, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+  },
+  {
+   "who": "super admin",
+   "url": "/super-admin",
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 1,
+   "sample": ".max-xl\\:w-10 :: Text inside the element is not included in the accessible name"
+  }
+ ]
+}

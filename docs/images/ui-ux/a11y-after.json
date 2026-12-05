@@ -1,0 +1,137 @@
+{
+ "byRule": {
+  "label-content-name-mismatch": {
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "pages": 1,
+   "nodes": 6,
+   "sample": ".sm\\:col-span-2 :: Text inside the element is not included in the accessible name"
+  },
+  "color-contrast": {
+   "impact": "serious",
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "pages": 12,
+   "nodes": 12,
+   "sample": ".max-w-\\[16rem\\] :: Element has insufficient color contrast of 4.28 (foreground color: #8a6a2e, background color: #f5ecdb, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+  }
+ },
+ "all": [
+  {
+   "who": "visitor",
+   "url": "/c/e2e-conf/signup",
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "nodes": 6,
+   "sample": ".sm\\:col-span-2 :: Text inside the element is not included in the accessible name"
+  },
+  {
+   "who": "convenor",
+   "url": "/convenor/dashboard",
+   "id": "color-contrast",
+   "impact": "serious",
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "nodes": 1,
+   "sample": ".max-w-\\[16rem\\] :: Element has insufficient color contrast of 4.28 (foreground color: #8a6a2e, background color: #f5ecdb, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+  },
+  {
+   "who": "convenor",
+   "url": "/convenor/setup",
+   "id": "color-contrast",
+   "impact": "serious",
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "nodes": 1,
+   "sample": ".max-w-\\[16rem\\] :: Element has insufficient color contrast of 4.28 (foreground color: #8a6a2e, background color: #f5ecdb, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+  },
+  {
+   "who": "convenor",
+   "url": "/convenor/papers",
+   "id": "color-contrast",
+   "impact": "serious",
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "nodes": 1,
+   "sample": ".max-w-\\[16rem\\] :: Element has insufficient color contrast of 4.28 (foreground color: #8a6a2e, background color: #f5ecdb, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+  },
+  {
+   "who": "convenor",
+   "url": "/convenor/people",
+   "id": "color-contrast",
+   "impact": "serious",
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "nodes": 1,
+   "sample": ".max-w-\\[16rem\\] :: Element has insufficient color contrast of 4.28 (foreground color: #8a6a2e, background color: #f5ecdb, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+  },
+  {
+   "who": "convenor",
+   "url": "/convenor/event",
+   "id": "color-contrast",
+   "impact": "serious",
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "nodes": 1,
+   "sample": ".max-w-\\[16rem\\] :: Element has insufficient color contrast of 4.28 (foreground color: #8a6a2e, background color: #f5ecdb, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+  },
+  {
+   "who": "convenor",
+   "url": "/convenor/communication",
+   "id": "color-contrast",
+   "impact": "serious",
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "nodes": 1,
+   "sample": ".max-w-\\[16rem\\] :: Element has insufficient color contrast of 4.28 (foreground color: #8a6a2e, background color: #f5ecdb, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+  },
+  {
+   "who": "author",
+   "url": "/portal/dashboard",
+   "id": "color-contrast",
+   "impact": "serious",
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "nodes": 1,
+   "sample": ".max-w-\\[16rem\\] :: Element has insufficient color contrast of 4.28 (foreground color: #8a6a2e, background color: #f5ecdb, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+  },
+  {
+   "who": "author",
+   "url": "/portal/author",
+   "id": "color-contrast",
+   "impact": "serious",
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "nodes": 1,
+   "sample": ".max-w-\\[16rem\\] :: Element has insufficient color contrast of 4.28 (foreground color: #8a6a2e, background color: #f5ecdb, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+  },
+  {
+   "who": "author",
+   "url": "/portal/profile",
+   "id": "color-contrast",
+   "impact": "serious",
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "nodes": 1,
+   "sample": ".max-w-\\[16rem\\] :: Element has insufficient color contrast of 4.28 (foreground color: #8a6a2e, background color: #f5ecdb, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+  },
+  {
+   "who": "author",
+   "url": "/portal/notifications",
+   "id": "color-contrast",
+   "impact": "serious",
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "nodes": 1,
+   "sample": ".max-w-\\[16rem\\] :: Element has insufficient color contrast of 4.28 (foreground color: #8a6a2e, background color: #f5ecdb, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+  },
+  {
+   "who": "reviewer",
+   "url": "/portal/reviewer",
+   "id": "color-contrast",
+   "impact": "serious",
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "nodes": 1,
+   "sample": ".max-w-\\[16rem\\] :: Element has insufficient color contrast of 4.28 (foreground color: #8a6a2e, background color: #f5ecdb, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+  },
+  {
+   "who": "super admin",
+   "url": "/super-admin",
+   "id": "color-contrast",
+   "impact": "serious",
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "nodes": 1,
+   "sample": ".max-w-\\[16rem\\] :: Element has insufficient color contrast of 4.28 (foreground color: #8a6a2e, background color: #f5ecdb, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+  }
+ ]
+}

@@ -87,8 +87,14 @@ const scenarios = {
     const pdf = Buffer.concat([Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]>>endobj\n'), Buffer.alloc(3 * 1024 * 1024, 37), Buffer.from('\ntrailer<</Root 1 0 R>>\n%%EOF\n')])
     await p.locator('input[type=file]').first().setInputFiles({ name: 'paper-draft.pdf', mimeType: 'application/pdf', buffer: pdf })
     await p.waitForTimeout(6000)
-    await p.locator('[role=progressbar], [aria-busy=true]').first().scrollIntoViewIfNeeded().catch(() => {})
-    await shot(p, 'upload-in-progress', 'A 3 MB paper is being uploaded on a slow connection (6 s in)')
+    // The page scrolls inside the app shell, so photograph the upload area itself (Playwright scrolls to it).
+    const area = (await p.locator('[role=progressbar]').count())
+      ? p.locator('[role=progressbar]').first().locator('xpath=ancestor::div[4]')
+      : p.locator('input[type=file]').first().locator('xpath=ancestor::div[2]')
+    const file = `${label}-upload-in-progress.png`
+    await area.screenshot({ path: path.join(OUT, file) })
+    results.push({ name: 'upload-in-progress', file, note: 'A 3 MB paper is being uploaded on a slow connection (6 s in)', text: (await area.innerText()).replace(/\s+/g, ' ').slice(0, 300) })
+    console.log(`upload-in-progress: ${file}`)
     await p.context().close()
   },
   // 6. Too many sign-in attempts.
