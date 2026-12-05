@@ -65,6 +65,8 @@ const scenarios = {
   async expired() {
     const p = await page(); await signIn(p, 'e2e-convenor@example.com', 'convenor')
     await p.goto('/convenor/dashboard'); await p.waitForLoadState('networkidle')
+    // A real expiry: the session check now says "signed out" as well.
+    await p.route((u) => u.pathname === '/api/auth/session', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ user: null, roles: [], isAdmin: false, isSuperAdmin: false, conference: null }) }))
     await p.route((u) => u.pathname.startsWith('/api/') && !u.pathname.startsWith('/api/auth/'), (r) =>
       r.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ error: { message: 'You need to sign in to do that.' } }) }))
     await p.getByRole('link', { name: /Submissions|Papers/ }).first().click(); await p.waitForTimeout(2500)
@@ -85,6 +87,7 @@ const scenarios = {
     const pdf = Buffer.concat([Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]>>endobj\n'), Buffer.alloc(3 * 1024 * 1024, 37), Buffer.from('\ntrailer<</Root 1 0 R>>\n%%EOF\n')])
     await p.locator('input[type=file]').first().setInputFiles({ name: 'paper-draft.pdf', mimeType: 'application/pdf', buffer: pdf })
     await p.waitForTimeout(6000)
+    await p.locator('[role=progressbar], [aria-busy=true]').first().scrollIntoViewIfNeeded().catch(() => {})
     await shot(p, 'upload-in-progress', 'A 3 MB paper is being uploaded on a slow connection (6 s in)')
     await p.context().close()
   },

@@ -141,7 +141,11 @@ export function connectionError(err: unknown, method: string): ApiError {
 async function responseError(res: Response, path: string): Promise<ApiError> {
   const isJson = res.headers.get('content-type')?.includes('application/json')
   const data = isJson ? await res.json().catch(() => null) : null
-  if (res.status === 401 && !path.includes('/auth/') && typeof window !== 'undefined') window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))
+  if (res.status === 401 && !path.includes('/auth/')) {
+    // Nothing cached is trustworthy now, including the "signed in" answer the notice checks again.
+    clearGetCache()
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))
+  }
   const fallback = [502, 503, 504].includes(res.status)
     ? 'The server is busy or restarting. Please try again in a moment.'
     : 'Something went wrong. Please try again.'
@@ -244,11 +248,10 @@ async function apiUpload<T>(path: string, formData: FormData, onProgress?: (p: U
   const url = buildUrl(path)
   let res: Response
   try {
-    res = await trackSlowRequest(
-      onProgress
-        ? xhrUpload(url, formData, onProgress)
-        : fetch(url, { method: 'POST', credentials: 'include', headers: adminViewAsActive ? { 'X-Admin-View-As': '1' } : undefined, body: formData }),
-    )
+    // An upload that shows its own progress does not also need the "taking longer than usual" note.
+    res = onProgress
+      ? await xhrUpload(url, formData, onProgress)
+      : await trackSlowRequest(fetch(url, { method: 'POST', credentials: 'include', headers: adminViewAsActive ? { 'X-Admin-View-As': '1' } : undefined, body: formData }))
   } catch (err) {
     throw connectionError(err, 'POST')
   }

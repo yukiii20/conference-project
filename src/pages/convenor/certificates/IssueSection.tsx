@@ -109,7 +109,7 @@ export function IssueSection({ conferenceId, onIssued }: { conferenceId: string;
               {preview.eligible} eligible · {preview.new} new · {preview.already_issued} already issued
             </span>
           ) : null}
-          <Button type="button" variant="primary" onClick={generate} disabled={busy} iconLeft={<Icon icon={Sparkles} size={16} />}>
+          <Button type="button" variant="primary" onClick={generate} disabled={busy} loading={busy} iconLeft={<Icon icon={Sparkles} size={16} />}>
             Generate certificates
           </Button>
         </div>

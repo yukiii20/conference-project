@@ -99,7 +99,7 @@ export function NotificationBell() {
       >
         <Icon icon={Bell} size={19} />
         {unreadCount > 0 ? (
-          <span className="absolute right-1 top-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-danger px-1 text-[10px] font-semibold text-white ring-2 ring-surface">
+          <span aria-hidden="true" className="absolute right-1 top-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-danger px-1 text-[10px] font-semibold text-white ring-2 ring-surface">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         ) : null}

@@ -145,4 +145,13 @@ describe('api errors without a usable answer', () => {
     window.removeEventListener('cms:session-expired', seen)
     expect(seen).toHaveBeenCalledTimes(1)
   })
+  it('after a 401 the next read asks the server again instead of using the cache', async () => {
+    vi.stubGlobal('window', new EventTarget())
+    const fetchMock = vi.fn(async (url: string) => (url.includes('/auth/session') ? jsonResponse({ user: { id: 1 } }) : { ...jsonResponse({ error: { message: 'Sign in' } }, false), status: 401 }))
+    vi.stubGlobal('fetch', fetchMock)
+    await api.get('/auth/session')
+    await expect(api.get('/conferences/x/papers')).rejects.toMatchObject({ status: 401 })
+    await api.get('/auth/session')
+    expect(fetchMock.mock.calls.filter(([u]) => String(u).includes('/auth/session'))).toHaveLength(2)
+  })
 })

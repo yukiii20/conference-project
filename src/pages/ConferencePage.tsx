@@ -461,7 +461,7 @@ export function ConferencePage() {
 
         {tracks.length > 0 ? (
           <div className="mt-6">
-            <h3 className="text-sm font-semibold uppercase tracking-wide text-ink/50">Tracks</h3>
+            <h3 className="text-sm font-semibold uppercase tracking-wide text-ink/70">Tracks</h3>
             <ul className="mt-3 space-y-2">
               {tracks.map((t) => (
                 <li key={t.id} className="rounded-xl border border-border-soft bg-surface shadow-card p-3 text-sm">
@@ -531,7 +531,7 @@ export function ConferencePage() {
           <div className="mt-6 space-y-8">
             {committees.map((c) => (
               <div key={c.id}>
-                <h3 className="text-sm font-semibold uppercase tracking-wide text-ink/50">{c.name}</h3>
+                <h3 className="text-sm font-semibold uppercase tracking-wide text-ink/70">{c.name}</h3>
                 {c.description ? <p className="mt-1 text-sm text-ink/70">{c.description}</p> : null}
                 {c.members.length > 0 ? (
                   <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -607,7 +607,7 @@ export function ConferencePage() {
           <div className="mt-6 space-y-8">
             {groupedSupporters.map((group) => (
               <div key={group.tier}>
-                <h3 className="text-sm font-semibold uppercase tracking-wide text-ink/50">{TIER_LABELS[group.tier]}</h3>
+                <h3 className="text-sm font-semibold uppercase tracking-wide text-ink/70">{TIER_LABELS[group.tier]}</h3>
                 <div className="mt-3 flex flex-wrap items-center gap-6">
                   {group.items.map((s) => {
                     const url = publicImageUrl(s.logo_path)

@@ -137,32 +137,32 @@ export function RoomsSection({ conferenceId, onRoomsChanged }: { conferenceId: s
       <form onSubmit={handleCreate} className="mt-4 space-y-3 rounded-lg border border-dashed border-border bg-surface p-4">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div>
-            <label className="block text-xs font-medium text-text-muted">Name</label>
-            <Input
+            <label htmlFor="roomssection-field-1" className="block text-xs font-medium text-text-muted">Name</label>
+            <Input id="roomssection-field-1"
               value={newRoom.name}
               onChange={(e) => setNewRoom((p) => ({ ...p, name: e.target.value }))}
               className="mt-1"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-text-muted">Room number</label>
-            <Input
+            <label htmlFor="roomssection-field-2" className="block text-xs font-medium text-text-muted">Room number</label>
+            <Input id="roomssection-field-2"
               value={newRoom.room_number}
               onChange={(e) => setNewRoom((p) => ({ ...p, room_number: e.target.value }))}
               className="mt-1"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-text-muted">Building</label>
-            <Input
+            <label htmlFor="roomssection-field-3" className="block text-xs font-medium text-text-muted">Building</label>
+            <Input id="roomssection-field-3"
               value={newRoom.building}
               onChange={(e) => setNewRoom((p) => ({ ...p, building: e.target.value }))}
               className="mt-1"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-text-muted">Floor</label>
-            <Input
+            <label htmlFor="roomssection-field-4" className="block text-xs font-medium text-text-muted">Floor</label>
+            <Input id="roomssection-field-4"
               value={newRoom.floor}
               onChange={(e) => setNewRoom((p) => ({ ...p, floor: e.target.value }))}
               className="mt-1"
@@ -171,8 +171,8 @@ export function RoomsSection({ conferenceId, onRoomsChanged }: { conferenceId: s
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div>
-            <label className="block text-xs font-medium text-text-muted">Capacity</label>
-            <Input
+            <label htmlFor="roomssection-field-5" className="block text-xs font-medium text-text-muted">Capacity</label>
+            <Input id="roomssection-field-5"
               type="number"
               min={1}
               value={newRoom.capacity}
@@ -181,8 +181,8 @@ export function RoomsSection({ conferenceId, onRoomsChanged }: { conferenceId: s
             />
           </div>
           <div className="col-span-2 sm:col-span-3">
-            <label className="block text-xs font-medium text-text-muted">Description</label>
-            <Input
+            <label htmlFor="roomssection-field-6" className="block text-xs font-medium text-text-muted">Description</label>
+            <Input id="roomssection-field-6"
               value={newRoom.description}
               onChange={(e) => setNewRoom((p) => ({ ...p, description: e.target.value }))}
               className="mt-1"
@@ -202,7 +202,7 @@ export function RoomsSection({ conferenceId, onRoomsChanged }: { conferenceId: s
             ))}
           </div>
         </div>
-        <Button type="submit" variant="primary" disabled={creating}>
+        <Button type="submit" variant="primary" disabled={creating} loading={creating}>
           {creating ? 'Adding…' : 'Add room'}
         </Button>
       </form>

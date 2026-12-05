@@ -144,8 +144,8 @@ export function AssignmentsList({
 
           {decliningId === a.id ? (
             <div className="mt-3 rounded-md border border-border bg-surface-muted p-3">
-              <label className="block text-sm font-medium text-text">Reason (optional)</label>
-              <Textarea value={declineReason} onChange={(e) => setDeclineReason(e.target.value)} rows={2} className="mt-1" />
+              <label htmlFor="assignmentslist-field-1" className="block text-sm font-medium text-text">Reason (optional)</label>
+              <Textarea id="assignmentslist-field-1" value={declineReason} onChange={(e) => setDeclineReason(e.target.value)} rows={2} className="mt-1" />
               <div className="mt-2 flex gap-2">
                 <Button type="button" variant="danger" size="sm" loading={busyId === a.id} onClick={() => handleDeclineConfirm(a.id)}>
                   Confirm decline

@@ -2,13 +2,15 @@ import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError } from '../../../lib/api'
 import { fromKathmanduInputValue, formatKathmandu, toKathmanduInputValue } from '../../../lib/datetime'
 import { copyDaySchema, scheduleSlotSchema } from '../../../lib/validation'
-import { Alert, Button, ConfirmDialog, EmptyState, Input, SkeletonText } from '../../../components/ui'
+import { Alert, Button, ConfirmDialog, EmptyState, ErrorState, Input, SkeletonText } from '../../../components/ui'
 import { EMPTY_SLOT_FORM, type ScheduleSlot } from './shared'
 
 export function TimeSlotsSection({ conferenceId, onSlotsChanged }: { conferenceId: string; onSlotsChanged: () => void }) {
   const [slots, setSlots] = useState<ScheduleSlot[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  // A failed load must not look like an empty list ("No time slots yet").
+  const [loadFailed, setLoadFailed] = useState(false)
   const [form, setForm] = useState(EMPTY_SLOT_FORM)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -24,8 +26,10 @@ export function TimeSlotsSection({ conferenceId, onSlotsChanged }: { conferenceI
       const data = await api.get<{ slots: ScheduleSlot[] }>(`/conferences/${conferenceId}/schedule-slots`)
       setSlots(data.slots)
       setError(null)
+      setLoadFailed(false)
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not load time slots.')
+      setLoadFailed(true)
     } finally {
       setLoading(false)
     }
@@ -130,10 +134,14 @@ export function TimeSlotsSection({ conferenceId, onSlotsChanged }: { conferenceI
         Optional helpers (e.g. "Morning 1, 09:00–10:30") — pick one when creating a session to fill its start/end
         automatically.
       </p>
-      {error ? <Alert variant="danger">{error}</Alert> : null}
+      {error && !loadFailed ? <Alert variant="danger">{error}</Alert> : null}
 
       {loading ? (
         <SkeletonText lines={3} className="mt-3" />
+      ) : loadFailed ? (
+        <div className="mt-3 rounded-lg border border-border bg-surface">
+          <ErrorState message={error ?? 'Could not load time slots.'} onRetry={load} />
+        </div>
       ) : slots.length === 0 ? (
         <div className="mt-3 rounded-lg border border-dashed border-border bg-surface">
           <EmptyState title="No time slots yet." />
@@ -166,8 +174,8 @@ export function TimeSlotsSection({ conferenceId, onSlotsChanged }: { conferenceI
 
       <form onSubmit={handleSubmit} className="mt-4 flex flex-wrap items-end gap-2 rounded-lg border border-dashed border-border bg-surface p-4">
         <div>
-          <label className="block text-xs font-medium text-text-muted">Label</label>
-          <Input
+          <label htmlFor="timeslotssection-field-1" className="block text-xs font-medium text-text-muted">Label</label>
+          <Input id="timeslotssection-field-1"
             value={form.label}
             onChange={(e) => setForm((p) => ({ ...p, label: e.target.value }))}
             placeholder="Morning 1"
@@ -175,8 +183,8 @@ export function TimeSlotsSection({ conferenceId, onSlotsChanged }: { conferenceI
           />
         </div>
         <div>
-          <label className="block text-xs font-medium text-text-muted">Starts</label>
-          <Input
+          <label htmlFor="timeslotssection-field-2" className="block text-xs font-medium text-text-muted">Starts</label>
+          <Input id="timeslotssection-field-2"
             type="datetime-local"
             value={form.starts_at}
             onChange={(e) => setForm((p) => ({ ...p, starts_at: e.target.value }))}
@@ -184,15 +192,15 @@ export function TimeSlotsSection({ conferenceId, onSlotsChanged }: { conferenceI
           />
         </div>
         <div>
-          <label className="block text-xs font-medium text-text-muted">Ends</label>
-          <Input
+          <label htmlFor="timeslotssection-field-3" className="block text-xs font-medium text-text-muted">Ends</label>
+          <Input id="timeslotssection-field-3"
             type="datetime-local"
             value={form.ends_at}
             onChange={(e) => setForm((p) => ({ ...p, ends_at: e.target.value }))}
             className="mt-1"
           />
         </div>
-        <Button type="submit" variant="primary" disabled={saving}>
+        <Button type="submit" variant="primary" disabled={saving} loading={saving}>
           {saving ? 'Saving…' : editingId ? 'Save changes' : 'Add slot'}
         </Button>
         {editingId ? (
@@ -204,12 +212,12 @@ export function TimeSlotsSection({ conferenceId, onSlotsChanged }: { conferenceI
 
       <form onSubmit={handleCopyDay} className="mt-3 flex flex-wrap items-end gap-2 rounded-lg border border-dashed border-border bg-surface p-4">
         <div>
-          <label className="block text-xs font-medium text-text-muted">Copy day from</label>
-          <Input type="date" value={copyFrom} onChange={(e) => setCopyFrom(e.target.value)} className="mt-1" />
+          <label htmlFor="timeslotssection-field-4" className="block text-xs font-medium text-text-muted">Copy day from</label>
+          <Input id="timeslotssection-field-4" type="date" value={copyFrom} onChange={(e) => setCopyFrom(e.target.value)} className="mt-1" />
         </div>
         <div>
-          <label className="block text-xs font-medium text-text-muted">To</label>
-          <Input type="date" value={copyTo} onChange={(e) => setCopyTo(e.target.value)} className="mt-1" />
+          <label htmlFor="timeslotssection-field-5" className="block text-xs font-medium text-text-muted">To</label>
+          <Input id="timeslotssection-field-5" type="date" value={copyTo} onChange={(e) => setCopyTo(e.target.value)} className="mt-1" />
         </div>
         <Button type="submit" variant="secondary" disabled={copying || !copyFrom || !copyTo}>
           {copying ? 'Copying…' : 'Copy day'}

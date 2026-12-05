@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
-import { SESSION_EXPIRED_EVENT } from '../lib/api'
+import { api, SESSION_EXPIRED_EVENT, API_SAVED_EVENT } from '../lib/api'
 import { useAuth } from '../lib/authContext'
 import { AlertTriangleIcon } from './ui/icons'
 
 /**
  * When a request is refused because the session ended (timeout, signed out in another tab, password changed),
  * every page used to show its own "please sign in" error with no way forward. This shows one notice instead,
- * after checking with the server that the session really is over. The sign-in page opens in a new tab, so
- * anything typed on this page stays: sign in there, come back, and try again.
+ * after checking with the server that the session really is over. That check deliberately does not change the shared
+ * sign-in state: the page stays exactly as it is (a signed-out state would replace it). The sign-in page opens in a
+ * new tab, so anything typed here stays: sign in there, come back, and try again.
  */
 export function SessionExpiredNotice() {
-  const { user, isAdmin, conference, checkSession } = useAuth()
+  const { user, isAdmin, conference } = useAuth()
   const [ended, setEnded] = useState(false)
   // Where to sign in: remembered while still signed in, because the answer is gone once the session is.
   const signInPath = useRef('/login')
@@ -25,19 +26,24 @@ export function SessionExpiredNotice() {
       checking = true
       try {
         // Only a definite "signed out" counts; an unreachable server is reported by the page itself.
-        if ((await checkSession()).status === 'signed_out') setEnded(true)
+        const session = await api.get<{ user: unknown }>('/auth/session')
+        if (session.user === null) setEnded(true)
+      } catch {
+        // Could not check: say nothing rather than guess.
       } finally {
         checking = false
       }
     }
     window.addEventListener(SESSION_EXPIRED_EVENT, onExpired)
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired)
-  }, [checkSession])
+  }, [])
 
-  // Signing in again (in another tab, then using this one) clears the notice.
+  // The next successful change after signing in again (in the other tab) clears the notice.
   useEffect(() => {
-    if (user) setEnded(false)
-  }, [user])
+    const onSaved = () => setEnded(false)
+    window.addEventListener(API_SAVED_EVENT, onSaved)
+    return () => window.removeEventListener(API_SAVED_EVENT, onSaved)
+  }, [])
 
   if (!ended) return null
   return (

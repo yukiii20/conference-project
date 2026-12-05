@@ -291,7 +291,7 @@ export function TemplatesSection({ conferenceId, onChanged }: { conferenceId: st
             </EditorSection>
 
             <div className="flex gap-2 pt-1">
-              <Button type="submit" variant="primary" disabled={saving} iconLeft={<Icon icon={editingId ? Save : Plus} size={16} />}>
+              <Button type="submit" variant="primary" disabled={saving} loading={saving} iconLeft={<Icon icon={editingId ? Save : Plus} size={16} />}>
                 {saving ? 'Saving…' : editingId ? 'Save changes' : 'Add template'}
               </Button>
               {editingId ? (

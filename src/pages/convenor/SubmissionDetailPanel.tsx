@@ -320,8 +320,8 @@ export function SubmissionDetailPanel({ conferenceId, submissionId }: { conferen
             </div>
           ) : null}
           <div>
-            <label className="block text-xs font-medium text-text-muted">Reviewer</label>
-            <Select value={reviewerId} onChange={(e) => setReviewerId(e.target.value)} className="mt-1">
+            <label htmlFor="submissiondetailpanel-field-1" className="block text-xs font-medium text-text-muted">Reviewer</label>
+            <Select id="submissiondetailpanel-field-1" value={reviewerId} onChange={(e) => setReviewerId(e.target.value)} className="mt-1">
               <option value="">Choose a reviewer</option>
               {reviewerOptions.map((r) => (
                 <option key={r.user_id} value={r.user_id}>
@@ -331,8 +331,8 @@ export function SubmissionDetailPanel({ conferenceId, submissionId }: { conferen
             </Select>
           </div>
           <div>
-            <label className="block text-xs font-medium text-text-muted">Due date</label>
-            <Input type="date" value={dueAt} onChange={(e) => setDueAt(e.target.value)} className="mt-1" />
+            <label htmlFor="submissiondetailpanel-field-2" className="block text-xs font-medium text-text-muted">Due date</label>
+            <Input id="submissiondetailpanel-field-2" type="date" value={dueAt} onChange={(e) => setDueAt(e.target.value)} className="mt-1" />
           </div>
           <Button type="submit" variant="primary" disabled={assigning}>
             {assigning ? 'Assigning…' : 'Assign reviewer'}
@@ -364,8 +364,8 @@ export function SubmissionDetailPanel({ conferenceId, submissionId }: { conferen
 
           <div className="mt-3 grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-text-muted">Stage</label>
-              <Select
+              <label htmlFor="submissiondetailpanel-field-3" className="block text-xs font-medium text-text-muted">Stage</label>
+              <Select id="submissiondetailpanel-field-3"
                 value={stage}
                 onChange={(e) => setStage(e.target.value as (typeof DECISION_STAGES)[number])}
                 className="mt-1 capitalize"
@@ -378,8 +378,8 @@ export function SubmissionDetailPanel({ conferenceId, submissionId }: { conferen
               </Select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-text-muted">Decision</label>
-              <Select value={decision} onChange={(e) => setDecision(e.target.value as (typeof DECISIONS)[number])} className="mt-1">
+              <label htmlFor="submissiondetailpanel-field-4" className="block text-xs font-medium text-text-muted">Decision</label>
+              <Select id="submissiondetailpanel-field-4" value={decision} onChange={(e) => setDecision(e.target.value as (typeof DECISIONS)[number])} className="mt-1">
                 {DECISIONS.map((d) => (
                   <option key={d} value={d}>
                     {DECISION_LABELS[d]}
@@ -390,8 +390,8 @@ export function SubmissionDetailPanel({ conferenceId, submissionId }: { conferen
           </div>
 
           <div className="mt-3">
-            <label className="block text-xs font-medium text-text-muted">Comments to author</label>
-            <Textarea value={decisionComments} onChange={(e) => setDecisionComments(e.target.value)} rows={4} className="mt-1" />
+            <label htmlFor="submissiondetailpanel-field-5" className="block text-xs font-medium text-text-muted">Comments to author</label>
+            <Textarea id="submissiondetailpanel-field-5" value={decisionComments} onChange={(e) => setDecisionComments(e.target.value)} rows={4} className="mt-1" />
           </div>
 
           <Button type="submit" variant="primary" className="mt-3" disabled={decisionSaving}>

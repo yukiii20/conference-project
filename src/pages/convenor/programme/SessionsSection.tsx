@@ -3,7 +3,7 @@ import { Pencil, Trash2 } from 'lucide-react'
 import { api, ApiError } from '../../../lib/api'
 import { fromKathmanduInputValue, formatKathmandu, formatKathmanduTime, kathmanduDateKey, toKathmanduInputValue } from '../../../lib/datetime'
 import { SESSION_STATUSES, SESSION_TYPES, sessionSchema, type SessionInput, DELIVERY_MODES, DELIVERY_MODE_LABELS } from '../../../lib/validation'
-import { Alert, Button, ConfirmDialog, EmptyState, Input, Select, SkeletonText, StatusChip, Tabs, Textarea } from '../../../components/ui'
+import { Alert, Button, ConfirmDialog, EmptyState, ErrorState, Input, Select, SkeletonText, StatusChip, Tabs, Textarea } from '../../../components/ui'
 import { EMPTY_SESSION_FORM, SESSION_TYPE_STYLES, findClashes, trackColor, type Room, type ScheduleSlot, type SessionRow, type Track } from './shared'
 import { WarningsPanel } from './WarningsPanel'
 import { SessionManagePanel } from './SessionManagePanel'
@@ -23,6 +23,8 @@ export function SessionsSection({
   const [slots, setSlots] = useState<ScheduleSlot[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  // A failed load must not look like an empty programme ("No sessions yet").
+  const [loadFailed, setLoadFailed] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [form, setForm] = useState(EMPTY_SESSION_FORM)
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -48,8 +50,10 @@ export function SessionsSection({
       setTracks(tracksData.tracks)
       setSlots(slotsData.slots)
       setError(null)
+      setLoadFailed(false)
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not load sessions.')
+      setLoadFailed(true)
     } finally {
       setLoading(false)
     }
@@ -210,7 +214,7 @@ export function SessionsSection({
           </Button>
         </div>
       </div>
-      {error ? <Alert variant="danger">{error}</Alert> : null}
+      {error && !loadFailed ? <Alert variant="danger">{error}</Alert> : null}
 
       {days.length > 1 ? (
         <Tabs
@@ -223,6 +227,10 @@ export function SessionsSection({
 
       {loading ? (
         <SkeletonText lines={4} className="mt-3" />
+      ) : loadFailed ? (
+        <div className="mt-4 rounded-xl border border-border bg-surface">
+          <ErrorState message={error ?? 'Could not load sessions.'} onRetry={load} />
+        </div>
       ) : visibleSessions.length === 0 ? (
         <div className="mt-4 rounded-xl border border-dashed border-border bg-surface">
           <EmptyState title="No sessions yet." message="Add rooms and a first session below to start building the programme." />
@@ -467,8 +475,8 @@ export function SessionsSection({
 
         {slots.length > 0 ? (
           <div>
-            <label className="block text-xs font-medium text-text-muted">Time slot (optional — fills start/end below)</label>
-            <Select value={form.slot_id} onChange={(e) => applySlot(e.target.value)} className="mt-1">
+            <label htmlFor="sessionssection-field-1" className="block text-xs font-medium text-text-muted">Time slot (optional — fills start/end below)</label>
+            <Select id="sessionssection-field-1" value={form.slot_id} onChange={(e) => applySlot(e.target.value)} className="mt-1">
               <option value="">No slot — set times manually</option>
               {slots.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -481,8 +489,8 @@ export function SessionsSection({
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <label className="block text-xs font-medium text-text-muted">Starts (Asia/Kathmandu)</label>
-            <Input
+            <label htmlFor="sessionssection-field-2" className="block text-xs font-medium text-text-muted">Starts (Asia/Kathmandu)</label>
+            <Input id="sessionssection-field-2"
               type="datetime-local"
               value={form.starts_at}
               onChange={(e) => setForm((p) => ({ ...p, starts_at: e.target.value }))}
@@ -490,8 +498,8 @@ export function SessionsSection({
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-text-muted">Ends (Asia/Kathmandu)</label>
-            <Input
+            <label htmlFor="sessionssection-field-3" className="block text-xs font-medium text-text-muted">Ends (Asia/Kathmandu)</label>
+            <Input id="sessionssection-field-3"
               type="datetime-local"
               value={form.ends_at}
               onChange={(e) => setForm((p) => ({ ...p, ends_at: e.target.value }))}
@@ -501,7 +509,7 @@ export function SessionsSection({
         </div>
 
         <div className="flex gap-2">
-          <Button type="submit" variant="primary" disabled={saving}>
+          <Button type="submit" variant="primary" disabled={saving} loading={saving}>
             {saving ? 'Saving…' : editingId ? 'Save changes' : 'Add session'}
           </Button>
           {editingId ? (

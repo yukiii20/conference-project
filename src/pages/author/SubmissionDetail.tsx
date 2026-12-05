@@ -896,8 +896,8 @@ export function SubmissionDetail({
             <Card>
               {showWithdraw ? (
                 <div className="space-y-2">
-                  <label className="block text-sm font-medium text-text">Reason (optional)</label>
-                  <Textarea value={withdrawReason} onChange={(e) => setWithdrawReason(e.target.value)} rows={2} />
+                  <label htmlFor="submissiondetail-field-1" className="block text-sm font-medium text-text">Reason (optional)</label>
+                  <Textarea id="submissiondetail-field-1" value={withdrawReason} onChange={(e) => setWithdrawReason(e.target.value)} rows={2} />
                   <div className="flex gap-2">
                     <Button type="button" variant="danger" onClick={handleWithdraw} loading={withdrawing}>
                       {withdrawing ? 'Withdrawing…' : 'Confirm withdraw'}
