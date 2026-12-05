@@ -6,7 +6,7 @@
 
   Stops by itself when memory runs low, more than 10% of requests fail, or pages take over 5 seconds (p95).
 #>
-param([string]$Label = 'test', [int[]]$Levels = @(10, 25, 50, 100), [int]$Seconds = 30, [string]$BaseUrl = 'http://gateway:8080', [string]$Network = 'cms-scalable_private')
+param([string]$Label = 'test', [int[]]$Levels = @(10, 25, 50, 100), [int]$Seconds = 30, [string]$BaseUrl = 'http://gateway:8080', [string]$Network = 'cms-scalable_private', [string]$Mix = 'all')
 $docker = 'C:\Program Files\Docker\Docker\resources\bin\docker.exe'; $env:PATH = (Split-Path $docker) + ';' + $env:PATH
 $root = Split-Path $PSScriptRoot -Parent; $home_ = Join-Path $env:LOCALAPPDATA 'ConferenceCMS\scalable'
 $compose = @('compose', '--env-file', "$home_\scalable.env", '-f', "$root\deploy\scalable\compose.yaml")
@@ -25,7 +25,7 @@ foreach ($vus in $Levels) {
     # The test signs in from one address, so start each run with a fresh sign-in allowance.
     & $docker @compose exec -T redis sh -c 'REDISCLI_AUTH=$REDIS_PASSWORD redis-cli FLUSHALL' | Out-Null
     & $docker rm -f cms-k6 2>$null | Out-Null
-    & $docker run -d --name cms-k6 --network $Network -e "VUS=$vus" -e "SECONDS=$Seconds" -e "BASE_URL=$BaseUrl" -v "${root}\deploy\scalable\load.js:/load.js:ro" grafana/k6:1.4.2 run --quiet /load.js | Out-Null
+    & $docker run -d --name cms-k6 --network $Network -e "VUS=$vus" -e "SECONDS=$Seconds" -e "BASE_URL=$BaseUrl" -e "MIX=$Mix" -v "${root}\deploy\scalable\load.js:/load.js:ro" grafana/k6:1.4.2 run --quiet /load.js | Out-Null
     $cpu = @{}; $mem = @{}; $minFree = $free; $conn = 0
     while ((& $docker inspect -f '{{.State.Running}}' cms-k6) -eq 'true') {
         foreach ($l in & $docker stats --no-stream --format '{{.Name}}|{{.CPUPerc}}|{{.MemUsage}}') {

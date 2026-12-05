@@ -8,6 +8,7 @@ use App\Core\NotFoundError;
 use App\Http\Req;
 use App\Http\Res;
 use App\Http\Router;
+use App\Support\SharedCache;
 
 final class ConferenceRoutes
 {
@@ -17,12 +18,13 @@ final class ConferenceRoutes
     {
         $router = new Router();
         $router->get('/public', static fn () => Res::json(
-            ['conferences' => PublicConferenceService::list()],
+            ['conferences' => SharedCache::remember('conferences-public', PublicConferenceService::list(...))],
             200,
             self::CACHE,
         ));
         $router->get('/:slug', static function (Req $request) {
-            $result = PublicConferenceService::find($request->params['slug']);
+            $slug = $request->params['slug'];
+            $result = SharedCache::remember('conference:' . md5($slug), static fn () => PublicConferenceService::find($slug));
             if ($result === null) {
                 throw new NotFoundError("This conference doesn't exist or hasn't been published yet.");
             }

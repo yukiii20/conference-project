@@ -27,7 +27,7 @@ export function setup() {
 export default function (d) {
   const c = `/api/conferences/${d.conf}`
   const get = (name, path, cookie) => check(http.get(BASE + path, { headers: cookie ? { Cookie: cookie } : {}, tags: { name } }), { ok: (r) => r.status === 200 })
-  const p = Math.random()
+  const p = __ENV.MIX === 'visitors' ? 0 : Math.random()
   if (p < 0.45) { // visitor
     get('public list', '/api/conferences/public'); get('conference page', `/api/conferences/${slug}`)
   } else if (p < 0.75) { // author

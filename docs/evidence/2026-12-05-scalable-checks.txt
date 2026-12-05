@@ -1,0 +1,83 @@
+# Scalable environment checks, 2026-12-05T04:31Z, 2 copies, synthetic data
+
+PASS  requests reach every copy, and one sign-in works on all of them  ({"172.18.0.9:9000":30,"172.18.0.8:9000":30})
+PASS  sign-in limit is shared: attempt 21 is refused  (first 429 at attempt 21)
+PASS  a 19 MB paper uploads
+PASS  every copy can read the uploaded file  (2 copies)
+PASS  the file is private
+PASS  file storage refuses unsigned requests  (HTTP/1.1 403 Forbidden)
+PASS  a disguised file is refused
+PASS  4 simultaneous uploads get 4 different versions  (2,3,4,5)
+PASS  10 simultaneous registrations by one person create one  (409,201,409,409,409,409,409,409,409,409)
+PASS  three schedulers at once publish a notice only once  (3 ran)
+PASS  60 queued emails, 3 workers: each caught exactly once  (60 caught, 60 different)
+PASS  4 workers at once stay within the daily email allowance  (300 of 300)
+PASS  application containers cannot reach the internet or Brevo  (closed)
+PASS  no Brevo key in any container
+PASS  only loopback ports are published  (127.0.0.1:8080 127.0.0.1:3000 127.0.0.1:8025)
+PASS  one copy is killed: people notice nothing  (332 ok, 0 failed)
+info  restarting every copy at the same time: 140 ok, 123 failed
+PASS  Redis stops: the site keeps working  (237 ok, 0 failed)
+PASS  Redis stops: sign-in attempts are still limited  (first 429 at attempt 41)
+PASS  database stops: clear error, nobody is let in  (health 503, session 500)
+PASS  database returns: the site recovers by itself  (2 s)
+PASS  the sign-in survived all of it
+PASS  load balancer restarts
+
+All checks passed
+
+## Rate limit counters in Redis after 3 failed sign-ins (keys are hashed; values expire with the window)
+attempt 1: 401, attempt 2: 401, attempt 3: 401, 
+RateLimit-Policy: 20;w=900
+RateLimit-Limit: 20
+RateLimit-Remaining: 16
+RateLimit-Reset: 899
+rl:f62e396ceebd43a4da8a82c8a3abeb2c86fdc3def3916030b4cf0b4dad66c216 value=4 ttl_ms=898342
+
+## Load balancer: which copy answered 100 requests for a conference page
+     51 X-Served-By: 172.18.0.17:9000
+     49 X-Served-By: 172.18.0.18:9000
+
+## Shared limit on /api/health (60 a minute for one address, counted across both copies): 70 requests
+     29 200 172.18.0.17:9000
+     30 200 172.18.0.18:9000
+      6 429 172.18.0.17:9000
+      5 429 172.18.0.18:9000
+
+## Files and internal pages through http://localhost:8080 (expected: never served)
+404 /.env -> <html><head><title>404 Not Found</title></head><body>< 
+404 /backend-php/.env -> <html><head><title>404 Not Found</title></head><body>< 
+200 /index.php -> website page 
+200 /app/Http/Kernel.php -> website page 
+200 /vendor/autoload.php -> website page 
+200 /storage/logs/laravel.log -> website page 
+200 /composer.json -> website page 
+404 /.git/config -> <html><head><title>404 Not Found</title></head><body>< 
+200 /fpm-status -> website page 
+200 /nginx-status -> website page 
+404 /api/../.env -> <html><head><title>404 Not Found</title></head><body>< 
+400 /files/../../etc/passwd -> <html><head><title>400 Bad Request</title></head><body> 
+404 /files/private/x.pdf -> <!DOCTYPE html><html lang="en"><head><meta charset="utf-8 
+200 /docker-entrypoint-initdb.d/10-cms.sql -> website page 
+
+## Listening on this computer
+[::]:3306
+[::]:7070
+0.0.0.0:3306
+0.0.0.0:7070
+127.0.0.1:3000
+127.0.0.1:8025
+127.0.0.1:8080
+
+## Other methods and headers
+TRACE: 405
+Server: nginx
+Referrer-Policy: strict-origin-when-cross-origin
+X-Frame-Options: SAMEORIGIN
+Content-Security-Policy: frame-ancestors 'self'; base-uri 'self'; object-src 'none'
+Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=(), usb=()
+Strict-Transport-Security: max-age=63072000; includeSubDomains
+Grafana without password: 401
+Grafana sign-up page: 
+Docker API from an application copy: unreachable
+Containers running as root among app, worker, scheduler:       4 33 

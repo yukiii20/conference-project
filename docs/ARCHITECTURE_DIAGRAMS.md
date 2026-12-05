@@ -268,3 +268,23 @@ flowchart TB
   classDef future fill:#f1f5f9,stroke:#64748b,color:#0f172a,stroke-dasharray:5 4
   classDef old fill:#fee2e2,stroke:#b91c1c,color:#0f172a
 ```
+
+## 15. Before and after
+
+```mermaid
+flowchart LR
+  subgraph B["Before: XAMPP, about 20 requests per second"]
+    direction TB
+    B1[Apache]:::now --> B2[Vite development server]:::now --> B3[One PHP process<br/>one request at a time]:::now --> B4[(MySQL)]:::now
+  end
+  subgraph A["After: Docker, 398 requests per second"]
+    direction TB
+    A1[nginx<br/>React files, load balancing]:::new --> A2[PHP-FPM copy 1<br/>8 processes]:::new & A3[PHP-FPM copy 2<br/>8 processes]:::new
+    A2 & A3 --> A4[(MySQL)]:::new
+    A2 & A3 --> A5[(Redis)]:::new
+    A2 & A3 --> A6[(S3 files)]:::new
+  end
+  B ~~~ A
+  classDef now fill:#dbeafe,stroke:#1d4ed8,color:#0f172a
+  classDef new fill:#dcfce7,stroke:#15803d,color:#0f172a
+```

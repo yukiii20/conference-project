@@ -53,6 +53,8 @@ x-php: &php
     EMAIL_WORKER_NOT_BEFORE: "2020-01-01T00:00:00Z"
     EMAIL_VERIFICATION_ENFORCED_FROM: ${EMAIL_VERIFICATION_ENFORCED_FROM:-2030-01-01T00:00:00Z}
     FPM_MAX_CHILDREN: ${FPM_MAX_CHILDREN:-8}
+    # Seconds the public conference pages are kept in Redis (0 = off); they already allow 60 seconds of browser caching.
+    PUBLIC_CACHE_SECONDS: ${PUBLIC_CACHE_SECONDS:-0}
   depends_on:
     mysql: { condition: service_healthy }
     redis: { condition: service_healthy }

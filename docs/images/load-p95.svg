@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="420" viewBox="0 0 760 420" font-family="Segoe UI, Arial, sans-serif">
+<rect width="760" height="420" fill="#ffffff"/>
+<text x="64" y="24" font-size="16" font-weight="600" fill="#191919">Time to answer 95% of requests</text>
+<text x="64" y="42" font-size="12" fill="#666666">Lower is better. The XAMPP-style server was tested up to 100 people.</text>
+<line x1="64" x2="80" y1="60" y2="60" stroke="#257de0" stroke-width="2"/><circle cx="72" cy="60" r="4" fill="#257de0"/>
+<text x="86" y="64" font-size="12" fill="#191919">XAMPP-style server</text>
+<line x1="224" x2="240" y1="60" y2="60" stroke="#f47230" stroke-width="2"/><circle cx="232" cy="60" r="4" fill="#f47230"/>
+<text x="246" y="64" font-size="12" fill="#191919">1 copy</text>
+<line x1="300" x2="316" y1="60" y2="60" stroke="#00b894" stroke-width="2"/><circle cx="308" cy="60" r="4" fill="#00b894"/>
+<text x="322" y="64" font-size="12" fill="#191919">2 copies</text>
+<line x1="390" x2="406" y1="60" y2="60" stroke="#f2a600" stroke-width="2"/><circle cx="398" cy="60" r="4" fill="#f2a600"/>
+<text x="412" y="64" font-size="12" fill="#191919">3 copies</text>
+<line x1="64" x2="610" y1="368.0" y2="368.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="56" y="372.0" font-size="11" fill="#666666" text-anchor="end">0</text>
+<line x1="64" x2="610" y1="331.8" y2="331.8" stroke="#e6e6e6" stroke-width="1"/>
+<text x="56" y="335.8" font-size="11" fill="#666666" text-anchor="end">500</text>
+<line x1="64" x2="610" y1="295.5" y2="295.5" stroke="#e6e6e6" stroke-width="1"/>
+<text x="56" y="299.5" font-size="11" fill="#666666" text-anchor="end">1,000</text>
+<line x1="64" x2="610" y1="259.2" y2="259.2" stroke="#e6e6e6" stroke-width="1"/>
+<text x="56" y="263.2" font-size="11" fill="#666666" text-anchor="end">1,500</text>
+<line x1="64" x2="610" y1="223.0" y2="223.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="56" y="227.0" font-size="11" fill="#666666" text-anchor="end">2,000</text>
+<line x1="64" x2="610" y1="186.8" y2="186.8" stroke="#e6e6e6" stroke-width="1"/>
+<text x="56" y="190.8" font-size="11" fill="#666666" text-anchor="end">2,500</text>
+<line x1="64" x2="610" y1="150.5" y2="150.5" stroke="#e6e6e6" stroke-width="1"/>
+<text x="56" y="154.5" font-size="11" fill="#666666" text-anchor="end">3,000</text>
+<line x1="64" x2="610" y1="114.2" y2="114.2" stroke="#e6e6e6" stroke-width="1"/>
+<text x="56" y="118.2" font-size="11" fill="#666666" text-anchor="end">3,500</text>
+<line x1="64" x2="610" y1="78.0" y2="78.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="56" y="82.0" font-size="11" fill="#666666" text-anchor="end">4,000</text>
+<text x="64.0" y="386" font-size="11" fill="#666666" text-anchor="middle">10</text>
+<text x="173.2" y="386" font-size="11" fill="#666666" text-anchor="middle">25</text>
+<text x="282.4" y="386" font-size="11" fill="#666666" text-anchor="middle">50</text>
+<text x="391.6" y="386" font-size="11" fill="#666666" text-anchor="middle">100</text>
+<text x="500.8" y="386" font-size="11" fill="#666666" text-anchor="middle">250</text>
+<text x="610.0" y="386" font-size="11" fill="#666666" text-anchor="middle">500</text>
+<text x="337.0" y="410" font-size="12" fill="#666666" text-anchor="middle">simulated people at the same time</text>
+<text x="14" y="223.0" font-size="12" fill="#666666" text-anchor="middle" transform="rotate(-90 14 223.0)">milliseconds</text>
+<path d="M64.0,351.9 L173.2,311.7 L282.4,234.6 L391.6,86.9" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="64.0" cy="351.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>XAMPP-style server: 222 milliseconds at 10 people</title></circle>
+<circle cx="173.2" cy="311.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>XAMPP-style server: 776 milliseconds at 25 people</title></circle>
+<circle cx="282.4" cy="234.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>XAMPP-style server: 1,840 milliseconds at 50 people</title></circle>
+<circle cx="391.6" cy="86.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>XAMPP-style server: 3,877 milliseconds at 100 people</title></circle>
+<path d="M64.0,365.5 L173.2,365.5 L282.4,365.4 L391.6,364.9 L500.8,322.6 L610.0,223.7" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="64.0" cy="365.5" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>1 copy: 34 milliseconds at 10 people</title></circle>
+<circle cx="173.2" cy="365.5" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>1 copy: 35 milliseconds at 25 people</title></circle>
+<circle cx="282.4" cy="365.4" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>1 copy: 36 milliseconds at 50 people</title></circle>
+<circle cx="391.6" cy="364.9" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>1 copy: 43 milliseconds at 100 people</title></circle>
+<circle cx="500.8" cy="322.6" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>1 copy: 626 milliseconds at 250 people</title></circle>
+<circle cx="610.0" cy="223.7" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>1 copy: 1,990 milliseconds at 500 people</title></circle>
+<path d="M64.0,365.6 L173.2,365.5 L282.4,365.4 L391.6,364.9 L500.8,334.7 L610.0,303.7" fill="none" stroke="#00b894" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="64.0" cy="365.6" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>2 copies: 33 milliseconds at 10 people</title></circle>
+<circle cx="173.2" cy="365.5" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>2 copies: 34 milliseconds at 25 people</title></circle>
+<circle cx="282.4" cy="365.4" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>2 copies: 36 milliseconds at 50 people</title></circle>
+<circle cx="391.6" cy="364.9" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>2 copies: 43 milliseconds at 100 people</title></circle>
+<circle cx="500.8" cy="334.7" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>2 copies: 459 milliseconds at 250 people</title></circle>
+<circle cx="610.0" cy="303.7" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>2 copies: 887 milliseconds at 500 people</title></circle>
+<path d="M391.6,364.9 L500.8,340.7 L610.0,279.5" fill="none" stroke="#f2a600" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="391.6" cy="364.9" r="4" fill="#f2a600" stroke="#ffffff" stroke-width="2"><title>3 copies: 43 milliseconds at 100 people</title></circle>
+<circle cx="500.8" cy="340.7" r="4" fill="#f2a600" stroke="#ffffff" stroke-width="2"><title>3 copies: 377 milliseconds at 250 people</title></circle>
+<circle cx="610.0" cy="279.5" r="4" fill="#f2a600" stroke="#ffffff" stroke-width="2"><title>3 copies: 1,221 milliseconds at 500 people</title></circle>
+<text x="401.6" y="90.9" font-size="12" fill="#191919">XAMPP-style server <tspan fill="#666666">3,877</tspan></text>
+<text x="620.0" y="227.7" font-size="12" fill="#191919">1 copy <tspan fill="#666666">1,990</tspan></text>
+<text x="620.0" y="283.5" font-size="12" fill="#191919">3 copies <tspan fill="#666666">1,221</tspan></text>
+<text x="620.0" y="307.7" font-size="12" fill="#191919">2 copies <tspan fill="#666666">887</tspan></text>
+</svg>
