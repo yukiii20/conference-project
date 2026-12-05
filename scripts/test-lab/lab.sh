@@ -6,7 +6,7 @@
 #   lab.sh build              build the frontend for the browser tests
 #   lab.sh e2e [spec ...]     browser tests, one spec file at a time, skipping files that already passed
 #   lab.sh contract [NN ...]  Node/PHP comparison, one scenario at a time, skipping ones that already passed
-#   lab.sh e2e-docker         the browser tests against the scalable Docker environment
+#   lab.sh e2e-docker [N]     the next N spec files (default all) against the scalable Docker environment
 #   lab.sh load [N ...]       response times with a large data set, then with N requests at once
 #   lab.sh production-sql     an empty production database for deploy/vps
 #   lab.sh status | reset-progress | down
@@ -160,8 +160,9 @@ e2e_docker(){
   for p in 4300 5273; do stop_port $p; done
   "${dc[@]}" up -d --no-build >/dev/null 2>&1; touch "$LAB/e2e-docker-passed.txt"
   sed 's/DEFINER=`[^`]*`@`[^`]*`/DEFINER=`cms_scale_owner`@`localhost`/' "$LAB/verify.sql" > "$LAB/docker-seed.sql"
-  local spec name; for spec in "$ROOT"/e2e/*.spec.ts; do
+  local spec name left=${1:-99}; for spec in "$ROOT"/e2e/*.spec.ts; do
     name="$(basename "$spec" .spec.ts)"; grep -qx "$name" "$LAB/e2e-docker-passed.txt" && continue
+    [ "$left" -gt 0 ] || break; left=$((left - 1))
     "${dc[@]}" exec -T mysql sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -uroot conference_cms_scale' < "$LAB/docker-seed.sql"
     wait_http http://localhost:5273/api/conferences/e2e-conf || return 1
     (cd "$ROOT" && npx playwright test --workers=1 --reporter=list --output "$(cygpath -m "$LAB/pw/docker-$name")" "\b$name\.spec\.ts") > "$LAB/logs/docker-e2e-$name.log" 2>&1
@@ -201,7 +202,7 @@ CREATE USER 'cms_app'@'%' IDENTIFIED BY '$pw'; GRANT SELECT, INSERT ON conferenc
 case "${1:-}" in
   production-sql) production_sql;;
   baseline) baseline;;
-  e2e-docker) e2e_docker;;
+  e2e-docker) shift; e2e_docker "$@";;
   load) shift; load "$@";;
   up) up;; sync) sync_code;; build) build;; e2e) shift; e2e "$@";; contract) shift; contract "$@";;
   reseed) start_db && seed_db verify && seed_db test;;

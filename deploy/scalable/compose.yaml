@@ -186,14 +186,28 @@ services:
     mem_limit: 48m
     logging: *logging
 
-  cadvisor:
+  # Read-only view of the Docker API: listing containers and reading their figures. Nothing can be started,
+  # changed or deleted through it.
+  docker-api:
     profiles: [monitoring]
-    image: gcr.io/cadvisor/cadvisor:v0.52.1
-    command: ["--docker_only=true", "--housekeeping_interval=15s", "--disable_metrics=percpu,sched,tcp,udp,disk,diskIO,hugetlb,referenced_memory,process,memory_numa,resctrl,cpu_topology,advtcp"]
-    volumes: ["/:/rootfs:ro", "/var/run:/var/run:ro", "/sys:/sys:ro", "/var/lib/docker/:/var/lib/docker:ro"]
-    networks: [private]
+    image: tecnativa/docker-socket-proxy:latest
+    environment: { CONTAINERS: "1", POST: "0" }
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock:ro"]
+    # Its own network: container details include the other containers' passwords.
+    networks: [docker-api]
     restart: unless-stopped
-    mem_limit: 160m
+    mem_limit: 48m
+    logging: *logging
+
+  container-stats:
+    profiles: [monitoring]
+    image: conference-cms:local
+    user: www-data
+    command: ["php", "-S", "0.0.0.0:9417", "/stats/docker-stats.php"]
+    volumes: ["./monitoring/docker-stats.php:/stats/docker-stats.php:ro"]
+    networks: [private, docker-api]
+    restart: unless-stopped
+    mem_limit: 64m
     logging: *logging
 
   prometheus:
@@ -233,3 +247,4 @@ volumes:
 networks:
   edge:
   private: { internal: true }
+  docker-api: { internal: true }
