@@ -113,5 +113,10 @@ Changed on purpose: a session's "last seen" time is saved at most once a minute,
 minute before the 30 idle minutes are over, never later. In non-production use, the SMTP host name `mail-catcher` counts as a
 local catcher; it exists only inside the Docker network.
 
-Accepted: anyone who can use Docker on this computer can read the synthetic environment's passwords. The optional monitoring
-container `cadvisor` can read (not change) the computer's Docker files.
+Accepted: anyone who can use Docker on this computer can read the synthetic environment's passwords.
+
+**Correction 2026-12-05:** the first monitoring setup gave the `cadvisor` container the Docker socket, which allows full
+control of Docker; it was described here as read-only, which was wrong. It was replaced by `docker-api`, a proxy that only
+lists containers and reads their figures (starting, changing or deleting is refused: checked, 403). It sits on its own network
+that only the figures exporter can reach; the application copies cannot (checked). Probes, ports and users:
+`docs/evidence/2026-12-05-scalable-checks.txt`.

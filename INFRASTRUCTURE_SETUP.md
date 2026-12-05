@@ -21,6 +21,9 @@ application are not used or changed.
 - Every email appears at http://localhost:8025. None leaves this computer.
 - Passwords are generated on first start and kept in `%LOCALAPPDATA%\ConferenceCMS\scalable\scalable.env`.
 
+Optional Redis copy of the public conference pages: add `PUBLIC_CACHE_SECONDS=60` to `scalable.env` and run `start-scalable.bat`
+(see `LOAD_TEST_REPORT.md` before using it). `restart-scalable.bat` starts without monitoring; add `-Monitoring` to keep it.
+
 An update replaces the copies one at a time. The load balancer is replaced last, which interrupts new connections for under
 a second.
 

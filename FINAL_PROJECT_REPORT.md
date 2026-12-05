@@ -1,61 +1,114 @@
-# Final project report, 2026-12-04
+# Final project report, 2026-12-05
 
-**Summary.** The Conference Management System works on this computer in two separate forms: the daily application (XAMPP, real
-data, Brevo email) and a new scalable version in Docker with several copies behind a load balancer. All automated tests passed; a final repeat of the browser tests was cut short by low memory (`TESTING_REPORT.md`).
-It is **not deployed and not ready for public use**: see `REMAINING_TASKS.md`. Nothing was bought, published or pushed.
+## 1. Summary
+The Conference Management System runs on this computer in two separate forms. The **daily application** at http://localhost
+uses XAMPP, your real database and Brevo email. The **scalable version** at http://localhost:8080 runs in Docker: two copies of
+the application behind a load balancer, with a shared database, Redis, file storage and a mail catcher.
 
-## Status
+All automated tests pass on the final build. The scalable version is verified on this one computer. It is **not deployed and
+not ready for public use** (`REMAINING_TASKS.md`). Nothing was bought, published or pushed, and tests never used the real
+database or sent real email.
+
+## 2. Status of each part
 
 | Part | Status |
 |---|---|
-| Daily application, real database, Brevo email | Verified; real data not touched by tests |
-| Production image (PHP 8.3 FPM, nginx, React, worker, scheduler) | Implemented and verified, also with https |
-| Two application copies, load balancing, rolling update, rollback | Implemented and verified |
-| Redis rate limits, S3 files, email workers, mail catcher | Implemented and verified |
-| Monitoring (Prometheus, Grafana) | Implemented and verified; optional; CPU and memory only as totals |
+| Daily application (XAMPP, real data, Brevo) | Implemented and verified; restarted by you on 2026-12-05 |
+| Production image: PHP 8.3 FPM, nginx, React build, worker, scheduler | Implemented and verified, also over https |
+| Load balancer with 2 copies (3 or 4 possible), rolling update, rollback | Implemented and verified |
+| Redis: shared rate limits | Implemented and verified |
+| Redis: copy of the public pages | Implemented, measured; off by default because it did not raise throughput here |
+| MySQL shared by all copies, 71 tables, 14 triggers, restricted account | Implemented and verified |
+| Email worker and scheduler, duplicate protection, daily limit | Implemented and verified |
+| S3 file storage (local server, private bucket) | Implemented and verified |
+| Monitoring: Prometheus, Grafana, per-container CPU and memory | Implemented and verified; optional |
 | Backup and restore of both systems | Verified; **no off-site copy** |
-| Render configuration, GitHub Actions | Prepared, not run |
-| High availability, CDN, public https domain | Future production requirement |
+| GitHub Actions, Render blueprint, single-server https setup | Prepared; the https setup tested here, the others not run |
+| High availability, public domain, CDN | Future production requirement |
 
-## Architecture
-`SCALABLE_ARCHITECTURE.md`; diagrams in `docs/ARCHITECTURE_DIAGRAMS.md`. Containers: gateway, 2 application copies (8 PHP
-processes each), worker, scheduler, MySQL, Redis, file storage, mail catcher; optional monitoring. Images:
-`conference-cms` (1.05 GB) and `conference-cms-gateway` (98 MB).
+## 3. Architecture
+`SCALABLE_ARCHITECTURE.md`. Diagrams 1-15 (including before and after) as Mermaid, SVG and PNG:
+`docs/ARCHITECTURE_DIAGRAMS.md` and `docs/images/diagrams`.
 
-## Performance (`LOAD_TEST_REPORT.md`)
-| | XAMPP-style server | 2 copies |
-|---|---|---|
-| Highest rate | about 20 requests/s | 398 requests/s |
-| 100 people: median / p95 | 3,141 / 3,877 ms | 10 / 43 ms |
+![Before and after](docs/images/diagrams/15-before-and-after.svg)
 
-Largest workload tested: 500 simulated people, 0 errors, average 615 ms, p95 887 ms, p99 947 ms. MySQL is the limit on this
-computer.
+| Container | Purpose |
+|---|---|
+| gateway | nginx: React files, load balancing, tries a read request once more if a copy disappears |
+| app x 2 | PHP-FPM, up to 8 requests each, run as `www-data` |
+| worker, scheduler | Email and timed jobs |
+| mysql, redis, storage | Database, shared limits, private files |
+| mail-catcher | Every email, at http://localhost:8025 |
+| Monitoring (optional) | Prometheus, Grafana, exporters, read-only Docker view |
 
-## Problems found and fixed in this work
+Images: `conference-cms` 1.07 GB, `conference-cms-gateway` 129 MB. PHP-FPM: dynamic, 8 processes per copy, recycled after
+500 requests, 130-second limit, OPcache on, uploads up to 101 MB (papers are limited to 20 MB by the application).
+
+## 4. Performance (`LOAD_TEST_REPORT.md`)
+
+![Requests answered per second](docs/images/load-throughput.svg)
+
+| | XAMPP-style server | 1 copy | 2 copies |
+|---|---|---|---|
+| Highest rate measured | 21 requests/s | 246 requests/s | 398 requests/s |
+| 100 people: median / p95 / p99 | 3,141 / 3,877 / 3,975 ms | 10 / 43 / 55 ms | 10 / 43 / 58 ms |
+| 500 people: average / p95 / p99 | not tested | 1,241 / 1,990 / 2,067 ms | 615 / 887 / 947 ms |
+
+Largest workload: 500 simulated people with pauses between pages, 0% errors. At that load the application used 6.3 processor
+cores and 187 MB of memory, and MySQL 3.8 cores of its 4-core limit. A third copy gave nothing, because MySQL is the limit.
+Database time for the same load fell from 41.6 s to 13.0 s after the query improvements. These figures do not show support
+for thousands of people at once.
+
+## 5. Verification
+
+| Test | Result |
+|---|---|
+| Browser tests, PHP server and final Docker build | 118 of 118 each |
+| Node and PHP comparison | 87 of 88 identical; the other is a Node fault (deadlock) that PHP does not have |
+| Scalable environment checks | 22 of 22 (`docs/evidence/2026-12-05-scalable-checks.txt`) |
+| Database integration / PHP unit / frontend unit | 63 / 87 / 144, all passed |
+| Emails from the browser tests | 50 checked, no problems |
+| Restore after deliberate damage | Identical content, 24 seconds |
+
+Evidence: requests split 51/49 between the copies; sign-in attempt 21 refused whichever copy answered; Redis keys hashed and
+expiring with the window; killing a copy lost 0 of 3,774 requests in 6 attempts. With Redis stopped, the site still worked
+and limits stayed on. With MySQL stopped, users got a clear error and the site recovered within 1-3 seconds.
+
+## 6. Security (`SECURITY_AUDIT.md` section 5)
+Both images have no known high or critical weaknesses that have a fix, and no secrets. Only ports on 127.0.0.1 are
+published. The application network has no internet access. Private files need sign-in. Firewall: unchanged, the 10 rules stay
+disabled. One earlier mistake was corrected: the first monitoring setup gave a container full Docker control; it now has a
+read-only view on a separate network.
+
+## 7. Problems found and fixed
 
 | Problem | Severity |
 |---|---|
-| A clean installation could not create any PDF (certificates, badges, reports) | Critical for deployment |
+| A clean installation could not create any PDF | Critical for deployment |
 | The production image's email worker and scheduler could not start | Critical for deployment |
-| Email stopped after a database restart until the worker was restarted | High (also daily application) |
+| Email stopped after a database restart until the worker was restarted | High; also affected the daily application |
 | Several email workers could pass the daily limit | Medium |
-| Slow database queries: author papers, registrations, audit log, session updates | Medium |
+| Slow queries: author papers, registrations, audit log, session updates | Medium |
+| Backups of the file storage lost file types | Medium |
 | An author's open tab was reset when the page finished loading | Medium |
-| Backups of the new file storage lost file types (found while testing restore) | Medium |
-| Outdated packages with known weaknesses in the new images | Fixed: 0 left that have a fix |
 
-## Failures tested
-Killing a copy: 0 of 3,774 requests failed in 6 attempts. Redis stopped: site works, limits stay on. Database stopped: clear
-error, recovers in 1-3 seconds. Restarting every copy at once does interrupt the site; use `update` instead.
+## 8. Costs
+So far: 0. Hosting estimates (`DEPLOYMENT_GUIDE.md`): one server about 6-20 EUR a month, Render about 30-45 USD, several
+servers 150 USD or more, domain about 10-15 USD a year.
 
-## Security
-Firewall: the 10 rules are still disabled, and no enabled rule opens MySQL, Apache or PHP. 72 requests for private files: no
-leak. The new environment listens only on this computer, has no Brevo key, and its application network has no internet access.
-Details and open points: `SECURITY_AUDIT.md`.
+## 9. Commands
+| | |
+|---|---|
+| Start / stop / status | `start-scalable.bat` / `stop-scalable.bat` (keeps data) / `status-scalable.bat` |
+| Copies | `powershell -ExecutionPolicy Bypass -File scripts\scale-app.ps1 2` |
+| Monitoring | `start-scalable.bat -Monitoring`, then http://localhost:3000 |
+| Update / undo | `scripts\scalable.ps1 update` / `scripts\scalable.ps1 rollback` |
+| Backup / restore | `scripts\backup-scalable.ps1` / `scripts\restore-scalable.ps1` |
 
-## Commands
-Start `start-scalable.bat`, stop `stop-scalable.bat`, copies `scripts\scale-app.ps1 2`, undo an update
-`scripts\scalable.ps1 rollback`. More: `INFRASTRUCTURE_SETUP.md`. Costs so far: 0. Future: `DEPLOYMENT_GUIDE.md`.
+## 10. Local commits since 2026-12-03
+`0d20352` `f43f191` `7200fcf` `da1ffd8` `96ae0af` `69c4096` `3915a90` `1c96310` `1938192` `48683a5` `383b4e4` and the commit
+containing this report. No new npm or Composer packages; the image adds the PHP `redis` extension.
 
-New dependencies: PHP `redis` extension (image only) and the Docker images above. No new npm or Composer packages.
-Earlier reports remain in the Git history.
+## 11. What is left for you
+`REMAINING_TASKS.md`: copy a backup to an external disk, delete the old OneDrive copy, check onedrive.com, export any free
+Aiven database, then a server, domain and verified email domain before public use.

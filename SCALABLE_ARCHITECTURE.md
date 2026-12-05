@@ -14,7 +14,7 @@ database, files and limits. All copies run on one computer, so this shows horizo
 | Sessions in MySQL | Already shared; unchanged |
 | Background jobs use row locks and unique keys | Safe with several schedulers and workers; unchanged |
 | S3 file storage driver | Already existed; now used |
-| Rate limits counted on each server | Now in Redis; each copy counts alone if Redis is down |
+| Rate limits counted on each server | Now in Redis; each copy counts alone if Redis is down (evidence: `docs/evidence/`) |
 | Email worker kept dead database connections after a database restart | Fixed (also affected XAMPP) |
 | Several workers could pass the daily email limit | Fixed: workers claim in turn |
 | Email worker was cut off mid-message when stopped | Now finishes the message first |
@@ -32,12 +32,14 @@ database, files and limits. All copies run on one computer, so this shows horizo
 | redis | Rate limits only | 7 / 96 MB |
 | storage (S3-compatible) | Private uploaded files | 11 / 192 MB |
 | mail-catcher | Catches every email | 7 / 96 MB |
-| Monitoring (optional) | Prometheus, Grafana, exporters | about 340 MB |
+| Monitoring (optional) | Prometheus, Grafana, exporters, read-only Docker view | about 420 MB |
 
 ## Decisions
 
-- **No page cache in Redis.** The most visited query takes 0.9 ms of an 8 ms answer. A cache would save almost nothing and
-  could show old data or another conference's data.
+- **Redis copy of the public conference pages: available, off by default.** Measured: it removed 90% of the database work
+  for visitors but did not raise throughput on this computer (`LOAD_TEST_REPORT.md`). Only pages that are the same for
+  everybody may use it, for at most the 60 seconds browsers may already keep them. Pages that depend on who is signed in are
+  never cached.
 - **MySQL keeps the email queue.** It is written in the same transaction as the change that causes the email.
 - **No Kubernetes, sharding, replication or extra message broker.** Nothing measured needs them.
 - The application network has **no internet access**, so a test can never send real email.

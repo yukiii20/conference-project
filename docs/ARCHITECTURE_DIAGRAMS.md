@@ -1,10 +1,13 @@
 # Architecture diagrams
 
 Colours: **blue** = existing, **green** = new in the Docker environment, **yellow** = optional, **grey dashed** = future,
-not built, **red** = retired. GitHub and VS Code (with a Mermaid extension) show these as pictures. They were written from
-the running configuration but have not been rendered to image files yet.
+not built, **red** = retired. GitHub and VS Code (with a Mermaid extension) show these as pictures. Picture versions (SVG and PNG) are in
+`docs/images/diagrams`. After changing a diagram here, make them again with
+`node scripts/docs/render-diagrams.mjs <folder where mermaid is installed>` (`npm install mermaid@11` in any empty folder).
 
 ## 1. Original system (Node.js, retired)
+
+![Original system (Node.js, retired)](images/diagrams/01-original-system-node-js-retired.svg)
 
 ```mermaid
 flowchart LR
@@ -21,6 +24,8 @@ flowchart LR
 ```
 
 ## 2. Current daily system (XAMPP and Laravel)
+
+![Current daily system (XAMPP and Laravel)](images/diagrams/02-current-daily-system-xampp-and-laravel.svg)
 
 ```mermaid
 flowchart LR
@@ -39,6 +44,8 @@ flowchart LR
 ```
 
 ## 3. Scalable environment (Docker)
+
+![Scalable environment (Docker)](images/diagrams/03-scalable-environment-docker.svg)
 
 ```mermaid
 flowchart TB
@@ -73,6 +80,8 @@ flowchart TB
 
 ## 4. One request, step by step
 
+![One request, step by step](images/diagrams/04-one-request-step-by-step.svg)
+
 ```mermaid
 sequenceDiagram
   participant B as Browser
@@ -96,6 +105,8 @@ sequenceDiagram
 
 ## 5. Load balancing
 
+![Load balancing](images/diagrams/05-load-balancing.svg)
+
 ```mermaid
 flowchart LR
   Q[Request] --> N[nginx]:::new
@@ -113,6 +124,8 @@ flowchart LR
 ```
 
 ## 6. Sign-in works on every copy
+
+![Sign-in works on every copy](images/diagrams/06-sign-in-works-on-every-copy.svg)
 
 ```mermaid
 sequenceDiagram
@@ -132,6 +145,8 @@ sequenceDiagram
 
 ## 7. Redis: shared limits
 
+![Redis: shared limits](images/diagrams/07-redis-shared-limits.svg)
+
 ```mermaid
 flowchart TB
   Q[Sign-in, password reset, upload...] --> P[Any PHP copy]:::new
@@ -150,6 +165,8 @@ flowchart TB
 
 ## 8. Database access
 
+![Database access](images/diagrams/08-database-access.svg)
+
 ```mermaid
 flowchart LR
   A[PHP copies, worker, scheduler]:::new -->|account without table rights<br/>audit log: add only| M[(MySQL 8<br/>71 tables)]:::new
@@ -164,6 +181,8 @@ flowchart LR
 ```
 
 ## 9. Email queue and workers
+
+![Email queue and workers](images/diagrams/09-email-queue-and-workers.svg)
 
 ```mermaid
 flowchart LR
@@ -184,6 +203,8 @@ flowchart LR
 
 ## 10. Who can receive email
 
+![Who can receive email](images/diagrams/10-who-can-receive-email.svg)
+
 ```mermaid
 flowchart LR
   W[Email worker] --> G{Recipient and<br/>database allowed?}
@@ -203,6 +224,8 @@ flowchart LR
 
 ## 11. Uploaded files
 
+![Uploaded files](images/diagrams/11-uploaded-files.svg)
+
 ```mermaid
 flowchart LR
   U[Browser] -->|upload| P[Any PHP copy<br/>type, size, remove author data]:::new
@@ -217,6 +240,8 @@ flowchart LR
 ```
 
 ## 12. Monitoring (optional)
+
+![Monitoring (optional)](images/diagrams/12-monitoring-optional.svg)
 
 ```mermaid
 flowchart LR
@@ -236,6 +261,8 @@ flowchart LR
 
 ## 13. Backup and recovery
 
+![Backup and recovery](images/diagrams/13-backup-and-recovery.svg)
+
 ```mermaid
 flowchart LR
   M[(MySQL)]:::new -->|consistent dump| B[Backup folder<br/>database, files, checksums]:::new
@@ -251,6 +278,8 @@ flowchart LR
 ```
 
 ## 14. Future production (not built)
+
+![Future production (not built)](images/diagrams/14-future-production-not-built.svg)
 
 ```mermaid
 flowchart TB
@@ -270,6 +299,8 @@ flowchart TB
 ```
 
 ## 15. Before and after
+
+![Before and after](images/diagrams/15-before-and-after.svg)
 
 ```mermaid
 flowchart LR

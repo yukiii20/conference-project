@@ -8,6 +8,10 @@ one conference, 100,000 log entries, 300 conferences. Each simulated person open
 (visitors 45%, authors 30%, organisers 15%, administrators 6%, writes 4%), for 22 seconds after an 8-second start. Every run
 had 0% errors.
 
+![Requests answered per second](docs/images/load-throughput.svg)
+
+![Time to answer 95% of requests](docs/images/load-p95.svg)
+
 | Simulated people | XAMPP-style server | 1 copy | 2 copies | 3 copies |
 |---|---|---|---|---|
 | 25 | 19/s, p95 776 ms | 50/s, 35 ms | 51/s, 34 ms | - |
@@ -28,6 +32,8 @@ application memory 187 MB.
 
 ## Improvements made from measurements
 
+![Database time before and after](docs/images/database-time.svg)
+
 | Change | Before | After |
 |---|---|---|
 | "My submissions" query | 41 ms | 0.7 ms |
@@ -41,7 +47,21 @@ One copy before these query changes: 229 requests/s at 250 people with MySQL at 
 
 **Limits of the comparison:** the XAMPP-style server ran on Windows with its own MySQL; the copies ran in Linux containers.
 
+## Redis copy of the public pages (2026-12-05, 2 copies, same data, measured back to back)
+
+| Workload | Cache | 250 people | 500 people | MySQL CPU |
+|---|---|---|---|---|
+| Visitors only | off | 379/s, p95 143 ms | 456/s, p95 633 ms | 132-149% |
+| Visitors only | on | 386/s, p95 127 ms | 382/s, p95 865 ms | 7-9% |
+| Full mix | off | 351/s, p95 504 ms | 381/s, p95 1,175 ms | 343% |
+| Full mix | on | 312/s, p95 415 ms | 337/s, p95 1,151 ms | 282-321% |
+
+Redis answered 72,465 of 72,505 lookups (99.9%), and the answers were byte for byte the same as without it. The cache takes
+nearly all database work away from visitors, but the number of requests answered did not rise: on this computer the PHP
+processes (2 copies with 3 processor cores each) are the limit for these pages, and repeated runs vary by about 10%. **It is
+therefore off by default** (`PUBLIC_CACHE_SECONDS=0`). Turn it on when the database is the shared limit, for example with
+copies on several servers.
+
 ## Not measured
 
-Sign-in under load (limited to 20 attempts per 15 minutes), large uploads under load, and Redis page caching (see
-`SCALABLE_ARCHITECTURE.md`). Repeat with `scripts\run-load-tests.ps1`; baseline: `lab.sh baseline`.
+Sign-in under load (limited to 20 attempts per 15 minutes) and large uploads under load. Repeat with `scripts\run-load-tests.ps1`; baseline: `lab.sh baseline`.
