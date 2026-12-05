@@ -534,6 +534,9 @@ function Get-CmsJobPlan {
     $db = Read-DotEnvValue $envFile 'DB_NAME'
     $pinned = if (Test-Path -LiteralPath $Cms.ExpectedDbFile) { (Get-Content -LiteralPath $Cms.ExpectedDbFile -TotalCount 1).Trim() } else { $null }
     $plan = @{ eligible = $false; reason = ''; jobs = @(); notes = @(); cutoff = $null }
+    # After the cutover the Docker live copy is the only place that may send email or run scheduled jobs.
+    # scripts\restore-xampp-from-live.ps1 removes this marker when going back.
+    if (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'ConferenceCMS\live\cutover.txt')) { $plan.reason = 'the Docker live copy (http://localhost:8080) is the CMS since the cutover'; return $plan }
     if (-not $pinned) { $plan.reason = 'not pinned to the working database (background jobs never run on test databases)'; return $plan }
     if ($pinned -ne $db -or $Cms.WorkingDbNames -notcontains $db) { $plan.reason = "database $db is not the pinned working database"; return $plan }
     $plan.eligible = $true

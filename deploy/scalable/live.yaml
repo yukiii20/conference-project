@@ -6,5 +6,7 @@ services:
   app: { networks: [private, internet] }
   worker: { networks: [private, internet] }
   scheduler: { networks: [private, internet] }
+  # The email catcher belongs to the test copy only; the live copy never starts it.
+  mail-catcher: { profiles: [test-only] }
 networks:
   internet:

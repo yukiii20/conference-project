@@ -1,23 +1,28 @@
-# Remaining tasks (2026-12-05, after preparing the live Docker copy)
+# Remaining tasks (2026-12-05 21:00, Docker cutover prepared and verified, not done)
 
-Read this file first. Your daily application (http://localhost) and the scalable version (http://localhost:8080) both work on
-this computer. **Nothing is public, and it is not ready for public use** until section 2 is done.
+Read this file first, then `LIVE_DOCKER.md`. **Nothing is public, and it is not ready for public use** until section 2 is done.
 
 ## 1. Your tasks now
 
-1. **Email is being refused by Brevo, also in XAMPP.** In Brevo, *Security > Authorised IPs*: add your current IPv4 address,
-   or switch the restriction off (`LIVE_DOCKER.md` section 6). Check with
-   `powershell -ExecutionPolicy Bypass -File scripts\scalable.ps1 -Live email-check` (sends nothing).
-2. **Sign in to the live Docker copy** at http://localhost:8080/super-admin/login with your usual Super Admin email and
-   password, and look around. Do no real work there yet.
-3. **Decide about the cutover.** When you approve, run `scripts\scalable.ps1 -Live cutover` (`LIVE_DOCKER.md` section 4).
-   Until then XAMPP stays your CMS.
-4. **Copy a backup to an external disk.** Every backup is on this disk: `%LOCALAPPDATA%\ConferenceCMS\backups` (XAMPP) and
+1. **Brevo refuses both copies.** In Brevo, *Security > Authorised IPs*, add the IPv4 address `198.51.100.17` (keep the
+   protection on). Check with `powershell -ExecutionPolicy Bypass -File scripts\scalable.ps1 -Live email-check` (sends
+   nothing). This is the only thing blocking the cutover.
+2. **Do new work only in the Docker copy** (http://localhost:8080), where your conference A conference already is. Work done in XAMPP
+   as well would stop the cutover (`LIVE_DOCKER.md` section 3).
+3. **Decide about the conference A convenor invitation** (`LIVE_DOCKER.md` section 5): send it at the cutover (add the invitee to
+   `EMAIL_ALLOWED_RECIPIENTS` first, then cutover with `-NotBefore 2026-12-05T13:36:55Z`), or leave it unsent. The link
+   expires 2026-12-12 13:36 UTC.
+4. **Approve the cutover**: `scripts\scalable.ps1 -Live cutover-check`, then `scripts\scalable.ps1 -Live cutover`
+   (`LIVE_DOCKER.md` section 4). Until then XAMPP stays your official CMS.
+5. **Decide on starting with Windows.** Task `ConferenceCMS-DockerLive` is installed and starts the live copy one minute
+   after sign-in. Keep it (needed to work without XAMPP) or remove it: `scripts\install-live-autostart.ps1 -Remove`. It has
+   not yet been seen working after a real sign-in: after your next restart, check `status-live.bat`.
+6. **Copy a backup to an external disk.** Every backup is on this disk: `%LOCALAPPDATA%\ConferenceCMS\backups` (XAMPP) and
    `%LOCALAPPDATA%\ConferenceCMS\live\backups` (Docker).
-5. **Delete the old copy** `OneDrive\Desktop\conference project`. It holds nothing the new copy lacks.
-6. **Look at onedrive.com.** If that folder was ever uploaded, replace the Brevo key and the database passwords
+7. **Delete the old copy** `OneDrive\Desktop\conference project`. It holds nothing the new copy lacks.
+8. **Look at onedrive.com.** If that folder was ever uploaded, replace the Brevo key and the database passwords
    (`SECURITY_AUDIT.md` section 3), and empty the OneDrive recycle bin.
-7. **If your old public site uses a free Aiven MySQL database, sign in at Aiven and export it.**
+9. **If your old public site uses a free Aiven MySQL database, sign in at Aiven and export it.**
 
 ## 2. Before public use
 

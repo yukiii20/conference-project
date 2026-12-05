@@ -33,6 +33,7 @@ a second.
 
 ```powershell
 node scripts\scalable-test.mjs          # 22 checks: sharing, limits, files, email, failures
+node scripts\scalable-invite-check.mjs  # 6 checks: convenor invitation email, set password, sign in
 powershell -ExecutionPolicy Bypass -File scripts\run-load-tests.ps1 -Label "my test"
 ```
 In Git Bash, `bash scripts/test-lab/lab.sh e2e-docker` runs all 118 browser tests here (`scripts/test-lab/README.md`).

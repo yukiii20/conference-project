@@ -41,7 +41,9 @@ try {
     Write-Host '==> 4. Check and start XAMPP'
     & php (Join-Path $root 'backend-php\scripts\local-db\verify-local.php')
 } finally { Remove-Item -LiteralPath $sql -Force -ErrorAction SilentlyContinue }
+# The marker blocks XAMPP's email worker and scheduler; it must go before XAMPP starts. Kept as a record.
+$marker = Join-Path $env:LOCALAPPDATA 'ConferenceCMS\live\cutover.txt'
+if (Test-Path $marker) { Move-Item -LiteralPath $marker -Destination ($marker -replace '\.txt$', "-ended-$(Get-Date -Format 'yyyyMMdd-HHmmss').txt") -Force }
 Enable-ScheduledTask -TaskName 'ConferenceCMS-XamppMonitor' -ErrorAction SilentlyContinue | Out-Null
 & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'scripts\start-cms.ps1')
-Remove-Item -LiteralPath (Join-Path $env:LOCALAPPDATA 'ConferenceCMS\live\cutover.txt') -Force -ErrorAction SilentlyContinue
 Write-Host 'XAMPP is your CMS again: http://localhost' -ForegroundColor Green

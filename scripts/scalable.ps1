@@ -16,14 +16,15 @@
   scripts\scalable.ps1 restore [-Backup <folder>]     replaces the data of that copy; asks first unless -Force
   scripts\scalable.ps1 -Live migrate                  copies conference_cms_local and its files into the live copy and
                                                      checks every row; email stays off. Never changes the XAMPP database.
+  scripts\scalable.ps1 -Live cutover-check            what the cutover would do, checked now; changes nothing
   scripts\scalable.ps1 -Live cutover                  (only with your approval) LIVE_DOCKER.md section 4
 
   It never touches the XAMPP application, its database or its files. Stopping keeps all data.
   Passwords are generated once and stored in %LOCALAPPDATA%\ConferenceCMS\scalable.
 #>
 [CmdletBinding()]
-param([Parameter(Position = 0)][ValidateSet('start', 'stop', 'restart', 'status', 'scale', 'update', 'rollback', 'backup', 'restore', 'migrate', 'cutover', 'email-check')][string]$Action = 'status',
-      [ValidateRange(1, 4)][int]$Replicas = 0, [switch]$Build, [switch]$Monitoring, [string]$Backup, [switch]$Force, [switch]$Live, [switch]$WaitForDocker)
+param([Parameter(Position = 0)][ValidateSet('start', 'stop', 'restart', 'status', 'scale', 'update', 'rollback', 'backup', 'restore', 'migrate', 'cutover', 'cutover-check', 'email-check')][string]$Action = 'status',
+      [ValidateRange(1, 4)][int]$Replicas = 0, [switch]$Build, [switch]$Monitoring, [string]$Backup, [switch]$Force, [switch]$Live, [switch]$WaitForDocker, [string]$NotBefore)
 
 $Root = Split-Path $PSScriptRoot -Parent
 if ($Live) {
@@ -145,12 +146,19 @@ function Start-Environment {
     $running = @(& $docker ps -q --filter "label=com.docker.compose.project=$Project").Count -gt 0
     if (-not $running) {
         if ($free -lt 1200) { Stop-Script 'Less than 1.2 GB of free memory. Close some programs (browsers use the most) and try again.' }
-        foreach ($port in $Port, $MailPort) {
+        foreach ($port in @($Port) + $(if ($Live) { @() } else { @($MailPort) })) {
             if (Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue) { Stop-Script "Port $port is already used by another program." }
         }
     }
     Initialize-Environment
     if ($Live -and -not (Test-Path (Join-Path $Home_ 'migrated.txt'))) { Stop-Script 'The live copy has no data yet. Run: scripts\scalable.ps1 -Live migrate' }
+    # Only one place may send real email: never start the live worker while the XAMPP worker or scheduler runs.
+    if ($Live -and (Read-Setting 'EMAIL_WORKER_ENABLED') -eq 'true') {
+        $xampp = @(Get-XamppJobs)
+        if ($xampp) { Stop-Script "The XAMPP email worker or scheduler is running ($($xampp -join ', ')). Stop XAMPP first (stop-cms.bat); the live copy was not started." }
+    }
+    # The email catcher is for the test copy only.
+    if ($Live) { Invoke-Compose rm -s -f mail-catcher 2>$null | Out-Null }
     if ($Replicas) { Set-Setting 'APP_REPLICAS' $Replicas }
     if ($Build -or -not (& $docker images -q conference-cms:local) -or -not (& $docker images -q conference-cms-gateway:local)) {
         Write-Host '==> Building the images (several minutes the first time)'
@@ -193,6 +201,73 @@ function Switch-Version {
     Invoke-Compose up -d --no-build --no-deps worker scheduler
     Invoke-Compose up -d --no-build --no-deps gateway
     if (-not (Wait-Healthy 60)) { Stop-Script "$Url does not answer." }
+}
+
+# XAMPP background jobs (email worker, scheduler) and its API, as running processes on this computer.
+function Get-XamppJobs {
+    $found = @(Get-CimInstance Win32_Process -Filter "Name='php.exe'" -ErrorAction SilentlyContinue |
+        Where-Object { [string]$_.CommandLine -match 'emails:work|schedule:work|schedule:run|queue:work' } |
+        ForEach-Object { "PID $($_.ProcessId) " + $(if ([string]$_.CommandLine -match 'emails:work') { 'email worker' } else { 'scheduler' }) })
+    if (Get-NetTCPConnection -State Listen -LocalPort 4237 -ErrorAction SilentlyContinue) { $found += 'XAMPP API on port 4237' }
+    return $found
+}
+
+# The dump the live copy was last made from: the reference for "what changed since".
+function Get-MigrationSource {
+    $kept = Join-Path $Home_ 'migration-source.sql'
+    if (Test-Path $kept) { return $kept }
+    $marker = Join-Path $Home_ 'migrated.txt'
+    if (Test-Path $marker) {
+        $dir = ((Get-Content $marker | Where-Object { $_ -like 'source=*' }) -replace '^source=', '')
+        $dump = Join-Path $dir "$Db.sql"
+        if ($dir -and (Test-Path $dump)) { Copy-Item $dump $kept; return $kept }
+    }
+    return $null
+}
+
+# A fresh dump of the live copy's database, as a file on this computer.
+function Export-LiveDatabase {
+    $dir = Join-Path $Home_ 'compare'; New-Item -ItemType Directory -Force -Path $dir | Out-Null
+    $file = Join-Path $dir 'live-now.sql'
+    Invoke-Compose exec -T mysql sh -c "MYSQL_PWD=`$MYSQL_ROOT_PASSWORD mysqldump -uroot --single-transaction --triggers --no-tablespaces --set-gtid-purged=OFF --hex-blob --default-character-set=utf8mb4 $Db > /tmp/live-now.sql"
+    if ($LASTEXITCODE -ne 0) { Stop-Script 'The live database could not be read.' }
+    Invoke-Compose cp mysql:/tmp/live-now.sql $file
+    Invoke-Compose exec -T mysql rm -f /tmp/live-now.sql
+    return $file
+}
+
+# Tables whose content differs between two dumps, compared in a throwaway MySQL without network.
+# Sign-in sessions and sign-in bookkeeping do not count (deploy/scalable/compare-data.sh).
+function Compare-Data([string]$A, [string]$B) {
+    $name = 'cms-compare-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
+    $script = Join-Path $Root 'deploy\scalable\compare-data.sh'
+    & $docker run -d --name $name --network none -e "MYSQL_ROOT_PASSWORD=$(New-Password)" -v "${A}:/a.sql:ro" -v "${B}:/b.sql:ro" -v "${script}:/compare.sh:ro" `
+        mysql:8.0 --innodb-buffer-pool-size=64M --performance-schema=OFF --skip-log-bin | Out-Null
+    if ($LASTEXITCODE -ne 0) { Stop-Script 'The comparison database could not be started.' }
+    try { $out = @(& $docker exec $name bash /compare.sh 2>&1); $rc = $LASTEXITCODE } finally { & $docker rm -f $name 2>$null | Out-Null }
+    $summary = $out | Where-Object { "$_" -like 'compared *' }
+    if ($rc -ne 0 -or -not $summary -or [int]("$summary" -replace '\D', '') -lt 70) { $out | Out-Host; Stop-Script 'The comparison failed; nothing was changed.' }
+    return @($out | Where-Object { "$_" -match '^[a-z_0-9]+$' })
+}
+
+# Decides which data the live copy keeps at the cutover. XAMPP and the live copy started equal (the migration
+# source); whichever side has real changes since then wins. If both have, nothing is decided automatically.
+function Get-CutoverPlan {
+    $source = Get-MigrationSource
+    if (-not $source) { Stop-Script 'The live copy has no recorded source. Run: scripts\scalable.ps1 -Live migrate' }
+    Write-Host '==> Fresh backup of conference_cms_local (read only)'
+    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Root 'backend-php\scripts\local-db\backup.ps1') | Out-Host
+    if ($LASTEXITCODE -ne 0) { Stop-Script 'The XAMPP backup failed; nothing was changed.' }
+    $xBackup = (Get-ChildItem (Join-Path $env:LOCALAPPDATA 'ConferenceCMS\backups') -Directory | Sort-Object Name | Select-Object -Last 1).FullName
+    $xDump = Join-Path $xBackup "$Db.sql"
+    Write-Host '==> Comparing XAMPP and the live copy with the copy made on' (Get-Item $source).LastWriteTime.ToString('yyyy-MM-dd HH:mm')
+    $liveDump = Export-LiveDatabase
+    $xChanged = Compare-Data $source $xDump
+    $lChanged = Compare-Data $source $liveDump
+    Write-Host "    XAMPP changed since then:     $(if ($xChanged) { $xChanged -join ', ' } else { 'nothing' })"
+    Write-Host "    live copy changed since then: $(if ($lChanged) { $lChanged -join ', ' } else { 'nothing' })"
+    $decision = if (-not $xChanged) { 'keep-live' } elseif (-not $lChanged) { 'copy-xampp' } else { 'conflict' }
+    return @{ decision = $decision; xampp = $xChanged; live = $lChanged; xamppBackup = $xBackup }
 }
 
 # Copies the XAMPP database and its uploaded files into the live copy and proves the copy is identical.
@@ -265,25 +340,100 @@ function Invoke-Migration {
         if (-not $ok) { Stop-Script 'Some files were not copied correctly.' }
     }
     Write-Host "    $files file(s)"
+    Copy-Item $dump (Join-Path $Home_ 'migration-source.sql') -Force   # backups of XAMPP are pruned; this reference is not
     Write-Utf8 (Join-Path $Home_ 'migrated.txt') "$(Get-Date -Format o)`nsource=$source`nfiles=$files`n"
     Write-Host 'The live copy now holds an identical copy of your data. Email is still off.' -ForegroundColor Green
 }
 
+# A backup of this copy's database and files, with checksums. Returns its folder.
+function Invoke-Backup {
+    $name = Get-Date -Format 'yyyyMMdd-HHmmss'; $dir = Join-Path $Home_ "backups\$name"
+    New-Item -ItemType Directory -Force -Path $dir | Out-Null
+    # Dump and archive inside the containers, then copy: PowerShell pipes would damage the bytes.
+    Invoke-Compose exec -T mysql sh -c "MYSQL_PWD=`$MYSQL_ROOT_PASSWORD mysqldump -uroot --single-transaction --triggers --hex-blob --set-gtid-purged=OFF $Db | gzip > /tmp/db.sql.gz && gzip -t /tmp/db.sql.gz"
+    if ($LASTEXITCODE -ne 0) { Stop-Script 'The database backup failed.' }
+    Invoke-Compose cp mysql:/tmp/db.sql.gz "$dir\database.sql.gz"
+    & $docker run --rm --network none -v ${Project}_storage-data:/data:ro -v "${dir}:/out" --user root conference-cms:local tar --xattrs --xattrs-include=user.* -czf /out/files.tar.gz -C /data .
+    if ($LASTEXITCODE -ne 0) { Stop-Script 'The file backup failed.' }
+    Get-ChildItem $dir\*.gz | ForEach-Object { "$((Get-FileHash $_).Hash)  $($_.Name)" } | Set-Content "$dir\SHA256SUMS.txt"
+    Get-ChildItem (Join-Path $Home_ 'backups') -Directory | Sort-Object Name -Descending | Select-Object -Skip 7 | Remove-Item -Recurse -Force
+    Write-Host "Backup: $dir" -ForegroundColor Green
+    return $dir
+}
+
+# Restores a backup's database into a throwaway MySQL and proves it equals the live database now.
+function Test-Backup([string]$Dir) {
+    $sql = Join-Path $Home_ 'compare\backup-check.sql'
+    New-Item -ItemType Directory -Force -Path (Split-Path $sql) | Out-Null
+    $in = [IO.Compression.GZipStream]::new([IO.File]::OpenRead("$Dir\database.sql.gz"), [IO.Compression.CompressionMode]::Decompress)
+    $out = [IO.File]::Create($sql); $in.CopyTo($out); $out.Close(); $in.Close()
+    $diff = Compare-Data $sql (Export-LiveDatabase)
+    Remove-Item -LiteralPath $sql -Force
+    if ($diff) { Stop-Script "The backup in $Dir does not restore to the same data ($($diff -join ', '))." }
+    Write-Host '    restored in a separate MySQL: identical to the live database' -ForegroundColor Green
+}
+
+# Email in the live copy that is queued or waiting for a retry. After the cutover only email queued at or after
+# EMAIL_WORKER_NOT_BEFORE is sent; older rows stay unsent.
+function Show-WaitingEmail {
+    Send-Compose "SELECT template_key, status, DATE_FORMAT(queued_at, '%Y-%m-%d %H:%i UTC') FROM email_logs WHERE status IN ('queued','failed','sending') ORDER BY queued_at" `
+        exec -T mysql sh -c "MYSQL_PWD=`$MYSQL_ROOT_PASSWORD mysql -uroot -N $Db" | ForEach-Object { "    $_" }
+}
+
 # The switch from XAMPP to the live Docker copy. Run only after you approved it (LIVE_DOCKER.md section 4).
-function Invoke-Cutover {
+# -CheckOnly (scalable.ps1 -Live cutover-check) runs every check and changes nothing.
+function Invoke-Cutover([switch]$CheckOnly) {
     if (-not $Live) { Stop-Script 'cutover is only for the live copy (-Live).' }
-    Write-Host 'This makes the Docker copy your CMS: XAMPP stops, your data is copied once more, and email is switched on.'
+    if (Test-Path (Join-Path $Home_ 'cutover.txt')) { Stop-Script 'The cutover was already done: the live copy is your CMS.' }
+    if (-not @(Invoke-Compose ps -q mysql)) { Stop-Script 'The live copy is not running. Start it first: start-live.bat' }
+    $cutFrom = if ($NotBefore) { [DateTimeOffset]::Parse($NotBefore).UtcDateTime } else { $null }
+    if ($cutFrom -and $cutFrom -gt (Get-Date).ToUniversalTime()) { Stop-Script '-NotBefore must be in the past.' }
+
+    Write-Host '==> 1. Brevo: key and sender accepted from this computer? (sends nothing)'
+    Invoke-Compose run --rm --no-deps -e EMAIL_MODE=brevo app php artisan emails:check --provider
+    $brevoOk = $LASTEXITCODE -eq 0
+    Write-Host '==> 2. Which data the live copy keeps'
+    $plan = Get-CutoverPlan
+    Write-Host '==> 3. Email in the live copy that has not been sent'
+    Show-WaitingEmail
+    Write-Host "    After the cutover only email queued from $(if ($cutFrom) { $cutFrom.ToString('yyyy-MM-dd HH:mm:ss') + ' UTC' } else { 'the cutover moment' }) on is sent; anything older stays unsent."
+    Write-Host '==> 4. XAMPP background jobs running now'
+    $jobs = @(Get-XamppJobs); Write-Host "    $(if ($jobs) { $jobs -join ', ' } else { 'none' })"
+
+    $what = switch ($plan.decision) {
+        'keep-live'  { 'keep the live copy''s data (XAMPP has nothing new since the copy)' }
+        'copy-xampp' { 'copy XAMPP''s data into the live copy (the live copy has nothing new)' }
+        'conflict'   { 'NOTHING: both XAMPP and the live copy have changes; they must be merged by hand first' }
+    }
+    Write-Host "`nThe cutover would: stop XAMPP; $what; back up the live copy and prove the backup restores; switch email on (Brevo, $((Read-Setting 'EMAIL_ALLOWED_RECIPIENTS').Split(',').Where({ $_.Trim() }).Count) allowed recipient(s), daily limit unchanged)."
+    if (-not $brevoOk) { Write-Host 'PROBLEM  Brevo does not accept the key or sender from this computer; the cutover would stop.' -ForegroundColor Red }
+    if ($plan.decision -eq 'conflict') { Write-Host 'PROBLEM  Both sides changed; the cutover would stop.' -ForegroundColor Red }
+    if ($CheckOnly) { Write-Host 'Check only: nothing was changed.'; if (-not $brevoOk -or $plan.decision -eq 'conflict') { exit 1 }; return }
+    if (-not $brevoOk -or $plan.decision -eq 'conflict') { Stop-Script 'Nothing was changed.' }
+
+    Write-Host "`nThis makes the Docker copy your CMS. XAMPP stops (its database and files are kept for going back)."
     if ((Read-Host 'Type CUTOVER to continue') -cne 'CUTOVER') { Write-Host 'Nothing was changed.'; exit 0 }
-    Write-Host '==> Stopping the XAMPP application (its database and files stay as they are)'
+
+    Write-Host '==> Stopping the XAMPP application'
     try { Stop-ScheduledTask -TaskName 'ConferenceCMS-XamppMonitor' -ErrorAction Stop; Disable-ScheduledTask -TaskName 'ConferenceCMS-XamppMonitor' -ErrorAction Stop | Out-Null }
     catch { Write-Host '    The XAMPP monitor could not be paused. Do not start Apache again until this is finished.' -ForegroundColor Yellow }
     & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Root 'scripts\stop-cms.ps1') | Out-Host
-    Invoke-Migration
-    # Only email queued from now on can be sent: nothing copied from XAMPP is sent again.
+    for ($i = 0; $i -lt 30 -and @(Get-XamppJobs).Count; $i++) { Start-Sleep 2 }
+    $left = @(Get-XamppJobs)
+    if ($left) { Stop-Script "XAMPP is still running ($($left -join ', ')). Email was NOT switched on. Stop it, then run the cutover again; or restart XAMPP: Enable-ScheduledTask ConferenceCMS-XamppMonitor; start-cms.bat" }
+
+    Write-Host '==> Checking the data again now that XAMPP is stopped'
+    $final = Get-CutoverPlan
+    if ($final.decision -ne $plan.decision) { Stop-Script "The data changed during the check ($($final.decision)). Email was NOT switched on; XAMPP is stopped. Restart it with: Enable-ScheduledTask ConferenceCMS-XamppMonitor; start-cms.bat" }
+    Write-Host '==> Backup of the live copy before anything changes'
+    Test-Backup (Invoke-Backup)
+    if ($final.decision -eq 'copy-xampp') { Invoke-Migration }
+    # Only email queued from now on (or from -NotBefore) can be sent: nothing older is sent again.
+    $cut = if ($cutFrom) { $cutFrom } else { (Get-Date).ToUniversalTime() }
     Set-Setting 'EMAIL_MODE' 'brevo'
     Set-Setting 'EMAIL_WORKER_ENABLED' 'true'
-    Set-Setting 'EMAIL_WORKER_NOT_BEFORE' ((Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ'))
-    Write-Utf8 (Join-Path $Home_ 'cutover.txt') "$(Get-Date -Format o)`n"
+    Set-Setting 'EMAIL_WORKER_NOT_BEFORE' $cut.ToString('yyyy-MM-ddTHH:mm:ss.fffZ')
+    Write-Utf8 (Join-Path $Home_ 'cutover.txt') "$(Get-Date -Format o)`ndata=$($final.decision)`nxampp-backup=$($final.xamppBackup)`n"
     Start-Environment
     Invoke-Compose exec -T app php artisan emails:check --provider
     Write-Host "`nDone: your CMS is $Url. To go back: scripts\restore-xampp-from-live.ps1 (LIVE_DOCKER.md section 5)." -ForegroundColor Green
@@ -292,8 +442,19 @@ function Invoke-Cutover {
 if ($Action -notin 'start', 'migrate' -and -not (Test-Path $EnvFile)) { Write-Host 'The scalable environment has not been created yet. Run start-scalable.bat.'; exit 0 }
 switch ($Action) {
     'start'   { Start-Environment }
-    'migrate' { if (Test-Path (Join-Path $Home_ 'cutover.txt')) { Stop-Script 'The live copy is your CMS since the cutover; migrate would replace its data with the old XAMPP data.' }; Invoke-Migration; Start-Environment }
+    'migrate' {
+        if (Test-Path (Join-Path $Home_ 'cutover.txt')) { Stop-Script 'The live copy is your CMS since the cutover; migrate would replace its data with the old XAMPP data.' }
+        # Never replace work done in the live copy without being asked twice.
+        $source = Get-MigrationSource
+        if ($source) {
+            if (-not @(Invoke-Compose ps -q mysql)) { Stop-Script 'Start the live copy first (start-live.bat): its data must be checked before it is replaced.' }
+            $changed = Compare-Data $source (Export-LiveDatabase)
+            if ($changed -and -not $Force) { Stop-Script "The live copy has its own changes ($($changed -join ', ')); migrate would delete them. Nothing was changed. Back it up first (-Live backup) and add -Force if that is really what you want." }
+        }
+        Invoke-Migration; Start-Environment
+    }
     'cutover' { Invoke-Cutover }
+    'cutover-check' { Invoke-Cutover -CheckOnly }
     # Asks Brevo whether the key and sender are accepted from this computer. Sends nothing.
     'email-check' { Invoke-Compose run --rm --no-deps -e EMAIL_MODE=brevo app php artisan emails:check --provider }
     'stop'    { Invoke-Compose --profile monitoring --profile load stop; Write-Host 'Stopped. Data is kept.' }
@@ -323,19 +484,7 @@ switch ($Action) {
         $ids = @(Invoke-Compose ps -q); if ($ids) { & $docker stats --no-stream --format 'table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}' $ids }
         try { Write-Host "`n$Url/api/health: $((Invoke-WebRequest "$Url/api/health" -UseBasicParsing -TimeoutSec 5).Content)" } catch { Write-Host "`n$Url does not answer." -ForegroundColor Yellow }
     }
-    'backup'  {
-        $name = Get-Date -Format 'yyyyMMdd-HHmmss'; $dir = Join-Path $Home_ "backups\$name"
-        New-Item -ItemType Directory -Force -Path $dir | Out-Null
-        # Dump and archive inside the containers, then copy: PowerShell pipes would damage the bytes.
-        Invoke-Compose exec -T mysql sh -c "MYSQL_PWD=`$MYSQL_ROOT_PASSWORD mysqldump -uroot --single-transaction --triggers --hex-blob --set-gtid-purged=OFF $Db | gzip > /tmp/db.sql.gz && gzip -t /tmp/db.sql.gz"
-        if ($LASTEXITCODE -ne 0) { Stop-Script 'The database backup failed.' }
-        Invoke-Compose cp mysql:/tmp/db.sql.gz "$dir\database.sql.gz"
-        & $docker run --rm --network none -v ${Project}_storage-data:/data:ro -v "${dir}:/out" --user root conference-cms:local tar --xattrs --xattrs-include=user.* -czf /out/files.tar.gz -C /data .
-        if ($LASTEXITCODE -ne 0) { Stop-Script 'The file backup failed.' }
-        Get-ChildItem $dir\*.gz | ForEach-Object { "$((Get-FileHash $_).Hash)  $($_.Name)" } | Set-Content "$dir\SHA256SUMS.txt"
-        Get-ChildItem (Join-Path $Home_ 'backups') -Directory | Sort-Object Name -Descending | Select-Object -Skip 7 | Remove-Item -Recurse -Force
-        Write-Host "Backup: $dir" -ForegroundColor Green
-    }
+    'backup'  { $dir = Invoke-Backup; if ($Live) { Test-Backup $dir } }
     'restore' {
         if (-not $Backup) { $Backup = (Get-ChildItem (Join-Path $Home_ 'backups') -Directory | Sort-Object Name | Select-Object -Last 1).FullName }
         if (-not $Backup -or -not (Test-Path "$Backup\database.sql.gz")) { Stop-Script 'No backup found.' }
