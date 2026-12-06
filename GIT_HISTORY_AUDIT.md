@@ -207,7 +207,7 @@ bundles in `%LOCALAPPDATA%\ConferenceCMS\git-recovery-20261206` are kept until y
 ## 9. Pre-publication audit for the public repository (2026-12-06)
 
 Decision: the repository stays **public** (portfolio). Audited: the current files, and every object (commit, file) that a
-push of `php-backend` would add to GitHub (196 commits, 2,632 objects; `origin/php-backend` is an ancestor, so the push
+push of `php-backend` would add to GitHub (202 commits including this audit; 2,632 objects scanned before the last six documentation commits, which were scanned as current files; `origin/php-backend` is an ancestor, so the push
 is a fast-forward and overwrites nothing).
 
 | Check | Result |
