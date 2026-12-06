@@ -61,3 +61,20 @@ back. Real email delivery is confirmed. Every real person now receives their ema
 - PDF certificates and badges use fonts without Nepali (Devanagari) letters, so such names will not print correctly.
 - The members list and audience report load everybody at once: 2 MB for 8,000 people.
 - Registering with an address that already has an account reveals that it exists (accepted trade-off).
+
+## 5. Status after the final tasks (2026-12-06, late)
+
+Done with your approval: credentials rotated (old password refused by MySQL), automatic daily backup installed and
+verified, the four commits with a team member's address cleaned (22 unpushed commits rewritten, nothing pushed),
+`AGENTS.md` updated, public IP addresses masked in the current files.
+
+Still waiting for you:
+1. **Approve the retry of email #53**: convenor invitation for the invitee (x***@gmail.com), conference conference B
+   (code 22). It sends one email with a new link (the old link stops working). The link opens only on this computer.
+2. **Render / Aiven:** only if the Aiven password ever equalled the leaked local one (or the leaked session secret was typed
+   into Render): reset it there (`GIT_HISTORY_AUDIT.md` section 4). I cannot see those services.
+3. **Optional:** remove the public IP addresses from older unpushed commits too (a second rewrite of `php-backend`).
+4. **Delete the Git recovery bundle** (`%LOCALAPPDATA%\ConferenceCMS\git-recovery-20261206`) once you are happy with the
+   cleaned history.
+5. **External backup disk:** when you have one, `scripts\install-live-backup-task.ps1 -At 13:00 -CopyTo <drive>:\cms-backups`.
+6. The conference A invitation (#51) stays held; its link expires 2026-12-12 13:36 UTC.

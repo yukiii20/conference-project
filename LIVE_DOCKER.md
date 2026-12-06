@@ -168,7 +168,7 @@ against the operational copy.
 | Update after a code change | test first (`scripts\scalable.ps1 update` + tests), then `scripts\scalable.ps1 -Live update`; undo with `-Live rollback` |
 | Test copy | `start-scalable.bat` / `stop-scalable.bat`, http://localhost:8090, caught email http://localhost:8026 |
 | Start with Windows | task `ConferenceCMS-DockerLive` is installed (since 2026-12-05). Remove with `scripts\install-live-autostart.ps1 -Remove` |
-| Daily automatic backup | prepared, **not installed**: `scripts\install-live-backup-task.ps1` (`DISASTER_RECOVERY.md` section 0) |
+| Daily automatic backup | **installed** (task `ConferenceCMS-LiveBackup`, 13:00 daily; result in `status-live.bat`); details `DISASTER_RECOVERY.md` section 0 |
 
 Backups are in `%LOCALAPPDATA%\ConferenceCMS\live\backups`, on the same disk. Copy them to an external disk.
 

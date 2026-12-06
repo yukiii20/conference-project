@@ -189,3 +189,18 @@ and for team collaboration once the schema-package decision is made.
 
 Commits this round: `e512f75` (email policy, invitations, retry), `1bb6b44` (Docker setting), `e7425c7` (schema), `2b5efef`
 (team setup), `d147bbd`/`48d946d` (history audit), and the commit containing this section.
+
+## 15. Final tasks (2026-12-06, late)
+
+| Area | Status |
+|---|---|
+| Brevo | **Verified**: key accepted from the new IPv4; recipient policy `open` in force on the operational copy only |
+| Email #53 | details verified (convenor invitation, conference B); **retry awaits your approval** |
+| Leaked credentials (H-1) | **Rotated and verified**: only reuse was `server/.env` (project and old OneDrive copy); old password refused by MySQL; Docker and XAMPP unaffected. Render/Aiven: your check (`GIT_HISTORY_AUDIT.md` section 4) |
+| Git privacy | **Done**: protected recovery bundle; 22 unpushed commits rewritten; final code identical; no object contains the address; re-audit clean except H-1 (rotated) and public IPs in older unpushed commits (masked in current files) |
+| Automatic backups | **Installed and verified** (daily 13:00; database and files verified on every run; retention 14 plus KEEP; recovery info; failure recorded) |
+| `AGENTS.md` | updated: sanitized schema and reference rows allowed; real data, contacts, credentials, hashes, private documents and dumps forbidden |
+| Operational services | **Verified**: 8 containers healthy, health OK, pages and sign-in answer, worker heartbeat current, scheduler running, database connected; PHPUnit 93/93 |
+
+**Not production-ready** (unchanged): one computer, localhost email links, gmail.com sender, dynamic home IP for Brevo, no
+off-site backup or external monitoring yet.

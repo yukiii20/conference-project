@@ -92,3 +92,46 @@ is refused** by MySQL, neither file contains the old value. The operational Dock
   redeploy). If they were always different, nothing is needed.
 
 **Step 2 (M-1) done:** see section 5.
+
+## 5. History cleanup done (2026-12-06, with your approval)
+
+- **Recovery copy first:** `%LOCALAPPDATA%\ConferenceCMS\git-recovery-20261206\conference-project-all-refs.bundle` (every
+  branch and tag, `git bundle verify` okay), in a folder only your account, SYSTEM and administrators can open. It still
+  contains the address: delete it once you are satisfied with the cleaned history.
+- **Rewritten:** only the 22 unpushed commits of `php-backend` from the first one that contained the address. In each, only
+  the files containing it were changed (`x***@gmail.com`). No published branch was touched; nothing was pushed.
+- **Proof:** the final code is byte-identical to before (`git diff` empty); every commit keeps its message, author and date;
+  `git fsck` clean; after removing Git's own backup reference and expiring the reflog, **no object in the repository**
+  (reachable or not) contains the address.
+- **Re-audit after the rewrite:** no keys, tokens or real-length secrets; the only secret pair is H-1 (pushed in
+  `609530b`, now rotated and refused). Real names in `src/content/team.ts` are the published team credits (intended).
+  This computer's public IP addresses appeared in documents and a test fixture; they are **masked in the current files**
+  (example addresses), but **remain in older unpushed commits** of `php-backend` (25 lines). Removing them from history
+  would need the same kind of rewrite: your decision.
+
+**Commit ids changed by the rewrite** (reports written earlier quote the old ids):
+
+| Old | New | Commit |
+|---|---|---|
+| `451834e` | `9a89488` | Cutover to the live Docker copy done; non-interactive cutover confirma |
+| `da9d2bd` | `0e632e1` | XAMPP backups: keep every backup unless -Keep N is given |
+| `a966c80` | `3677629` | Docs: mask a team member's email address |
+| `5c6d24b` | `567dc62` | Daily operation: logs and queue commands, backup copy to another disk, |
+| `da4eaa2` | `2b06cb5` | Team setup, contribution rules, current architecture, backup strategy; |
+| `2f68033` | `e873b1d` | Public deployment plan (mandatory vs optional), supervisor demo guide, |
+| `bdd90c4` | `293bce6` | Home page: decide which conferences have finished by the platform date |
+| `c5f6b6b` | `18f892b` | Sign-up: skip the conference picker once the preselected conference ha |
+| `2dca698` | `eb01fb4` | Contract suite: compare email-log answers without the intentional PHP- |
+| `29849d6` | `b1125cb` | Security probe: Fetch Metadata check, app-page fallback and the 5-per- |
+| `bd37e9c` | `5e16a7c` | Gateway also on IPv6 loopback: 'localhost' connections no longer wait  |
+| `1b44a6f` | `9d81f94` | Final verification report, verified daily commands, current open decis |
+| `e512f75` | `47b62b8` | Email: open recipients for the operational copy only; convenor invitat |
+| `1bb6b44` | `4d9b3f9` | Docker: recipient policy setting (test copy always allow-list; live co |
+| `e7425c7` | `21de52b` | Database structure and non-sensitive reference rows in Git (database-s |
+| `2b5efef` | `6cb5784` | Team setup: database structure comes from Git, server/ packages needed |
+| `d147bbd` | `1d0b105` | Git history audit: one pushed secret pair (rotate), one unpushed perso |
+| `48d946d` | `fe0057f` | Git history audit: mask the address that the previous commit repeated  |
+| `25f9277` | `384f867` | Docs: real delivery confirmed, recipient policy, invitation retry, IP  |
+| `090f547` | `fc90dcc` | Backups: recovery information, file-archive verification, 14-day reten |
+| `4f6eb6a` | `073968c` | AGENTS.md: sanitized schema and non-sensitive reference rows may be co |
+| `9b4c56c` | `c73087f` | Docs: credentials rotated (Render/Aiven decision documented), automati |
