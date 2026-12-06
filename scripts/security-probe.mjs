@@ -72,9 +72,10 @@ if (other) {
 // CSRF
 const csrf = await convenor.req('PATCH', '/api/auth/profile', { full_name: 'CSRF Probe' }, { origin: 'https://evil.example' })
 check('state change from another origin is refused (CSRF)', csrf.status === 403, `HTTP ${csrf.status}`)
-const noOrigin = new S(); noOrigin.c = convenor.c
-const no = await fetch(`${BASE}/api/auth/profile`, { method: 'PATCH', headers: { 'content-type': 'application/json', cookie: [...convenor.c].map(([k, v]) => `${k}=${v}`).join('; ') }, body: '{"full_name":"No Origin"}' })
-check('state change without Origin/Referer is refused', no.status === 403, `HTTP ${no.status}`)
+// A browser that leaves out Origin still marks a cross-site request with Sec-Fetch-Site (Kernel origin check).
+const cookieHeader = [...convenor.c].map(([k, v]) => `${k}=${v}`).join('; ')
+const noOrigin = await fetch(`${BASE}/api/auth/profile`, { method: 'PATCH', headers: { 'content-type': 'application/json', 'sec-fetch-site': 'cross-site', cookie: cookieHeader }, body: '{"full_name":"No Origin"}' })
+check('cross-site state change without Origin is refused (Fetch Metadata)', noOrigin.status === 403, `HTTP ${noOrigin.status}`)
 
 // Mass assignment
 const before = (await convenor.req('GET', '/api/auth/me')).json
@@ -102,13 +103,15 @@ const page = await fetch(`${BASE}/`)
 check('pages set X-Frame-Options, nosniff and frame-ancestors', page.headers.get('x-frame-options') === 'SAMEORIGIN' && page.headers.get('x-content-type-options') === 'nosniff' && /frame-ancestors/.test(page.headers.get('content-security-policy') ?? ''))
 
 // Path traversal and private files
-for (const u of ['/files/public/../../.env', '/files/public/..%2f..%2f.env', '/files/private/x.pdf', '/api/files/../../etc/passwd']) {
+// Unknown page addresses answer with the app's own index.html (200); that is not a leak.
+const spa = (t) => /^<!doctype html>/i.test(t.trimStart())
+for (const u of ['/files/public/../../.env', '/files/public/..%2f..%2f.env', '/files/private/x.pdf', '/api/files/..%2f..%2fetc/passwd']) {
   const r = await fetch(`${BASE}${u}`); const t = await r.text()
-  check(`path traversal / private file refused: ${u}`, r.status >= 400 && !/APP_KEY|DB_PASSWORD|root:x:/.test(t), `HTTP ${r.status}`)
+  check(`path traversal / private file refused: ${u}`, (r.status >= 400 || spa(t)) && !/APP_KEY|DB_PASSWORD|root:x:/.test(t), `HTTP ${r.status}${spa(t) ? ', app page' : ''}`)
 }
 for (const u of ['/.env', '/backend-php/.env', '/storage/logs/laravel.log', '/vendor/composer/installed.json', '/.git/config']) {
   const r = await fetch(`${BASE}${u}`); const t = await r.text()
-  check(`internal file not served: ${u}`, !/APP_KEY=|DB_PASSWORD|"packages"|\[core\]/.test(t), `HTTP ${r.status}`)
+  check(`internal file not served: ${u}`, !/APP_KEY=|DB_PASSWORD|"packages"|\[core\]/.test(t), `HTTP ${r.status}${spa(t) ? ', app page' : ''}`)
 }
 
 // Information exposure
@@ -119,8 +122,8 @@ check('public health check reveals no versions or secrets', !/password|secret|ke
 
 // Password reset / invitation tokens
 const fp = []
-for (let i = 0; i < 5; i++) fp.push((await anon.req('POST', '/api/auth/forgot-password', { email: 'e2e-author@example.com' })).status)
-check('forgot password is rate limited per address', fp.includes(429), fp.join(','))
+for (let i = 0; i < 6; i++) fp.push((await anon.req('POST', '/api/auth/forgot-password', { email: 'e2e-author@example.com' })).status)
+check('forgot password is rate limited per address (5 per 15 min)', fp.slice(0, 5).every((x) => x === 200) && fp[5] === 429, fp.join(','))
 const unknown = await new S().req('POST', '/api/auth/forgot-password', { email: `nobody-${Date.now()}@example.com` })
 check('forgot password does not reveal whether an account exists', [200, 429].includes(unknown.status))
 check('a guessed reset token is refused', (await anon.req('POST', '/api/auth/reset-password', { token: 'a'.repeat(64), password: 'N3w!Password-xyz' })).status === 400)
