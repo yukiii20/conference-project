@@ -84,7 +84,8 @@ const egress = dc('exec', '-T', 'app', 'php', '-r', "echo @fsockopen('api.brevo.
 check('application containers cannot reach the internet or Brevo', egress === 'closed', egress)
 check('no Brevo key in any container', !dc('ps', '-aq').split(/\s+/).some((id) => /BREVO_API_KEY=[^"]|xkeysib/.test(raw('inspect', id))))
 const ports = raw('ps', '--filter', 'label=com.docker.compose.project=cms-scalable', '--format', '{{.Ports}}')
-check('only loopback ports are published', !/(0\.0\.0\.0|\[::\]):\d+->/.test(ports), [...ports.matchAll(/127\.0\.0\.1:\d+/g)].map((m) => m[0]).join(' '))
+const published = [...ports.matchAll(/([0-9.]+|\[[0-9a-f:]*\]):(\d+)->/g)].map((m) => `${m[1]}:${m[2]}`)
+check('only loopback ports are published (127.0.0.1 and ::1)', published.length > 0 && published.every((p) => /^(127\.0\.0\.1|\[::1\]):/.test(p)), published.join(' '))
 
 // Failures
 async function during(action, seconds) {
