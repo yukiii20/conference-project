@@ -1,5 +1,7 @@
 // Shared types and pure helpers for the public home page.
 
+import { kathmanduToday } from '../../../lib/datetime'
+
 export type Conference = {
   id: string
   slug: string
@@ -67,9 +69,9 @@ export function initials(name: string): string {
   return (words.slice(0, 2).map((w) => w[0]).join('') || '?').toUpperCase()
 }
 
+/** Today's platform (Kathmandu) date, YYYY-MM-DD: conference dates are platform dates, whatever the visitor's time zone. */
 export function todayDateString() {
-  const now = new Date()
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+  return kathmanduToday()
 }
 
 export type WindowState = 'open' | 'upcoming' | 'closed' | 'none'
