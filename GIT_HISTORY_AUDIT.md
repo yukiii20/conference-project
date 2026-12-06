@@ -145,9 +145,9 @@ prints whether it equals the leaked one from commit `609530b`.
 cd C:\Users\ADMIN\Projects\conference-project
 $leaked = @{}; git show 609530b:server/.env.example | ForEach-Object { if ($_ -match '^(DB_PASSWORD|SESSION_SECRET)=(.*)$') { $leaked[$Matches[1]] = $Matches[2].Trim() } }
 function Test-Leaked([string]$Name) {
-  $s = Read-Host "Paste the $Name value from Render/Aiven (hidden)" -AsSecureString
+  $s = Read-Host "Paste the ${Name} value from Render/Aiven (hidden)" -AsSecureString
   $plain = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))
-  if ($plain -ceq $leaked[$Name]) { "$Name: SAME as the leaked value - change it" } else { "$Name: different - nothing to do" }
+  if ($plain -ceq $leaked[$Name]) { "${Name}: SAME as the leaked value - change it" } else { "${Name}: different - nothing to do" }
 }
 Test-Leaked DB_PASSWORD      # value from Render > your service > Environment > DB_PASSWORD (or Aiven > service > Users)
 Test-Leaked SESSION_SECRET   # value from Render > your service > Environment > SESSION_SECRET
