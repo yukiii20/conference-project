@@ -99,6 +99,7 @@ No missing or broken trigger was found; no new email type was added.
 | 2026-12-06 08:24 | cutover rehearsal | refused (IPv4) |
 | 2026-12-06 08:40 | cutover rehearsal, after you reported authorising the IPv4 address | refused (`198.51.100.17`); data, Super Admin, files, code and queue all ready |
 | 2026-12-06 08:57 | live Docker copy | refused (`198.51.100.17`) |
+| 2026-12-06 09:06 | live Docker copy and XAMPP | **key accepted, sender verified**; full `cutover-check` passes (exit 0) |
 
 ## 5. The stuck convenor invitation (root cause, from evidence)
 

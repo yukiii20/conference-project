@@ -5,10 +5,9 @@ Email: `EMAIL_SYSTEM_GUIDE.md` (how it works), `EMAIL_TROUBLESHOOTING.md`, `EMAI
 
 ## 1. Your tasks now
 
-1. **Brevo still refuses this computer (checked 2026-12-06 08:00, and again 08:40 and 08:57 UTC after you reported adding it).** In Brevo, *Security > Authorised IPs*, add the IPv4
-   address `198.51.100.17` (keep the protection on). XAMPP and Docker now both use IPv4, so this one address fixes both.
-   Check with `powershell -ExecutionPolicy Bypass -File scripts\scalable.ps1 -Live email-check` (sends nothing) until it says
-   `Brevo key accepted`. This is the only thing blocking the cutover.
+1. **Done 2026-12-06 09:06 UTC:** Brevo accepts the key and the verified sender from this computer's IPv4 address
+   `198.51.100.17`, from both Docker and XAMPP. The full `cutover-check` passes (exit 0). If your provider changes this
+   address, see `EMAIL_TROUBLESHOOTING.md` section 1.
 2. **Do new work only in the Docker copy** (http://localhost:8080), where your conference A conference already is. Work done in XAMPP
    as well would stop the cutover (`LIVE_DOCKER.md` section 3).
 3. **Decide about the conference A convenor invitation** (`LIVE_DOCKER.md` section 5): send it at the cutover (run the cutover with
