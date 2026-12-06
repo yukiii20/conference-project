@@ -21,7 +21,9 @@ if ($Remove) {
 $script = Join-Path $PSScriptRoot 'scalable.ps1'
 $log = Join-Path $env:LOCALAPPDATA 'ConferenceCMS\live\backup-task.log'
 $copy = if ($CopyTo) { " -CopyTo '$CopyTo'" } else { '' }
-$action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ("-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -Command `"& '{0}' -Live backup{2} *> '{1}'`"" -f $script, $log, $copy)
+# Each run appends to the log with its start time; the outcome (OK / FAILED and why) is also written to
+# live\backups\LAST-RESULT.txt, which status-live.bat shows.
+$action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ("-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -Command `"'==== ' + (Get-Date -Format o) *>> '{1}'; & '{0}' -Live backup{2} *>> '{1}'`"" -f $script, $log, $copy)
 $trigger = New-ScheduledTaskTrigger -Daily -At $At
 $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 30)
 $principal = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType Interactive -RunLevel Limited

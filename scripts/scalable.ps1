@@ -53,7 +53,11 @@ $env:PATH = (Split-Path $docker) + ';' + $env:PATH   # its credential helper and
 function Invoke-Compose { & $docker compose -p $Project --env-file $EnvFile @ComposeFiles @args }
 # Same, with text for the program's standard input (a function does not pass pipeline input on by itself).
 function Send-Compose([string]$StdinText) { $StdinText | & $docker compose -p $Project --env-file $EnvFile @ComposeFiles @args }
-function Stop-Script([string]$Message) { Write-Host "PROBLEM  $Message" -ForegroundColor Red; exit 1 }
+function Stop-Script([string]$Message) {
+    Write-Host "PROBLEM  $Message" -ForegroundColor Red
+    if ($Live -and $Action -eq 'backup') { try { Write-Utf8 (Join-Path $Home_ 'backups\LAST-RESULT.txt') "$(Get-Date -Format o) FAILED $Message`n" } catch { } }
+    exit 1
+}
 function New-Password { $b = New-Object byte[] 24; $r = [Security.Cryptography.RandomNumberGenerator]::Create(); $r.GetBytes($b); ([Convert]::ToBase64String($b)) -replace '[+/=]', 'x' }
 function Read-Setting([string]$Name) { ((Get-Content $EnvFile | Where-Object { $_ -like "$Name=*" }) -replace "^$Name=", '') }
 function Write-Utf8([string]$Path, [string]$Text) { [IO.File]::WriteAllText($Path, $Text, (New-Object Text.UTF8Encoding $false)) }
@@ -363,10 +367,46 @@ function Invoke-Backup {
     Invoke-Compose cp mysql:/tmp/db.sql.gz "$dir\database.sql.gz"
     & $docker run --rm --network none -v ${Project}_storage-data:/data:ro -v "${dir}:/out" --user root conference-cms:local tar --xattrs --xattrs-include=user.* -czf /out/files.tar.gz -C /data .
     if ($LASTEXITCODE -ne 0) { Stop-Script 'The file backup failed.' }
-    Get-ChildItem $dir\*.gz | ForEach-Object { "$((Get-FileHash $_).Hash)  $($_.Name)" } | Set-Content "$dir\SHA256SUMS.txt"
-    Get-ChildItem (Join-Path $Home_ 'backups') -Directory | Sort-Object Name -Descending | Select-Object -Skip 7 | Remove-Item -Recurse -Force
+    if ($Live) { Save-RecoveryInfo $dir }
+    Get-ChildItem $dir -Recurse -File | Where-Object { $_.Name -ne 'SHA256SUMS.txt' } |
+        ForEach-Object { "$((Get-FileHash $_.FullName).Hash)  $($_.FullName.Substring($dir.Length + 1))" } | Set-Content "$dir\SHA256SUMS.txt"
+    # Retention: the newest 14 are kept; folders marked with KEEP.txt (e.g. the backups made before automatic backups
+    # existed, or one you want to keep for good) are never removed.
+    Get-ChildItem (Join-Path $Home_ 'backups') -Directory | Where-Object { $_.Name -match '^\d{8}-\d{6}$' -and -not (Test-Path (Join-Path $_.FullName 'KEEP.txt')) } |
+        Sort-Object Name -Descending | Select-Object -Skip 14 | ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force; Write-Host "    removed old backup $($_.Name) (retention 14)" }
     Write-Host "Backup: $dir" -ForegroundColor Green
     return $dir
+}
+
+# Everything needed to rebuild the operational copy on a new computer, kept inside the backup folder (which, like the
+# whole live folder, only your account, SYSTEM and administrators can open). The settings file holds the passwords and the
+# Brevo key: never copy a backup to an unencrypted or shared place with it (scalable.ps1 -CopyTo leaves it out).
+function Save-RecoveryInfo([string]$Dir) {
+    $cfg = Join-Path $Dir 'config'; New-Item -ItemType Directory -Force -Path $cfg | Out-Null
+    Copy-Item -LiteralPath $EnvFile -Destination (Join-Path $cfg 'live.env')
+    Copy-Item (Join-Path $Root 'deploy\scalable\compose.yaml'), (Join-Path $Root 'deploy\scalable\live.yaml') -Destination $cfg
+    $commit = (& git -C $Root rev-parse --short HEAD 2>$null); $branch = (& git -C $Root rev-parse --abbrev-ref HEAD 2>$null)
+    $images = foreach ($i in 'conference-cms:local', 'conference-cms-gateway:local') { "$i $(& $docker image inspect -f '{{.Id}}' $i 2>$null)" }
+    Write-Utf8 (Join-Path $Dir 'RECOVERY.txt') (@"
+Conference CMS operational backup, made $(Get-Date -Format o)
+Database: $Db (database.sql.gz). Uploaded files: files.tar.gz (S3 storage volume). Checksums: SHA256SUMS.txt.
+Code: branch $branch, commit $commit. Images: $($images -join '; ').
+Settings: config\live.env (passwords, Brevo key), config\compose.yaml, config\live.yaml.
+
+Restore on this computer (replaces the operational data; asks first):
+  powershell -ExecutionPolicy Bypass -File scripts\scalable.ps1 -Live restore -Backup "$Dir"
+Restore on a new computer:
+  1. Install Docker Desktop and Git; clone the project; git checkout $commit
+  2. Copy this folder; put config\live.env at %LOCALAPPDATA%\ConferenceCMS\live\live.env
+  3. Write %LOCALAPPDATA%\ConferenceCMS\live\migrated.txt (any text), then start-live.bat -Build
+  4. scripts\scalable.ps1 -Live restore -Backup <this folder>
+  5. Brevo: authorise the new computer's public IPv4 (EMAIL_TROUBLESHOOTING.md section 1)
+"@ -replace "`r`n", "`n")
+}
+
+# Writes the outcome of a backup run where status-live.bat and the backup task log can see it.
+function Set-BackupResult([string]$Text) {
+    Write-Utf8 (Join-Path $Home_ 'backups\LAST-RESULT.txt') "$(Get-Date -Format o) $Text`n"
 }
 
 # Restores a backup's database into a throwaway MySQL and proves it equals the live database now.
@@ -379,6 +419,20 @@ function Test-Backup([string]$Dir) {
     Remove-Item -LiteralPath $sql -Force
     if ($diff) { Stop-Script "The backup in $Dir does not restore to the same data ($($diff -join ', '))." }
     Write-Host '    restored in a separate MySQL: identical to the live database' -ForegroundColor Green
+    # Uploaded files: unpack the archive in a throwaway container (no network) and compare every file with the storage.
+    # The script goes in through standard input: PowerShell 5.1 damages quotes inside arguments.
+    $sh = @'
+set -e
+mkdir /tmp/r
+tar -xzf /in/files.tar.gz -C /tmp/r
+list() { cd "$1" && find . -type f ! -path './.sgwtmp/*' -exec sha256sum {} + | sort; }
+a=$(list /data | sha256sum); b=$(list /tmp/r | sha256sum)
+n=$(cd /tmp/r && find . -type f ! -path './.sgwtmp/*' | wc -l)
+[ "$a" = "$b" ] && echo "same $n"
+'@
+    $check = ($sh -replace "`r`n", "`n") | & $docker run -i --rm --network none -v ${Project}_storage-data:/data:ro -v "${Dir}:/in:ro" --user root conference-cms:local sh
+    if ($LASTEXITCODE -ne 0 -or "$check" -notmatch '^same (\d+)') { Stop-Script "The file archive in $Dir does not unpack to the stored files." }
+    Write-Host "    files unpacked in a separate container: $($Matches[1]) file(s), identical to the storage" -ForegroundColor Green
 }
 
 # Email in the live copy that is queued or waiting for a retry. After the cutover only email queued at or after
@@ -494,15 +548,20 @@ switch ($Action) {
         Invoke-Compose --profile monitoring ps --format 'table {{.Name}}\t{{.Status}}'
         $ids = @(Invoke-Compose ps -q); if ($ids) { & $docker stats --no-stream --format 'table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}' $ids }
         try { Write-Host "`n$Url/api/health: $((Invoke-WebRequest "$Url/api/health" -UseBasicParsing -TimeoutSec 5).Content)" } catch { Write-Host "`n$Url does not answer." -ForegroundColor Yellow }
+        $last = Join-Path $Home_ 'backups\LAST-RESULT.txt'
+        if ($Live) { Write-Host "Last backup: $(if (Test-Path $last) { (Get-Content $last -Raw).Trim() } else { 'none recorded yet' })" }
     }
     'backup'  {
-        $dir = Invoke-Backup; if ($Live) { Test-Backup $dir }
+        # Any failure below ends the script through Stop-Script; record that for status-live.bat and the task log.
+        if ($Live) { Set-BackupResult 'RUNNING' }
+        $dir = Invoke-Backup; if ($Live) { Test-Backup $dir; Set-BackupResult "OK $dir" }
         if ($CopyTo) {
             if (Test-Path -LiteralPath (Split-Path -Qualifier $CopyTo -ErrorAction SilentlyContinue) -ErrorAction SilentlyContinue) {
                 $target = Join-Path $CopyTo (Split-Path $dir -Leaf)
                 New-Item -ItemType Directory -Force -Path $target | Out-Null
-                Copy-Item -Path "$dir\*" -Destination $target -Force
-                foreach ($line in Get-Content "$target\SHA256SUMS.txt") { $hash, $file = $line -split '  '; if ((Get-FileHash "$target\$file").Hash -ne $hash) { Stop-Script "The copy in $target is damaged." } }
+                # The settings (passwords, Brevo key) stay in the protected local folder, not on the other disk.
+                Copy-Item -Path "$dir\*" -Destination $target -Recurse -Force -Exclude 'config'
+                foreach ($line in Get-Content "$target\SHA256SUMS.txt") { $hash, $file = $line -split '  '; if ($file -like 'config\*') { continue }; if ((Get-FileHash "$target\$file").Hash -ne $hash) { Stop-Script "The copy in $target is damaged." } }
                 Write-Host "Copied and checked: $target" -ForegroundColor Green
             } else { Write-Host "SKIPPED copy: $CopyTo is not available now (disk not connected?)." -ForegroundColor Yellow }
         }
