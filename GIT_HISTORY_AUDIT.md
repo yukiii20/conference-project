@@ -109,32 +109,43 @@ is refused** by MySQL, neither file contains the old value. The operational Dock
   (example addresses), but **remain in older unpushed commits** of `php-backend` (25 lines). Removing them from history
   would need the same kind of rewrite: your decision.
 
-**Commit ids changed by the rewrite** (reports written earlier quote the old ids):
+**Commit ids changed by the rewrites** (sections 5 and 7; earlier reports quote the original ids):
 
-| Old | New | Commit |
+| Original id (quoted in earlier reports) | Id now | Commit |
 |---|---|---|
-| `451834e` | `9a89488` | Cutover to the live Docker copy done; non-interactive cutover confirma |
-| `da9d2bd` | `0e632e1` | XAMPP backups: keep every backup unless -Keep N is given |
-| `a966c80` | `3677629` | Docs: mask a team member's email address |
-| `5c6d24b` | `567dc62` | Daily operation: logs and queue commands, backup copy to another disk, |
-| `da4eaa2` | `2b06cb5` | Team setup, contribution rules, current architecture, backup strategy; |
-| `2f68033` | `e873b1d` | Public deployment plan (mandatory vs optional), supervisor demo guide, |
-| `bdd90c4` | `293bce6` | Home page: decide which conferences have finished by the platform date |
-| `c5f6b6b` | `18f892b` | Sign-up: skip the conference picker once the preselected conference ha |
-| `2dca698` | `eb01fb4` | Contract suite: compare email-log answers without the intentional PHP- |
-| `29849d6` | `b1125cb` | Security probe: Fetch Metadata check, app-page fallback and the 5-per- |
-| `bd37e9c` | `5e16a7c` | Gateway also on IPv6 loopback: 'localhost' connections no longer wait  |
-| `1b44a6f` | `9d81f94` | Final verification report, verified daily commands, current open decis |
-| `e512f75` | `47b62b8` | Email: open recipients for the operational copy only; convenor invitat |
-| `1bb6b44` | `4d9b3f9` | Docker: recipient policy setting (test copy always allow-list; live co |
-| `e7425c7` | `21de52b` | Database structure and non-sensitive reference rows in Git (database-s |
-| `2b5efef` | `6cb5784` | Team setup: database structure comes from Git, server/ packages needed |
-| `d147bbd` | `1d0b105` | Git history audit: one pushed secret pair (rotate), one unpushed perso |
-| `48d946d` | `fe0057f` | Git history audit: mask the address that the previous commit repeated  |
-| `25f9277` | `384f867` | Docs: real delivery confirmed, recipient policy, invitation retry, IP  |
-| `090f547` | `fc90dcc` | Backups: recovery information, file-archive verification, 14-day reten |
-| `4f6eb6a` | `073968c` | AGENTS.md: sanitized schema and non-sensitive reference rows may be co |
-| `9b4c56c` | `c73087f` | Docs: credentials rotated (Render/Aiven decision documented), automati |
+| `ba93f90` | `840cb77` | Docker cutover: keep live-copy work, single email worker, verified backu |
+| `4ff1254` | `3fed70a` | Email queue: wait out provider-wide refusals, clear Brevo diagnostics, c |
+| `50b801f` | `09d2b9f` | Email page: worker, provider and quota status; search, filters, details  |
+| `83a5fb1` | `c549e0b` | Email monitoring panels and a 101-check email verification on the test c |
+| `a73e091` | `d4edc38` | Email documentation: system guide, troubleshooting, test report; cutover |
+| `4460f6a` | `f5f2182` | Cutover readiness recheck: everything ready except Brevo IP authorisatio |
+| `af9869b` | `3a1a9c1` | Brevo accepts this computer's IPv4 address; cutover check passes |
+| `451834e` | `2de6bef` | Cutover to the live Docker copy done; non-interactive cutover confirmati |
+| `da9d2bd` | `09ade7d` | XAMPP backups: keep every backup unless -Keep N is given |
+| `a966c80` | `470d966` | Docs: mask a team member's email address |
+| `5c6d24b` | `94158ed` | Daily operation: logs and queue commands, backup copy to another disk, b |
+| `da4eaa2` | `a1c77d8` | Team setup, contribution rules, current architecture, backup strategy; r |
+| `2f68033` | `b594298` | Public deployment plan (mandatory vs optional), supervisor demo guide, v |
+| `bdd90c4` | `5c82926` | Home page: decide which conferences have finished by the platform date,  |
+| `c5f6b6b` | `2e5be16` | Sign-up: skip the conference picker once the preselected conference has  |
+| `2dca698` | `7e38b08` | Contract suite: compare email-log answers without the intentional PHP-on |
+| `29849d6` | `6aac3b6` | Security probe: Fetch Metadata check, app-page fallback and the 5-per-15 |
+| `bd37e9c` | `2d932d5` | Gateway also on IPv6 loopback: 'localhost' connections no longer wait ~2 |
+| `1b44a6f` | `11de4ef` | Final verification report, verified daily commands, current open decisio |
+| `e512f75` | `b57d5d4` | Email: open recipients for the operational copy only; convenor invitatio |
+| `1bb6b44` | `b2262ad` | Docker: recipient policy setting (test copy always allow-list; live copy |
+| `e7425c7` | `b3036a9` | Database structure and non-sensitive reference rows in Git (database-sch |
+| `2b5efef` | `cfa8514` | Team setup: database structure comes from Git, server/ packages needed f |
+| `d147bbd` | `f5906f0` | Git history audit: one pushed secret pair (rotate), one unpushed persona |
+| `48d946d` | `f19e7ac` | Git history audit: mask the address that the previous commit repeated by |
+| `25f9277` | `852f653` | Docs: real delivery confirmed, recipient policy, invitation retry, IP ch |
+| `090f547` | `824cf80` | Backups: recovery information, file-archive verification, 14-day retenti |
+| `4f6eb6a` | `0df68e1` | AGENTS.md: sanitized schema and non-sensitive reference rows may be comm |
+| `9b4c56c` | `5d095ec` | Docs: credentials rotated (Render/Aiven decision documented), automatic  |
+| `027f905` | `fe6a662` | Mask this computer's public IP addresses in documents and a test fixture |
+| `d202982` | `829e7d1` | Docs: history cleanup record with commit id mapping, final tasks status, |
+| `022d28f` | `5c234d2` | Git history audit: how to check Render and Aiven for the leaked values w |
+| `b809f01` | `34ae184` | Git history audit: fix variable syntax in the comparison snippet |
 
 ## 6. How to check Render and Aiven yourself (nothing there was changed)
 
@@ -162,3 +173,15 @@ Where to find the values:
 3. If anything prints **SAME**: reset it in Aiven (*Users > Reset password*) and put the new value in Render's
    `DB_PASSWORD`, then redeploy; or generate a new `SESSION_SECRET` in Render. Ask before anyone does this on the shared
    services, and never paste the values into chat, Git or documents.
+
+## 7. Public IP addresses removed from history (2026-12-06, with your approval)
+
+- Second recovery bundle first: `git-recovery-20261206\conference-project-before-ip-cleanup.bundle` (verified; the first
+  bundle is kept unchanged until you have checked the cleaned repository).
+- Rewritten: the 33 unpushed commits of `php-backend` from the first one that contained this computer's public IPv4/IPv6
+  addresses (5 December). They are replaced by documentation examples (`198.51.100.17`, `198.51.100.28`, `2001:db8:...`),
+  the same as in the current files. Nothing published was touched; nothing was pushed.
+- Verified: final code identical (`git diff` empty); messages, authors and dates identical; 33 commits before and after;
+  `git fsck` clean; after expiring the reflog, **no object** in the repository contains the addresses, and none contains
+  the team member's personal email address. (The published merge commit of pull request #1 keeps that member's GitHub
+  *no-reply* author address, which is public GitHub metadata, not a personal address.)
