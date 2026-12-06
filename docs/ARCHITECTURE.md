@@ -1,166 +1,131 @@
-# Architecture
+# Architecture (current, 2026-12-06)
 
-**As of 1 November 2026** (`cc7e74b`). This document has two parts:
+Checked against the code on branch `php-backend`. The previous version of this file (1 November 2026, Node/Express on
+Render + Vercel) is in Git history; that Node backend now lives in `server/` only as a frozen reference.
+Diagrams: `ARCHITECTURE_DIAGRAMS.md`. Scaling: `../SCALABLE_ARCHITECTURE.md`. Email: `../EMAIL_SYSTEM_GUIDE.md`.
 
-- **Part A** describes the system as it is today, checked against the code.
-- **Part B** is the target we will move towards, step by step.
+## 1. Overview
 
----
+A **modular monolith**: one PHP application with 38 feature modules, one MySQL database, one React single-page frontend.
+It scales by running identical copies behind a load balancer, not by splitting into services.
 
-## Part A — current architecture
-
-### A1. Deployment
-
-```
-Browser ──HTTPS──> Vercel (static SPA from dist/)
-                     │  rewrites /api/*   ──> Render web service (Node/Express, free plan)
-                     │  rewrites /files/* ──> Render (public uploads via express.static)
-                     └  everything else   ──> index.html (client-side routing)
-
-Render ──TLS (DB_SSL=true, CA pinned)──> Aiven MySQL 8 (database conference_cms)
-Render ──HTTPS──> Brevo transactional email API   (EMAIL_MODE=brevo)
-Render local disk: server/storage/{public,private}   ← wiped on every deploy (free plan)
-```
-
-Because Vercel proxies `/api`, the browser sees a single origin. So the session cookie stays
-first-party, and `SameSite=Lax` works.
-
-### A2. Frontend (`src/`)
-
-| Layer | Where | Notes |
+| Layer | Technology | Responsibility |
 |---|---|---|
-| Entry | `main.tsx` → `App.tsx` | 25 routes |
-| Lazy-loaded sections | `App.tsx` | Super admin, convenor, portal and timer pages load as separate chunks. `lib/prefetch.ts` starts downloading them early. |
-| Auth state | `lib/authContext.tsx` | Reads `GET /api/auth/me`. The session itself lives in an httpOnly cookie that JavaScript can't read. |
-| API client | `lib/api.ts` | One fetch wrapper: cookies, the `ApiError` type, a 20-second GET cache cleared on every write, slow-request banner, `upload`, `postBlob` |
-| Validation | `lib/validation.ts` | Zod schemas that mirror the server's (duplicated — audit M4) |
-| Design system | `components/ui/*`, tokens in `index.css` | Button, Input, Select, Card, Modal, Menu, Popover, Tooltip, Tabs, DataTable, Toast, Skeleton, StatCard and more |
-| Shared app shell | `components/AppShell.tsx` | Sidebar, top bar, command palette (search), notifications, conference switcher |
-| Role portals | `pages/SuperAdminPage.tsx`; `pages/ConvenorPage.tsx` (convenor and manager); `pages/PortalPage.tsx` with `portal/sections/{Author,Reviewer,SessionChair,Staff}Section` | Convenor area: 6 sections (Setup, Papers, People, Schedule, Event, Communication) with tabs |
-| Public | `HomePage`, `ConferencePage`, `/c/:slug/*` sign-in pages, `/verify/:token` | **The homepage is frozen** (it won't be redesigned) |
+| Browser | React 19, TypeScript, React Router, Tailwind, Zod, Recharts, ZXing | all pages; calls `/api` through `src/lib/api.ts` (cookies, errors, 20 s GET cache, uploads) |
+| Load balancer | nginx (unprivileged) `gateway` | serves the built frontend, spreads `/api` and `/files` over the PHP copies, re-resolves copies every 5 s, retries a failed copy once |
+| Application | PHP 8.3-FPM with Laravel 12's console and scheduler; its own small HTTP kernel (`app/Http/Kernel.php`, `Router`) | validation (`Z` schemas), permissions, business rules, SQL, files, email queue |
+| Background | `emails:work` (1 container), `schedule:work` (1 container) | email delivery; announcements, reminders, recovery, clean-up |
+| Database | MySQL 8 (InnoDB, utf8mb4, UTC sessions) | the source of truth: 71 tables, 14 triggers, foreign keys, checks |
+| Shared state | Redis 7 (password, nothing on disk) | rate-limit counters shared by all copies; optional public-page cache (off) |
+| Files | S3-compatible store (versitygw) in Docker; local folder in XAMPP | uploads, private and public areas |
+| Email | Brevo HTTP API (operational), Mailpit (test copy), console (default) | `../EMAIL_SYSTEM_GUIDE.md` |
+| Monitoring (optional) | Prometheus, Grafana, nginx-log/MySQL/Redis exporters, read-only Docker stats | `monitoring.md` |
 
-### A3. Backend (`server/src/`)
+## 2. Deployment today (one Windows computer)
+
+| Environment | Address | Data | Purpose |
+|---|---|---|---|
+| **Operational (live Docker copy)** | http://localhost:8080 | `conference_cms_local` in its own MySQL container | the CMS in daily use since 2026-12-06 |
+| Test Docker copy | http://localhost:8090 | `conference_cms_scale`, synthetic | integration, resilience, email and security tests |
+| Test lab | ports 3399/4300/5273 | throwaway MySQL, synthetic | browser and contract tests |
+| XAMPP | http://localhost | `conference_cms_local` (MySQL80) | stopped; rollback copy (`../LIVE_DOCKER.md` section 7) |
+
+Docker networks: `edge` (only the gateway, Mailpit and Grafana publish ports, all on 127.0.0.1), `private` (no internet:
+MySQL, Redis, storage, exporters), `internet` (operational copy only: app, worker and scheduler, for Brevo).
+
+## 3. Request lifecycle
 
 ```
-server.ts      starts HTTP + 4 in-process timers (email worker, session cleanup,
-               scheduled announcements, review reminders)
-app.ts         helmet (strict CSP on API) → CORS(CLIENT_ORIGIN) → compression →
-               cookies → JSON 100 KB → Origin check → view-as write block →
-               /files/public static → /api/health → 31 module routers → error handler
-modules/<x>/   routes.ts (Express router, auth middleware, validateBody(zod))
-               service.ts (business logic + SQL), validation.ts (zod), sometimes export.ts (PDF/XLSX)
-db/            pool.ts (mysql2, UTC), withTransaction (also sets the audit actor)
-middleware/    auth.ts (requireAuth, requireConferencePermission, assertConferencePermission,
-               platform admin), validate.ts, rateLimit.ts
-storage/       fileStore (public), privateFileStore, imageUpload (file-type + sharp)
-email/         worker (queue → provider, retries), provider (console/smtp/brevo), render, layout
-jobs/          announcements, cleanup, reviewReminders
-utils/         audit, email (queueEmail), notifications, errors, crypto, phone …
+Browser ─► gateway (nginx :8080) ─┬─ /assets, pages ─► built React files (index.html for every page route)
+                                  └─ /api, /files ─► an app copy (PHP-FPM :9000), chosen per request
+   app: public/index.php ─► Kernel::handle
+        1. security headers (strict CSP on API answers, nosniff, frame-ancestors)
+        2. origin check for every state-changing request (exact allow-list; other origins 403)
+        3. session: cookie `cms_session` ─► SHA-256 ─► auth_sessions row + user (admin idle limit 30 min)
+        4. admin "view as" is read-only (writes refused)
+        5. Router ─► module route ─► rate limit (Redis) ─► Validate (Z schema) ─► Guards (role/permission/conference)
+        6. service: SQL with ? parameters inside Db::tx (audit row, notification and queued email in the same transaction)
+        7. JSON answer in the API's response/error shapes; AfterResponse jobs (e.g. inline invitation email)
 ```
 
-**Request flow for a write:**
+## 4. Database architecture
 
-1. Route → `requireAuth`
-2. Permission check: `requireConferencePermission('<perm>')`, or an `assert…` call inside the
-   service
-3. `validateBody(zodSchema)`
-4. The service runs `withTransaction(actor, conn => …)`, which does the SQL, writes the audit
-   log entry, and queues any emails or notifications **inside the same transaction**
-5. JSON response, or `next(err)` → error middleware → `{ error: { message, fields?, code? } }`
+- One schema (`current_schema.sql`, shared privately; `../TEAM_SETUP.md` section 4), reference rows in `reference-export/`.
+- UUID (`char(36)`) keys for people, conferences and most records; `bigint` for logs. Every connection sets
+  `time_zone = '+00:00'`; times are stored in UTC and shown in the conference's time zone (`Timezone`,
+  `src/lib/datetime.ts`).
+- Integrity in the database: foreign keys, unique keys (one registration per person and conference, one active
+  convenor, …), checks and 14 triggers (e.g. submission status history).
+- Accounts: the application account may `SELECT/INSERT` everywhere and `UPDATE/DELETE` everywhere except `audit_logs`
+  (append-only); it cannot change tables. A locked owner account owns the triggers.
+- Concurrency: row locks (`FOR UPDATE`), `SKIP LOCKED` for queue claims, unique keys as the last line against duplicates.
 
-**Permission model:**
+## 5. Authentication and authorisation
 
-- `roles` table:
-  - platform roles: `admin` (and `organizer`, which nothing uses)
-  - conference roles: convenor, manager, author, reviewer, session_chair, staff
-- The `permissions` and `role_permissions` tables define what each role can do (base set in `02_reference_data.sql`, extended by later `04_*.sql` files).
-- `conference_members` gives a user a role in one conference. `platform_user_roles` gives
-  platform roles.
-- Each session is bound to one conference (`auth_sessions.conference_id`).
+- **Sessions in the database**, not in browser storage: a random token in an `HttpOnly`, `SameSite=Lax` cookie (`Secure`
+  in production); only its SHA-256 hash is stored. 12 h by default, 30 days with "remember me", 30 min idle for
+  administrators. A password change or reset ends the other sessions.
+- **Passwords**: bcrypt; 12+ characters with upper, lower, number and symbol; at most 72 bytes; equal-time sign-in for
+  unknown accounts; lock-out and shared rate limits.
+- **Roles**: platform roles (`admin`, `super_admin`) and conference roles (convenor, manager, reviewer, session chair,
+  staff, author, attendee) with permissions from `role_permissions` (`role-matrix.md`). Every route checks in the
+  backend; the frontend only hides what the user cannot use.
+- **Conference isolation**: conference routes check the permission *in that conference*; records loaded by id are
+  checked against the conference in the path.
+- **One-time tokens** (invitation 7 days, password reset 1 hour, email verification 24 h): 32 random bytes, stored
+  hashed, consumed atomically, single use.
 
-### A4. Database
+## 6. Conference workflow
 
-- MySQL 8.0.16+.
-- Base schema files `01_schema.sql` → `02_reference_data.sql` → `03_triggers.sql`.
-- Additive extensions after that: `04_*.sql`, `05_*.sql`, `06_*.sql`, and
-  `batch-3-sql/04_*.sql`.
-- `database/2026-11-01/` holds the combined "run this" files for local, test and Aiven.
-- **Integrity in the database:**
-  - foreign keys and CHECK constraints
-  - triggers for schedule overlaps, fee windows, and the append-only audit log
-  - unique keys preventing duplicate certificates and registrations
-- Time is stored in UTC. Conferences carry their own `timezone` column (Asia/Kathmandu by
-  default).
+```
+Super Admin creates the conference ─► appoints/invites the convenor ─► convenor sets dates, tracks, committees, fees,
+templates ─► invites managers/reviewers ─► call for papers ─► authors submit (files private) ─► convenor assigns reviewers
+(bids, load limits) ─► reviews, reminders ─► decisions emailed ─► revisions ─► programme (rooms, sessions, presentations;
+change emails) ─► registration and payment receipts ─► QR tickets, check-in ─► certificates (public verification) ─►
+feedback, archive and publication; reports and exports throughout; every change in the audit log
+```
 
-### A5. Testing
+## 7. Email
 
-| Layer | Tool | Location |
+Transactional queue in `email_logs`, one worker, Brevo; guards on database, recipients, daily limit and start time;
+provider-wide refusals wait without using attempts. Full description: `../EMAIL_SYSTEM_GUIDE.md`.
+
+## 8. Security architecture (summary; findings in `../SECURITY_AUDIT.md`)
+
+Defence in depth: CSP and security headers; exact-origin CSRF check; parameterised SQL only; output escaping (React,
+email renderer, sanitised bulk HTML); private files only through permission-checked routes with content sniffing; signed
+S3 requests; rate limits in Redis (sign-in, reset, uploads, email triggers, public downloads); containers non-root
+without capabilities; internal networks without internet; secrets only in environment files outside Git and images.
+
+## 9. Backup and recovery
+
+`backup-live.bat`: database dump and file archive with checksums, last 7 kept, each backup restored into a separate MySQL
+and compared. `scripts\scalable.ps1 -Live restore` restores (asks first). Going back to XAMPP:
+`scripts\restore-xampp-from-live.ps1`. Schedule and offsite copies: `../DISASTER_RECOVERY.md`.
+
+## 10. Testing strategy
+
+| Level | Tool | Runs on |
 |---|---|---|
-| Server unit and integration | Vitest + supertest, against a real `conference_cms_test` database | `server/tests/` (52 files) |
-| Frontend unit | Vitest | `src/**/*.test.ts` (9 files) |
-| End to end | Playwright, against a throwaway frontend on port 5273 and a seeded test database | `e2e/` (20 specs) |
-| Load | k6 | `load/scenario.js` |
+| Unit/feature (PHP) | PHPUnit, 91 tests | no database |
+| Frontend unit | Vitest, 152 tests | — |
+| Contract (PHP vs frozen Node) | 88 scenarios (`lab.sh contract`) | test lab |
+| Browser end to end | Playwright, 22 files, one worker (`lab.sh e2e`) | test lab |
+| Integration and resilience | `scalable-test.mjs` (22), `email-verify.mjs` (101), `security-probe.mjs`, `scalable-invite-check.mjs` | Docker test copy |
+| Load | k6 (`load/`, `../LOAD_TEST_REPORT.md`) | test lab / Docker test copy |
 
----
+## 11. Performance (measured on this computer, `../LOAD_TEST_REPORT.md`)
 
-## Part B — target architecture
+| Simulated people | XAMPP-style single server | 1 Docker copy | 2 Docker copies |
+|---|---|---|---|
+| 100 | 21 req/s, p95 3,877 ms | 196 req/s, p95 43 ms | 196 req/s, p95 43 ms |
+| 500 | — | 246 req/s, p95 1,990 ms | **398 req/s, p95 887 ms**, 0 % errors |
 
-These are principles to move towards. **It is not a big-bang move.**
+Beyond two copies MySQL's CPU is the limit on this machine. All copies share one computer: this is scaling, not high
+availability.
 
-### B1. Frontend
+## 12. Known limitations
 
-Keep `pages/` by role (it already matches the brief's `pages/{public,portal,convenor,…}`
-idea). Introduce `features/` **only when splitting an oversized file**, so each move has a
-reason behind it:
-
-```
-src/
-  app/            App.tsx, router table, providers (auth, toast, admin view-as)
-  components/ui/  design system (unchanged location — already in use everywhere)
-  components/     shared composites (AppShell, CommandPalette, ImageUpload, …)
-  features/
-    programme/     ← split from ProgrammeTab.tsx (rooms, sessions editor, grid, list, copy-day)
-    super-admin/   ← split from SuperAdminPage.tsx (one file per tab)
-    submissions/   ← split from SubmissionDetail.tsx (authors, files, history, decision panel)
-    certificates/  ← split from CertificatesTab.tsx (template editor, issue, issued list)
-  pages/          thin route components that compose features
-  lib/            api, auth, datetime (Kathmandu-aware "today"), validation, …
-```
-
-Rules:
-
-- One component per file, and one data-loading hook per screen.
-- No new global state library. React context plus the API cache is enough at this size.
-- All dates go through `lib/datetime.ts`. No `toISOString().slice(0, 10)` and no
-  `toLocaleString()` without a time zone.
-
-### B2. Backend
-
-Keep the module pattern exactly. The only structural changes:
-
-- **Split oversized services by sub-domain**, keeping one public facade:
-  - `schedule/` into sessions, presentations, rooms, export
-  - `reviews/` into assignments, reviewing, decisions
-  - `admin/` into users, conferences, platform
-- **Introduce a `storage` interface** with two implementations:
-  - local disk (development and tests)
-  - S3-compatible, such as Cloudflare R2 (production)
-
-  This is only if decision D1 picks object storage. Every caller already goes through
-  `storage/*`, so the change stays local to that folder.
-- **Shared date helper on the server too**, so "today in the conference's time zone" is
-  calculated in one place.
-
-### B3. Validation
-
-Short term: keep both schema copies, but add a test that runs sample payloads through both and
-fails if they disagree. Long term (optional): move the shared Zod schemas into a small
-`shared/` folder that both builds import.
-
-### B4. Scheduled jobs
-
-Keep the in-process timers, and make sure they actually run, either by:
-
-- an always-on Render instance (paid plan), or
-- an external cron that calls a protected `POST /api/internal/tick` endpoint every 5 minutes,
-  which runs the same job functions.
+`../REMAINING_TASKS.md` sections 2–4: not deployed publicly; email links point to localhost; the Brevo sender is a
+gmail.com address; no Brevo webhook (no delivered/bounced) until a public address exists; backups are on the same disk;
+PDF certificates lack Devanagari fonts; the members list loads everyone at once.

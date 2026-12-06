@@ -6,7 +6,7 @@ Email: Brevo, one worker, start time 2026-12-06T09:13:21.106Z, allowed recipient
 `x***@gmail.com (the second approved address)`, 300 a day, IPv4. A real test email to x***@gmail.com (the second approved address) was **accepted by Brevo** at
 09:14:29 UTC (email #52); delivery to the inbox is still to be confirmed by you. The conference A convenor invitation (#51) is
 **held on purpose** (its link is `http://localhost:8080`, which the invitee cannot open). Backups made at the cutover: XAMPP
-`backups61206-145724`, live copy `liveackups61206-145803` (restore-tested: identical).
+`backups\20261206-145724`, live copy `live\backups\20261206-145803` (restore-tested: identical).
 
 Status 2026-12-06: **prepared and checked; not switched over. One thing blocks the cutover: Brevo still refuses this
 computer's IPv4 address `198.51.100.17` (checked 2026-12-06 08:00 UTC; section 6).** Email system review of 2026-12-06:

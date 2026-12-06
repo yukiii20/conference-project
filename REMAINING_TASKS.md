@@ -6,7 +6,7 @@ Email: `EMAIL_SYSTEM_GUIDE.md` (how it works), `EMAIL_TROUBLESHOOTING.md`, `EMAI
 ## 1. Your tasks now
 
 **The cutover is done (2026-12-06 09:13 UTC): your CMS is http://localhost:8080.** XAMPP is stopped; its database is kept
-for going back (`scriptsestore-xampp-from-live.ps1`, `LIVE_DOCKER.md` section 7).
+for going back (`scripts\restore-xampp-from-live.ps1`, `LIVE_DOCKER.md` section 7).
 
 1. **Confirm the test email arrived** at x***@gmail.com (the second approved address) (check spam). Brevo accepted it at 09:14:29 UTC
    (email #52). Real delivery counts as verified only when it is in the inbox.

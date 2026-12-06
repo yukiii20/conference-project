@@ -1,0 +1,97 @@
+# Team setup
+
+How a project member gets the Conference CMS running on their own Windows computer, with **synthetic data only**. Nobody
+on the team needs, or should receive, the real database, the Brevo key or anyone's password. Rules for changes:
+`CONTRIBUTING.md`.
+
+## 1. What runs where
+
+| Part | Folder | Technology | Used for |
+|---|---|---|---|
+| Frontend | `src/` | React 19, TypeScript, Vite, Tailwind | every page |
+| Backend (authoritative) | `backend-php/` | PHP 8.2+ (8.3 used), Laravel 12 kernel, MySQL 8 | the API under `/api`, email worker, scheduler |
+| Old backend (reference only) | `server/` | Node/Express | frozen; only for comparison tests. Do not add features |
+| Docker environments | `deploy/scalable/`, `Dockerfile` | nginx, PHP-FPM ×2, MySQL, Redis, S3 store, Mailpit | test copy (8090) and the owner's operational copy (8080) |
+| Tests | `backend-php/tests`, `src/**/*.test.ts`, `e2e/`, `scripts/` | PHPUnit, Vitest, Playwright, Node scripts | see section 6 |
+
+## 2. Install the tools (once)
+
+| Tool | Version | Notes |
+|---|---|---|
+| Git for Windows | current | includes Git Bash, used by `scripts/test-lab/lab.sh` |
+| Node.js | 24 (22+ works) | `node -v` |
+| PHP | 8.2 or newer, with `pdo_mysql`, `mbstring`, `openssl`, `curl`, `fileinfo`, `zip`, `gd` | XAMPP's PHP is fine |
+| Composer | 2.x | |
+| MySQL Server | 8.0 | only its programs are needed: the test lab starts its own throwaway server on port 3399 |
+| Docker Desktop | current, WSL 2 | optional; for the Docker test copy. 8 GB RAM recommended |
+
+## 3. Get the code and install packages
+
+```bash
+git clone <repository URL> conference-project
+cd conference-project
+git switch php-backend          # the working branch; main still holds the old Node deployment
+npm ci                          # frontend and test tools (exact versions from package-lock.json)
+cd backend-php && composer install && cd ..
+npx playwright install chromium # browser for the end-to-end tests
+```
+
+Do not run the project from a OneDrive, Dropbox or Google Drive folder (file locks, and private files must not sync).
+
+## 4. The database: schema package (needed once)
+
+The database structure (`current_schema.sql`) and reference rows (`reference-export/`: roles, permissions, email
+templates, deadline types) are **not in Git** at the moment (project rule). Ask the project owner for the "schema package"
+and put it in the project root:
+
+```
+conference-project/current_schema.sql
+conference-project/reference-export/*.csv
+```
+
+It contains no personal data. Never put a real database dump in the project folder or in Git.
+
+## 5. Run it
+
+**A. Test lab (recommended first; no Docker):** a throwaway MySQL on port 3399 with synthetic accounts.
+
+```bash
+bash scripts/test-lab/lab.sh up       # creates the throwaway databases from the schema package
+bash scripts/test-lab/lab.sh build    # builds the frontend the tests use
+bash scripts/test-lab/lab.sh e2e main.spec.ts   # one browser test file
+bash scripts/test-lab/lab.sh down
+```
+
+**B. Docker test copy (the full scalable setup):** `start-scalable.bat`, then http://localhost:8090; caught email at
+http://localhost:8026. Sign in with `e2e-admin@example.com` (Super Admin) or `e2e-convenor@example.com`, password
+`Str0ng!Pass1` (synthetic accounts only). Stop with `stop-scalable.bat`. Passwords for this copy are generated on your
+computer in `%LOCALAPPDATA%\ConferenceCMS\scalable\scalable.env`.
+
+**C. Frontend development with hot reload:** start the backend of the test lab or Docker test copy, then
+`npm run dev` and set `VITE_API_PROXY_TARGET` to that API (see `vite.config.ts`).
+
+You do **not** need `start-live.bat`, `live.env`, XAMPP's `backend-php\.env` or Brevo: those belong to the owner's
+operational copy.
+
+## 6. Tests before every pull request
+
+| What changed | Run |
+|---|---|
+| PHP | `cd backend-php && php vendor/bin/phpunit` (no database, no network) |
+| Frontend | `npm run lint`, `npm test`, `npm run build` |
+| A page or flow | `bash scripts/test-lab/lab.sh build` then `lab.sh e2e <file>.spec.ts` (one browser worker) |
+| Email, invitations, queue | Docker test copy: `node scripts/email-verify.mjs` |
+| Docker files, replicas, storage | Docker test copy: `node scripts/scalable-test.mjs` |
+| Access control | Docker test copy: `node scripts/security-probe.mjs` |
+
+Run one heavy suite at a time; the browser tests need about 2 GB of free memory.
+
+## 7. Safety rules that protect real data
+
+- Every test script refuses to run unless it finds the synthetic test conference (`e2e-conf`), so it cannot touch the
+  operational copy. Keep that check in any new script.
+- Databases whose name contains `test`, `verify` or `restore` can never send real email; outside production only
+  addresses on `EMAIL_ALLOWED_RECIPIENTS` can receive email at all.
+- Test accounts use `@example.com`; never use a real person's address in tests or fixtures.
+- Never commit `.env` files, keys, dumps, `reference-export/`, `logs/` or screenshots of real data (`.gitignore` covers
+  them; check `git status` before committing).
