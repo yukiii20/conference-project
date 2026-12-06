@@ -8,10 +8,21 @@ use App\Jobs\EmailWorker;
 use App\Support\Log;
 use Illuminate\Support\Facades\Artisan;
 
-Artisan::command('emails:work {--once : Process one batch and exit}', function () {
+Artisan::command('emails:work {--once : Process one batch and exit} {--wait-when-disabled : When email is switched off, wait for a stop signal instead of exiting (Docker)}', function () {
     if (!EmailSafety::workerEnabled()) {
         // Exit cleanly (status 0) so supervisord's autorestart=unexpected leaves it stopped.
         $this->warn('Email worker is disabled in this environment (see EMAIL_WORKER_ENABLED and EMAIL_WORKER_NOT_BEFORE). Nothing was processed.');
+        if ($this->option('wait-when-disabled')) {
+            // In Docker this process is the one that receives "docker stop": waiting here (instead of a shell
+            // around it) keeps the container up without being restarted every few seconds.
+            $stop = false;
+            $this->trap(static fn (): array => [SIGTERM, SIGINT], static function () use (&$stop): void {
+                $stop = true;
+            });
+            while (!$stop) {
+                sleep(1);
+            }
+        }
         return 0;
     }
     if ($this->option('once')) {
@@ -35,17 +46,50 @@ Artisan::command('emails:work {--once : Process one batch and exit}', function (
     } catch (\Throwable) {
         Log::error('Email worker startup recovery failed.');
     }
+    // After a provider-wide refusal (IP not authorised, key rejected, no credits, outage) the worker asks again
+    // after 1, 2, 4 ... minutes, at most every 30 minutes, instead of trying every queued message in turn.
+    $refusals = 0;
+    $pausedUntil = 0;
+    $lastHeartbeat = 0;
+    $state = ['state' => 'running', 'provider_error' => null, 'paused_until' => null, 'last_batch_at' => null];
     while (!$stopping()) {
         // Fresh connections for every batch: after a database restart the old ones never work again.
         \App\Db\Db::closeAll();
-        try {
-            EmailWorker::run(null, $stopping);
-        } catch (\Throwable) {
-            Log::error('Email worker could not process the batch.');
+        if (time() >= $pausedUntil) {
+            try {
+                EmailWorker::run(null, $stopping);
+                $state['last_batch_at'] = gmdate('Y-m-d\TH:i:s\Z');
+                if (EmailWorker::$providerRefusal !== null) {
+                    $refusals++;
+                    $pause = min(1800, 60 * 2 ** ($refusals - 1));
+                    $pausedUntil = time() + $pause;
+                    $state = ['state' => 'paused', 'provider_error' => EmailWorker::$providerRefusal,
+                        'paused_until' => gmdate('Y-m-d\TH:i:s\Z', $pausedUntil)] + $state;
+                    // The reason never contains the key (EmailDelivery::brevoError redacts it) or a recipient.
+                    Log::error('Email provider refused the account; queued email waits. Next try in ' . intdiv($pause, 60) . ' min: '
+                        . EmailWorker::$providerRefusal);
+                    $lastHeartbeat = 0;
+                } elseif ($refusals > 0 || $state['state'] !== 'running') {
+                    $refusals = 0;
+                    $state = ['state' => 'running', 'provider_error' => null, 'paused_until' => null] + $state;
+                    $lastHeartbeat = 0;
+                }
+            } catch (\Throwable) {
+                Log::error('Email worker could not process the batch.');
+            }
+        }
+        if (time() - $lastHeartbeat >= 30) {
+            EmailWorker::heartbeat($state);
+            $lastHeartbeat = time();
         }
         for ($i = 0; $i < 10 && !$stopping(); $i++) {
             sleep(1);
         }
+    }
+    try {
+        \App\Db\Db::closeAll();
+        EmailWorker::heartbeat(['state' => 'stopped', 'provider_error' => null, 'paused_until' => null, 'last_batch_at' => $state['last_batch_at']]);
+    } catch (\Throwable) {
     }
     @unlink($stopFile);
     return 0;

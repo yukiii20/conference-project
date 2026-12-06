@@ -80,19 +80,75 @@ final class EmailWorker
                 [$ids],
             );
         });
+        self::$providerRefusal = null;
         foreach ($rows as $i => $row) {
             if ($shouldStop !== null && $shouldStop()) {
-                Db::run("UPDATE email_logs SET status = 'queued' WHERE id IN (?) AND status = 'sending'",
-                    [array_column(array_slice($rows, $i), 'id')]);
+                self::release(array_slice($rows, $i));
                 break;
             }
             try {
-                InlineEmail::processClaimed($row);
+                $refusal = InlineEmail::processClaimed($row);
             } catch (\Throwable) {
                 error_log('Email worker could not update queue row ' . $row['id'] . '.');
+                continue;
+            }
+            if ($refusal !== null) {
+                // The provider refuses every message right now (IP, key, credits, outage): asking again for each
+                // remaining row would only use up the provider's patience. They go back to the queue untouched.
+                self::$providerRefusal = $refusal->getMessage();
+                self::release(array_slice($rows, $i + 1));
+                break;
             }
         }
         return true;
+    }
+
+    /** Set by run() when the provider refused the whole account; the long-running worker then pauses. */
+    public static ?string $providerRefusal = null;
+
+    /** @param list<array{id: int|string}> $rows claimed rows that were not attempted */
+    private static function release(array $rows): void
+    {
+        if ($rows !== []) {
+            Db::run("UPDATE email_logs SET status = 'queued' WHERE id IN (?) AND status = 'sending'", [array_column($rows, 'id')]);
+        }
+    }
+
+    public const STATUS_KEY = 'email_worker_status';
+
+    /**
+     * Heartbeat of the long-running worker, shared by every copy of the application through the database
+     * (platform_settings; no schema change). Read by EmailLogService::summary and the monitoring dashboard.
+     * Never contains message contents, addresses or credentials.
+     * @param array{state: string, paused_until?: ?string, provider_error?: ?string, last_batch_at?: ?string} $status
+     */
+    public static function heartbeat(array $status): void
+    {
+        $status += ['host' => gethostname() ?: 'unknown', 'pid' => getmypid(), 'mode' => (string) Env::get('EMAIL_MODE'),
+            'not_before' => EmailSafety::workerNotBefore(), 'at' => gmdate('Y-m-d\TH:i:s\Z')];
+        try {
+            Db::run(
+                'INSERT INTO platform_settings (setting_key, setting_value) VALUES (?, ?)
+                 ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value), updated_at = NOW(3)',
+                [self::STATUS_KEY, \App\Core\Json::encode((object) $status)],
+            );
+        } catch (\Throwable) {
+            // Monitoring only: never stop sending because the heartbeat could not be written.
+        }
+    }
+
+    /** @return array<string, mixed>|null the last heartbeat plus its age in seconds */
+    public static function lastHeartbeat(): ?array
+    {
+        $row = Db::pool()->first(
+            'SELECT setting_value, TIMESTAMPDIFF(SECOND, updated_at, NOW(3)) AS age FROM platform_settings WHERE setting_key = ? LIMIT 1',
+            [self::STATUS_KEY],
+        );
+        if ($row === null) {
+            return null;
+        }
+        $value = is_string($row['setting_value']) ? json_decode($row['setting_value'], true) : (array) $row['setting_value'];
+        return (is_array($value) ? $value : []) + ['age_seconds' => (int) $row['age']];
     }
 
     /** @return array{0: string, 1: list<mixed>} extra WHERE clause and its parameters */

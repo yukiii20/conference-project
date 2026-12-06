@@ -11,6 +11,8 @@ use App\Support\Timezone;
 final class InlineEmail
 {
     public const MAX_ATTEMPTS = 5;
+    /** error_message prefix of a queued row that waits because the provider refused the whole account. */
+    public const WAITING_PREFIX = 'Waiting for the email provider: ';
 
     public static function sendQueued(int $id): array
     {
@@ -30,11 +32,16 @@ final class InlineEmail
             'failed' => ['status' => 'failed', 'error_message' => $row['error_message']],
             'bounced' => ['status' => 'failed', 'error_message' => $row['error_message'] ?? 'The email bounced.'],
             null => ['status' => 'failed', 'error_message' => 'The email record was not found.'],
-            default => ['status' => 'queued', 'error_message' => null],
+            // Still queued: either waiting for the worker, or for the provider (the reason is then kept).
+            default => ['status' => 'queued', 'error_message' => $row['error_message']],
         };
     }
 
-    public static function processClaimed(array $row): void
+    /**
+     * Sends one claimed row and records the outcome. Returns the provider-wide refusal, if any: the row
+     * is then back in the queue (attempts unchanged) and the caller should stop asking the provider.
+     */
+    public static function processClaimed(array $row): ?DeliveryException
     {
         $id = $row['id'];
         $data = (array) $row['template_data'];
@@ -48,21 +55,28 @@ final class InlineEmail
                 Db::run("UPDATE email_logs SET status = 'failed', attempts = ?, error_message = ? WHERE id = ?", [
                     self::MAX_ATTEMPTS, $error, $id,
                 ]);
-                return;
+                return null;
             }
             [$subject, $shown] = self::withLocalTimes($row, $data);
             $messageId = EmailDelivery::send($row['recipient_email'], $subject, EmailRenderer::render($body, $shown), (string) $id);
         } catch (DeliveryException $exception) {
+            if ($exception->providerWide) {
+                // Nothing is wrong with this message: back to the queue, no attempt used, reason kept for the log.
+                Db::run("UPDATE email_logs SET status = 'queued', error_message = ? WHERE id = ? AND status = 'sending'",
+                    [self::WAITING_PREFIX . $exception->getMessage(), $id]);
+                return $exception;
+            }
             self::failed($id, $row['attempts'], $data, $exception->getMessage(), $exception->isFinal());
-            return;
+            return null;
         } catch (\Throwable) {
             self::failed($id, $row['attempts'], $data, 'Unknown error sending this email.', false);
-            return;
+            return null;
         }
         Db::run(
-            "UPDATE email_logs SET status = 'sent', sent_at = NOW(3), provider_message_id = ?, template_data = ? WHERE id = ?",
+            "UPDATE email_logs SET status = 'sent', sent_at = NOW(3), provider_message_id = ?, error_message = NULL, template_data = ? WHERE id = ?",
             [$messageId, self::redacted($data), $id],
         );
+        return null;
     }
 
     /**
@@ -90,7 +104,7 @@ final class InlineEmail
         return [$subject, $data];
     }
 
-    private static function loadBody(string $key, ?string $conference, array $data): ?string
+    public static function loadBody(string $key, ?string $conference, array $data): ?string
     {
         if ($key === 'bulk_email') {
             $bulkId = $data['bulk_email_id'] ?? null;

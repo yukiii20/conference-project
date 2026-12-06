@@ -96,6 +96,51 @@ Two", $body['text']);
         self::assertFalse($this->failure()->isFinal());
     }
 
+    public function test_account_wide_refusals_wait_without_using_attempts_and_say_why(): void
+    {
+        $this->brevo('conference_cms_local',
+            new Response(401, [], '{"message":"We have detected you are using an unrecognised IP address 198.51.100.17. If you performed this action make sure to add the new IP address in this link: https://app.brevo.com/security/authorised_ips","code":"unauthorized"}'),
+            new Response(401, [], '{"message":"We have detected you are using an unrecognised IP address 2001:db8:1306:4a9c::799d. If you performed this action","code":"unauthorized"}'),
+            new Response(401, [], '{"message":"Key not found","code":"unauthorized"}'),
+            new Response(403, [], '{"message":"Permission denied","code":"permission_denied"}'),
+            new Response(429, [], '{"message":"Too many requests"}'),
+            new Response(503, [], 'Service Unavailable'),
+            new Response(400, [], '{"message":"Sender is invalid / inactive","code":"invalid_parameter"}'),
+            self::connectError(CURLE_COULDNT_CONNECT, 0.0));
+        $expected = ["IPv4 address 198.51.100.17 is not authorised", 'IPv6 address 2001:db8:1306:4a9c::799d is not authorised',
+            'API key was rejected', 'lacks permission', 'rate limit', 'having a problem', 'sender (MAIL_FROM)', 'could not be reached'];
+        foreach ($expected as $text) {
+            $e = $this->failure();
+            self::assertTrue($e->providerWide, $text);
+            self::assertFalse($e->isFinal(), $text);
+            self::assertStringContainsString($text, $e->getMessage());
+        }
+    }
+
+    public function test_a_refused_message_is_final_and_does_not_pause_the_queue(): void
+    {
+        $this->brevo('conference_cms_local', new Response(400, [], '{"message":"email is not valid in to","code":"invalid_parameter"}'));
+        $e = $this->failure();
+        self::assertTrue($e->isFinal());
+        self::assertFalse($e->providerWide);
+    }
+
+    public function test_the_key_never_appears_in_an_error(): void
+    {
+        $this->brevo('conference_cms_local', new Response(401, [], '{"message":"Key xkeysib-synthetic not found"}'));
+        self::assertStringNotContainsString('xkeysib-synthetic', $this->failure()->getMessage());
+    }
+
+    public function test_brevo_can_be_reached_over_ipv4_only(): void
+    {
+        $this->brevo('conference_cms_local', new Response(201, [], '{"messageId":"<1@brevo>"}'), new Response(201, [], '{"messageId":"<2@brevo>"}'));
+        EmailDelivery::send('qa@corp.test', 'Hi', self::BODY);
+        self::assertArrayNotHasKey(CURLOPT_IPRESOLVE, $this->history[0]['options']['curl'] ?? []);
+        Env::override(['BREVO_IP_VERSION' => '4']);
+        EmailDelivery::send('qa@corp.test', 'Hi', self::BODY);
+        self::assertSame(CURL_IPRESOLVE_V4, $this->history[1]['options']['curl'][CURLOPT_IPRESOLVE]);
+    }
+
     public function test_only_the_working_database_can_send_real_email(): void
     {
         foreach (['conference_cms_php_test', 'conference_cms_php_verify', 'conference_cms_restore_20261203', 'foundation', 'conference_cms'] as $db) {

@@ -50,6 +50,10 @@ x-php: &php
     SMTP_SECURE: "false"
     SMTP_REQUIRE_TLS: "false"
     BREVO_API_KEY: ${BREVO_API_KEY:-}
+    # "4": reach Brevo over IPv4 only (one stable address to authorise in Brevo). Empty: system default.
+    BREVO_IP_VERSION: ${BREVO_IP_VERSION:-}
+    BREVO_WEBHOOK_SECRET: ${BREVO_WEBHOOK_SECRET:-}
+    EMAIL_DAILY_LIMIT: ${EMAIL_DAILY_LIMIT:-300}
     MAIL_FROM: ${MAIL_FROM:-Conference CMS <cms@example.com>}
     EMAIL_ALLOWED_RECIPIENTS: ${EMAIL_ALLOWED_RECIPIENTS:-@example.com,@example.test,@test.local}
     EMAIL_WORKER_ENABLED: ${EMAIL_WORKER_ENABLED:-true}
@@ -92,9 +96,10 @@ services:
 
   worker:
     <<: *php
-    # emails:work ends at once when email is switched off (EMAIL_WORKER_ENABLED); it then waits instead of being
-    # restarted every few seconds. On SIGTERM it finishes the message it is sending.
-    command: ["sh", "-c", "php artisan emails:work && [ \"$$EMAIL_WORKER_ENABLED\" != true ] && exec sleep infinity"]
+    # PHP itself receives "docker stop" (no shell in between): on SIGTERM it finishes the message it is sending,
+    # puts the rest back in the queue and records "stopped". When email is switched off (EMAIL_WORKER_ENABLED)
+    # it sends nothing and just waits, instead of being restarted every few seconds.
+    command: ["php", "artisan", "emails:work", "--wait-when-disabled"]
     stop_signal: SIGTERM
     healthcheck: { disable: true }
     mem_limit: 192m

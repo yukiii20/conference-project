@@ -2,10 +2,21 @@
 # Settings: %LOCALAPPDATA%/ConferenceCMS/live/live.env
 # Email (Brevo) needs the internet, so the application and its workers also join "internet".
 # MySQL, Redis, file storage and monitoring stay on the private network only.
+#
+# Email settings come only from live.env, never from the test copy's fallbacks in compose.yaml: an empty
+# EMAIL_WORKER_NOT_BEFORE keeps the worker off, an empty EMAIL_ALLOWED_RECIPIENTS lets nobody receive email.
+# The Brevo key is read from live.env when the containers start; it is not part of any image.
+x-live-email: &live-email
+  EMAIL_MODE: ${EMAIL_MODE:-console}
+  EMAIL_WORKER_ENABLED: ${EMAIL_WORKER_ENABLED:-false}
+  EMAIL_WORKER_NOT_BEFORE: ${EMAIL_WORKER_NOT_BEFORE:-}
+  EMAIL_ALLOWED_RECIPIENTS: ${EMAIL_ALLOWED_RECIPIENTS:-}
+  MAIL_FROM: ${MAIL_FROM:-}
+  SMTP_HOST: ""
 services:
-  app: { networks: [private, internet] }
-  worker: { networks: [private, internet] }
-  scheduler: { networks: [private, internet] }
+  app: { networks: [private, internet], environment: *live-email }
+  worker: { networks: [private, internet], environment: *live-email }
+  scheduler: { networks: [private, internet], environment: *live-email }
   # The email catcher belongs to the test copy only; the live copy never starts it.
   mail-catcher: { profiles: [test-only] }
 networks:

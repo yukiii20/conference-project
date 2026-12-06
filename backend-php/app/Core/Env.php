@@ -196,6 +196,12 @@ final class Env
         $v['SMTP_PASS'] = $str('SMTP_PASS');
         $v['MAIL_FROM'] = $str('MAIL_FROM');
         $v['BREVO_API_KEY'] = $str('BREVO_API_KEY');
+        // Which IP version reaches Brevo: '' (system default), '4' or '6' (App\Email\EmailDelivery::brevoClient).
+        $ipVersion = $str('BREVO_IP_VERSION') ?? '';
+        if (!in_array($ipVersion, ['', '4', '6'], true)) {
+            $issues[] = ['BREVO_IP_VERSION', 'Invalid option: expected "4", "6" or empty'];
+        }
+        $v['BREVO_IP_VERSION'] = $ipVersion;
         $v['CRON_SECRET'] = $optionalSecret('CRON_SECRET');
         $v['BREVO_WEBHOOK_SECRET'] = $optionalSecret('BREVO_WEBHOOK_SECRET');
         // Query-string tokens end up in proxy and access logs; accepted only when explicitly allowed.
@@ -230,7 +236,8 @@ final class Env
             // A future date would silently switch verification off for every new account.
             $issues[] = ['EMAIL_VERIFICATION_ENFORCED_FROM', 'Must not be in the future in production.'];
         }
-        $v['APP_URL'] = $url('APP_URL', 'http://localhost:5173');
+        // Every emailed link is APP_URL + '/path': a trailing slash would give '//path'.
+        $v['APP_URL'] = rtrim((string) $url('APP_URL', 'http://localhost:5173'), '/');
         $v['STORAGE_DIR'] = $str('STORAGE_DIR') ?: ($str('STORAGE_ROOT') ?: null);
 
         $driver = $str('STORAGE_DRIVER') ?? 'local';

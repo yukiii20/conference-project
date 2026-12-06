@@ -70,8 +70,18 @@ final class EmailDelivery
         $options = ['base_uri' => 'https://api.brevo.com/v3/', 'timeout' => 8, 'connect_timeout' => 8,
             'http_errors' => false, 'allow_redirects' => false,
             'headers' => ['Accept' => 'application/json', 'api-key' => (string) Env::get('BREVO_API_KEY')]];
+        $curl = [];
         if (PHP_OS_FAMILY === 'Windows' && !ini_get('curl.cainfo') && !ini_get('openssl.cafile')) {
-            $options['curl'] = [CURLOPT_SSL_OPTIONS => CURLSSLOPT_NATIVE_CA];
+            $curl[CURLOPT_SSL_OPTIONS] = CURLSSLOPT_NATIVE_CA;
+        }
+        // BREVO_IP_VERSION=4: always reach Brevo over IPv4. Brevo's IP protection then sees one address
+        // (the router's public IPv4) instead of Windows' temporary IPv6 addresses, which change often.
+        $ipVersion = Env::get('BREVO_IP_VERSION');
+        if ($ipVersion === '4' || $ipVersion === '6') {
+            $curl[CURLOPT_IPRESOLVE] = $ipVersion === '4' ? CURL_IPRESOLVE_V4 : CURL_IPRESOLVE_V6;
+        }
+        if ($curl !== []) {
+            $options['curl'] = $curl;
         }
         if (self::$brevoHandler !== null) {
             $options['handler'] = self::$brevoHandler;
@@ -123,9 +133,11 @@ final class EmailDelivery
             try {
                 $transport->start();
             } catch (UnexpectedResponseException $e) {
-                throw self::smtpReply($e);
+                // Refused before any message was handed over (greeting, TLS or login): the server, not this message.
+                $code = (int) $e->getCode();
+                throw new DeliveryException('SMTP server refused the connection or the login' . ($code > 0 ? " ($code)" : '') . '; waiting, will try again.', providerWide: true);
             } catch (TransportExceptionInterface) {
-                throw new DeliveryException('SMTP server could not be reached or refused the login; will retry.');
+                throw new DeliveryException('SMTP server could not be reached or refused the login; waiting, will try again.', providerWide: true);
             }
             try {
                 return $transport->send($email)?->getMessageId();
@@ -161,9 +173,10 @@ final class EmailDelivery
     }
 
     /**
-     * Brevo HTTP API, classified like SMTP: no connection is transient; a timeout after the
-     * request was sent is uncertain; 429/5xx, exhausted credits (402) and auth/config errors
-     * (401/403) are transient; other 4xx (bad address or payload) are permanent.
+     * Brevo HTTP API, classified like SMTP: a timeout after the request was sent is uncertain; no
+     * connection, 429/5xx, exhausted credits (402), auth/IP/permission errors (401/403) and sender
+     * errors refuse the whole account (provider-wide: the message waits, the worker pauses); other
+     * 4xx (bad recipient address or payload) are permanent for that message.
      */
     private static function brevo(string $to, string $subject, array $body): ?string
     {
@@ -181,7 +194,7 @@ final class EmailDelivery
             if (self::requestMayHaveArrived($e)) {
                 throw new DeliveryException('Brevo delivery outcome unknown; automatic retry suppressed.', uncertain: true);
             }
-            throw new DeliveryException('Brevo could not be reached' . self::certificateHint($e) . '; will retry.');
+            throw new DeliveryException('Brevo could not be reached' . self::certificateHint($e) . ' (network, DNS or firewall); waiting, will try again.', providerWide: true);
         }
         $status = $response->getStatusCode();
         if ($status < 200 || $status >= 300) {
@@ -221,8 +234,33 @@ final class EmailDelivery
             $details = str_replace($key, '[redacted]', $details);
         }
         $details = (string) preg_replace('/(?<=token=)[A-Za-z0-9_-]+/i', '[redacted]', $details);
-        $message = "Brevo API error $status: " . mb_substr($details, 0, 500);
-        $transient = $status === 429 || $status === 402 || $status >= 500 || $status === 401 || $status === 403;
-        return new DeliveryException($message, permanent: !$transient);
+        $reply = json_decode($details, true);
+        $said = is_array($reply) && is_string($reply['message'] ?? null) ? $reply['message'] : $details;
+        $diagnosis = self::brevoDiagnosis($status, $said);
+        $message = "Brevo API error $status" . ($diagnosis !== null ? " ($diagnosis)" : '') . ': ' . mb_substr($details, 0, 500);
+        // Refusals of the whole account (address, key, permission, credits, rate, outage, sender) are not this
+        // message's fault: it waits in the queue. Only a refusal of this message (bad address or content) is final.
+        $accountWide = $status === 429 || $status === 402 || $status >= 500 || $status === 401 || $status === 403
+            || ($status === 400 && preg_match('/\bsender\b/i', $said) === 1);
+        return new DeliveryException($message, permanent: !$accountWide, providerWide: $accountWide);
+    }
+
+    /** A short, human explanation of a Brevo refusal, or null when the status says it all. */
+    public static function brevoDiagnosis(int $status, string $said): ?string
+    {
+        if ($status === 401 && preg_match('/unrecogni[sz]ed IP address ([0-9A-Fa-f:.]+)/', $said, $m) === 1) {
+            $ip = rtrim($m[1], '.');
+            $kind = str_contains($ip, ':') ? 'IPv6' : 'IPv4';
+            return "this computer's $kind address $ip is not authorised in Brevo > Security > Authorised IPs";
+        }
+        return match (true) {
+            $status === 401 => 'the API key was rejected: wrong, deleted or deactivated key',
+            $status === 403 => 'the key lacks permission or the account is not activated for transactional email',
+            $status === 402 => 'the Brevo account has no email credits left',
+            $status === 429 => 'Brevo rate limit reached; slowing down',
+            $status >= 500 => 'Brevo is having a problem; will try again',
+            $status === 400 && preg_match('/\bsender\b/i', $said) === 1 => 'the sender (MAIL_FROM) is not valid or not verified in Brevo',
+            default => null,
+        };
     }
 }

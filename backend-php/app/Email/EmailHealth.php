@@ -98,6 +98,12 @@ final class EmailHealth
             'userId' => null, 'recipientEmail' => $to, 'templateKey' => self::TEST_TEMPLATE_KEY,
             'subject' => 'Conference CMS test email', 'templateData' => ['requested_at' => gmdate('j F Y, H:i') . ' UTC'],
         ]);
-        return InlineEmail::sendQueued($id);
+        $result = InlineEmail::sendQueued($id);
+        if ($result['status'] === 'queued') {
+            // A test message must not wait and go out later by itself (e.g. once the provider accepts again).
+            Db::run("UPDATE email_logs SET status = 'failed', attempts = ? WHERE id = ? AND status = 'queued'", [InlineEmail::MAX_ATTEMPTS, $id]);
+            return ['status' => 'failed', 'error_message' => $result['error_message'] ?? 'Not sent.'];
+        }
+        return $result;
     }
 }

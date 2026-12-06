@@ -30,6 +30,7 @@
         <!-- Never inherit the real provider, key or recipients from .env. -->
         <env name="EMAIL_MODE" value="console"/>
         <env name="BREVO_API_KEY" value=""/>
+        <env name="BREVO_IP_VERSION" value=""/>
         <env name="SMTP_HOST" value=""/>
         <env name="SMTP_USER" value=""/>
         <env name="SMTP_PASS" value=""/>
