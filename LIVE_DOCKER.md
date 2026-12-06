@@ -156,6 +156,7 @@ against the operational copy.
 
 | Task | Command |
 |---|---|
+| **Desktop folder "Conference CMS"** | Start CMS (checks Docker, starts, opens the browser when healthy), Stop CMS, Restart CMS, Open CMS, CMS Status, Check Email, Backup CMS, View Logs, Open Grafana. Re-create with `scripts\install-desktop-shortcuts.ps1` |
 | Start / stop / restart | `start-live.bat`, `stop-live.bat` (the worker finishes the email it is sending), `restart-live.bat` |
 | Is it running? | `status-live.bat` (every container, CPU, memory, and `/api/health`) |
 | Logs | `logs-live.bat` (last 200 lines of everything) or `scripts\scalable.ps1 -Live logs -Service worker` (`app`, `worker`, `scheduler`, `gateway`, `mysql`, `redis`, `storage`) |
