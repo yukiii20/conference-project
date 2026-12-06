@@ -4,7 +4,7 @@
 
 .DESCRIPTION
       cd "<repo>\backend-php"
-      powershell -ExecutionPolicy Bypass -File scripts\local-db\backup.ps1 [-Destination D:\cms-backups] [-Keep 14]
+      powershell -ExecutionPolicy Bypass -File scripts\local-db\backup.ps1 [-Destination D:\cms-backups] [-Keep 14]   (-Keep: prune to the newest N; default keeps every backup)
 
   Produces <Destination>\<yyyyMMdd-HHmmss>\ with:
     conference_cms_local.sql  full logical dump (schema, 14 triggers, data) taken in one consistent
@@ -18,12 +18,13 @@
   Uses the dedicated dump account from .env.local-db (never the application's login). Its
   password goes into a temporary MySQL option file readable only by you, deleted afterwards, so
   it never appears on a command line, in the process list or in output. Only conference_cms_local
-  is ever dumped. Older backup folders beyond -Keep are removed (only folders this script made).
+  is ever dumped. Backup folders are never removed unless -Keep N is given; then only folders this script made, beyond
+  the newest N (since 2026-12-06: XAMPP holds the rollback data, so nothing is pruned automatically).
 
   Test a backup with scripts\local-db\restore-test.ps1 (restores into a disposable database).
 #>
 [CmdletBinding()]
-param([string]$Destination, [int]$Keep = 14)
+param([string]$Destination, [int]$Keep = 0)
 
 $ErrorActionPreference = 'Stop'
 $Backend = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
@@ -32,7 +33,7 @@ $EnvLocal = Join-Path $Backend '.env.local-db'
 $MysqlDump = 'C:\Program Files\MySQL\MySQL Server 8.0\bin\mysqldump.exe'
 $Db = 'conference_cms_local'
 if (-not $Destination) { $Destination = Join-Path $env:LOCALAPPDATA 'ConferenceCMS\backups' }
-if ($Keep -lt 1) { throw '-Keep must be at least 1.' }
+if ($Keep -lt 0) { throw '-Keep must be 0 (keep all) or more.' }
 
 if (-not (Test-Path $MysqlDump)) { throw "mysqldump not found at $MysqlDump" }
 if (-not (Test-Path $EnvLocal)) { throw '.env.local-db not found: the working database is not provisioned (scripts\local-db\provision.ps1).' }
@@ -98,7 +99,7 @@ $manifest = [ordered]@{
 $manifest | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $target 'manifest.json') -Encoding utf8
 
 # Retention: only folders named like this script's output.
-$old = Get-ChildItem -LiteralPath $Destination -Directory | Where-Object { $_.Name -match '^\d{8}-\d{6}$' } | Sort-Object Name -Descending | Select-Object -Skip $Keep
+$old = if ($Keep -gt 0) { Get-ChildItem -LiteralPath $Destination -Directory | Where-Object { $_.Name -match '^\d{8}-\d{6}$' } | Sort-Object Name -Descending | Select-Object -Skip $Keep } else { @() }
 foreach ($d in $old) { Remove-Item -LiteralPath $d.FullName -Recurse -Force; Write-Host "    removed old backup $($d.Name)" }
 
 Write-Host ''
