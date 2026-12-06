@@ -47,8 +47,8 @@ unpushed commits only; nothing pushed); daily backup at 13:00 with full verifica
 2. **Render / Aiven:** run the hidden-value comparison in `GIT_HISTORY_AUDIT.md` section 6; change values there only if it
    says SAME.
 3. **After you have checked the cleaned repository:** delete `%LOCALAPPDATA%\ConferenceCMS\git-recovery-20261206` (the
-   bundles still contain the removed data). Then the branch is ready to push for collaboration (your decision; first make the GitHub repository private,
-   `CONTRIBUTING.md` "First publication").
+   bundles still contain the removed data). Then the branch is ready to push (your approval; the repository stays public: `CONTRIBUTING.md` "First
+   publication").
 4. **External backup disk** (later): `scripts\install-live-backup-task.ps1 -At 13:00 -CopyTo <drive>:\cms-backups`.
 5. **Before public use** (section 2 below): server, domain, verified sender domain, Brevo webhook, off-site backups.
    Until then email links open only on this computer, and Brevo must be re-authorised when your internet address changes.

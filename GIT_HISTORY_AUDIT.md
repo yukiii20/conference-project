@@ -203,3 +203,27 @@ Every object in the repository (all commits, files and tags, reachable or not) w
 **Ready for collaboration** once you are satisfied: `php-backend` (unpushed) contains no credential or private data of
 its own; the remaining items are in published history and are either rotated (H-1) or your own address. The recovery
 bundles in `%LOCALAPPDATA%\ConferenceCMS\git-recovery-20261206` are kept until you have checked the cleaned repository.
+
+## 9. Pre-publication audit for the public repository (2026-12-06)
+
+Decision: the repository stays **public** (portfolio). Audited: the current files, and every object (commit, file) that a
+push of `php-backend` would add to GitHub (196 commits, 2,632 objects; `origin/php-backend` is an ancestor, so the push
+is a fast-forward and overwrites nothing).
+
+| Check | Result |
+|---|---|
+| API keys, private keys, cloud keys, GitHub tokens | none |
+| Current secrets: live copy, test copy, XAMPP and old Node settings (every password/secret/key value) | none found in any object to publish |
+| Previously leaked pair H-1 | rotated; the old password is refused by MySQL (re-checked); Render/Aiven check pending (section 6) |
+| Personal email addresses | none of real people; the project's own contact address (intended); synthetic test addresses only |
+| Public or private IP addresses | none (documentation examples only: `198.51.100.x`, `2001:db8::`) |
+| Real user records, password hashes, dumps | none (the only hash is a fixed timing constant; `scripts/test-lab/load-seed.sql` creates synthetic `load-N@example.com` users) |
+| Private documents, uploads, backups, logs, `.env` | none tracked; `.gitignore` covers them (tested on 23 sample paths); `.dockerignore` is an allow-list and the image contains no `.env` (CI check run locally) |
+| Screenshots | synthetic test data only (checked visually) |
+| Operational names in reports | replaced by neutral labels in the current files; **older versions in the commits to publish still mention** two real conference names, one first name and masked addresses (`x***@gmail.com`), about 45 lines: low sensitivity, no credentials or full addresses. Removing them needs one more rewrite of unpushed commits (your decision) |
+| Already public before this work | the rotated pair H-1 (`609530b`) and the owner's address in two early `README.md` versions (October); not rewritten (published history) |
+
+Fixed during this audit: `reports/` in `.gitignore` hid new files in both Reports modules (now anchored to `/reports/`);
+generated schema files and the worker stop file under `backend-php/storage` are ignored; Vercel no longer builds
+`php-backend`; the CI route inventory lists the email page routes.
+
