@@ -22,13 +22,16 @@ foreach ((new Routes())->mounts() as [$prefix, , $router]) {
 }
 // PHP-only routes added after the migration for approved security features (HARDENING_PROGRESS.md).
 // They are not part of the 368-route Node contract; any other extra route still fails this check.
-$phpOnly = ['POST /api/auth/verify-email', 'POST /api/auth/resend-verification'];
+// Also the email page's summary and preview (2026-12-06, EMAIL_SYSTEM_GUIDE.md section 7).
+$phpOnly = ['POST /api/auth/verify-email', 'POST /api/auth/resend-verification',
+    'GET /api/admin/email-log/summary', 'GET /api/admin/email-log/:parameter/preview',
+    'GET /api/conferences/:parameter/email-log/summary', 'GET /api/conferences/:parameter/email-log/:parameter/preview'];
 $missing = array_diff($canonical, $mounted);
 $unexpected = array_diff($mounted, $canonical, $phpOnly);
 $missingPhpOnly = array_diff($phpOnly, $mounted);
 $duplicates = array_filter(array_count_values($mounted), static fn (int $count) => $count > 1);
 printf("%d canonical signatures, %d matching PHP signatures.\n", count($canonical), count(array_intersect(array_unique($mounted), $canonical)));
-printf("%d documented PHP-only security routes mounted.
+printf("%d documented PHP-only routes mounted.
 ", count(array_intersect($phpOnly, $mounted)));
 foreach (['Missing' => [...$missing, ...$missingPhpOnly], 'Unexpected' => $unexpected, 'Duplicate' => array_keys($duplicates)] as $label => $routes) {
     foreach ($routes as $route) {

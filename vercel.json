@@ -1,4 +1,9 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "php-backend": false
+    }
+  },
   "framework": "vite",
   "outputDirectory": "dist",
   "rewrites": [
