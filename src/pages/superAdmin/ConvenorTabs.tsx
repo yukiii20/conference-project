@@ -24,7 +24,12 @@ export const EMPTY_INVITE_CONVENOR = {
   phone: '',
 }
 
-export type InviteConvenorResult = { invited: boolean; appointed: boolean }
+export type InviteConvenorResult = {
+  invited: boolean
+  appointed: boolean
+  /** Present when an invitation email was created: what really happened to it. */
+  email?: { status: 'sent' | 'queued' | 'failed'; error_message: string | null }
+}
 
 export function CreateConvenorTab({
   conferences,
@@ -94,11 +99,24 @@ export function CreateConvenorTab({
       const conference = conferences.find((c) => c.id === parsed.data.conference_id)
       const conferenceName = conference?.name ?? 'the conference'
 
-      setSuccess(
-        result.invited
-          ? `Invitation sent to ${parsed.data.email}. They will set their own password from the email.`
-          : `${parsed.data.full_name} already has an account and is now the convenor of ${conferenceName}.`,
-      )
+      if (result.invited && result.email?.status === 'failed') {
+        // The appointment stands; only the email did not go out. Say so instead of "sent".
+        setFormError(
+          `${parsed.data.full_name} is now the convenor of ${conferenceName}, but the invitation email was not sent: ${
+            result.email.error_message ?? 'unknown reason'
+          } See Email log.`,
+        )
+      } else {
+        setSuccess(
+          !result.invited
+            ? `${parsed.data.full_name} already has an account and is now the convenor of ${conferenceName}.`
+            : result.email?.status === 'queued'
+              ? `Invitation for ${parsed.data.email} is queued and will be sent shortly${
+                  result.email.error_message ? ' (the email service is not accepting messages right now)' : ''
+                }. They will set their own password from the email.`
+              : `Invitation sent to ${parsed.data.email}. They will set their own password from the email.`,
+        )
+      }
       setForm(EMPTY_INVITE_CONVENOR)
       await onReload()
     } catch (err) {

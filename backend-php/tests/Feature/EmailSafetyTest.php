@@ -92,6 +92,42 @@ final class EmailSafetyTest extends TestCase
         $this->assertBlocked('person@gmail.com');
     }
 
+    public function test_open_recipients_on_the_working_database_reach_real_people_but_not_reserved_domains(): void
+    {
+        Env::override(['NODE_ENV' => 'development', 'DB_NAME' => 'conference_cms_local', 'EMAIL_MODE' => 'brevo',
+            'BREVO_API_KEY' => 'synthetic', 'MAIL_FROM' => 'cms@corp.org', 'EMAIL_RECIPIENTS' => 'open', 'EMAIL_ALLOWED_RECIPIENTS' => []]);
+        self::assertTrue(EmailSafety::openDelivery());
+        EmailSafety::assertDeliverable('new.convenor@gmail.com');   // no exception: deliverable
+        foreach (['a@example.com', 'b@site.test', 'c@host.invalid', 'd@box.localhost'] as $to) {
+            try {
+                EmailSafety::assertDeliverable($to);
+                self::fail("$to must stay blocked.");
+            } catch (DeliveryException $e) {
+                self::assertTrue($e->permanent);
+            }
+        }
+        // A non-empty list still narrows it (staging use).
+        Env::override(['EMAIL_ALLOWED_RECIPIENTS' => ['only@corp.org']]);
+        $this->expectException(DeliveryException::class);
+        EmailSafety::assertDeliverable('new.convenor@gmail.com');
+    }
+
+    public function test_open_recipients_are_ignored_in_test_mode_and_on_test_databases(): void
+    {
+        foreach ([['test', 'conference_cms_local'], ['development', 'conference_cms_scale'], ['development', 'conference_cms_php_verify'],
+            ['development', 'conference_cms_restore_x']] as [$env, $db]) {
+            Env::override(['NODE_ENV' => $env, 'DB_NAME' => $db, 'EMAIL_MODE' => 'smtp', 'SMTP_HOST' => 'mail-catcher',
+                'EMAIL_RECIPIENTS' => 'open', 'EMAIL_ALLOWED_RECIPIENTS' => ['@example.com']]);
+            self::assertFalse(EmailSafety::openDelivery(), "$env/$db");
+            try {
+                EmailSafety::assertDeliverable('real.person@gmail.com');
+                self::fail("$env/$db must keep its allow-list.");
+            } catch (DeliveryException $e) {
+                self::assertStringStartsWith('Not delivered:', $e->getMessage());
+            }
+        }
+    }
+
     public function test_allow_list_parser_rejects_wildcards_and_malformed_entries(): void
     {
         foreach (['*', '@*', '*@gmail.com', '@', 'not-an-email', '@bad_domain'] as $raw) {

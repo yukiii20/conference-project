@@ -16,8 +16,9 @@ use App\Core\Env;
  *     exempt because it relays nothing.
  *  1. Recipient guard (every outbound transport: smtp, brevo). Outside production a recipient must
  *     match EMAIL_ALLOWED_RECIPIENTS (exact addresses and/or "@domain" entries); an empty list
- *     blocks everyone. In production the list is optional (staging can set it), and reserved
- *     non-deliverable domains (RFC 2606 / RFC 6761) are always refused.
+ *     blocks everyone. In production, and on the operational copy with EMAIL_RECIPIENTS=open (only
+ *     on a working database, never in test mode), the list is optional (staging can set it), and
+ *     reserved non-deliverable domains (RFC 2606 / RFC 6761) are always refused.
  *  2. Queue-worker gate (EmailWorker::run/recover via `artisan emails:work`, the internal tick,
  *     the scheduler and the Docker supervisor). Outside production the worker is off unless
  *     EMAIL_WORKER_ENABLED=true, and then only rows queued at or after EMAIL_WORKER_NOT_BEFORE are
@@ -123,7 +124,7 @@ final class EmailSafety
             throw new DeliveryException('Not delivered: this database is not allowed to send real email.', permanent: true);
         }
         $allowList = Env::get('EMAIL_ALLOWED_RECIPIENTS') ?? [];
-        if (Env::isProduction()) {
+        if (Env::isProduction() || self::openDelivery()) {
             if (self::isReservedRecipient($recipient)) {
                 throw new DeliveryException('Not delivered: the recipient domain is reserved and cannot receive email.', permanent: true);
             }
@@ -138,6 +139,16 @@ final class EmailSafety
                 permanent: true,
             );
         }
+    }
+
+    /**
+     * The operational copy runs outside production mode (it has no https address) but serves real people:
+     * EMAIL_RECIPIENTS=open lets it deliver to any real recipient. Ignored on test, verification and restore
+     * databases and in test mode, so isolated environments keep their allow-list.
+     */
+    public static function openDelivery(): bool
+    {
+        return Env::get('EMAIL_RECIPIENTS') === 'open' && !Env::isTest() && self::databaseMayDeliver();
     }
 
     /** Whether the queue worker may claim/recover rows in this process. */

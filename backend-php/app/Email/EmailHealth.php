@@ -26,8 +26,11 @@ final class EmailHealth
         $out[] = [$mode === 'console' ? 'WARN' : 'ok', 'mode', $mode === 'console' ? 'console: nothing is sent' : $mode];
         $out[] = [Env::get('MAIL_FROM') ? 'ok' : 'WARN', 'sender', (string) (Env::get('MAIL_FROM') ?: 'MAIL_FROM is not set')];
         $allowed = count(Env::get('EMAIL_ALLOWED_RECIPIENTS') ?? []);
-        if (!Env::isProduction()) {
-            $out[] = [$allowed > 0 ? 'ok' : 'WARN', 'approved', $allowed > 0 ? "$allowed recipient entr" . ($allowed === 1 ? 'y' : 'ies') : 'EMAIL_ALLOWED_RECIPIENTS is empty: nobody can receive email'];
+        if (EmailSafety::openDelivery()) {
+            $out[] = ['ok', 'recipients', 'open: any real address (reserved test domains such as example.com are refused)'
+                . ($allowed > 0 ? "; limited to $allowed EMAIL_ALLOWED_RECIPIENTS entr" . ($allowed === 1 ? 'y' : 'ies') : '')];
+        } elseif (!Env::isProduction()) {
+            $out[] = [$allowed > 0 ? 'ok' : 'WARN', 'approved', $allowed > 0 ? "$allowed recipient entr" . ($allowed === 1 ? 'y' : 'ies') . ' (allow-list; everyone else is blocked)' : 'EMAIL_ALLOWED_RECIPIENTS is empty: nobody can receive email'];
         }
         $host = (string) parse_url((string) Env::get('APP_URL'), PHP_URL_HOST);
         $local = $host === 'localhost' || str_ends_with($host, '.localhost') || $host === '127.0.0.1';

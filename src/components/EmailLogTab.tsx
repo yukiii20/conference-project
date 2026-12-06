@@ -123,6 +123,15 @@ function shownStatus(r: EmailLogRow, maxAttempts: number): Shown {
         explain: 'The provider reported that it was rejected or blocked. It will not arrive.',
       }
     case 'failed':
+      if (r.error_message?.startsWith('Not delivered:')) {
+        return {
+          key: 'blocked',
+          label: 'Blocked',
+          tone: 'danger',
+          explain:
+            'Never sent: refused by the email safety rules before contacting the provider (see the reason). Fix the cause, then Retry.',
+        }
+      }
       return r.attempts < maxAttempts && !r.held
         ? { key: 'retrying', label: 'Retrying', tone: 'warning', explain: 'A temporary problem; it is tried again automatically.' }
         : {

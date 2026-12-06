@@ -186,8 +186,11 @@ function normalize(v, run) {
 }
 
 // Intentional PHP-only additions to the email log (2026-12-06, PARITY_REPORT.md): extra fields for the email page
-// and three derived status filters. The frozen Node reference has none of them; everything else is compared.
+// and three derived status filters; the email outcome in convenor-invite answers. The frozen Node reference has none
+// of them; everything else is compared.
 function withoutPhpEmailLogAdditions(body, step) {
+  // Convenor invitations are sent at once in PHP (2026-12-06), and the answer says what happened to the email.
+  if (/\/convenor-invite$/.test(step.path ?? '') && step.method === 'POST' && body && typeof body === 'object') delete body.email
   if (/\/email-log(\?|$)/.test(step.path ?? '') && (step.method ?? 'GET') === 'GET' && body && typeof body === 'object') {
     delete body.page_size
     delete body.total

@@ -35,6 +35,7 @@
         <env name="SMTP_USER" value=""/>
         <env name="SMTP_PASS" value=""/>
         <env name="EMAIL_ALLOWED_RECIPIENTS" value=""/>
+        <env name="EMAIL_RECIPIENTS" value=""/>
         <env name="EMAIL_WORKER_ENABLED" value=""/>
         <env name="EMAIL_WORKER_NOT_BEFORE" value=""/>
         <env name="QUEUE_CONNECTION" value="sync"/>

@@ -213,6 +213,16 @@ final class Env
             $issues[] = ['EMAIL_ALLOWED_RECIPIENTS', $allowListError];
         }
         $v['EMAIL_ALLOWED_RECIPIENTS'] = $allowList;
+        // 'open': the operational copy delivers to any real recipient (reserved test domains are still refused), like
+        // production. Honoured only on a working database outside test mode (App\Email\EmailSafety::openDelivery).
+        $recipients = $str('EMAIL_RECIPIENTS') ?? '';
+        if (!in_array($recipients, ['', 'allow-list', 'open'], true)) {
+            $issues[] = ['EMAIL_RECIPIENTS', 'Invalid option: expected "allow-list" (default) or "open"'];
+        }
+        if ($recipients === 'open' && $nodeEnv === 'test') {
+            $issues[] = ['EMAIL_RECIPIENTS', 'EMAIL_RECIPIENTS=open is not allowed when NODE_ENV=test.'];
+        }
+        $v['EMAIL_RECIPIENTS'] = $recipients === 'open' ? 'open' : 'allow-list';
         $workerFlag = $str('EMAIL_WORKER_ENABLED');
         $workerFlag = ($workerFlag === null || $workerFlag === '') ? null : $workerFlag;
         if ($workerFlag !== null && !in_array($workerFlag, ['true', 'false'], true)) {

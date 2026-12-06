@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Emails;
 
 use App\Core\ConflictError;
+use App\Core\Json;
 use App\Core\Env;
 use App\Core\NotFoundError;
 use App\Db\Connection;
@@ -13,8 +14,8 @@ use App\Email\EmailQuota;
 use App\Email\EmailRenderer;
 use App\Email\EmailSafety;
 use App\Email\InlineEmail;
-use App\Http\Req;
 use App\Jobs\EmailWorker;
+use App\Modules\Admin\AdminConvenors;
 use App\Support\Audit;
 
 final class EmailLogService
@@ -166,9 +167,10 @@ final class EmailLogService
         return ['id' => (int) $row['id'], 'subject' => $row['subject'], 'html' => $rendered['html'], 'text' => $rendered['text'], 'note' => null];
     }
 
-    public static function retry(string $actor, float $id, ?string $conferenceId, Req $req): void
+    /** @param array{ipAddress?: ?string, userAgent?: ?string} $context Audit::context() of the request, or [] from the console */
+    public static function retry(string $actor, float $id, ?string $conferenceId, array $context = []): void
     {
-        Db::tx($actor, static function (Connection $conn) use ($actor, $id, $conferenceId, $req): void {
+        Db::tx($actor, static function (Connection $conn) use ($actor, $id, $conferenceId, $context): void {
             $conditions = ['id = ?'];
             $params = [$id];
             if ($conferenceId !== null) {
@@ -176,11 +178,35 @@ final class EmailLogService
                 $params[] = $conferenceId;
             }
             $row = $conn->first(
-                'SELECT status, recipient_email, template_key, conference_id, queued_at FROM email_logs WHERE ' . implode(' AND ', $conditions) . ' LIMIT 1 FOR UPDATE',
+                'SELECT status, recipient_email, template_key, conference_id, user_id, template_data, queued_at FROM email_logs WHERE ' . implode(' AND ', $conditions) . ' LIMIT 1 FOR UPDATE',
                 $params,
             );
             if ($row === null) throw new NotFoundError('This email log entry does not exist.');
             if ($row['status'] !== 'failed') throw new ConflictError('Only a failed email can be retried.');
+
+            // After a final failure one-time links are removed from the log ([redacted]); resending as it is would
+            // send a dead link. A convenor invitation gets a new link (platform administrators only); other
+            // one-time emails must be requested again.
+            $data = $row['template_data'];
+            $data = is_string($data) ? (json_decode($data, true) ?: []) : (json_decode(json_encode($data), true) ?: []);
+            $removed = array_keys(array_filter($data, static fn ($v, $k): bool => $v === '[redacted]'
+                && preg_match('/(_url|_link|token)$/i', (string) $k) === 1, ARRAY_FILTER_USE_BOTH));
+            $newLink = false;
+            if ($removed !== []) {
+                if ($row['template_key'] === 'convenor_invitation' && $conferenceId === null && $row['user_id'] && $row['conference_id']) {
+                    $data['invite_url'] = AdminConvenors::reissueInvitation($conn, (string) $row['user_id'], (string) $row['conference_id'], $actor);
+                    $conn->run('UPDATE email_logs SET template_data = ? WHERE id = ?', [Json::encode((object) $data), $id]);
+                    $newLink = true;
+                } else {
+                    throw new ConflictError(match ($row['template_key']) {
+                        'convenor_invitation' => 'Only a platform administrator can send this convenor invitation again (with a new link).',
+                        'member_invitation' => 'The link in this invitation was removed after it failed. Use "Resend invitation" on the Members page instead.',
+                        'password_reset' => 'The reset link in this email was removed after it failed. Ask the person to use "Forgot password" again.',
+                        'email_verification' => 'The confirmation link was removed after it failed. Ask the person to request a new confirmation email.',
+                        default => 'This email contained a one-time link that was removed after it failed, so it cannot be sent again as it is.',
+                    });
+                }
+            }
 
             // Outside production the worker only looks at email queued after its start time. An email queued
             // earlier would wait forever after a retry, so the retry counts as queuing it again; the original
@@ -195,6 +221,9 @@ final class EmailLogService
             if ($requeue) {
                 $new['original_queued_at'] = self::sqlTime($row['queued_at']);
             }
+            if ($newLink) {
+                $new['new_invitation_link'] = true;   // the link itself is never written to the audit log
+            }
             Audit::insert($conn, [
                 'actorUserId'=>$actor,
                 'conferenceId'=>$row['conference_id'],
@@ -202,7 +231,7 @@ final class EmailLogService
                 'entityType'=>'email_log',
                 'entityId'=>(string)(int)$id,
                 'newValues'=>$new,
-                ...Audit::context($req),
+                ...$context,
             ]);
         });
     }

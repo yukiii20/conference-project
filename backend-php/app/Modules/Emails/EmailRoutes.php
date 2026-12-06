@@ -23,7 +23,7 @@ final class EmailRoutes
         $router->get('/email-log/:id/preview', Guards::admin(),
             static fn (Req $req) => Res::json(EmailLogService::preview(self::numericId($req->params['id']), null)));
         $router->post('/email-log/:id/retry', Guards::admin(), static function (Req $req) {
-            EmailLogService::retry($req->user->id, self::numericId($req->params['id']), null, $req);
+            EmailLogService::retry($req->user->id, self::numericId($req->params['id']), null, \App\Support\Audit::context($req));
             return Res::json(['message'=>'Email queued for another attempt.']);
         });
         return $router;
@@ -49,7 +49,7 @@ final class EmailRoutes
         $router->post('/:id/email-log/:logId/retry', Guards::auth(), static function (Req $req) {
             $conferenceId = $req->params['id'];
             Guards::assertConferencePermission($req->user->id, $conferenceId, 'email.read');
-            EmailLogService::retry($req->user->id, self::numericId($req->params['logId']), $conferenceId, $req);
+            EmailLogService::retry($req->user->id, self::numericId($req->params['logId']), $conferenceId, \App\Support\Audit::context($req));
             return Res::json(['message'=>'Email queued for another attempt.']);
         });
         return $router;

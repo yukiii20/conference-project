@@ -238,3 +238,40 @@ Artisan::command(
         return 0;
     },
 )->purpose('Send one test email to an approved recipient');
+
+Artisan::command(
+    'emails:retry {--database= : Name of the connected database, to confirm the target} {--id= : email_logs id of a failed email}',
+    function () use ($cmsConfirmDatabase) {
+        if (!$cmsConfirmDatabase($this)) {
+            return 2;
+        }
+        $id = (int) $this->option('id');
+        $row = \App\Db\Db::pool()->first(
+            "SELECT id, template_key, status, attempts, recipient_email, queued_at FROM email_logs WHERE id = ? LIMIT 1", [$id]);
+        if ($row === null) {
+            $this->error("Email #$id does not exist.");
+            return 1;
+        }
+        $at = strpos((string) $row['recipient_email'], '@');
+        $masked = substr((string) $row['recipient_email'], 0, 3) . '***' . substr((string) $row['recipient_email'], $at === false ? 0 : $at);
+        $this->line("Email #$id: {$row['template_key']}, {$row['status']}, {$row['attempts']} attempts, to $masked");
+        $admin = \App\Db\Db::pool()->first(
+            "SELECT user_id FROM platform_user_roles WHERE role_code = 'super_admin' ORDER BY granted_at LIMIT 1")['user_id'] ?? null;
+        if ($admin === null) {
+            $this->error('No Super Admin exists to record this action.');
+            return 1;
+        }
+        if (!$this->confirm('Queue this ONE email again now? The worker sends it within seconds (a convenor invitation gets a new link).', false)) {
+            $this->warn('Nothing was changed.');
+            return 1;
+        }
+        try {
+            \App\Modules\Emails\EmailLogService::retry((string) $admin, (float) $id, null, ['userAgent' => 'artisan emails:retry']);
+        } catch (\App\Core\AppError $e) {
+            $this->error($e->getMessage() . ' Nothing was changed.');
+            return 1;
+        }
+        $this->info("Email #$id is queued again. Check: php artisan emails:check, or the email page.");
+        return 0;
+    },
+)->purpose('Queue one failed email again (the same as Retry on the email page), after confirmation');

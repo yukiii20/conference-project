@@ -174,6 +174,31 @@ try {
   check('an expired invitation link is refused', expired.status === 400, `HTTP ${expired.status}`)
 
   // =====================================================================================
+  section('Convenor invitation outcome, test-copy isolation, retry with a new link')
+  check('the convenor-invite answer says the email was sent', inv.json?.email?.status === 'sent', JSON.stringify(inv.json?.email))
+  const gmail = `ev-real-${stamp}@gmail.com`
+  const blockedInv = await admin.post(`/admin/conferences/${created2.json?.id}/convenor-invite`, { full_name: 'Ev Real', email: gmail, phone: '9811111114' })
+  check('test copy keeps its allow-list: a real address is blocked, and the answer says so', blockedInv.status === 200
+    && blockedInv.json?.email?.status === 'failed' && /^Not delivered:/.test(blockedInv.json?.email?.error_message ?? ''), JSON.stringify(blockedInv.json?.email))
+  check('...and nothing reached the catcher', (await mails(gmail)).length === 0)
+  // A convenor invitation that failed for good has its link removed ([redacted]); Retry must issue a new one.
+  const expRow = one(`SELECT id FROM email_logs WHERE recipient_email = ${q(expiredInvitee)} AND template_key = 'convenor_invitation' ORDER BY id DESC LIMIT 1`)
+  sql(`UPDATE email_logs SET status = 'failed', attempts = 5, error_message = 'simulated final failure',
+       template_data = JSON_SET(template_data, '$.invite_url', '[redacted]') WHERE id = ${expRow}`)
+  const retryNew = await admin.post(`/admin/email-log/${expRow}/retry`)
+  check('admin Retry of a redacted convenor invitation is accepted', retryNew.status === 200, `HTTP ${retryNew.status}`)
+  const resent = (await waitMail(expiredInvitee, 2, 60)).map((m) => new URL(linkIn(m, '/set-password') ?? `${BASE}/x?token=`).searchParams.get('token'))
+  const freshToken = resent.find((t) => t && t !== expToken)
+  check('the retried invitation arrives with a new link (never "[redacted]")', resent.length === 2 && !!freshToken, `${resent.length} caught`)
+  check('the old link stays refused', (await new Session().post('/auth/accept-invitation', { token: expToken, password: NEW_PASSWORD })).status === 400)
+  const freshAccept = await new Session().post('/auth/accept-invitation', { token: freshToken, password: NEW_PASSWORD, conference: `evb-${stamp}` })
+  check('the new link sets the password', freshAccept.status === 200, `HTTP ${freshAccept.status}`)
+  check('the audit log records a new link, not the link itself', (one(`SELECT JSON_EXTRACT(new_values, '$.new_invitation_link') FROM audit_logs WHERE action = 'email.retry' AND entity_id = ${q(expRow)} ORDER BY occurred_at DESC LIMIT 1`) ?? '') === 'true'
+    && !one(`SELECT COUNT(*) FROM audit_logs WHERE action = 'email.retry' AND entity_id = ${q(expRow)} AND new_values LIKE '%token=%'`)?.startsWith('1'))
+  const again = await admin.post(`/admin/email-log/${expRow}/retry`)
+  check('a second retry is refused (it is no longer failed)', again.status === 409, `HTTP ${again.status}`)
+
+  // =====================================================================================
   section('Member invitations (manager, reviewer): accept, reuse, duplicate, resend, revoke, existing account')
   const mgr = `ev-manager-${stamp}@example.com`
   const mInv = await evConvenorSession.post(`/conferences/${evConf}/members/invite`, { full_name: 'Ev Manager', email: mgr, phone: '9811111112', role_code: 'manager' })
@@ -211,6 +236,13 @@ try {
   const rToken = new URL(linkIn(rMail[0], '/invitations/accept') ?? `${BASE}/x?token=`).searchParams.get('token')
   const rAccept = await mgrSession.post(`/invitations/${rToken}/accept`, {})
   check('the existing account accepts while signed in', rAccept.status === 200, `HTTP ${rAccept.status}`)
+
+  // A member invitation whose link was removed cannot be retried as it is: "Resend invitation" is the way.
+  const memberRow = one(`SELECT id FROM email_logs WHERE recipient_email = ${q(mgr)} AND template_key = 'member_invitation' ORDER BY id LIMIT 1`)
+  sql(`UPDATE email_logs SET status = 'failed', attempts = 5, template_data = JSON_SET(template_data, '$.accept_url', '[redacted]') WHERE id = ${memberRow}`)
+  const memberRetry = await evConvenorSession.post(`/conferences/${evConf}/email-log/${memberRow}/retry`)
+  check('retry of a member invitation without its link is refused with the right advice', memberRetry.status === 409
+    && /Resend invitation/.test(memberRetry.json?.error?.message ?? ''), `HTTP ${memberRetry.status}`)
 
   // Revoked invitation.
   const rev = `ev-revoked-${stamp}@example.com`
