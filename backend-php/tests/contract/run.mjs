@@ -185,6 +185,23 @@ function normalize(v, run) {
   return v
 }
 
+// Intentional PHP-only additions to the email log (2026-12-06, PARITY_REPORT.md): extra fields for the email page
+// and three derived status filters. The frozen Node reference has none of them; everything else is compared.
+function withoutPhpEmailLogAdditions(body, step) {
+  if (/\/email-log(\?|$)/.test(step.path ?? '') && (step.method ?? 'GET') === 'GET' && body && typeof body === 'object') {
+    delete body.page_size
+    delete body.total
+    for (const row of Array.isArray(body.entries) ? body.entries : []) {
+      delete row.updated_at
+      delete row.next_attempt_at
+      delete row.held
+    }
+    const field = body.error?.fields
+    if (field && typeof field.status === 'string') field.status = field.status.replace('|"retrying"|"failed_final"|"waiting"', '')
+  }
+  return body
+}
+
 function normalizeBody(response, step, run) {
   if (step.imageSummary) return response.image
   if (step.documentSummary && response.document !== undefined) {
@@ -216,6 +233,7 @@ function normalizeBody(response, step, run) {
     body.quota.usedToday = '<ambient-global-usage>'
     body.quota.remainingToday = '<ambient-global-usage>'
   }
+  withoutPhpEmailLogAdditions(body, step)
   if (step.generatedIds && Array.isArray(body[step.generatedIds])) {
     for (const row of body[step.generatedIds]) {
       if (Number.isSafeInteger(row.id) && row.id > 0) row.id = '<id>'
@@ -308,8 +326,8 @@ for (const file of files) {
       }
       const [a, b] = [await node.send(step), await php.send(step)]
       const rawEqual = (step.method ?? 'GET') !== 'HEAD' && a.text === b.text
-      const left = { status: a.status, headers: normalizeHeaders(a.headers, node.run, rawEqual), body: step.sharedState ? a.json : normalizeBody(a, step, node.run) }
-      const right = { status: b.status, headers: normalizeHeaders(b.headers, php.run, rawEqual), body: step.sharedState ? b.json : normalizeBody(b, step, php.run) }
+      const left = { status: a.status, headers: normalizeHeaders(a.headers, node.run, rawEqual), body: step.sharedState ? withoutPhpEmailLogAdditions(a.json, step) : normalizeBody(a, step, node.run) }
+      const right = { status: b.status, headers: normalizeHeaders(b.headers, php.run, rawEqual), body: step.sharedState ? withoutPhpEmailLogAdditions(b.json, step) : normalizeBody(b, step, php.run) }
       const problems = diff(left, right)
       if (step.imageSummary) problems.push(...diff(a.image, b.image, 'image'))
       if (step.expectImage) problems.push(...diff(step.expectImage, a.image, 'expected image'))

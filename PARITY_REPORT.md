@@ -650,3 +650,16 @@ Two of the three routes this reconciliation found with genuinely zero verificati
 ## Session attendance verified (Claude continuation) — 2026-11-29
 
 `POST /api/conferences/:id/sessions/:sessionId/checkin` (QR) and `/checkin/manual` are now fully verified: contract scenario 149 passed **19/19** against paired Node/PHP servers, and the migration-only browser spec `session-attendance.spec.ts` passed **1/1**, exercising the real session-chair portal UI (manual ticket-code search and QR-image upload) against PHP. Authorization matches Node's `assertCanRecordSessionAttendance`/`canManageSessionAttendance` fallback exactly (attendance.record permission, else platform admin or schedule.manage, else a chair of that specific session), and all error messages/status codes (404 unknown QR/registration, 400 unconfirmed registration, 409 duplicate check-in, 403 non-chair) match. Schedule regression scenario 90, extended with two draft-conference isolation checks (rooms/sessions return 403 outside the open conference), passed **82/82**. PHPUnit 28/72, Composer validation and PHP lint passed. Committed as `81e08c0`. Coverage is now **233/368 (63.32%)**, 135 routes remaining. See `MIGRATION_PROGRESS.md` for the full session-continuation checkpoint, synthetic marker list, and scope-exception note on the seed script's bundled `--consented-files` addition.
+
+## Contract run 2026-12-06 (test lab, after the email-system work)
+
+**87 of 88 scenarios pass.**
+
+- **Intentional PHP-only additions (not counted as differences):** email log list answers carry `updated_at`,
+  `next_attempt_at`, `held`, `page_size` and `total`, and accept the derived filters `retrying`, `failed_final` and
+  `waiting` (`EMAIL_SYSTEM_GUIDE.md` section 7). `tests/contract/run.mjs` removes exactly these before comparing
+  (`withoutPhpEmailLogAdditions`); everything else in those answers is still compared. Scenarios 34, 50 and 153 pass with it.
+- **71-submission-files, step 11 (two simultaneous uploads):** the expectation is 201 for both. **PHP answers 201 and 201
+  (correct, versions assigned in turn under the submission row lock); the frozen Node reference answers 201 and 500**,
+  repeatably in the lab. This is a defect of the Node reference, which is not maintained; the PHP behaviour is also confirmed
+  on Docker (`scripts/scalable-test.mjs`: 4 simultaneous uploads get 4 different versions). Recorded, not fixed.
