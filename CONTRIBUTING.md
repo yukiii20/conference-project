@@ -47,10 +47,13 @@ The schema is plain MySQL 8 SQL; Laravel migrations are **not** used.
 
 1. Discuss the change first (issue or message to the project owner).
 2. Write a numbered, additive SQL file (new tables or columns with defaults; no data loss), e.g.
-   `database/2026-12-20_add_track_colour.sql`. No `GRANT` statements: the application accounts get rights from the setup
+   `database-schema/changes/2026-12-20_add_track_colour.sql` (committed with the pull request). No `GRANT` statements: the application accounts get rights from the setup
    scripts. Keep foreign keys, unique keys, checks and triggers.
-3. The project owner reviews it, applies it to the operational database **after a backup**, and updates the schema package
-   (`current_schema.sql`) shared with the team.
+3. The project owner reviews it, applies it to the operational database **after a backup**, then refreshes the copy in
+   Git (structure only, never data):
+   `mysqldump --no-data --triggers --routines ... conference_cms_local > current_schema.sql`, then
+   `sed -E 's/ AUTO_INCREMENT=[0-9]+//' current_schema.sql > database-schema/current_schema.sql`.
+   Changed reference rows (roles, permissions, templates) go to `database-schema/reference/` in the same CSV format.
 4. Update the code, the validation schemas (client and server) and the tests in the same pull request.
 5. Never run schema changes or tests against the operational database (`conference_cms_local`).
 

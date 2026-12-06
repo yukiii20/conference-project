@@ -33,30 +33,27 @@ cd conference-project
 git switch php-backend          # the working branch; main still holds the old Node deployment
 npm ci                          # frontend and test tools (exact versions from package-lock.json)
 cd backend-php && composer install && cd ..
+cd server && npm ci && cd ..    # the frozen Node reference: the test lab's account seed and the contract tests use it
 npx playwright install chromium # browser for the end-to-end tests
 ```
 
 Do not run the project from a OneDrive, Dropbox or Google Drive folder (file locks, and private files must not sync).
 
-## 4. The database: schema package (needed once)
+## 4. The database structure (in Git)
 
-The database structure (`current_schema.sql`) and reference rows (`reference-export/`: roles, permissions, email
-templates, deadline types) are **not in Git** at the moment (project rule). Ask the project owner for the "schema package"
-and put it in the project root:
+`database-schema/current_schema.sql` (71 tables, 14 triggers) and `database-schema/reference/*.csv` (roles, permissions,
+email templates, deadline types) are in Git. They contain no personal data. The setup scripts use them automatically;
+nothing to copy by hand. Never put a real database dump in the project folder or in Git.
 
-```
-conference-project/current_schema.sql
-conference-project/reference-export/*.csv
-```
-
-It contains no personal data. Never put a real database dump in the project folder or in Git.
+**Verified on 2026-12-06:** a fresh clone in an empty folder, after the commands of section 3, built the test-lab database
+from these files with every synthetic account, and the main browser test file passed (19 of 19).
 
 ## 5. Run it
 
 **A. Test lab (recommended first; no Docker):** a throwaway MySQL on port 3399 with synthetic accounts.
 
 ```bash
-bash scripts/test-lab/lab.sh up       # creates the throwaway databases from the schema package
+bash scripts/test-lab/lab.sh up       # creates the throwaway databases from database-schema/ (about 2 minutes the first time)
 bash scripts/test-lab/lab.sh build    # builds the frontend the tests use
 bash scripts/test-lab/lab.sh e2e main.spec.ts   # one browser test file
 bash scripts/test-lab/lab.sh down
