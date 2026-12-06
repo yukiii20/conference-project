@@ -5,8 +5,9 @@ All automated tests ran on synthetic data: the Docker **test** copy (http://loca
 (no database, no network). No test used `conference_cms_local`, and **no real email was sent**. Raw output of each batch:
 `logs\email-verification-2026-12-06\` (local, not in Git).
 
-**Real delivery through Brevo is not verified.** Brevo refused the key from this computer's address throughout
-(section 4); one approved real test email is still to be sent after the cutover (`REMAINING_TASKS.md`).
+**Cutover done 2026-12-06 09:13 UTC.** One approved real test email to x***@gmail.com was **accepted by
+Brevo** at 09:14:29 UTC (email #52, Brevo message id stored). Arrival in the inbox is still to be confirmed by the recipient;
+until then real delivery is not verified.
 
 ## 1. Results
 
@@ -100,6 +101,8 @@ No missing or broken trigger was found; no new email type was added.
 | 2026-12-06 08:40 | cutover rehearsal, after you reported authorising the IPv4 address | refused (`198.51.100.17`); data, Super Admin, files, code and queue all ready |
 | 2026-12-06 08:57 | live Docker copy | refused (`198.51.100.17`) |
 | 2026-12-06 09:06 | live Docker copy and XAMPP | **key accepted, sender verified**; full `cutover-check` passes (exit 0) |
+| 2026-12-06 09:13 | cutover | XAMPP stopped, data rechecked (XAMPP unchanged), live backup restore-tested identical, worker on (Brevo) |
+| 2026-12-06 09:14 | live worker, `emails:test` (approved) | **accepted by Brevo**; conference A invitation still held |
 
 ## 5. The stuck convenor invitation (root cause, from evidence)
 

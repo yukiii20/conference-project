@@ -18,13 +18,16 @@
                                                      checks every row; email stays off. Never changes the XAMPP database.
   scripts\scalable.ps1 -Live cutover-check            what the cutover would do, checked now; changes nothing
   scripts\scalable.ps1 -Live cutover                  (only with your approval) LIVE_DOCKER.md section 4
+                                                     add -Confirmation CUTOVER to approve without the prompt
 
   It never touches the XAMPP application, its database or its files. Stopping keeps all data.
   Passwords are generated once and stored in %LOCALAPPDATA%\ConferenceCMS\scalable.
 #>
 [CmdletBinding()]
 param([Parameter(Position = 0)][ValidateSet('start', 'stop', 'restart', 'status', 'scale', 'update', 'rollback', 'backup', 'restore', 'migrate', 'cutover', 'cutover-check', 'email-check')][string]$Action = 'status',
-      [ValidateRange(1, 4)][int]$Replicas = 0, [switch]$Build, [switch]$Monitoring, [string]$Backup, [switch]$Force, [switch]$Live, [switch]$WaitForDocker, [string]$NotBefore)
+      [ValidateRange(1, 4)][int]$Replicas = 0, [switch]$Build, [switch]$Monitoring, [string]$Backup, [switch]$Force, [switch]$Live, [switch]$WaitForDocker, [string]$NotBefore,
+      # Non-interactive approval of -Live cutover (exactly 'CUTOVER'); without it the script asks.
+      [string]$Confirmation)
 
 $Root = Split-Path $PSScriptRoot -Parent
 if ($Live) {
@@ -412,7 +415,8 @@ function Invoke-Cutover([switch]$CheckOnly) {
     if (-not $brevoOk -or $plan.decision -eq 'conflict') { Stop-Script 'Nothing was changed.' }
 
     Write-Host "`nThis makes the Docker copy your CMS. XAMPP stops (its database and files are kept for going back)."
-    if ((Read-Host 'Type CUTOVER to continue') -cne 'CUTOVER') { Write-Host 'Nothing was changed.'; exit 0 }
+    $answer = if ($Confirmation) { $Confirmation } else { Read-Host 'Type CUTOVER to continue' }
+    if ($answer -cne 'CUTOVER') { Write-Host 'Nothing was changed.'; exit 0 }
 
     Write-Host '==> Stopping the XAMPP application'
     try { Stop-ScheduledTask -TaskName 'ConferenceCMS-XamppMonitor' -ErrorAction Stop; Disable-ScheduledTask -TaskName 'ConferenceCMS-XamppMonitor' -ErrorAction Stop | Out-Null }

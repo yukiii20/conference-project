@@ -5,19 +5,20 @@ Email: `EMAIL_SYSTEM_GUIDE.md` (how it works), `EMAIL_TROUBLESHOOTING.md`, `EMAI
 
 ## 1. Your tasks now
 
-1. **Done 2026-12-06 09:06 UTC:** Brevo accepts the key and the verified sender from this computer's IPv4 address
-   `198.51.100.17`, from both Docker and XAMPP. The full `cutover-check` passes (exit 0). If your provider changes this
-   address, see `EMAIL_TROUBLESHOOTING.md` section 1.
-2. **Do new work only in the Docker copy** (http://localhost:8080), where your conference A conference already is. Work done in XAMPP
-   as well would stop the cutover (`LIVE_DOCKER.md` section 3).
-3. **Decide about the conference A convenor invitation** (`LIVE_DOCKER.md` section 5): send it at the cutover (run the cutover with
-   `-NotBefore 2026-12-05T13:36:55Z`; the invitee is already on `EMAIL_ALLOWED_RECIPIENTS`), or leave it unsent. The link
-   expires 2026-12-12 13:36 UTC. It stayed "Queued" only because the live copy's worker is off until the cutover.
-4. **Approve the cutover**: `scripts\scalable.ps1 -Live cutover-check`, then `scripts\scalable.ps1 -Live cutover`
-   (`LIVE_DOCKER.md` section 4). Until then XAMPP stays your official CMS.
-4a. **Approve one real test email after the cutover**, and name the recipient (it must be on `EMAIL_ALLOWED_RECIPIENTS`):
-   `docker exec -it cms-live-worker-1 php artisan emails:test --database=conference_cms_local --to=<address>`. It asks before
-   sending. Real delivery counts as verified only when it is in that inbox.
+**The cutover is done (2026-12-06 09:13 UTC): your CMS is http://localhost:8080.** XAMPP is stopped; its database is kept
+for going back (`scriptsestore-xampp-from-live.ps1`, `LIVE_DOCKER.md` section 7).
+
+1. **Confirm the test email arrived** at x***@gmail.com (check spam). Brevo accepted it at 09:14:29 UTC
+   (email #52). Real delivery counts as verified only when it is in the inbox.
+2. **Pause the XAMPP monitor as administrator.** The cutover could not (no administrator rights). Its worker and scheduler are
+   blocked anyway (`cutover.txt`), but run once in an administrator PowerShell:
+   `Disable-ScheduledTask -TaskName ConferenceCMS-XamppMonitor`. Do not start XAMPP's CMS for daily work.
+3. **The conference A convenor invitation is held** (your decision): its link points to `http://localhost:8080`, which the invitee cannot
+   open from another computer. When a public HTTPS address exists, have him use "Forgot password" there with his address
+   (it is on the allowed list), or appoint him again. The held email is never sent automatically. Its link expires
+   2026-12-12 13:36 UTC.
+4. **Email only reaches the two allowed addresses** (`EMAIL_ALLOWED_RECIPIENTS` in `live.env`). Add an address there and run
+   `restart-live.bat` before the system needs to write to it; email to anyone else fails at once ("Not delivered").
 5. **Decide on starting with Windows.** Task `ConferenceCMS-DockerLive` is installed and starts the live copy one minute
    after sign-in. Keep it (needed to work without XAMPP) or remove it: `scripts\install-live-autostart.ps1 -Remove`. It has
    not yet been seen working after a real sign-in: after your next restart, check `status-live.bat`.

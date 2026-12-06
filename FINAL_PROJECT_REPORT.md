@@ -1,6 +1,10 @@
 # Final project report, 2026-12-05 (email section updated 2026-12-06)
 
-**Latest (2026-12-06):** the email system was reviewed, hardened and tested end to end on the Docker test copy
+**Cutover done 2026-12-06 09:13 UTC: your CMS is the live Docker copy, http://localhost:8080** (`LIVE_DOCKER.md`).
+Brevo accepts this computer; one approved test email was accepted by Brevo (arrival to be confirmed). XAMPP is stopped and
+kept for going back.
+
+**Earlier (2026-12-06):** the email system was reviewed, hardened and tested end to end on the Docker test copy
 (`EMAIL_SYSTEM_GUIDE.md`, `EMAIL_TEST_REPORT.md`, section 12 below). The live Docker copy of your real data
 (http://localhost:8080) runs the tested code and waits for your approval to become your CMS (`LIVE_DOCKER.md`). XAMPP is
 unchanged and still your CMS. **Brevo still refuses this computer's IPv4 address `198.51.100.17`**, for both copies; it
