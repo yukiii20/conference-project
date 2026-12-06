@@ -24,7 +24,13 @@ Brevo's IP protection refuses requests from addresses that are not on your list.
 - On 2026-12-06 at 08:00 UTC Brevo still refused `198.51.100.17` from both. If you authorised addresses before that,
   they were different ones (an earlier IPv6, or an IPv4 your provider has since changed).
 
-**Recovery when the address changes** (your internet provider may change the IPv4 address after a router restart):
+**It changes:** on 2026-12-06 the provider moved this computer from `198.51.100.17` (authorised in the morning) to
+`198.51.100.28` (refused at 17:36 Nepal time). A home connection's IPv4 is dynamic; expect this after router restarts or
+provider maintenance. Until a server with a fixed address exists (`DEPLOYMENT_GUIDE.md` section 8), re-authorise the new
+address each time. While refused, email waits safely ("Waiting for provider", no attempts used) and goes out by itself
+once Brevo accepts again.
+
+**Recovery when the address changes:**
 
 1. Run the check above. The FAIL line names the address Brevo saw, e.g. `IPv4 address 198.51.100.17`.
 2. In Brevo: *Security > Authorised IPs* > add exactly that address. Do not switch the protection off. Remove addresses you
@@ -77,11 +83,14 @@ Check in this order:
 
 Never mark an unsent email as sent by hand.
 
-## 4. "Not delivered: … EMAIL_ALLOWED_RECIPIENTS"
+## 4. "Blocked" / "Not delivered: ..."
 
-Outside production only listed addresses receive email; anything else fails for good, at once, without contacting Brevo.
-Add the address (comma-separated; exact addresses or `@domain`) to `EMAIL_ALLOWED_RECIPIENTS` in the settings file
-**before** the email is created, restart, and Retry the failed email from the email page.
+- **Operational copy** (`EMAIL_RECIPIENTS=open` since 2026-12-06 evening): only reserved test domains are refused. If an
+  email to a real address says `EMAIL_ALLOWED_RECIPIENTS`, it was created before the change (email #53), or the list in
+  `live.env` is not empty.
+- **Test copy, lab, XAMPP:** only listed addresses receive email, on purpose.
+- **To send a blocked email again:** fix the cause, then **Retry** on the email page (a convenor invitation gets a new
+  link, `EMAIL_SYSTEM_GUIDE.md` section 5). Nothing is ever resent automatically.
 
 ## 5. Accepted, but not in the inbox
 

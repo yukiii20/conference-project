@@ -6,8 +6,8 @@ All automated tests ran on synthetic data: the Docker **test** copy (http://loca
 `logs\email-verification-2026-12-06\` (local, not in Git).
 
 **Cutover done 2026-12-06 09:13 UTC.** One approved real test email to x***@gmail.com (the second approved address) was **accepted by
-Brevo** at 09:14:29 UTC (email #52, Brevo message id stored). Arrival in the inbox is still to be confirmed by the recipient;
-until then real delivery is not verified.
+Brevo** at 09:14:29 UTC (email #52). **Real delivery verified:** it and a password reset to the owner's address (#54,
+11:19 UTC) were received (confirmed by the owner, 2026-12-06).
 
 ## 1. Results
 
@@ -128,3 +128,16 @@ Row 51 in the live copy: `convenor_invitation`, `queued`, 0 attempts, no error, 
   `scalable-test.mjs` pass.
 - The full 124-test browser suite was not re-run; the 5 specs that touch email, sign-up, invitations, the admin and convenor
   portals and responsive layouts were (sections 1.7–1.8).
+
+## 7. Second round, 2026-12-06 evening (recipient policy, convenor invitations, retry with a new link)
+
+| Check | Result |
+|---|---|
+| Real delivery | #52 and #54 received (owner's confirmation) |
+| Email #53 (convenor invitation, conference "conference B") | cause: blocked by the allow-list that applied then; its link had been redacted after the final failure, so a plain retry would have sent a dead link. Now a platform administrator's Retry issues a new link. **Not resent: waits for approval** |
+| PHPUnit | 93/93 (2 new: open policy on the working database; ignored in test mode and on test, verify and restore databases) |
+| `scripts/email-verify.mjs` on the test copy | **111/111** (10 new: invite answer reports sent or blocked; the test copy keeps its allow-list for a real Gmail address and nothing reaches the catcher; Retry of a redacted convenor invitation delivers a new link, the old link is refused, the new one works, the audit log holds no link, a second retry is refused; a member invitation retry is refused with "Resend invitation") |
+| `scripts/scalable-invite-check.mjs` (browser) | 6/6 |
+| Contract scenarios on email and invitations (20, 34, 50, 55, 148, 153) | all pass |
+| Browser tests adminPortal, notifications, convenorPortal | 13/13 |
+| Operational copy after the update | `recipients: open`, worker running, quota 298/300; #51 held, #53 not resent; Brevo refuses the provider's new IPv4 `198.51.100.28`: **waiting for re-authorisation** |

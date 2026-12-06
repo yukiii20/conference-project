@@ -167,3 +167,23 @@ real operational copy or by you; *pending* = waits for your decision; *recommend
 **Not production-ready:** it runs on one computer; email links point to localhost; the sender is a gmail.com address; no
 off-site backup, external monitoring or Brevo webhook yet. It is ready for the university demonstration (on the test copy)
 and for team collaboration once the schema-package decision is made.
+
+## 14. Email for everyone, team readiness, history audit (2026-12-06, late evening)
+
+| Area | Status |
+|---|---|
+| Real email delivery | **Verified** (owner received #52 and #54) |
+| Recipient policy | **Implemented, tested, active on the operational copy:** `EMAIL_RECIPIENTS=open`, empty allow-list; reserved test domains refused; ignored on test databases and in test mode (PHPUnit 93/93, email-verify 111/111). Quota, Brevo IP protection, rate limits, duplicate prevention unchanged |
+| Convenor invitations | **Implemented, tested:** sent at once; the page reports sent / queued / blocked instead of always "sent" |
+| Retry of invitations whose link was redacted | **Implemented, tested:** new link for convenor invitations (platform administrators); clear refusal otherwise; `artisan emails:retry` |
+| Email #53 | **Pending your approval** (and Brevo re-authorisation of `198.51.100.28`) |
+| Docker independent of XAMPP; operational/test isolation | **Verified** (own database container, no XAMPP processes or ports; the test copy cannot resolve the live database) |
+| Automatic start | **Active** (kept, as requested) |
+| Daily backup | **Prepared, not installed** (pending approval) |
+| Schema in Git | **Implemented:** `database-schema/` (structure + reference rows, no personal data); **verified** from a fresh clone: database built, browser test 19/19 |
+| Git history | **Audited** (`GIT_HISTORY_AUDIT.md`): one pushed secret pair to rotate (H-1), a team member's address in four unpushed commits (M-1); cleanup plan prepared, **nothing rewritten** |
+| Team documents | `TEAM_SETUP.md`, `CONTRIBUTING.md` completed |
+| Public HTTPS | **Prepared** (`DEPLOYMENT_GUIDE.md` section 8, `EMAIL_SYSTEM_GUIDE.md` section 9); localhost link limitation documented |
+
+Commits this round: `e512f75` (email policy, invitations, retry), `1bb6b44` (Docker setting), `e7425c7` (schema), `2b5efef`
+(team setup), `d147bbd`/`48d946d` (history audit), and the commit containing this section.

@@ -11,9 +11,10 @@ Test evidence: `EMAIL_TEST_REPORT.md`. Nothing here contains a key, password or 
 | Database | `conference_cms_local` (MySQL80) | `conference_cms_local` in its own MySQL container | `conference_cms_scale` (synthetic) |
 | Provider | Brevo HTTP API | **console (nothing sent) until the cutover**, then Brevo | local catcher (Mailpit, http://localhost:8026) |
 | Worker | starts with Apache when `CMS_EMAIL_WORKER=on`; blocked for good after the cutover | 1 container, **off** until the cutover | 1 container, on |
-| Allowed recipients | `EMAIL_ALLOWED_RECIPIENTS` (1 address) | the same list, copied | `@example.com,@example.test,@test.local` |
+| Who can receive email | allow-list (`EMAIL_ALLOWED_RECIPIENTS`) | **everyone** (`EMAIL_RECIPIENTS=open`, since 2026-12-06 evening); reserved test domains refused | allow-list `@example.com,@example.test,@test.local` (always) |
 | Daily limit | 300 | 300 | 300 |
 | Brevo reached over | IPv4 (`BREVO_IP_VERSION=4`, since 2026-12-06) | IPv4 (Docker has no IPv6) | never (no internet) |
+| Real delivery | test email 2026-12-03 | **confirmed by you on 2026-12-06** (test email #52 and password reset #54 arrived) | — |
 | Settings file | `backend-php\.env` | `%LOCALAPPDATA%\ConferenceCMS\live\live.env` (only you can open it) | `...\scalable\scalable.env` |
 
 **Only one place may send real email.** The live copy refuses to start its worker while an XAMPP worker or scheduler
@@ -51,6 +52,7 @@ business action ──► EmailQueue::queue() ──► email_logs row "queued" 
 | Accepted by provider | `sent` | Brevo accepted it. **Not proof of delivery** |
 | Delivered | `delivered` | Brevo's webhook reported the recipient's server accepted it |
 | Bounced or blocked | `bounced` | Brevo's webhook reported a bounce, block, invalid address or error |
+| Blocked | `failed`, reason starts with "Not delivered:" | Refused by the safety rules before contacting Brevo (reserved test domain, test database, or a recipient outside the allow-list where one applies). Never sent |
 | Failed | `failed`, attempts = 5 | Not retried automatically; the reason says why; **Retry** is available |
 
 "Scheduled" is not an email state: scheduled announcements wait in their own table and queue email when they are published.
@@ -97,7 +99,7 @@ of every queued message within 30 minutes and leave the whole backlog "failed".
 | Sign-up welcome | `account_created` | worker | new account |
 | Email confirmation | `email_verification` (built in) | right away | accounts created after `EMAIL_VERIFICATION_ENFORCED_FROM`; resend from the sign-in page |
 | Forgot password / password reset | `password_reset` | worker | "Forgot password" (also works for invited accounts that never set a password) |
-| Convenor invitation (new account) | `convenor_invitation` | **worker** | Super Admin > Create convenor |
+| Convenor invitation (new account) | `convenor_invitation` | right away (since 2026-12-06; the worker sends it if the provider is busy) | Super Admin > Create convenor; the page shows whether it was sent, queued or blocked |
 | Manager, reviewer, session chair, staff, author invitation | `member_invitation` | right away | convenor > Members > Invite; Resend |
 | Role requests | `role_request_received/approved/rejected` | worker | role request and decision |
 | Paper received | `submission_received` | worker | submission |
@@ -125,6 +127,12 @@ invalid or an expired link is refused. After sending, the link in the log is rep
 `APP_URL/invitations/accept?token=…` → a new person sets a password, an existing person accepts while signed in → role
 granted. A second invitation for the same pending role is refused (use **Resend**, which makes the old link invalid);
 **Cancel** makes the link invalid.
+
+**Retry of a failed invitation**: after a final failure the link in the log is replaced by `[redacted]`, so the old email
+cannot simply be sent again. For a convenor invitation a platform administrator's **Retry** (email page, or
+`php artisan emails:retry --database=conference_cms_local --id=<n>` in the worker container, which asks first) creates a
+new link and makes the earlier unused links stop working. Member invitations: use **Resend invitation**. Password resets
+and confirmations: the person requests a new one.
 
 **Fallback**: an invited person who lost the email uses "Forgot password" with that address; the reset link sets the
 password and the account works with the roles it was given.
@@ -200,3 +208,17 @@ After changing PHP code, update the test copy first: `scripts\scalable.ps1 updat
 `LIVE_DOCKER.md` sections 4 and 7, summarised in `REMAINING_TASKS.md`. In short: fix the Brevo address check →
 `scalable.ps1 -Live cutover-check` → `scalable.ps1 -Live cutover [-NotBefore …]` (asks you to type CUTOVER) → one approved
 real test email → watch the email page. Going back: `scripts\restore-xampp-from-live.ps1`.
+
+## 13. Who receives email (recipient policy, 2026-12-06)
+
+| Environment | Setting | Effect |
+|---|---|---|
+| Operational Docker copy | `EMAIL_RECIPIENTS=open`, `EMAIL_ALLOWED_RECIPIENTS=` (empty) in `live.env` | every real convenor, reviewer, manager, author and participant receives their transactional email; addresses on reserved test domains (`example.com/.net/.org`, `.test`, `.invalid`, `.localhost`, `.local`, `.example`) are refused |
+| Production server (future) | `NODE_ENV=production` | the same rules automatically |
+| Test copy, test lab, PHPUnit, XAMPP | allow-list | only listed addresses (test copy: synthetic domains); `open` is ignored on any database named `test`, `verify` or `restore` and in test mode, and the test copy's compose file fixes it to `allow-list` |
+
+Unchanged in every environment: Brevo IP authorisation, the 300-per-UTC-day limit, rate limits on every email trigger,
+one delivery per email (row claiming), the start time that keeps historical email unsent, and permission checks on every
+action that sends email. To narrow the operational copy again (for example while testing with real people), put
+addresses in `EMAIL_ALLOWED_RECIPIENTS`; a non-empty list then limits even the `open` policy. `email-live.bat` shows the
+policy in force.
