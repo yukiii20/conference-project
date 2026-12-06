@@ -10,7 +10,7 @@ printed in this report. **Nothing has been rewritten or pushed.**
 | # | Severity | Finding | Where | Pushed to GitHub? | Still in use? |
 |---|---|---|---|---|---|
 | H-1 | **High** | A real local database password (user `cms_app`, 12 characters) and a real 64-character `SESSION_SECRET` were committed in `server/.env.example`; the next commit replaced them with placeholders | commit `609530b` (2026-10-09) | **Yes**: in `origin/main` and every remote branch | **Yes**: both values are still in `server/.env` (the old Node setup). Not used by the operational Docker copy or by XAMPP's `backend-php\.env` |
-| M-1 | Medium | A team member's full email address in three documents | commit `451834e` (2026-12-06); masked by `a966c80` | No (local only) | current files are masked |
+| M-1 | Medium | A team member's full email address in documents | commits `451834e` and `d147bbd` (2026-12-06, the second by mistake in this report); masked again by the next commits | No (local only) | current files are masked |
 | I-1 | Info | The project's own sender/support address `conferencemanagment4@gmail.com` in code, tests and docs | many | yes | intended (it is the public contact) |
 | I-2 | Info | Package authors' email addresses in `composer.lock` | `backend-php/composer.lock` | yes | public package metadata; not personal data of the project |
 
@@ -45,7 +45,7 @@ Anyone who cloned or forked the repository, and GitHub's own caches, may keep th
 ```bash
 git clone --mirror . ../conference-project-backup.git          # full safety copy first
 pip install git-filter-repo
-printf 'x***@gmail.com==>x***@gmail.com\n' > ../replacements.txt
+printf '<the full address>==>x***@gmail.com\n' > ../replacements.txt   # type the address; never commit this file
 git filter-repo --refs php-backend --replace-text ../replacements.txt --force
 git log --all -S '<the full address>' --oneline                    # must print nothing
 ```
