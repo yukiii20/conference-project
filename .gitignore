@@ -60,7 +60,7 @@ docs/FEATURE_COMPLETION_MATRIX.md
 
 # Local health-check run output
 HEALTH_REPORT.md
-reports/
+/reports/
 
 # Local-only artefacts kept on disk but never committed (CODEBASE_AUDIT.md §7B).
 /test-results-tail/
