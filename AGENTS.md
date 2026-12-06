@@ -34,7 +34,7 @@ Root and `server/` have separate npm manifests and lockfiles. `backend-php/` has
 - `load/`: k6 load test scenarios and guidance.
 - `docs/`: architecture, deployment, roles, operations, and user documentation.
 - `backend-php/`: partial migration; inspect its current implementation before relying on any route or service.
-- `database/`: schema/setup SQL is intentionally local and ignored by Git in this checkout. The application expects MySQL 8+ and these scripts are described in the README and docs. Do not invent or silently change the database schema; obtain the canonical SQL/migrations before database work.
+- `database-schema/`: the committed, sanitized database structure (`current_schema.sql`: tables, keys, triggers; no `AUTO_INCREMENT` counters, no data) and non-sensitive reference rows (`reference/*.csv`: roles, permissions, email templates, deadline types). Schema changes go in `database-schema/changes/` as reviewed, additive SQL. The local `database/` folder, root `current_schema.sql` and `reference-export/` stay ignored by Git; when present they take precedence for the owner. The application expects MySQL 8+. Do not invent or silently change the database schema.
 
 ## Existing features
 
@@ -73,7 +73,8 @@ The current Node application includes public conference discovery and conference
 - Do not make private submission files, receipts, or certificates public. Public images and private documents have different access rules.
 - Production local storage on an ephemeral Render disk can lose files during restarts or deploys. Confirm durable storage configuration before changing upload behavior or deploying storage changes.
 - Background jobs run through server timers and can also be invoked by the protected `/api/internal/tick` endpoint. Preserve authorization and idempotency; verify the deployment scheduler configuration when changing job cadence.
-- Never run destructive database commands against production. Database setup files are not present in this checkout; confirm the target environment and canonical schema before database operations.
+- Never run destructive database commands against production or the operational database. Confirm the target environment before database operations; the canonical structure is `database-schema/current_schema.sql`.
+- Allowed in Git: the sanitized structure and the non-sensitive reference rows in `database-schema/`, and synthetic test data (`@example.com` accounts, test fixtures). **Never commit**: real user records, personal email addresses or phone numbers of real people, credentials (passwords, keys, tokens, secrets, `.env` files), password hashes, private documents or uploads, operational database dumps or backups, or screenshots of real data. Example files contain placeholders only.
 - The PHP migration is not assumed to be complete. Keep the Node API authoritative unless the user explicitly asks to continue the migration, and require route/contract parity before cutover.
 
 ## Useful commands
@@ -104,4 +105,4 @@ Playwright configuration is in `playwright.config.ts`; k6 guidance is in `load/R
 - Do not run Laravel schema migrations. Import only a reviewed copy of the supplied SQL into the dedicated PHP test database; never import a dump while its source database is selected.
 - Run module contract tests before proceeding to the next module. Record unverified routes as unverified in `PARITY_REPORT.md`.
 - Keep `backend-php/.env` local and untracked, use console email mode for tests, and never push the migration branch.
-- Phase 1 and Phase 2 auth/invitation verification passed against `conference_cms_php_test`; its schema and data gates are documented in `MIGRATION_PROGRESS.md` and `PARITY_REPORT.md`. Five authoritative reference exports, including `email_templates_hex.csv`, are imported; the importer validates and decodes HEX template fields. Never commit `reference-export/`. The canonical audience backfill SQL remains unavailable; do not fabricate it. It is not needed for auth/invitation flows that create membership directly, but it is required before claiming parity for legacy audience backfill. The agent must not connect to the source database.
+- Phase 1 and Phase 2 auth/invitation verification passed against `conference_cms_php_test`; its schema and data gates are documented in `MIGRATION_PROGRESS.md` and `PARITY_REPORT.md`. Five authoritative reference exports, including `email_templates_hex.csv`, are imported; the importer validates and decodes HEX template fields. Never commit `reference-export/` itself; its reviewed, non-sensitive contents are mirrored in `database-schema/reference/`. The canonical audience backfill SQL remains unavailable; do not fabricate it. It is not needed for auth/invitation flows that create membership directly, but it is required before claiming parity for legacy audience backfill. The agent must not connect to the source database.
