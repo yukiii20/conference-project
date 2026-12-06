@@ -20,28 +20,44 @@ git push -u origin feature/reviewer-bidding-filter  # then open a pull request i
 
 ## First publication of `php-backend` (project owner, once)
 
-The GitHub repository `yukiii20/conference-project` is **public** today (checked 2026-12-06). Make it private before
-publishing this branch, otherwise every document and commit becomes public.
+The repository `yukiii20/conference-project` is **public** (a portfolio project). Everything pushed is visible to
+everyone, so the branch was audited before publication (`GIT_HISTORY_AUDIT.md` sections 8 and 9). `php-backend` already
+exists on GitHub at an older commit; the push below only adds commits (fast-forward). Never use `--force`.
 
-1. Repository owner, on github.com: *Settings > General > Danger Zone > Change repository visibility > Private*.
-2. Check the local branch once more (`GIT_HISTORY_AUDIT.md` section 8), then publish it:
+```bash
+cd C:/Users/ADMIN/Projects/conference-project
+git status                                   # must be clean
+git fetch origin
+git merge-base --is-ancestor origin/php-backend php-backend && echo "fast-forward: OK"
+git push origin php-backend                  # adds the new commits; nothing on GitHub is overwritten
+git branch --set-upstream-to=origin/php-backend php-backend
+```
 
-   ```bash
-   cd C:/Users/ADMIN/Projects/conference-project
-   git fetch origin
-   git push -u origin php-backend
-   ```
+What happens on GitHub after the push: the CI workflow (`.github/workflows/ci.yml`) runs tests on `php-backend`; nothing
+is deployed. Vercel does not build this branch (`vercel.json`: `git.deploymentEnabled`). Render deploys only from the
+branch configured in its dashboard (`main` for the old site) and the new Blueprint has `autoDeploy: false`. Scheduled
+workflows (`tick.yml`) run only from the default branch, so the old site's schedule is unchanged.
 
-3. Make `php-backend` the default branch, so pull requests target it: *Settings > General > Default branch*
-   (or `gh repo edit yukiii20/conference-project --default-branch php-backend` after `gh auth login`).
-4. Protect it: *Settings > Branches > Add branch protection rule* for `php-backend`: require a pull request with one
-   approval; no force pushes; no deletion.
-5. Invite each member: *Settings > Collaborators > Add people* (GitHub username or email; role **Write**), or
+## Repository settings (project owner, on github.com)
+
+1. **Default branch** (*Settings > General > Default branch*): `php-backend`, so clones and pull requests use it.
+   Leave `main` as it is: the old public site deploys from it.
+2. **Ruleset for `php-backend`** (*Settings > Rules > Rulesets > New branch ruleset*, target `php-backend`, enforcement
+   Active):
+   - Restrict deletions; Block force pushes.
+   - Require a pull request before merging: 1 approval; dismiss stale approvals when new commits are pushed; require
+     conversation resolution.
+   - Require status checks to pass (and branches to be up to date): `Frontend (lint, types, unit tests, build)`,
+     `Node reference API (types, lint)`, `PHP API (PHPUnit, routes, audit)`, `Production image (build and start)`.
+     The checks appear in the list after the first CI run.
+   - Bypass list: only the project owner (for emergencies).
+3. **Same ruleset for `main`**, but without the status checks if the old branch's CI differs.
+4. **Security** (*Settings > Code security*): enable secret scanning and **push protection** (blocks pushes that contain
+   keys), Dependabot alerts and Dependabot security updates. All are free for public repositories.
+5. **Collaborators** (*Settings > Collaborators > Add people*): each member's GitHub username, role **Write** (Maintain
+   only for a co-lead). Command line, after `gh auth login`:
    `gh api -X PUT repos/yukiii20/conference-project/collaborators/<github-username> -f permission=push`.
-   Each member accepts the invitation from their email or github.com/notifications, then follows `TEAM_SETUP.md`.
-
-Never push with `--force` to a shared branch. After the first push, delete the local recovery bundles only when the
-published branch has been checked (`REMAINING_TASKS.md`).
+   Members accept from their email or https://github.com/notifications, then follow `TEAM_SETUP.md`.
 
 ## Pull requests
 
