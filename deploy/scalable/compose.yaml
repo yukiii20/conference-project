@@ -26,6 +26,9 @@ x-php: &php
     APP_DEBUG: "false"
     APP_URL: http://localhost:${CMS_PORT:-8080}
     CLIENT_ORIGIN: http://localhost:${CMS_PORT:-8080}
+    # Extra exact browser origins allowed to save data, e.g. the Vite dev server for frontend work against the test
+    # copy: CLIENT_ORIGINS=http://localhost:5173 in scalable.env (TEAM_SETUP.md). Not set for the operational copy.
+    CLIENT_ORIGINS: ${CLIENT_ORIGINS:-}
     SESSION_SECRET: ${SESSION_SECRET:?run start-scalable.bat}
     DB_HOST: mysql
     DB_PORT: "3306"

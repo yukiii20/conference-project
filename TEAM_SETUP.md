@@ -64,8 +64,13 @@ http://localhost:8026. Sign in with `e2e-admin@example.com` (Super Admin) or `e2
 `Str0ng!Pass1` (synthetic accounts only). Stop with `stop-scalable.bat`. Passwords for this copy are generated on your
 computer in `%LOCALAPPDATA%\ConferenceCMS\scalable\scalable.env`.
 
-**C. Frontend development with hot reload:** start the backend of the test lab or Docker test copy, then
-`npm run dev` and set `VITE_API_PROXY_TARGET` to that API (see `vite.config.ts`).
+**C. Frontend development with hot reload** (against the Docker test copy; verified 2026-12-06):
+
+1. Once: add `CLIENT_ORIGINS=http://localhost:5173` to `%LOCALAPPDATA%\ConferenceCMS\scalable\scalable.env` (without
+   it, saving anything from the dev server is refused with 403 by the origin check), then `restart-scalable.bat`.
+2. Each time, in PowerShell: `$env:VITE_API_PROXY_TARGET = 'http://localhost:8090'; npm run dev`, then open
+   http://localhost:5173. Edits to `src/` appear at once.
+3. Backend (PHP) changes reach the test copy with `powershell -ExecutionPolicy Bypass -File scripts\scalable.ps1 update`.
 
 You do **not** need `start-live.bat`, `live.env`, XAMPP's `backend-php\.env` or Brevo: those belong to the owner's
 operational copy.
