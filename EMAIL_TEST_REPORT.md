@@ -97,6 +97,8 @@ No missing or broken trigger was found; no new email type was added.
 | 2026-12-06 07:56 | XAMPP | key **refused**: `unrecognised IP address 2001:db8:1306:4a9c:18ae:1143:b67f:799d` (temporary IPv6) |
 | 2026-12-06 08:22 | XAMPP with `BREVO_IP_VERSION=4` | refused with the **same IPv4** as Docker: one address now covers both |
 | 2026-12-06 08:24 | cutover rehearsal | refused (IPv4) |
+| 2026-12-06 08:40 | cutover rehearsal, after you reported authorising the IPv4 address | refused (`198.51.100.17`); data, Super Admin, files, code and queue all ready |
+| 2026-12-06 08:57 | live Docker copy | refused (`198.51.100.17`) |
 
 ## 5. The stuck convenor invitation (root cause, from evidence)
 

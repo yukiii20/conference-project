@@ -5,7 +5,7 @@ Email: `EMAIL_SYSTEM_GUIDE.md` (how it works), `EMAIL_TROUBLESHOOTING.md`, `EMAI
 
 ## 1. Your tasks now
 
-1. **Brevo still refuses this computer (checked 2026-12-06 08:00 UTC).** In Brevo, *Security > Authorised IPs*, add the IPv4
+1. **Brevo still refuses this computer (checked 2026-12-06 08:00, and again 08:40 and 08:57 UTC after you reported adding it).** In Brevo, *Security > Authorised IPs*, add the IPv4
    address `198.51.100.17` (keep the protection on). XAMPP and Docker now both use IPv4, so this one address fixes both.
    Check with `powershell -ExecutionPolicy Bypass -File scripts\scalable.ps1 -Live email-check` (sends nothing) until it says
    `Brevo key accepted`. This is the only thing blocking the cutover.
