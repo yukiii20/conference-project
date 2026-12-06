@@ -5,7 +5,7 @@ All automated tests ran on synthetic data: the Docker **test** copy (http://loca
 (no database, no network). No test used `conference_cms_local`, and **no real email was sent**. Raw output of each batch:
 `logs\email-verification-2026-12-06\` (local, not in Git).
 
-**Cutover done 2026-12-06 09:13 UTC.** One approved real test email to x***@gmail.com was **accepted by
+**Cutover done 2026-12-06 09:13 UTC.** One approved real test email to x***@gmail.com (the second approved address) was **accepted by
 Brevo** at 09:14:29 UTC (email #52, Brevo message id stored). Arrival in the inbox is still to be confirmed by the recipient;
 until then real delivery is not verified.
 
