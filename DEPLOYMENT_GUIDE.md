@@ -28,7 +28,8 @@ Prices found on 2026-12-04; check them before buying:
 ## 2. Before you start
 1. A domain name.
 2. In Brevo, verify your own sender domain and add the SPF, DKIM and DMARC records it shows. A gmail.com sender may land in spam.
-3. A new Brevo key for this server, not the one on this computer.
+3. A new Brevo key for this server, not the one on this computer. In Brevo, *Security > Authorised IPs*: add the server's
+   fixed IPv4 address (keep the protection on; `EMAIL_TROUBLESHOOTING.md` section 1).
 
 ## 3. Option A: one server, step by step
 1. Point the domain at the server's address. Open only ports 22, 80 and 443 in its firewall. Install Docker.
@@ -39,8 +40,12 @@ Prices found on 2026-12-04; check them before buying:
    is created automatically.
 5. First administrator (asks for a password):
    `docker compose exec app php artisan cms:create-super-admin --database=conference_cms`
-6. Check `https://your-domain/api/health`, sign in, and send one email to yourself: `docker compose exec app php artisan emails:test --database=conference_cms --to=you@...`
-7. Daily backup of the two volumes `cms_mysql-data` (with `mysqldump`) and `cms_files`, copied to another place. Test one restore.
+6. Check `https://your-domain/api/health`, sign in, and check email without sending: `docker compose exec app php artisan
+   emails:check --provider`. Then send one email to yourself: `docker compose exec app php artisan emails:test --database=conference_cms --to=you@...`
+   and confirm it **arrived** (Brevo accepting it is not proof).
+7. Optional, for Delivered/Bounced on the email page: set `BREVO_WEBHOOK_SECRET` (24+ characters) and create the Brevo
+   webhook to `https://your-domain/api/webhooks/brevo` (`EMAIL_SYSTEM_GUIDE.md` sections 8–9).
+8. Daily backup of the two volumes `cms_mysql-data` (with `mysqldump`) and `cms_files`, copied to another place. Test one restore.
 
 **Update:** copy the new code, `docker compose up -d --build`. **Roll back:** put the earlier code back and repeat. The
 database does not change with an update.
@@ -61,7 +66,13 @@ safe). Put a CDN only in front of `/assets/`. `TRUST_PROXY` is the number of pro
 
 ## 6. Settings that must be right
 `Env` refuses to start in production with a weak `SESSION_SECRET`, a non-https address, a test database, or no shared rate
-limits. `EMAIL_ALLOWED_RECIPIENTS` stays empty in production. Full list: `backend-php/.env.example`.
+limits. `EMAIL_ALLOWED_RECIPIENTS` stays empty in production. `APP_URL` is the public https address: every link in every
+email is built from it (a trailing slash is removed). Full list: `backend-php/.env.example`.
+
+**Moving email from this computer to the server:** only one place may send. Before the server's worker starts, stop the
+local worker (`stop-live.bat`, or set `EMAIL_WORKER_ENABLED=false` in `live.env` and `restart-live.bat`). Links in email
+already sent from this computer point to `localhost` and do not work for other people; send new invitations from the
+server. Email queued on this computer is not copied to the server's queue unless you move the database.
 
 ## 7. Still to do on the real server
 Load test, restore test, monitoring alerts (poll `/api/health`), and a rollback rehearsal.

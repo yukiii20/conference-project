@@ -1,8 +1,10 @@
-# Final project report, 2026-12-05
+# Final project report, 2026-12-05 (email section updated 2026-12-06)
 
-**Latest:** a live Docker copy of your real data is ready at http://localhost:8080 and waits for your approval to become
-your CMS (`LIVE_DOCKER.md`). XAMPP is unchanged and still your CMS. Brevo currently refuses email from this computer's
-address, for XAMPP too (`LIVE_DOCKER.md` section 6).
+**Latest (2026-12-06):** the email system was reviewed, hardened and tested end to end on the Docker test copy
+(`EMAIL_SYSTEM_GUIDE.md`, `EMAIL_TEST_REPORT.md`, section 12 below). The live Docker copy of your real data
+(http://localhost:8080) runs the tested code and waits for your approval to become your CMS (`LIVE_DOCKER.md`). XAMPP is
+unchanged and still your CMS. **Brevo still refuses this computer's IPv4 address `198.51.100.17`**, for both copies; it
+is the only thing blocking the cutover. No real email has been sent since the test message of 2026-12-03.
 
 ## 1. Summary
 The Conference Management System runs on this computer in two separate forms. The **daily application** at http://localhost
@@ -118,3 +120,21 @@ containing this report. No new npm or Composer packages; the image adds the PHP 
 ## 11. What is left for you
 `REMAINING_TASKS.md`: copy a backup to an external disk, delete the old OneDrive copy, check onedrive.com, export any free
 Aiven database, then a server, domain and verified email domain before public use.
+
+## 12. Email system, 2026-12-06
+
+| | |
+|---|---|
+| Stuck conference A convenor invitation | Cause found from evidence: the live copy's worker is off until the cutover, and convenor invitations are sent by the worker. Recipient, database, time zone, claiming and Brevo ruled out. It goes out at the cutover with `-NotBefore 2026-12-05T13:36:55Z` |
+| Provider refusals | IP-not-authorised, bad key, no credits, outage: email now waits without using attempts, the worker pauses (1–30 min), and the reason names the exact IP address. Before, one IP change could fail the whole backlog in 30 minutes |
+| IP changes | XAMPP used rotating temporary IPv6 addresses; both copies now use IPv4 only (`BREVO_IP_VERSION=4`), one address to authorise. Tested |
+| Docker worker stop | `docker stop` used to kill the worker mid-message (0.3 s, exit 143); now it finishes the message and exits 0 |
+| Live copy settings | no longer inherit the test copy's 2020 start time and recipient list |
+| Retry of old email | used to wait forever behind the start time; now re-queued, original time in the audit log |
+| Email page | worker, provider and daily-limit status; counts as filters; search; details with safe preview; "Accepted by provider" vs "Delivered"; double clicks refused |
+| Monitoring | Grafana "Email" row: waiting, 24 h accepted/delivered/bounced, sent today, queue-to-accepted time, worker heartbeat |
+| Tests | PHPUnit 91/91, email verification 101/101, Docker 22/22, invitation 6/6, Vitest 152/152, browser 74 + 13 (`EMAIL_TEST_REPORT.md`) |
+| Not verified | real delivery through Brevo (IP not authorised; needs your approval and recipient), Brevo webhooks (need a public address) |
+
+Commits: `4ff1254` (queue, diagnostics, Docker worker), `50b801f` (email page), `83a5fb1` (monitoring, verification
+script) and the commit containing this report.

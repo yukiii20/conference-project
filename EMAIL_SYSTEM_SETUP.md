@@ -1,5 +1,8 @@
 # Email System Setup (PHP backend)
 
+> Updated 2026-12-06: overview, statuses and operations are in `EMAIL_SYSTEM_GUIDE.md`; problems in
+> `EMAIL_TROUBLESHOOTING.md`. This file keeps the per-variable reference.
+
 How application email works in `backend-php/`, how to run it safely in development, and what production needs. All settings are environment variables; production SMTP or Brevo needs **no code changes**.
 
 ## 1. Architecture
@@ -10,7 +13,7 @@ business write ──► EmailQueue::queue() ──► email_logs row (status=qu
             ┌──────────────────────────────────┤
             ▼                                  ▼
   InlineEmail::sendQueued(id)          EmailWorker::run()  (batches of 20, FOR UPDATE SKIP LOCKED)
-  (invitations, verification links;      started by: artisan emails:work · POST /api/internal/tick
+  (member invitations, verification;     started by: artisan emails:work · POST /api/internal/tick
    only the row the request created)                 · Docker supervisor "email-worker"
             │                                  │
             └──────────────► InlineEmail::processClaimed() ──► EmailRenderer (escapes every value)
@@ -23,20 +26,21 @@ business write ──► EmailQueue::queue() ──► email_logs row (status=qu
 
 - **Atomic claim:** a row moves `queued` → `sending` with a conditional update or `SKIP LOCKED`, so two workers never send the same row.
 - **Recovery:** `EmailWorker::recover()`, run by the scheduler every 5 minutes and by the tick, returns rows stuck in `sending` for more than 10 minutes to `queued`.
-- **Retries:** transient failures are retried after 2^attempts minutes (2, 4, 8, 16), up to 5 attempts. Final failures are set straight to 5 attempts and never retried automatically. An administrator can re-queue a failed row with `POST …/email-log/:id/retry`.
+- **Retries:** transient failures are retried after 2^attempts minutes (2, 4, 8, 16), up to 5 attempts. Final failures are set straight to 5 attempts and never retried automatically. An administrator can re-queue a failed row with `POST …/email-log/:id/retry` (a row queued before `EMAIL_WORKER_NOT_BEFORE` is re-queued with the current time; the original time goes to the audit log).
+- **Provider-wide refusals (2026-12-06):** when Brevo refuses the whole account (IP not authorised, key, permission, credits, rate limit, outage, sender) or the SMTP server refuses the connection or login, the row goes back to `queued` with the reason and **no attempt used**; the rest of the batch is not tried and the worker pauses 1, 2, 4 … 30 minutes.
 - **Privacy:** after a final outcome, `*_url`, `*_link` and `*token` values in `template_data` are redacted, and one-time links are never logged.
 - **Delivery tracking:** the Brevo webhook (`POST /api/webhooks/brevo`, header `Authorization: Bearer <BREVO_WEBHOOK_SECRET>`) records `delivered` and `bounced`.
 
 ### How failures are classified (`EmailDelivery`)
 | Situation | Class | Effect |
 |---|---|---|
-| SMTP connect, TLS or login failure (nothing handed over) | transient | retried |
+| SMTP connect, TLS or login failure (nothing handed over) | provider-wide | waits, no attempt used |
 | SMTP explicit 4xx reply | transient | retried |
 | SMTP explicit 5xx reply | permanent | failed, not retried |
 | SMTP link lost after the message was handed over | uncertain | failed, **not** retried (avoids duplicates) |
-| Brevo: cannot connect | transient | retried |
+| Brevo: cannot connect | provider-wide | waits, no attempt used |
 | Brevo: timeout after sending the request | uncertain | not retried |
-| Brevo: HTTP 402 (no credits left), 429, 5xx, 401, 403 | transient | retried |
+| Brevo: HTTP 402 (no credits left), 429, 5xx, 401 (key or IP), 403, 400 about the sender | provider-wide | waits, no attempt used; the reason names the cause (e.g. the IP address to authorise) |
 | Brevo: other 4xx (bad address or payload) | permanent | not retried |
 | Recipient blocked by the safety guard | permanent | not retried; never connects |
 | Missing template | permanent | not retried |
@@ -112,7 +116,8 @@ $env:EMAIL_ALLOWED_RECIPIENTS = '@mail.localhost'   # only addresses you create 
 | Sign-up welcome | `account_created` | queue → worker |
 | Email confirmation | `email_verification` | inline (after response) |
 | Password reset | `password_reset` | queue → worker |
-| Conference/member/convenor invitations | `invitation`, `member_invitation`, `convenor_invitation` | inline |
+| Member invitations | `member_invitation` | inline |
+| Convenor invitations (new account) | `convenor_invitation` | queue → worker (corrected 2026-12-06; it was listed as inline) |
 | Role requests | `role_request_received/approved/rejected` | queue |
 | Submissions and decisions | `submission_received`, `decision_*` | queue |
 | Reviews | `review_assigned`, `review_reminder`, `review_overdue` (hourly scheduler) | queue |

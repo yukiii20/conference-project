@@ -1,7 +1,8 @@
 # Live Docker copy: your CMS on Docker
 
-Status 2026-12-05 21:00: **prepared and checked; not switched over. One thing blocks the cutover: Brevo refuses this
-computer's IPv4 address (section 6).** XAMPP (http://localhost) is still officially your CMS, but **your newest work is in the
+Status 2026-12-06: **prepared and checked; not switched over. One thing blocks the cutover: Brevo still refuses this
+computer's IPv4 address `198.51.100.17` (checked 2026-12-06 08:00 UTC; section 6).** Email system review of 2026-12-06:
+`EMAIL_SYSTEM_GUIDE.md`, `EMAIL_TEST_REPORT.md`. XAMPP (http://localhost) is still officially your CMS, but **your newest work is in the
 live copy**: the conference "conference A" and its convenor invitation were created at http://localhost:8080
 (section 5). The cutover keeps them.
 
@@ -45,6 +46,7 @@ S3 file storage, one email worker, one scheduler, and optional Prometheus and Gr
 | Shared storage, replicas, Redis limits, one delivery per email, daily limit, failures | `scripts\scalable-test.mjs` on the current image: 22 of 22 |
 | Live copy updated to the current, tested code | done. The first rolling update ended with "does not answer" (a restart fixed it); the second switched with 150 of 150 requests answered. Data identical before and after both, and after a full restart |
 | Email catcher in the live copy | removed; only the test copy has one |
+| Live copy email settings (2026-12-06) | come only from `live.env`; an empty start time keeps the worker off (it used to fall back to the test copy's 2020 start time and allowed-recipient list) |
 | Live and test copies separate | own networks, volumes, ports (8080 / 8090), passwords; the tests refuse the live copy |
 | Start with Windows | task ran once (when it was installed, 11:01) and ended "Ready". **Not yet seen after a real sign-in** |
 | Brevo from Docker | **refused**: IPv4 address not authorised (section 6) |
@@ -84,22 +86,24 @@ The invitation for the conference A convenor is in the **live Docker copy** (que
 there). XAMPP has no invitation; its only email ever was the test message of 2026-12-03 (sent). The invitation link stays valid
 until 2026-12-12 13:36 UTC.
 
-The cutover will **not** send it by itself, for two reasons: it is older than the cutover moment, and the invitee's address is
-not in `EMAIL_ALLOWED_RECIPIENTS`. To send it, with your approval:
-1. add the invitee's address to `EMAIL_ALLOWED_RECIPIENTS` in `live.env` (comma-separated) **before** the cutover: a
-   message to an address that is not allowed is blocked for good;
-2. run the cutover with `-NotBefore 2026-12-05T13:36:55Z`. The invitation is the only waiting email newer than that time, so it
-   is the only older email that gets sent (the check lists the waiting email first).
+Why it is still "Queued" with 0 attempts (verified 2026-12-06): the live copy's worker is off until the cutover, and
+convenor invitations are sent by the worker. The invitee's address **is** in `EMAIL_ALLOWED_RECIPIENTS` (checked against
+the stored row), so the only thing that decides whether it goes out is the cutover time.
+
+The cutover will **not** send it by itself: it is older than the cutover moment, so it stays *Held*. To send it, with your
+approval, run the cutover with `-NotBefore 2026-12-05T13:36:55Z`. The invitation is the only waiting email newer than that
+time, so it is the only older email that gets sent (the check lists the waiting email first). The worker then sends it
+within about 10 seconds.
 
 Otherwise leave it unsent. The convenor can use "Forgot password" on the sign-in page with that address to set a password.
 
 ## 6. Email: the Brevo address check
 
 Brevo only accepts requests from addresses listed in your Brevo account (*Security > Authorised IPs*). Keep that protection
-on. On 2026-12-05 at 20:37 Brevo refused:
+on. On 2026-12-06 at 08:00 UTC Brevo still refused both copies:
 - **Docker**: this computer's IPv4 address, `198.51.100.17` (named in Brevo's reply). **Add this one.**
-- **XAMPP**: this computer's IPv6 address. Windows changes it from time to time, so it will break again; after the cutover
-  XAMPP no longer sends email.
+- **XAMPP**: a new temporary IPv6 address (Windows replaces these about daily). Since 2026-12-06 XAMPP also uses IPv4
+  (`BREVO_IP_VERSION=4`), so authorising `198.51.100.17` fixes both. Details: `EMAIL_TROUBLESHOOTING.md` section 1.
 
 Check without sending anything: `powershell -ExecutionPolicy Bypass -File scripts\scalable.ps1 -Live email-check`
 (the cutover does the same). If your internet provider changes your IPv4 address, Brevo refuses again and the check names
