@@ -56,6 +56,8 @@ x-php: &php
     EMAIL_DAILY_LIMIT: ${EMAIL_DAILY_LIMIT:-300}
     MAIL_FROM: ${MAIL_FROM:-Conference CMS <cms@example.com>}
     EMAIL_ALLOWED_RECIPIENTS: ${EMAIL_ALLOWED_RECIPIENTS:-@example.com,@example.test,@test.local}
+    # The test copy always keeps its allow-list (its database can never use "open" anyway).
+    EMAIL_RECIPIENTS: allow-list
     EMAIL_WORKER_ENABLED: ${EMAIL_WORKER_ENABLED:-true}
     EMAIL_WORKER_NOT_BEFORE: ${EMAIL_WORKER_NOT_BEFORE:-2020-01-01T00:00:00Z}
     EMAIL_VERIFICATION_ENFORCED_FROM: ${EMAIL_VERIFICATION_ENFORCED_FROM:-}

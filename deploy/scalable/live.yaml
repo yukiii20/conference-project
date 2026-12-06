@@ -11,6 +11,8 @@ x-live-email: &live-email
   EMAIL_WORKER_ENABLED: ${EMAIL_WORKER_ENABLED:-false}
   EMAIL_WORKER_NOT_BEFORE: ${EMAIL_WORKER_NOT_BEFORE:-}
   EMAIL_ALLOWED_RECIPIENTS: ${EMAIL_ALLOWED_RECIPIENTS:-}
+  # "open": any real recipient (reserved test domains refused); otherwise only EMAIL_ALLOWED_RECIPIENTS.
+  EMAIL_RECIPIENTS: ${EMAIL_RECIPIENTS:-allow-list}
   MAIL_FROM: ${MAIL_FROM:-}
   SMTP_HOST: ""
 services:
