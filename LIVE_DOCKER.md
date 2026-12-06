@@ -145,17 +145,28 @@ the new address.
 8. **Problems**: `restart-live.bat`; if the data itself is wrong, `scripts\scalable.ps1 -Live restore` (newest backup, asks
    first); to give up Docker entirely, section 7.
 
-## 9. Everyday commands
+## 9. Everyday commands (verified 2026-12-06)
 
-| | |
+All commands are in the project folder `C:\Users\ADMIN\Projects\conference-project`. Everything with `-live` or `-Live`
+acts on the **operational** copy (http://localhost:8080); the same commands without it act on the **test** copy
+(http://localhost:8090). Test scripts (`scripts\*-test.mjs`, `email-verify.mjs`, `security-probe.mjs`) refuse to run
+against the operational copy.
+
+| Task | Command |
 |---|---|
-| Start / stop / restart / status | `start-live.bat`, `stop-live.bat`, `restart-live.bat`, `status-live.bat` |
-| Backup (database, files, checksums; last 7 kept; restore-tested) | `backup-live.bat` |
+| Start / stop / restart | `start-live.bat`, `stop-live.bat` (the worker finishes the email it is sending), `restart-live.bat` |
+| Is it running? | `status-live.bat` (every container, CPU, memory, and `/api/health`) |
+| Logs | `logs-live.bat` (last 200 lines of everything) or `scripts\scalable.ps1 -Live logs -Service worker` (`app`, `worker`, `scheduler`, `gateway`, `mysql`, `redis`, `storage`) |
+| Email: Brevo connection + queue (sends nothing) | `email-live.bat` |
+| Email: queue health only | `scripts\scalable.ps1 -Live queue` (queued, stuck, failed, daily limit, worker heartbeat) |
+| Email page | http://localhost:8080 → Super Admin → Email log |
+| Monitoring | `start-live.bat -Monitoring`, then http://localhost:3000 (user `admin`, password `GRAFANA_PASSWORD` in `live.env`) |
+| Backup now | `backup-live.bat` (restore-tested; newest 7 kept); with a second copy: `scripts\scalable.ps1 -Live backup -CopyTo E:\cms-backups` |
 | Restore a backup (asks first) | `powershell -ExecutionPolicy Bypass -File scripts\scalable.ps1 -Live restore [-Backup <folder>]` |
-| Brevo check (sends nothing) | `scripts\scalable.ps1 -Live email-check` |
-| Monitoring | `start-live.bat -Monitoring`, then http://localhost:3000 (password: `GRAFANA_PASSWORD` in `live.env`) |
-| Update after a code change | `scripts\scalable.ps1 -Live update`; undo with `-Live rollback` |
-| Start with Windows | task `ConferenceCMS-DockerLive` (one minute after sign-in) is installed; awaiting your decision (`REMAINING_TASKS.md`). Remove with `scripts\install-live-autostart.ps1 -Remove` |
+| Update after a code change | test first (`scripts\scalable.ps1 update` + tests), then `scripts\scalable.ps1 -Live update`; undo with `-Live rollback` |
+| Test copy | `start-scalable.bat` / `stop-scalable.bat`, http://localhost:8090, caught email http://localhost:8026 |
+| Start with Windows | task `ConferenceCMS-DockerLive` is installed (since 2026-12-05). Remove with `scripts\install-live-autostart.ps1 -Remove` |
+| Daily automatic backup | prepared, **not installed**: `scripts\install-live-backup-task.ps1` (`DISASTER_RECOVERY.md` section 0) |
 
 Backups are in `%LOCALAPPDATA%\ConferenceCMS\live\backups`, on the same disk. Copy them to an external disk.
 

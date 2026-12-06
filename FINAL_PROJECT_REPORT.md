@@ -142,3 +142,28 @@ Aiven database, then a server, domain and verified email domain before public us
 
 Commits: `4ff1254` (queue, diagnostics, Docker worker), `50b801f` (email page), `83a5fb1` (monitoring, verification
 script) and the commit containing this report.
+
+## 13. Stabilisation and final verification, 2026-12-06 (evening)
+
+**Status words:** *implemented* = in the code; *tested* = an automated test exercised it; *verified* = checked on the
+real operational copy or by you; *pending* = waits for your decision; *recommended* = not done.
+
+| Area | Result |
+|---|---|
+| Operational cutover | **Verified.** Docker (http://localhost:8080) is the CMS since 09:13 UTC; XAMPP stopped, its database untouched (rollback). Super Admin, conference A conference and all records kept (checksums identical across two rolling updates). Worker and scheduler running; Brevo accepted 2 real emails (#52 test, #54 password reset); **arrival pending your confirmation**. conference A invitation held. A new convenor invitation (#53) was correctly blocked by the recipient list |
+| Browser tests (22 files, 1 worker, lab) | **Tested: all 22 pass** after one fix (sign-up race) and one timing allowance (longest flow ~47 s); two server stalls in the lab were environmental (the lab's PHP opcache is blocked by Windows Application Control) |
+| Contract suite (88, PHP vs Node) | **87/88**; the remaining one is a race in the frozen Node reference; PHP correct (`PARITY_REPORT.md`) |
+| Unit tests | PHPUnit 91/91, Vitest 152/152, lint and build clean |
+| Docker test copy | resilience 22/22, email 101/101 (earlier today), security probe 38/38 |
+| Bugs fixed | sign-up picker race (stale state); landing page "finished" by visitor time zone; 200 ms per new `localhost` connection (gateway now also on IPv6 loopback: 207 → 0.4 ms); XAMPP backup rotation deleted old backups (now never automatic); `emails:check` said "worker off" in Docker; damaged paths in docs |
+| Security | npm and Composer: 0 known vulnerabilities; no key ever committed; containers non-root, no capabilities; only loopback ports; database account cannot change tables, audit log append-only; Redis password; runtime probe 38/38 (access control, cross-conference, CSRF incl. Fetch Metadata, SQL injection, mass assignment, sessions, headers, traversal, rate limits). **Open:** Low — non-browser requests without `Origin` are accepted by design (browsers always send `Origin` or `Sec-Fetch-Site`); Info — a team member's address in local commit history (not pushed) |
+| Performance | operational copy idle: ~480 MB RAM, <1 % CPU; API ~10 ms per request locally; load results unchanged (`LOAD_TEST_REPORT.md`) |
+| Backup and recovery | **Verified:** live backup + restore into separate MySQL identical; `-CopyTo` copy verified by checksum; all test-copy containers deleted and recreated in 25 s with identical data. **Not verified:** real Windows restart with autostart, Docker Desktop restart. Daily backup task **prepared, not installed** (pending) |
+| Daily operation | `LIVE_DOCKER.md` section 9; new `logs-live.bat`, `email-live.bat`, `scalable.ps1 queue/logs` |
+| Team readiness | `TEAM_SETUP.md`, `CONTRIBUTING.md`; fresh clone in an isolated folder: install, build, lint, all unit tests pass without any secret. **Pending:** how members get the schema package |
+| Public deployment | plan only (`DEPLOYMENT_GUIDE.md` section 8): mandatory vs optional; nothing bought or exposed |
+| Documentation | `docs/ARCHITECTURE.md` rewritten for the current system; `SUPERVISOR_DEMO_GUIDE.md`, `VIVA_QUESTIONS.md`, `DISASTER_RECOVERY.md` section 0 |
+
+**Not production-ready:** it runs on one computer; email links point to localhost; the sender is a gmail.com address; no
+off-site backup, external monitoring or Brevo webhook yet. It is ready for the university demonstration (on the test copy)
+and for team collaboration once the schema-package decision is made.
