@@ -1,5 +1,7 @@
 # Live Docker copy: your CMS on Docker
 
+> Public IP addresses in this file are masked with documentation examples (198.51.100.x, 2001:db8::); `email-live.bat` shows the real one.
+
 **CUTOVER DONE 2026-12-06 09:13 UTC (14:58 Nepal time). The live Docker copy, http://localhost:8080, is your CMS.**
 XAMPP is stopped. Its database `conference_cms_local` (MySQL80) and files are unchanged and kept for going back (section 7).
 Email: Brevo, one worker, start time 2026-12-06T09:13:21.106Z, **every real recipient**

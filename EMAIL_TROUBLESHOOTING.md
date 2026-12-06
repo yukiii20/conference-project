@@ -1,5 +1,7 @@
 # Email troubleshooting
 
+> Public IP addresses in this file are masked with documentation examples (198.51.100.x, 2001:db8::); `email-live.bat` shows the real one.
+
 First step, always (sends nothing; asks Brevo about the key and sender only):
 
 - Live Docker copy: `powershell -ExecutionPolicy Bypass -File scripts\scalable.ps1 -Live email-check`

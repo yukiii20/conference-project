@@ -1,5 +1,7 @@
 # Email test report, 2026-12-06
 
+> Public IP addresses in this file are masked with documentation examples (198.51.100.x, 2001:db8::); `email-live.bat` shows the real one.
+
 All automated tests ran on synthetic data: the Docker **test** copy (http://localhost:8090, database
 `conference_cms_scale`, email caught by Mailpit), the test lab (throwaway MySQL on port 3399, loopback mail sink) or PHPUnit
 (no database, no network). No test used `conference_cms_local`, and **no real email was sent**. Raw output of each batch:

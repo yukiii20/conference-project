@@ -1,5 +1,7 @@
 # Final project report, 2026-12-05 (email section updated 2026-12-06)
 
+> Public IP addresses in this file are masked with documentation examples (198.51.100.x, 2001:db8::); `email-live.bat` shows the real one.
+
 **Cutover done 2026-12-06 09:13 UTC: your CMS is the live Docker copy, http://localhost:8080** (`LIVE_DOCKER.md`).
 Brevo accepts this computer; one approved test email was accepted by Brevo (arrival to be confirmed). XAMPP is stopped and
 kept for going back.
