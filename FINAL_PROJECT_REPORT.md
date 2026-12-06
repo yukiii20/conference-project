@@ -131,7 +131,7 @@ Aiven database, then a server, domain and verified email domain before public us
 
 | | |
 |---|---|
-| Stuck conference A convenor invitation | Cause found from evidence: the live copy's worker is off until the cutover, and convenor invitations are sent by the worker. Recipient, database, time zone, claiming and Brevo ruled out. It goes out at the cutover with `-NotBefore 2026-12-05T13:36:55Z` |
+| Stuck convenor invitation for conference A | Cause found from evidence: the live copy's worker is off until the cutover, and convenor invitations are sent by the worker. Recipient, database, time zone, claiming and Brevo ruled out. It goes out at the cutover with `-NotBefore 2026-12-05T13:36:55Z` |
 | Provider refusals | IP-not-authorised, bad key, no credits, outage: email now waits without using attempts, the worker pauses (1–30 min), and the reason names the exact IP address. Before, one IP change could fail the whole backlog in 30 minutes |
 | IP changes | XAMPP used rotating temporary IPv6 addresses; both copies now use IPv4 only (`BREVO_IP_VERSION=4`), one address to authorise. Tested |
 | Docker worker stop | `docker stop` used to kill the worker mid-message (0.3 s, exit 143); now it finishes the message and exits 0 |
@@ -152,7 +152,7 @@ real operational copy or by you; *pending* = waits for your decision; *recommend
 
 | Area | Result |
 |---|---|
-| Operational cutover | **Verified.** Docker (http://localhost:8080) is the CMS since 09:13 UTC; XAMPP stopped, its database untouched (rollback). Super Admin, conference A conference and all records kept (checksums identical across two rolling updates). Worker and scheduler running; Brevo accepted 2 real emails (#52 test, #54 password reset); **arrival pending your confirmation**. conference A invitation held. A new convenor invitation (#53) was correctly blocked by the recipient list |
+| Operational cutover | **Verified.** Docker (http://localhost:8080) is the CMS since 09:13 UTC; XAMPP stopped, its database untouched (rollback). Super Admin, conference A and all records kept (checksums identical across two rolling updates). Worker and scheduler running; Brevo accepted 2 real emails (#52 test, #54 password reset); **arrival pending your confirmation**. conference A invitation held. A new convenor invitation (#53) was correctly blocked by the recipient list |
 | Browser tests (22 files, 1 worker, lab) | **Tested: all 22 pass** after one fix (sign-up race) and one timing allowance (longest flow ~47 s); two server stalls in the lab were environmental (the lab's PHP opcache is blocked by Windows Application Control) |
 | Contract suite (88, PHP vs Node) | **87/88**; the remaining one is a race in the frozen Node reference; PHP correct (`PARITY_REPORT.md`) |
 | Unit tests | PHPUnit 91/91, Vitest 152/152, lint and build clean |

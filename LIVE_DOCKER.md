@@ -6,14 +6,14 @@
 XAMPP is stopped. Its database `conference_cms_local` (MySQL80) and files are unchanged and kept for going back (section 7).
 Email: Brevo, one worker, start time 2026-12-06T09:13:21.106Z, **every real recipient**
 (`EMAIL_RECIPIENTS=open` since the evening of 2026-12-06; reserved test domains refused), 300 a day, IPv4. Real delivery
-confirmed: the test email (#52) and a password reset (#54) arrived. The conference A convenor invitation (#51) is
+confirmed: the test email (#52) and a password reset (#54) arrived. The convenor invitation for conference A (#51) is
 **held on purpose** (its link is `http://localhost:8080`, which the invitee cannot open). Backups made at the cutover: XAMPP
 `backups\20261206-145724`, live copy `live\backups\20261206-145803` (restore-tested: identical).
 
 Status 2026-12-06: **prepared and checked; not switched over. One thing blocks the cutover: Brevo still refuses this
 computer's IPv4 address `198.51.100.17` (checked 2026-12-06 08:00 UTC; section 6).** Email system review of 2026-12-06:
 `EMAIL_SYSTEM_GUIDE.md`, `EMAIL_TEST_REPORT.md`. XAMPP (http://localhost) is still officially your CMS, but **your newest work is in the
-live copy**: the conference "conference A" and its convenor invitation were created at http://localhost:8080
+live copy**: the first real conference ("conference A") and its convenor invitation were created at http://localhost:8080
 (section 5). The cutover keeps them.
 
 ## 1. What is where
@@ -92,7 +92,7 @@ are blocked after the cutover, and the live copy refuses to start its worker whi
 
 ## 5. The convenor invitation
 
-The invitation for the conference A convenor is in the **live Docker copy** (queued 2026-12-05 13:36 UTC, unsent because email is off
+The invitation for the convenor of conference A is in the **live Docker copy** (queued 2026-12-05 13:36 UTC, unsent because email is off
 there). XAMPP has no invitation; its only email ever was the test message of 2026-12-03 (sent). The invitation link stays valid
 until 2026-12-12 13:36 UTC.
 

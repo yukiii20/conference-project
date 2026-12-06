@@ -63,7 +63,7 @@ All of these except the last two keep the email **Waiting for provider** without
 
 ## 3. An email stays "Queued" with 0 attempts and no reason
 
-This was the conference A convenor invitation (queued 2026-12-05 13:36 UTC in the live Docker copy). The actual cause, from its row
+This was the convenor invitation for conference A (queued 2026-12-05 13:36 UTC in the live Docker copy). The actual cause, from its row
 and the worker's log: **the live copy's worker is switched off until the cutover** (`EMAIL_MODE=console`,
 `EMAIL_WORKER_ENABLED=false`; the worker logs "Email worker is disabled in this environment"), and convenor invitations are
 sent by the worker, not right away like member invitations. The invitee *is* on the allowed list; database, time zone (every

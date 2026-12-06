@@ -136,7 +136,7 @@ Row 51 in the live copy: `convenor_invitation`, `queued`, 0 attempts, no error, 
 | Check | Result |
 |---|---|
 | Real delivery | #52 and #54 received (owner's confirmation) |
-| Email #53 (convenor invitation, conference "conference B") | cause: blocked by the allow-list that applied then; its link had been redacted after the final failure, so a plain retry would have sent a dead link. Now a platform administrator's Retry issues a new link. **Not resent: waits for approval** |
+| Email #53 (convenor invitation, conference B (archived)) | cause: blocked by the allow-list that applied then; its link had been redacted after the final failure, so a plain retry would have sent a dead link. Now a platform administrator's Retry issues a new link. **Not resent: waits for approval** |
 | PHPUnit | 93/93 (2 new: open policy on the working database; ignored in test mode and on test, verify and restore databases) |
 | `scripts/email-verify.mjs` on the test copy | **111/111** (10 new: invite answer reports sent or blocked; the test copy keeps its allow-list for a real Gmail address and nothing reaches the catcher; Retry of a redacted convenor invitation delivers a new link, the old link is refused, the new one works, the audit log holds no link, a second retry is refused; a member invitation retry is refused with "Resend invitation") |
 | `scripts/scalable-invite-check.mjs` (browser) | 6/6 |

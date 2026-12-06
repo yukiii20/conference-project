@@ -89,7 +89,7 @@ The CMS also starts by itself one minute after you sign in to Windows (task `Con
   address; today the email page shows "Accepted by provider".
 - No off-site backup or external monitoring yet.
 - PDF certificates and badges lack Devanagari (Nepali) fonts; the members list loads everyone at once.
-- Email #53 (convenor invitation for the archived "conference B" conference) is intentionally left unsent; the conference A
+- Email #53 (convenor invitation for an archived conference ("conference B")) is intentionally left unsent; the conference A
   invitation (#51) stays held.
 
 ## 8. For the team and for GitHub

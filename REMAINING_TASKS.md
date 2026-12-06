@@ -42,7 +42,7 @@ leaked local credentials rotated (old password refused); Git history cleaned (te
 unpushed commits only; nothing pushed); daily backup at 13:00 with full verification; desktop folder "Conference CMS".
 
 **Genuinely remaining:**
-1. **Email #53: closed, intentionally unsent** (its conference "conference B" was archived; you decided not to restore
+1. **Email #53: closed, intentionally unsent** (its conference B (archived) was archived; you decided not to restore
    it).
 2. **Render / Aiven:** run the hidden-value comparison in `GIT_HISTORY_AUDIT.md` section 6; change values there only if it
    says SAME.
