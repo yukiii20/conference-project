@@ -32,8 +32,17 @@ final class EmailHealth
         $host = (string) parse_url((string) Env::get('APP_URL'), PHP_URL_HOST);
         $local = $host === 'localhost' || str_ends_with($host, '.localhost') || $host === '127.0.0.1';
         $out[] = [$local ? 'info' : 'ok', 'links', $local ? "point to $host: they open only on this computer" : "point to $host"];
-        $managed = Env::raw('CMS_EMAIL_WORKER') === 'on';
-        $out[] = ['info', 'worker setting', $managed ? 'on (status-cms.bat shows whether it is running)' : 'off: queued email waits'];
+        // The worker's own heartbeat (Docker and XAMPP alike); without one, fall back to the XAMPP start setting.
+        $beat = \App\Jobs\EmailWorker::lastHeartbeat();
+        if ($beat !== null && ($beat['state'] ?? '') !== 'stopped' && $beat['age_seconds'] <= 120) {
+            $paused = ($beat['state'] ?? '') === 'paused';
+            $out[] = [$paused ? 'WARN' : 'ok', 'worker', ($paused ? 'paused, provider refused: ' . ($beat['provider_error'] ?? '') : 'running')
+                . " (heartbeat {$beat['age_seconds']} s ago, sends email queued from " . ($beat['not_before'] ?? 'any time') . ')'];
+        } elseif (Env::raw('CMS_EMAIL_WORKER') === 'on') {
+            $out[] = ['info', 'worker', 'XAMPP setting on (status-cms.bat shows whether it is running)'];
+        } else {
+            $out[] = [EmailSafety::workerEnabled() ? 'WARN' : 'info', 'worker', ($beat === null ? 'no heartbeat yet' : "last seen {$beat['age_seconds']} s ago ({$beat['state']})") . ': queued email waits'];
+        }
 
         $q = Db::pool()->first(
             "SELECT COALESCE(SUM(status = 'queued'), 0) AS queued,

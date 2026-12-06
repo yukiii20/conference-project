@@ -12,10 +12,12 @@
   scripts\scalable.ps1 scale -Replicas 3
   scripts\scalable.ps1 update                        builds the current code and replaces the copies one at a time
   scripts\scalable.ps1 rollback                      returns to the version before the last update
-  scripts\scalable.ps1 backup
+  scripts\scalable.ps1 backup [-CopyTo E:\cms-backups]   also copies the new backup elsewhere and checks it
   scripts\scalable.ps1 restore [-Backup <folder>]     replaces the data of that copy; asks first unless -Force
   scripts\scalable.ps1 -Live migrate                  copies conference_cms_local and its files into the live copy and
                                                      checks every row; email stays off. Never changes the XAMPP database.
+  scripts\scalable.ps1 logs [-Service worker]        the last 200 log lines of every service (or one), with times
+  scripts\scalable.ps1 queue                          email queue, daily limit and worker heartbeat; sends nothing
   scripts\scalable.ps1 -Live cutover-check            what the cutover would do, checked now; changes nothing
   scripts\scalable.ps1 -Live cutover                  (only with your approval) LIVE_DOCKER.md section 4
                                                      add -Confirmation CUTOVER to approve without the prompt
@@ -24,10 +26,13 @@
   Passwords are generated once and stored in %LOCALAPPDATA%\ConferenceCMS\scalable.
 #>
 [CmdletBinding()]
-param([Parameter(Position = 0)][ValidateSet('start', 'stop', 'restart', 'status', 'scale', 'update', 'rollback', 'backup', 'restore', 'migrate', 'cutover', 'cutover-check', 'email-check')][string]$Action = 'status',
+param([Parameter(Position = 0)][ValidateSet('start', 'stop', 'restart', 'status', 'scale', 'update', 'rollback', 'backup', 'restore', 'migrate', 'cutover', 'cutover-check', 'email-check', 'logs', 'queue')][string]$Action = 'status',
       [ValidateRange(1, 4)][int]$Replicas = 0, [switch]$Build, [switch]$Monitoring, [string]$Backup, [switch]$Force, [switch]$Live, [switch]$WaitForDocker, [string]$NotBefore,
       # Non-interactive approval of -Live cutover (exactly 'CUTOVER'); without it the script asks.
-      [string]$Confirmation)
+      [string]$Confirmation,
+      [ValidateSet('', 'app', 'worker', 'scheduler', 'gateway', 'mysql', 'redis', 'storage')][string]$Service = '',
+      # backup: also copy the new backup folder here (external disk, synced folder); skipped if the place is missing.
+      [string]$CopyTo)
 
 $Root = Split-Path $PSScriptRoot -Parent
 if ($Live) {
@@ -461,6 +466,8 @@ switch ($Action) {
     'cutover-check' { Invoke-Cutover -CheckOnly }
     # Asks Brevo whether the key and sender are accepted from this computer. Sends nothing.
     'email-check' { Invoke-Compose run --rm --no-deps -e EMAIL_MODE=brevo app php artisan emails:check --provider }
+    'logs'    { if ($Service) { Invoke-Compose logs --timestamps --tail 200 $Service } else { Invoke-Compose logs --timestamps --tail 200 } }
+    'queue'   { Invoke-Compose exec -T worker php artisan emails:check }
     'stop'    { Invoke-Compose --profile monitoring --profile load stop; Write-Host 'Stopped. Data is kept.' }
     'restart' { Invoke-Compose --profile monitoring stop; Start-Environment }
     'scale'   {
@@ -488,7 +495,18 @@ switch ($Action) {
         $ids = @(Invoke-Compose ps -q); if ($ids) { & $docker stats --no-stream --format 'table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}' $ids }
         try { Write-Host "`n$Url/api/health: $((Invoke-WebRequest "$Url/api/health" -UseBasicParsing -TimeoutSec 5).Content)" } catch { Write-Host "`n$Url does not answer." -ForegroundColor Yellow }
     }
-    'backup'  { $dir = Invoke-Backup; if ($Live) { Test-Backup $dir } }
+    'backup'  {
+        $dir = Invoke-Backup; if ($Live) { Test-Backup $dir }
+        if ($CopyTo) {
+            if (Test-Path -LiteralPath (Split-Path -Qualifier $CopyTo -ErrorAction SilentlyContinue) -ErrorAction SilentlyContinue) {
+                $target = Join-Path $CopyTo (Split-Path $dir -Leaf)
+                New-Item -ItemType Directory -Force -Path $target | Out-Null
+                Copy-Item -Path "$dir\*" -Destination $target -Force
+                foreach ($line in Get-Content "$target\SHA256SUMS.txt") { $hash, $file = $line -split '  '; if ((Get-FileHash "$target\$file").Hash -ne $hash) { Stop-Script "The copy in $target is damaged." } }
+                Write-Host "Copied and checked: $target" -ForegroundColor Green
+            } else { Write-Host "SKIPPED copy: $CopyTo is not available now (disk not connected?)." -ForegroundColor Yellow }
+        }
+    }
     'restore' {
         if (-not $Backup) { $Backup = (Get-ChildItem (Join-Path $Home_ 'backups') -Directory | Sort-Object Name | Select-Object -Last 1).FullName }
         if (-not $Backup -or -not (Test-Path "$Backup\database.sql.gz")) { Stop-Script 'No backup found.' }

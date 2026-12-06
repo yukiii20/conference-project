@@ -1,0 +1,29 @@
+<#
+.SYNOPSIS
+  Daily automatic backup of the operational CMS (live Docker copy). NOT installed until you run this script.
+  Only for your account; no administrator rights. Remove it again with -Remove.
+
+      powershell -ExecutionPolicy Bypass -File scripts\install-live-backup-task.ps1 [-At 13:00] [-CopyTo E:\cms-backups]
+      powershell -ExecutionPolicy Bypass -File scripts\install-live-backup-task.ps1 -Remove
+
+  Each run: database dump and file archive with checksums, restored into a separate MySQL and compared with the live
+  database (scalable.ps1 -Live backup); the newest 7 are kept in %LOCALAPPDATA%\ConferenceCMS\live\backups.
+  -CopyTo: also copies that backup to another place (an external disk or a folder your cloud backup uploads); if the
+  place is missing at that moment, the copy is skipped and the log says so. Copies there are never deleted by this task.
+  A missed run (computer off) runs at the next opportunity.
+#>
+param([string]$At = '13:00', [string]$CopyTo, [switch]$Remove)
+$name = 'ConferenceCMS-LiveBackup'
+if ($Remove) {
+    Unregister-ScheduledTask -TaskName $name -Confirm:$false -ErrorAction SilentlyContinue
+    Write-Host 'Automatic backup removed.'; exit 0
+}
+$script = Join-Path $PSScriptRoot 'scalable.ps1'
+$log = Join-Path $env:LOCALAPPDATA 'ConferenceCMS\live\backup-task.log'
+$copy = if ($CopyTo) { " -CopyTo '$CopyTo'" } else { '' }
+$action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ("-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -Command `"& '{0}' -Live backup{2} *> '{1}'`"" -f $script, $log, $copy)
+$trigger = New-ScheduledTaskTrigger -Daily -At $At
+$settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 30)
+$principal = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType Interactive -RunLevel Limited
+Register-ScheduledTask -TaskName $name -Action $action -Trigger $trigger -Settings $settings -Principal $principal -Force | Out-Null
+Write-Host "Daily backup at $At$(if ($CopyTo) { ", copied to $CopyTo" }). Log: $log"
