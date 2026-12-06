@@ -76,3 +76,46 @@ server. Email queued on this computer is not copied to the server's queue unless
 
 ## 7. Still to do on the real server
 Load test, restore test, monitoring alerts (poll `/api/health`), and a rollback rehearsal.
+
+## 8. Public deployment plan (prepared 2026-12-06; not executed, nothing bought)
+
+### 8.1 Mandatory before real participants use it
+
+| Item | Requirement | How (in this project) |
+|---|---|---|
+| Server | 2 vCPU, 4 GB RAM, 40 GB SSD, Ubuntu 24.04 LTS, Docker. Enough for a university conference (this computer handled 196 req/s at p95 43 ms with one copy). About 6–12 EUR/month | Option A, `deploy/vps/compose.yaml` (Caddy + one app container + MySQL) |
+| Domain | e.g. `cms.<your-domain>`; DNS `A` record to the server's IPv4 (and `AAAA` if it has IPv6) | registrar's DNS page |
+| HTTPS | automatic Let's Encrypt certificate and renewal by Caddy; HTTP redirected to HTTPS | `SITE=cms.<domain>` in `deploy/vps/.env` |
+| Production settings | `NODE_ENV=production`, `APP_URL=https://cms.<domain>` (every emailed link uses it), `CLIENT_ORIGIN` the same origin, strong random `SESSION_SECRET`, `CRON_SECRET`, `RATE_LIMIT_STORE` shared, `EMAIL_MODE=brevo`, `MAIL_FROM` on your own domain, `EMAIL_ALLOWED_RECIPIENTS` empty, `EMAIL_DAILY_LIMIT` = your plan | `deploy/vps/.env.example`, `backend-php/.env.example`; the application refuses to start with weak or test settings |
+| Brevo | a **new** API key for the server; the server's **static public IPv4** in *Security > Authorised IPs* (servers keep their IP; no rotation problem); your sender domain verified with SPF, DKIM, DMARC | section 2 |
+| Email links | public `APP_URL`; invitations sent from the server, not from this computer (`localhost` links do not work for others) | |
+| Firewall | inbound only 22 (SSH, keys only, no passwords), 80, 443. MySQL, Redis and storage never published | cloud firewall + `ufw` |
+| Database | not reachable from the internet; application account without schema rights, audit log append-only (as now); root password only in `.env` (0600) | `deploy/vps/init` from `lab.sh production-sql` |
+| Backups | daily dump + files, 7 daily / 4 weekly / 3 monthly, **off the server** (object storage in another region or another provider), one restore test before launch and monthly | `deploy/backup.sh`, `deploy/restore.md` |
+| Monitoring | external uptime check of `https://cms.<domain>/api/health` every minute with email/SMS alert; disk-space alert | any free uptime service |
+| Rollback | keep the previous image tag; `docker compose up -d` with it; database changes are additive only (`CONTRIBUTING.md`); backup before every update | section 3 "Update/Roll back" |
+| Data protection | privacy notice for participants; only organisers with a role see personal data (as built) | |
+
+### 8.2 Brevo webhook (delivered / bounced), after HTTPS works
+
+1. Generate a 24+ character secret; set `BREVO_WEBHOOK_SECRET` on the server and restart.
+2. Brevo > Transactional > Settings > Webhooks > add `https://cms.<domain>/api/webhooks/brevo`, events delivered, hard
+   bounce, blocked, invalid email, error; header `Authorization: Bearer <secret>` (keep `BREVO_WEBHOOK_ALLOW_QUERY_TOKEN=false`).
+3. Send one test email; the email page should move it from "Accepted by provider" to "Delivered".
+
+### 8.3 Optional, later
+
+| Improvement | When it is worth it |
+|---|---|
+| Second application copy behind nginx (`deploy/scalable` design) with Redis | above ~150 simultaneous active users, or for zero-downtime updates |
+| S3-compatible file storage (Cloudflare R2, `docs/cloudflare-r2-setup.md`) | several servers, or to keep files off the server disk |
+| Managed MySQL with automatic backups | when nobody can look after the server's database |
+| Grafana/Prometheus on the server (`deploy/scalable/monitoring`) | when someone will actually watch it |
+| CDN for `/assets/` | many visitors far away |
+| Brevo paid plan | more than 300 emails a day |
+
+### 8.4 Moving from this computer to the server
+
+Back up the live copy (`backup-live.bat`), restore that database on the server (`deploy/restore.md`), copy the files,
+stop the email worker here **before** starting it there (only one place may send), then resend invitations from the
+server so their links use the public address.
