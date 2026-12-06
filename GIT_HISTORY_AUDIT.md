@@ -74,3 +74,21 @@ git push --force --mirror          # needs the owner's approval; then ask GitHub
 - Before each push: `git diff origin/<branch>... | grep -iE "password|secret|key|@gmail"`; consider a pre-commit secret
   scanner such as `gitleaks protect --staged` (local tool, nothing uploaded).
 - `CONTRIBUTING.md` "Never" list covers secrets and real people's data.
+
+## 4. Done on 2026-12-06 (late evening, with your approval)
+
+**H-1 rotated.** Reuse search (both values, every file under the project, the old OneDrive copy,
+`%LOCALAPPDATA%\ConferenceCMS`, XAMPP and MySQL data folders): found only in `server/.env` of the project and of the old
+OneDrive copy. The MySQL80 account `cms_app@localhost` (rights: data in `conference_cms` and `conference_cms_test`, the old
+Node databases; not the operational data) changed its own password; both `server/.env` files now hold a new password and a
+new `SESSION_SECRET`, written by a script that never printed them. Verified: the new password connects, **the old password
+is refused** by MySQL, neither file contains the old value. The operational Docker copy and XAMPP never used these values.
+
+**Render and Aiven (not touched; your decision):**
+- Render generates its own `SESSION_SECRET` (`render.yaml`: `generateValue: true`). Change it only if someone typed the
+  leaked value into Render by hand.
+- Render's `DB_PASSWORD` is the Aiven database password typed into the Render dashboard. If that password was ever the same
+  as the leaked local one, reset the Aiven user's password in the Aiven console and update `DB_PASSWORD` in Render (then
+  redeploy). If they were always different, nothing is needed.
+
+**Step 2 (M-1) done:** see section 5.

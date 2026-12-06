@@ -1,7 +1,8 @@
 # Backup and recovery
 
 **Since the cutover (2026-12-06) the operational data is in the live Docker copy.** Back it up with `backup-live.bat`.
-**No off-site backup exists yet, and no backup runs automatically yet** (both need your decision, section 0).
+**A daily automatic backup runs at 13:00 since 2026-12-06** (local, protected folder). No off-site copy exists yet:
+connect an external disk and add `-CopyTo` (section 0).
 
 ## 0. Operational CMS (live Docker copy, http://localhost:8080)
 
@@ -16,7 +17,25 @@ estore-xampp-from-live.ps1` (`LIVE_DOCKER.md` section 7) |
 | Settings | `%LOCALAPPDATA%\ConferenceCMS\live\live.env` holds the passwords and the Brevo key; it is **not** in any backup or in Git. Keep a copy in a password manager |
 | XAMPP backups | `%LOCALAPPDATA%\ConferenceCMS\backups`; since 2026-12-06 never pruned automatically (the rollback copy) |
 
-**Recommended schedule (prepared, not active; needs your approval):**
+**Automatic backup (installed 2026-12-06, task `ConferenceCMS-LiveBackup`, daily 13:00; a missed run runs later):**
+
+- Contents: database dump, uploaded files, checksums of everything, `RECOVERY.txt` (code version, image ids, restore
+  steps) and `config\` (live.env with passwords and Brevo key, compose files) so the copy can be rebuilt on another
+  computer.
+- Protection: `%LOCALAPPDATA%\ConferenceCMS\live\backups` is readable only by your account, SYSTEM and administrators.
+- Verification on every run: the database is restored into a separate MySQL and compared with the live database; the
+  file archive is unpacked in a container without network and compared file by file with the storage.
+- Retention: the newest 14 are kept; folders containing `KEEP.txt` are never removed (the five backups made before the
+  task existed are marked).
+- Failures: `live\backups\LAST-RESULT.txt` says OK or FAILED with the reason; `status-live.bat` shows it; the task log
+  `live\backup-task.log` has a dated entry per run.
+- Verified: one manual run and one run started through Task Scheduler (result 0); the archive check was also proven on
+  256 test-copy files, and it rejects a tampered file.
+- **Later, external disk:** `powershell -ExecutionPolicy Bypass -File scripts\install-live-backup-task.ps1 -At 13:00 -CopyTo
+  E:\cms-backups` (re-registers the task). The copy leaves out `config\` (passwords); keep `live.env` in a password
+  manager, or encrypt the disk (BitLocker) and copy `config\` by hand.
+
+**Previously recommended schedule (now implemented as above; kept for reference):**
 
 1. Daily at 13:00 (runs later if the computer was off):
    `powershell -ExecutionPolicy Bypass -File scripts\install-live-backup-task.ps1 -At 13:00 [-CopyTo <external or synced folder>]`.

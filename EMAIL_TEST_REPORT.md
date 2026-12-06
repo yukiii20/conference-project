@@ -141,3 +141,9 @@ Row 51 in the live copy: `convenor_invitation`, `queued`, 0 attempts, no error, 
 | Contract scenarios on email and invitations (20, 34, 50, 55, 148, 153) | all pass |
 | Browser tests adminPortal, notifications, convenorPortal | 13/13 |
 | Operational copy after the update | `recipients: open`, worker running, quota 298/300; #51 held, #53 not resent; Brevo refuses the provider's new IPv4 `198.51.100.28`: **waiting for re-authorisation** |
+
+## 8. After the provider changed the IPv4 address (2026-12-06, 13:04 UTC)
+
+Brevo key **accepted** and sender verified again from the operational copy (you authorised `198.51.100.28`). Recipient
+policy `open` confirmed in force (any real address; reserved test domains refused; test environments unchanged). The worker
+is running; the conference A invitation (#51) is still held and #53 still waits for your approval. No email was sent in this step.
