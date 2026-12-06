@@ -113,39 +113,39 @@ is refused** by MySQL, neither file contains the old value. The operational Dock
 
 | Original id (quoted in earlier reports) | Id now | Commit |
 |---|---|---|
-| `ba93f90` | `840cb77` | Docker cutover: keep live-copy work, single email worker, verified backu |
-| `4ff1254` | `3fed70a` | Email queue: wait out provider-wide refusals, clear Brevo diagnostics, c |
-| `50b801f` | `09d2b9f` | Email page: worker, provider and quota status; search, filters, details  |
-| `83a5fb1` | `c549e0b` | Email monitoring panels and a 101-check email verification on the test c |
-| `a73e091` | `d4edc38` | Email documentation: system guide, troubleshooting, test report; cutover |
-| `4460f6a` | `f5f2182` | Cutover readiness recheck: everything ready except Brevo IP authorisatio |
-| `af9869b` | `3a1a9c1` | Brevo accepts this computer's IPv4 address; cutover check passes |
-| `451834e` | `2de6bef` | Cutover to the live Docker copy done; non-interactive cutover confirmati |
-| `da9d2bd` | `09ade7d` | XAMPP backups: keep every backup unless -Keep N is given |
-| `a966c80` | `470d966` | Docs: mask a team member's email address |
-| `5c6d24b` | `94158ed` | Daily operation: logs and queue commands, backup copy to another disk, b |
-| `da4eaa2` | `a1c77d8` | Team setup, contribution rules, current architecture, backup strategy; r |
-| `2f68033` | `b594298` | Public deployment plan (mandatory vs optional), supervisor demo guide, v |
-| `bdd90c4` | `5c82926` | Home page: decide which conferences have finished by the platform date,  |
-| `c5f6b6b` | `2e5be16` | Sign-up: skip the conference picker once the preselected conference has  |
-| `2dca698` | `7e38b08` | Contract suite: compare email-log answers without the intentional PHP-on |
-| `29849d6` | `6aac3b6` | Security probe: Fetch Metadata check, app-page fallback and the 5-per-15 |
-| `bd37e9c` | `2d932d5` | Gateway also on IPv6 loopback: 'localhost' connections no longer wait ~2 |
-| `1b44a6f` | `11de4ef` | Final verification report, verified daily commands, current open decisio |
-| `e512f75` | `b57d5d4` | Email: open recipients for the operational copy only; convenor invitatio |
-| `1bb6b44` | `b2262ad` | Docker: recipient policy setting (test copy always allow-list; live copy |
-| `e7425c7` | `b3036a9` | Database structure and non-sensitive reference rows in Git (database-sch |
-| `2b5efef` | `cfa8514` | Team setup: database structure comes from Git, server/ packages needed f |
-| `d147bbd` | `f5906f0` | Git history audit: one pushed secret pair (rotate), one unpushed persona |
-| `48d946d` | `f19e7ac` | Git history audit: mask the address that the previous commit repeated by |
-| `25f9277` | `852f653` | Docs: real delivery confirmed, recipient policy, invitation retry, IP ch |
-| `090f547` | `824cf80` | Backups: recovery information, file-archive verification, 14-day retenti |
-| `4f6eb6a` | `0df68e1` | AGENTS.md: sanitized schema and non-sensitive reference rows may be comm |
-| `9b4c56c` | `5d095ec` | Docs: credentials rotated (Render/Aiven decision documented), automatic  |
-| `027f905` | `fe6a662` | Mask this computer's public IP addresses in documents and a test fixture |
-| `d202982` | `829e7d1` | Docs: history cleanup record with commit id mapping, final tasks status, |
-| `022d28f` | `5c234d2` | Git history audit: how to check Render and Aiven for the leaked values w |
-| `b809f01` | `34ae184` | Git history audit: fix variable syntax in the comparison snippet |
+| `ba93f90` | `e0e1052` | Docker cutover: keep live-copy work, single email worker, verified backu |
+| `4ff1254` | `3c1449d` | Email queue: wait out provider-wide refusals, clear Brevo diagnostics, c |
+| `50b801f` | `65594dc` | Email page: worker, provider and quota status; search, filters, details  |
+| `83a5fb1` | `d2bbd42` | Email monitoring panels and a 101-check email verification on the test c |
+| `a73e091` | `c921eb6` | Email documentation: system guide, troubleshooting, test report; cutover |
+| `4460f6a` | `2ca6cfc` | Cutover readiness recheck: everything ready except Brevo IP authorisatio |
+| `af9869b` | `3a8e026` | Brevo accepts this computer's IPv4 address; cutover check passes |
+| `451834e` | `094d475` | Cutover to the live Docker copy done; non-interactive cutover confirmati |
+| `da9d2bd` | `aaf9a56` | XAMPP backups: keep every backup unless -Keep N is given |
+| `a966c80` | `2a5d266` | Docs: mask a team member's email address |
+| `5c6d24b` | `af754a8` | Daily operation: logs and queue commands, backup copy to another disk, b |
+| `da4eaa2` | `82599c3` | Team setup, contribution rules, current architecture, backup strategy; r |
+| `2f68033` | `6c6129d` | Public deployment plan (mandatory vs optional), supervisor demo guide, v |
+| `bdd90c4` | `7303196` | Home page: decide which conferences have finished by the platform date,  |
+| `c5f6b6b` | `fd6de24` | Sign-up: skip the conference picker once the preselected conference has  |
+| `2dca698` | `4245e76` | Contract suite: compare email-log answers without the intentional PHP-on |
+| `29849d6` | `5d7c504` | Security probe: Fetch Metadata check, app-page fallback and the 5-per-15 |
+| `bd37e9c` | `d8d8bcf` | Gateway also on IPv6 loopback: 'localhost' connections no longer wait ~2 |
+| `1b44a6f` | `bc3bb63` | Final verification report, verified daily commands, current open decisio |
+| `e512f75` | `8b89401` | Email: open recipients for the operational copy only; convenor invitatio |
+| `1bb6b44` | `c72fc5f` | Docker: recipient policy setting (test copy always allow-list; live copy |
+| `e7425c7` | `82beb5f` | Database structure and non-sensitive reference rows in Git (database-sch |
+| `2b5efef` | `009b664` | Team setup: database structure comes from Git, server/ packages needed f |
+| `d147bbd` | `701b065` | Git history audit: one pushed secret pair (rotate), one unpushed persona |
+| `48d946d` | `0a9eded` | Git history audit: mask the address that the previous commit repeated by |
+| `25f9277` | `621aced` | Docs: real delivery confirmed, recipient policy, invitation retry, IP ch |
+| `090f547` | `e136fdf` | Backups: recovery information, file-archive verification, 14-day retenti |
+| `4f6eb6a` | `daee7f9` | AGENTS.md: sanitized schema and non-sensitive reference rows may be comm |
+| `9b4c56c` | `a0598d6` | Docs: credentials rotated (Render/Aiven decision documented), automatic  |
+| `027f905` | `e8ee66e` | Mask this computer's public IP addresses in documents and a test fixture |
+| `d202982` | `e73f466` | Docs: history cleanup record with commit id mapping, final tasks status, |
+| `022d28f` | `b7f0ace` | Git history audit: how to check Render and Aiven for the leaked values w |
+| `b809f01` | `9674f14` | Git history audit: fix variable syntax in the comparison snippet |
 
 ## 6. How to check Render and Aiven yourself (nothing there was changed)
 
@@ -226,4 +226,20 @@ is a fast-forward and overwrites nothing).
 Fixed during this audit: `reports/` in `.gitignore` hid new files in both Reports modules (now anchored to `/reports/`);
 generated schema files and the worker stop file under `backend-php/storage` are ignored; Vercel no longer builds
 `php-backend`; the CI route inventory lists the email page routes.
+
+## 10. Operational names removed; publication audit (2026-12-06, with your approval)
+
+- Third recovery bundle first: `git-recovery-20261206\conference-project-before-name-cleanup.bundle` (verified).
+- Rewritten: the 204 unpublished commits. In Markdown reports only, real conference names, a first name and masked
+  addresses became neutral labels (`conference A`, `conference B`, `the invitee`, `x***@gmail.com`); one commit message
+  was neutralised. No code file changed; authors, dates and subjects identical; `git fsck` clean.
+- Published team credits (`src/content/team.ts`, the site footer) keep the team members' names on purpose.
+- Audit of everything a push would publish (204 commits, 2,642 objects): no keys, tokens or private keys; none of 20
+  current secret values (live copy, test copy, XAMPP, old Node settings, test lab); no personal addresses (only package
+  authors' public addresses in `composer.lock` and synthetic test addresses); no IP addresses of this computer; no
+  operational names.
+- **Open before publishing:** the Render/Aiven comparison (section 6) can only be done by you; GitHub settings need you
+  signed in.
+
+The mapping table in section 5 now shows the ids after this rewrite.
 
