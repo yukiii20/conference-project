@@ -45,11 +45,14 @@ export function SignUpForm({
   preselectedSlug?: string | null
   showSignInLink?: boolean
 }) {
-  const [step, setStep] = useState<1 | 2 | 3>(1)
+  const [stepChosen, setStep] = useState<1 | 2 | 3>(1)
   const [role, setRole] = useState('')
   const [conferenceId, setConferenceId] = useState('')
   const [conferences, setConferences] = useState<ConferenceSlugRow[]>([])
   const [preselectedConference, setPreselectedConference] = useState<ConferenceSlugRow | null>(null)
+  // "Continue" can be pressed before the conference list has loaded, which opens the picker; once the preselected
+  // conference is known, the picker is skipped (it used to stay on screen under "Step 2 of 2").
+  const step: 1 | 2 | 3 = stepChosen === 2 && preselectedConference ? 3 : stepChosen
   const [form, setForm] = useState<FormState>(INITIAL_FORM)
   const [termsAccepted, setTermsAccepted] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})

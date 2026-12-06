@@ -67,6 +67,8 @@ async function setDeadlineWindow(page: Page, rowLabel: string) {
 test('author submits -> convenor assigns reviewer -> reviewer reviews -> convenor accepts -> author uploads full paper', async ({
   page,
 }) => {
+  // Four accounts and ten steps through every role: about 50 s on a loaded laptop, over the 45 s default.
+  test.slow()
   const stamp = Date.now()
   const authorEmail = `e2e-sub-author-${stamp}@example.com`
   const reviewerEmail = `e2e-sub-reviewer-${stamp}@example.com`
