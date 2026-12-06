@@ -509,6 +509,254 @@
      "legendFormat": "hit rate"
     }
    ]
+  },
+  {
+   "id": 14,
+   "title": "Email: waiting now",
+   "description": "Queued email and email waiting for a retry. \"Waiting for provider\": Brevo refused the account (IP address, key, credits); no attempt is used up.",
+   "type": "stat",
+   "datasource": {
+    "type": "mysql",
+    "uid": "db"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 28,
+    "w": 6,
+    "h": 6
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value_and_name"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "min": 0
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "mysql",
+      "uid": "db"
+     },
+     "rawQuery": true,
+     "rawSql": "SELECT COALESCE(SUM(status='queued' AND (error_message IS NULL OR error_message NOT LIKE 'Waiting for the email provider: %')),0) AS queued, COALESCE(SUM(status='queued' AND error_message LIKE 'Waiting for the email provider: %'),0) AS `waiting for provider`, COALESCE(SUM(status='sending'),0) AS sending, COALESCE(SUM(status='failed' AND attempts<5),0) AS retrying, COALESCE(SUM(status='failed' AND attempts>=5),0) AS `failed (final)` FROM email_logs",
+     "format": "table"
+    }
+   ]
+  },
+  {
+   "id": 15,
+   "title": "Email: last 24 hours",
+   "description": "Accepted = Brevo took the message. Delivered and bounced need the Brevo webhook; without it accepted email stays \"accepted\".",
+   "type": "stat",
+   "datasource": {
+    "type": "mysql",
+    "uid": "db"
+   },
+   "gridPos": {
+    "x": 6,
+    "y": 28,
+    "w": 6,
+    "h": 6
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value_and_name"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "min": 0
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "mysql",
+      "uid": "db"
+     },
+     "rawQuery": true,
+     "rawSql": "SELECT COALESCE(SUM(status='sent'),0) AS `accepted (not yet confirmed)`, COALESCE(SUM(status='delivered'),0) AS delivered, COALESCE(SUM(status='bounced'),0) AS `bounced / blocked` FROM email_logs WHERE sent_at >= NOW() - INTERVAL 1 DAY",
+     "format": "table"
+    }
+   ]
+  },
+  {
+   "id": 16,
+   "title": "Email: sent this UTC day (limit 300)",
+   "description": "Counts against EMAIL_DAILY_LIMIT (default 300). The worker leaves the rest queued until 00:00 UTC.",
+   "type": "stat",
+   "datasource": {
+    "type": "mysql",
+    "uid": "db"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 28,
+    "w": 4,
+    "h": 6
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value_and_name"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "min": 0
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "mysql",
+      "uid": "db"
+     },
+     "rawQuery": true,
+     "rawSql": "SELECT COUNT(*) AS `sent today` FROM email_logs WHERE status='sending' OR (status IN ('sent','delivered','bounced') AND sent_at >= UTC_DATE())",
+     "format": "table"
+    }
+   ]
+  },
+  {
+   "id": 17,
+   "title": "Email: queued to accepted (24 h average)",
+   "description": "",
+   "type": "stat",
+   "datasource": {
+    "type": "mysql",
+    "uid": "db"
+   },
+   "gridPos": {
+    "x": 16,
+    "y": 28,
+    "w": 4,
+    "h": 6
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value_and_name"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
+     "min": 0
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "mysql",
+      "uid": "db"
+     },
+     "rawQuery": true,
+     "rawSql": "SELECT AVG(TIMESTAMPDIFF(SECOND, queued_at, sent_at)) AS seconds FROM email_logs WHERE sent_at >= NOW() - INTERVAL 1 DAY",
+     "format": "table"
+    }
+   ]
+  },
+  {
+   "id": 18,
+   "title": "Email worker: seconds since heartbeat",
+   "description": "The worker writes a heartbeat every 30 seconds. Above 120 s, or no value, means it is not running (or stopped cleanly). While Brevo refuses, it still beats but pauses sending.",
+   "type": "stat",
+   "datasource": {
+    "type": "mysql",
+    "uid": "db"
+   },
+   "gridPos": {
+    "x": 20,
+    "y": 28,
+    "w": 4,
+    "h": 6
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value_and_name"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "red",
+        "value": 120
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "mysql",
+      "uid": "db"
+     },
+     "rawQuery": true,
+     "rawSql": "SELECT TIMESTAMPDIFF(SECOND, updated_at, NOW()) AS seconds FROM platform_settings WHERE setting_key='email_worker_status' AND JSON_UNQUOTE(JSON_EXTRACT(setting_value,'$.state')) <> 'stopped'",
+     "format": "table"
+    }
+   ]
   }
  ]
 }
