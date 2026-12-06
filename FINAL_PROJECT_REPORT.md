@@ -204,3 +204,18 @@ Commits this round: `e512f75` (email policy, invitations, retry), `1bb6b44` (Doc
 
 **Not production-ready** (unchanged): one computer, localhost email links, gmail.com sender, dynamic home IP for Brevo, no
 off-site backup or external monitoring yet.
+
+## 16. Completion (2026-12-06)
+
+| Item | Status |
+|---|---|
+| Brevo | verified (key accepted, sender verified) |
+| Email #53 | recipient verified as the appointed convenor; **not sent**: its conference was archived (retry refused by design) |
+| New recipients without whitelisting | verified without sending: live copy accepts new real addresses and refuses test domains; the test copy still blocks real addresses |
+| Credential rotation | re-verified: leaked password refused, current one works, old session secret gone |
+| Render/Aiven | not modified; hidden-value comparison documented (`GIT_HISTORY_AUDIT.md` section 6) |
+| Public IPs in unpushed history | removed (33 commits); final code identical; no object contains them |
+| Recovery bundles | kept (two, verified, protected) |
+| Daily backup at 13:00 | enabled, last run OK |
+| Desktop folder "Conference CMS" | 9 shortcuts; targets verified; Start CMS checks Docker and health before opening the browser |
+| Final privacy/security scan | no current secret or private data in any Git object; published history keeps the rotated pair and the owner's address in two early README versions |

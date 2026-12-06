@@ -185,3 +185,21 @@ Where to find the values:
   `git fsck` clean; after expiring the reflog, **no object** in the repository contains the addresses, and none contains
   the team member's personal email address. (The published merge commit of pull request #1 keeps that member's GitHub
   *no-reply* author address, which is public GitHub metadata, not a personal address.)
+
+## 8. Final verification before collaboration (2026-12-06)
+
+Every object in the repository (all commits, files and tags, reachable or not) was searched:
+
+| Check | Result |
+|---|---|
+| Current `cms_app` password, every password/secret/key in `live.env` | in **no** object |
+| Real-length Brevo keys, private keys, AWS keys | none (`xkeysib-` appears only as the synthetic test key) |
+| Team member's personal address, this computer's public IPs | none |
+| Leaked pair H-1 (`609530b`, published) | still in published history, **rotated and refused**; check Render/Aiven (section 6) |
+| Owner's own email address | in two early `README.md` versions of the **published** first commits (4 and 9 October); removed since. Not rewritten (published history) |
+| Real names | only the published team credits (`src/content/team.ts`) |
+| Ignored, never tracked | `.env` files, `live.env` (outside the project), `logs/`, `database/`, `reference-export/`, root `current_schema.sql`, `/backups/`, dumps |
+
+**Ready for collaboration** once you are satisfied: `php-backend` (unpushed) contains no credential or private data of
+its own; the remaining items are in published history and are either rotated (H-1) or your own address. The recovery
+bundles in `%LOCALAPPDATA%\ConferenceCMS\git-recovery-20261206` are kept until you have checked the cleaned repository.
