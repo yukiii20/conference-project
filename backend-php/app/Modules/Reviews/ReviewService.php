@@ -38,15 +38,27 @@ final class ReviewService
             $where[] = 's.title LIKE ?';
             $params[] = '%' . $filters['q'] . '%';
         }
+        // The review figures are computed once per conference and joined, instead of three subqueries per submission
+        // (the list returns every submission; measured 14 ms -> 6.5 ms per call with 3,000 submissions and 1,200 reviews,
+        // DATABASE_OPTIMIZATION_REPORT.md). Same results: review_assignments.conference_id always equals the submission's
+        // (composite foreign key), and COUNT semantics are kept (cancelled assignments with a submitted review still count
+        // as completed, exactly as before).
         $rows = Db::query(
             "SELECT s.id, s.submission_code, s.title, s.status, t.name AS track_name, s.submitted_at,
-                (SELECT COUNT(*) FROM review_assignments ra WHERE ra.submission_id = s.id AND ra.status <> 'cancelled') AS assignment_count,
-                (SELECT COUNT(*) FROM review_assignments ra JOIN reviews r ON r.assignment_id = ra.id
-                    WHERE ra.submission_id = s.id AND r.status = 'submitted') AS completed_count,
-                (SELECT AVG(r.overall_score) FROM review_assignments ra JOIN reviews r ON r.assignment_id = ra.id
-                    WHERE ra.submission_id = s.id AND r.status = 'submitted') AS avg_score
+                COALESCE(agg.assignment_count, 0) AS assignment_count,
+                COALESCE(agg.completed_count, 0) AS completed_count,
+                agg.avg_score
              FROM submissions s JOIN conference_tracks t ON t.id = s.track_id
-             WHERE " . implode(' AND ', $where) . ' ORDER BY s.updated_at DESC', $params,
+             LEFT JOIN (
+                SELECT ra.submission_id,
+                    CAST(SUM(ra.status <> 'cancelled') AS SIGNED) AS assignment_count,
+                    CAST(SUM(r.status = 'submitted') AS SIGNED) AS completed_count,
+                    AVG(CASE WHEN r.status = 'submitted' THEN r.overall_score END) AS avg_score
+                FROM review_assignments ra LEFT JOIN reviews r ON r.assignment_id = ra.id
+                WHERE ra.conference_id = ?
+                GROUP BY ra.submission_id
+             ) agg ON agg.submission_id = s.id
+             WHERE " . implode(' AND ', $where) . ' ORDER BY s.updated_at DESC', [$conference, ...$params],
         );
         foreach ($rows as &$row) {
             $row['avg_score'] = $row['avg_score'] === null ? null : (float) $row['avg_score'];
