@@ -59,6 +59,8 @@ type RequestOptions = {
   method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'
   body?: unknown
   query?: Record<string, string | undefined>
+  /** GET only: skip the 20-second cache (an explicit "Refresh", or polling a status that changes by itself). */
+  fresh?: boolean
 }
 
 function buildUrl(path: string, query?: Record<string, string | undefined>): string {
@@ -199,7 +201,7 @@ async function apiRequest<T>(path: string, options: RequestOptions = {}): Promis
     return data as T
   }
 
-  const cached = getCache.get(url)
+  const cached = options.fresh ? undefined : getCache.get(url)
   if (cached && cached.expiresAt > Date.now()) {
     return cached.data as T
   }
@@ -286,7 +288,8 @@ export function clearApiCacheForTesting(): void {
 }
 
 export const api = {
-  get: <T>(path: string, query?: Record<string, string | undefined>) => apiRequest<T>(path, { method: 'GET', query }),
+  get: <T>(path: string, query?: Record<string, string | undefined>, opts?: { fresh?: boolean }) =>
+    apiRequest<T>(path, { method: 'GET', query, fresh: opts?.fresh }),
   post: <T>(path: string, body?: unknown) => apiRequest<T>(path, { method: 'POST', body }),
   patch: <T>(path: string, body?: unknown) => apiRequest<T>(path, { method: 'PATCH', body }),
   put: <T>(path: string, body?: unknown) => apiRequest<T>(path, { method: 'PUT', body }),

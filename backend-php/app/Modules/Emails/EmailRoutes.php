@@ -18,6 +18,10 @@ final class EmailRoutes
         $router = new Router();
         $router->get('/email-log', Guards::admin(), self::validateQuery(),
             static fn (Req $req) => Res::json(EmailLogService::list($req->query)));
+        $router->get('/email-log/summary', Guards::admin(),
+            static fn (Req $req) => Res::json(EmailLogService::summary()));
+        $router->get('/email-log/:id/preview', Guards::admin(),
+            static fn (Req $req) => Res::json(EmailLogService::preview(self::numericId($req->params['id']), null)));
         $router->post('/email-log/:id/retry', Guards::admin(), static function (Req $req) {
             EmailLogService::retry($req->user->id, self::numericId($req->params['id']), null, $req);
             return Res::json(['message'=>'Email queued for another attempt.']);
@@ -34,6 +38,14 @@ final class EmailRoutes
                 Guards::assertConferencePermission($req->user->id, $conferenceId, 'email.read');
                 return Res::json(EmailLogService::list($req->query, $conferenceId));
             });
+        $router->get('/:id/email-log/summary', Guards::auth(), static function (Req $req) {
+            Guards::assertConferencePermission($req->user->id, $req->params['id'], 'email.read');
+            return Res::json(EmailLogService::summary($req->params['id']));
+        });
+        $router->get('/:id/email-log/:logId/preview', Guards::auth(), static function (Req $req) {
+            Guards::assertConferencePermission($req->user->id, $req->params['id'], 'email.read');
+            return Res::json(EmailLogService::preview(self::numericId($req->params['logId']), $req->params['id']));
+        });
         $router->post('/:id/email-log/:logId/retry', Guards::auth(), static function (Req $req) {
             $conferenceId = $req->params['id'];
             Guards::assertConferencePermission($req->user->id, $conferenceId, 'email.read');
@@ -51,7 +63,9 @@ final class EmailRoutes
     private static function validateQuery(): \Closure
     {
         return Validate::query(Z::object([
-            'status' => Z::enum(['queued', 'sending', 'sent', 'delivered', 'bounced', 'failed'])->optional(),
+            'status' => Z::enum(['queued', 'sending', 'sent', 'delivered', 'bounced', 'failed', 'retrying', 'failed_final', 'waiting'])->optional(),
+            'q' => Z::string()->max(200)->optional(),
+            'template' => Z::string()->max(60)->optional(),
             'page' => Z::coerceNumber()->int()->min(1)->default(1),
         ]));
     }
