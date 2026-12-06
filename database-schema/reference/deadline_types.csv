@@ -1,0 +1,8 @@
+code,name,is_window,sort_order,created_at
+registration,"Participant registration",1,10,"2026-10-08 07:04:22.428"
+abstract_submission,"Abstract submission",1,20,"2026-10-08 07:04:22.428"
+review,"Review period",1,30,"2026-10-08 07:04:22.428"
+acceptance_notification,"Acceptance notification",0,40,"2026-10-08 07:04:22.428"
+full_paper,"Full paper submission",1,50,"2026-10-08 07:04:22.428"
+final_paper,"Final (camera-ready) paper",1,60,"2026-10-08 07:04:22.428"
+certificate_release,"Certificate release",0,90,"2026-10-08 07:04:22.428"

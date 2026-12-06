@@ -1,0 +1,12 @@
+code,name,scope,description,created_at
+admin,"System Administrator",platform,"Full platform control; creates conferences and appoints convenors","2026-10-08 07:04:22.409"
+attendee,Audience,conference,"Attends a conference; self-service at sign-up, no approval","2026-10-08 07:04:22.409"
+author,Author,conference,"Submits papers (approved by the convenor)","2026-10-08 07:04:22.409"
+convenor,"Conference Convenor",conference,"Runs one conference; approves every other role; one active per conference","2026-10-08 07:04:22.409"
+manager,"Conference Manager",conference,"Day-to-day operations","2026-10-08 07:04:22.409"
+organizer,"Conference Organizer",platform,"May create conferences","2026-10-08 07:04:22.409"
+reviewer,Reviewer,conference,"Reviews papers assigned to them","2026-10-08 07:04:22.409"
+session_chair,"Session Chair",conference,"Chairs assigned sessions","2026-10-08 07:04:22.409"
+speaker,"Invited Speaker",conference,"Keynote or invited speaker","2026-10-08 07:04:22.409"
+staff,"Conference Staff",conference,"Registration desk and attendance","2026-10-08 07:04:22.409"
+super_admin,"Super Administrator",platform,"Platform admin who can also manage administrators and platform settings","2026-11-01 06:43:27.352"

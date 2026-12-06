@@ -50,7 +50,11 @@ sync_code(){
   local s; s="$(cygpath -w "$ROOT")"; local d; d="$(cygpath -w "$CODE")"
   MSYS_NO_PATHCONV=1 robocopy "$s\\backend-php" "$d\\backend-php" /MIR /R:1 /W:1 /XJ /XD "$s\backend-php\storage-local" "$s\backend-php\storage-files" "$s\backend-php\storage-node-contract" "$s\backend-php\storage" "$d\backend-php\storage" "$d\backend-php\storage-files" "$d\backend-php\storage-node-contract" /XF '.env*' '*.log' /NFL /NDL /NJH /NJS /NP >/dev/null
   MSYS_NO_PATHCONV=1 robocopy "$s\\server" "$d\\server" /MIR /R:1 /W:1 /XD "$s\server\node_modules" "$d\server\node_modules" "$s\server\dist" "$s\server\storage" "$s\server\storage-test" "$s\server\storage-test-e2e" "$s\server\storage-files" /XF '.env*' /NFL /NDL /NJH /NJS /NP >/dev/null
-  cp "$ROOT/package.json" "$ROOT/current_schema.sql" "$CODE/"; cp -r "$ROOT/reference-export" "$CODE/"
+  # The owner's local schema package if present, otherwise the copy committed in database-schema/.
+  cp "$ROOT/package.json" "$CODE/"
+  if [ -f "$ROOT/current_schema.sql" ]; then cp "$ROOT/current_schema.sql" "$CODE/"; else cp "$ROOT/database-schema/current_schema.sql" "$CODE/"; fi
+  rm -rf "$CODE/reference-export"
+  if [ -d "$ROOT/reference-export" ]; then cp -r "$ROOT/reference-export" "$CODE/"; else cp -r "$ROOT/database-schema/reference" "$CODE/reference-export"; fi
   [ -e "$CODE/server/node_modules" ] || MSYS_NO_PATHCONV=1 cmd /c mklink /J "$d\\server\\node_modules" "$s\\server\\node_modules" >/dev/null
   [ -e "$CODE/node_modules" ] || MSYS_NO_PATHCONV=1 cmd /c mklink /J "$d\\node_modules" "$s\\node_modules" >/dev/null
   mkdir -p "$CODE/backend-php/storage-files" "$CODE/backend-php/storage-node-contract" "$CODE"/backend-php/storage/{logs,framework/{cache,sessions,views}} "$CODE/backend-php/bootstrap/cache"

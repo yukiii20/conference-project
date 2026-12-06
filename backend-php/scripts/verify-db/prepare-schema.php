@@ -24,7 +24,9 @@ if (!preg_match('/^[a-z0-9_]{1,32}$/', $definer)) {
     exit(2);
 }
 $backend = dirname(__DIR__, 2);
-$source = $opts['source'] ?? dirname($backend) . '/current_schema.sql';
+// The owner's local schema wins; on other computers the copy committed in database-schema/ is used.
+$source = $opts['source'] ?? (is_file(dirname($backend) . '/current_schema.sql')
+    ? dirname($backend) . '/current_schema.sql' : dirname($backend) . '/database-schema/current_schema.sql');
 // --out names a file under storage/ (default verify-schema.sql); never a path elsewhere.
 $outName = $opts['out'] ?? 'verify-schema.sql';
 if (!preg_match('/^[a-z0-9-]{1,40}\.sql$/', $outName)) {

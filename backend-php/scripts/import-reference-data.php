@@ -203,6 +203,10 @@ if (array_diff(array_slice($argv, 1), $allowedArgs) !== []) {
 }
 
 $directory = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'reference-export';
+if (!is_dir($directory)) {
+    // Other computers: the non-sensitive reference rows committed in database-schema/reference.
+    $directory = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'database-schema' . DIRECTORY_SEPARATOR . 'reference';
+}
 $roles = loadRecords($directory, 'roles.csv', ['code', 'name', 'scope', 'description', 'created_at'], ['code'], ['code', 'name', 'scope', 'created_at']);
 $permissions = loadRecords($directory, 'permissions.csv', ['code', 'module', 'description', 'created_at'], ['code'], ['code', 'module', 'created_at']);
 $rolePermissions = loadRecords($directory, 'role_permissions.csv', ['role_code', 'permission_code', 'created_at'], ['role_code', 'permission_code'], ['role_code', 'permission_code', 'created_at']);
