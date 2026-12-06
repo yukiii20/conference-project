@@ -18,6 +18,31 @@ git fetch origin && git rebase origin/php-backend   # keep up to date; or merge 
 git push -u origin feature/reviewer-bidding-filter  # then open a pull request into php-backend
 ```
 
+## First publication of `php-backend` (project owner, once)
+
+The GitHub repository `yukiii20/conference-project` is **public** today (checked 2026-12-06). Make it private before
+publishing this branch, otherwise every document and commit becomes public.
+
+1. Repository owner, on github.com: *Settings > General > Danger Zone > Change repository visibility > Private*.
+2. Check the local branch once more (`GIT_HISTORY_AUDIT.md` section 8), then publish it:
+
+   ```bash
+   cd C:/Users/ADMIN/Projects/conference-project
+   git fetch origin
+   git push -u origin php-backend
+   ```
+
+3. Make `php-backend` the default branch, so pull requests target it: *Settings > General > Default branch*
+   (or `gh repo edit yukiii20/conference-project --default-branch php-backend` after `gh auth login`).
+4. Protect it: *Settings > Branches > Add branch protection rule* for `php-backend`: require a pull request with one
+   approval; no force pushes; no deletion.
+5. Invite each member: *Settings > Collaborators > Add people* (GitHub username or email; role **Write**), or
+   `gh api -X PUT repos/yukiii20/conference-project/collaborators/<github-username> -f permission=push`.
+   Each member accepts the invitation from their email or github.com/notifications, then follows `TEAM_SETUP.md`.
+
+Never push with `--force` to a shared branch. After the first push, delete the local recovery bundles only when the
+published branch has been checked (`REMAINING_TASKS.md`).
+
 ## Pull requests
 
 1. One topic per pull request; under about 400 changed lines where possible.

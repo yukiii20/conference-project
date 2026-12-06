@@ -42,13 +42,13 @@ leaked local credentials rotated (old password refused); Git history cleaned (te
 unpushed commits only; nothing pushed); daily backup at 13:00 with full verification; desktop folder "Conference CMS".
 
 **Genuinely remaining:**
-1. **Email #53 was not sent:** the conference "conference B" was archived at 11:05 UTC, three minutes after the
-   invitation, so the retry was refused (correctly). If you want the invitee to run it, restore the conference and ask
-   for the retry; it is ready and will send one email with a new link (opens only on this computer).
+1. **Email #53: closed, intentionally unsent** (its conference "conference B" was archived; you decided not to restore
+   it).
 2. **Render / Aiven:** run the hidden-value comparison in `GIT_HISTORY_AUDIT.md` section 6; change values there only if it
    says SAME.
 3. **After you have checked the cleaned repository:** delete `%LOCALAPPDATA%\ConferenceCMS\git-recovery-20261206` (the
-   bundles still contain the removed data). Then the branch is ready to push for collaboration (your decision).
+   bundles still contain the removed data). Then the branch is ready to push for collaboration (your decision; first make the GitHub repository private,
+   `CONTRIBUTING.md` "First publication").
 4. **External backup disk** (later): `scripts\install-live-backup-task.ps1 -At 13:00 -CopyTo <drive>:\cms-backups`.
 5. **Before public use** (section 2 below): server, domain, verified sender domain, Brevo webhook, off-site backups.
    Until then email links open only on this computer, and Brevo must be re-authorised when your internet address changes.
