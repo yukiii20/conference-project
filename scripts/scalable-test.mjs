@@ -39,8 +39,10 @@ check('sign-in limit is shared: attempt 21 is refused', statuses.slice(0, 20).ev
 // Files
 const track = (await (await api(`${c}/author-form`, { cookie: author })).json()).tracks?.[0]?.id ?? (await (await api(`${c}/tracks`, { cookie: convenor, json: { name: 'Scale track' } })).json()).id
 const draft = async (t) => (await (await api(`${c}/submissions`, { cookie: author, json: { track_id: track, title: t, abstract: 'Synthetic abstract.' } })).json()).id
+// Submissions need an open window and a conference that has not ended; the synthetic conference's dates are fixed at
+// seeding time, so keep them current (test copy only) before the draft is created.
+sql(`UPDATE conferences SET end_date = GREATEST(end_date, CURDATE() + INTERVAL 30 DAY) WHERE id='${conf}'; DELETE FROM conference_deadlines WHERE conference_id='${conf}' AND deadline_type='abstract_submission'; INSERT INTO conference_deadlines (conference_id,deadline_type,opens_at,closes_at) VALUES ('${conf}','abstract_submission',DATE_SUB(NOW(3),INTERVAL 1 DAY),DATE_ADD(NOW(3),INTERVAL 30 DAY))`)
 const paper = await draft('Scale paper')
-sql(`DELETE FROM conference_deadlines WHERE conference_id='${conf}' AND deadline_type='abstract_submission'; INSERT INTO conference_deadlines (conference_id,deadline_type,opens_at,closes_at) VALUES ('${conf}','abstract_submission',DATE_SUB(NOW(3),INTERVAL 1 DAY),DATE_ADD(NOW(3),INTERVAL 30 DAY))`)
 const pdf = (kb) => Buffer.concat([Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]>>endobj\n'), Buffer.from(`%${'x'.repeat(98)}\n`.repeat(kb * 10)), Buffer.from('trailer<</Root 1 0 R>>\n%%EOF\n')])
 const upload = async (id, kb, name = 'paper.pdf', type = 'application/pdf', bytes = pdf(kb)) => { const f = new FormData(); f.append('file', new Blob([bytes], { type }), name); return api(`/api/submissions/${id}/files/abstract`, { cookie: author, body: f, method: 'POST' }) }
 const up = await upload(paper, 19 * 1024), upBody = await up.json()

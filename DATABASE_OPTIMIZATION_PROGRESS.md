@@ -14,7 +14,7 @@ Status words: **Done** = implemented and verified; **Tested** = implemented and 
 | 1 | Audit | Done | DATABASE_AUDIT.md (71 tables, 148 FKs, 289 indexes, 14 triggers; findings F1–F8) | see log |
 | 2 | Baseline | Done | `baseline-2026-12-07`, `db-before*` rows in logs/final-2026-12-06/db-load-results.csv; slow-log profile at 250 users (48,620 statements, 58 shapes) | – |
 | 3 | Query optimization | Done | Submissions list: 3 dependent subqueries → one grouped join; identical 3,001-row results; 14 ms → 6.5 ms/call (8 clients) | 9f5669e |
-| 4 | Indexes | Done (test) / Proposed (live) | +registrations(conference_id, registered_at) 6.1 → 0.3 ms; +users(created_at) 1.1 → 0.1 ms; −2 duplicates | 9f5669e |
+| 4 | Indexes | Done (test and operational) | +registrations(conference_id, registered_at) 6.1 → 0.3 ms; +users(created_at) 1.1 → 0.1 ms; −2 duplicates. Applied to `conference_cms_local` 2026-12-08 14:58:38 +0545 (380 ms) with the phase 12 indexes, after owner approval | 9f5669e |
 | 5 | Configuration | Done (no change justified) | buffer pool hit 99.9996 %, 0 disk temp tables, max 23/80 connections; durability kept | – |
 | 6 | Connections | Done (no change) | Budget 2 replicas × 8 FPM children × ≤2 connections + worker/scheduler/exporter/backup ≈ 38 of 80 (4 replicas ≈ 70); measured peak 23. Bypassing FPM with 50 raw processes hits 1040 Too many connections, so FPM is the guard. No pooling: no measured need | – |
 | 7 | Redis caching | Done (reviewed, no change) | Public pages only, `cache:` namespace, Redis errors fall back to MySQL, no auth data. Stays off: after F1 the PHP replicas, not MySQL, are the limit (app 623 % vs MySQL 239 % CPU at 250 users) | – |
@@ -22,15 +22,15 @@ Status words: **Done** = implemented and verified; **Tested** = implemented and 
 | 9 | Transactions/concurrency | Done | scripts/test-lab/concurrency-race.sh: 20 simultaneous registrations of one user → 1 ok, 19 conflict (409), 1 row; 20 users → 20 unique consecutive numbers; 0 deadlocks. Deadlocks/lock timeouts/row-lock waits 0 on both DBs. No retry added (Node has none; 0 deadlocks measured) | see log |
 | 10 | Security | Done (test) / Proposed (live) | 1,228 SQL calls scanned, ~100 built dynamically: every identifier from a code allow-list, every value bound, DSN charset set (safe emulated prepares). MySQL/Redis publish no ports; gateway on 127.0.0.1; no secrets in image or Git. F6 fixed on the test copy: `cms_scale_monitor` (PROCESS, REPLICATION CLIENT, 3 connections) feeds every dashboard metric, denied SELECT/UPDATE on app tables; compose falls back to the app account when DB_MONITOR_USER is unset | see log |
 | 11 | Conference isolation | Done | scripts/security-probe.mjs 38/38 on the test copy | – |
-| 12 | Large dataset | Done (test) / Proposed (live) | Scenario C (50k users, 500 conferences, 200k registrations, 50k submissions, 1M audit, 200k e-mail rows) in network-less `db-scale-c`. 12 of 15 query shapes flat or sub-linear; three grew with data: audit by date 36 → 273 ms, audit by action 21 → 205 ms, e-mail log page 20 → 68 ms. New indexes: 0.13 / 0.34 / 0.06 ms; insert cost unchanged. database-schema/changes/2026-12-08_log_indexes.sql + rollback | see log |
+| 12 | Large dataset | Done (test and operational) | Scenario C (50k users, 500 conferences, 200k registrations, 50k submissions, 1M audit, 200k e-mail rows) in network-less `db-scale-c`. 12 of 15 query shapes flat or sub-linear; three grew with data: audit by date 36 → 273 ms, audit by action 21 → 205 ms, e-mail log page 20 → 68 ms. New indexes: 0.13 / 0.34 / 0.06 ms; insert cost unchanged. database-schema/changes/2026-12-08_log_indexes.sql + rollback; applied to the operational database 2026-12-08 14:58:38 +0545 (290 ms) | 2669aa6 |
 | 13 | Concurrent load | Done | 100/250/500 users before/after, repeated (CSV above) | – |
 | 14 | Storage | Done (read-only; retention = proposal) | Test copy 58.5 MB data + 84.2 MB indexes (UUID char(36) PKs repeated in every secondary index); 0 BLOB columns (files in object storage); expired sessions/tokens purged daily. Removed yesterday's 64 MB profile.log and a mis-named slow log from the test datadir (511 → 448 MB) | – |
 | 15 | Resilience | Done | MySQL restart: API 500 for 4.6 s, then recovered without restarts; worker lost 1 batch, reconnected (fresh connections per batch), nothing duplicated. Redis stopped: pages 200, login 401, rate limit falls back to APCu. Replica restart: 60/60 requests 200 | – |
 | 16 | Backup/restore | Done | test-copy backup 4.3 s (2.4 MB gz); restore into network-less container 11.1 s; tables, rows, FKs (148), indexes (289), triggers (14) identical | – |
-| 17 | Monitoring | see log | 5 database panels added to deploy/scalable/monitoring/dashboard.json; 27 expressions parse (promtool) | |
+| 17 | Monitoring | Done | 5 database panels (ids 19–23) provisioned in Grafana on the test copy; all 7 expressions return a live series through the Grafana data source (up 1, connections 5 % of limit, reads from memory 100 %, row-lock waits/slow queries/disk sorts/disk temp tables 0). Exporter connects as `cms_scale_monitor` (PROCESS, REPLICATION CLIENT only) | see log |
 | 18 | Future scalability | see log | | |
 | 19 | Migrations | Done | database-schema/changes/2026-12-07_query_indexes.sql + rollback; old+change==new, +rollback==old | 9f5669e |
-| 20 | Regression | see log | PHP 93/93; contract scenarios 70, 71, 80, 81, 120, 122, 124, 141 pass | |
+| 20 | Regression | Done | After all 5 indexes (2026-12-08): PHPUnit 93/93 (359 assertions); security probe 38/38; scalable test 22/22; concurrency race 1 ok + 19 conflict / 20 unique consecutive numbers / 0 deadlocks; lab (throwaway MySQL :3399, reseeded with the new schema) contract scenarios 34, 50, 91, 102, 135, 136, 137, 145, 149, 150, 153 (activity log, admin users and audit, e-mail log, registrations, dashboard) 11/11, 187/187 comparisons identical to Node. Earlier (12-07 query change): contract 70, 71, 80, 81, 120, 122, 124, 141 | see log |
 | 21 | Privacy | see log | | |
 | 22 | Documentation | see log | | |
 | 23 | Comparison | see log | | |
@@ -83,6 +83,63 @@ written but not committed. The other five DATABASE_*.md reports not written. Tes
   Remaining growth (not fixed, small): counts (03, 05, 11) scan an index and grow linearly (12.8 ms at 200k e-mails);
   01 returns every submission of a conference and depends on conference size, not total data.
 
+### Session 3 (2026-12-08, afternoon): owner approved applying the five indexes to the operational database
+- Approval conditions: fresh verified backup, scripts verified in isolation, risk check, quiet period, rollback on any
+  failure, no deletes, no real e-mail, no push, Windows MySQL :3306 / XAMPP untouched.
+- Phase 17 done (table): `scalable.ps1 start -Monitoring` on the test copy; panels checked via the Grafana API.
+
+- Index review (operational, read-only): live structure == schema file before 9f5669e (0 differing definition
+  lines); none of the 5 new indexes exists; none is a prefix of an existing index (registrations has (conference_id,
+  status), email_logs (status, queued_at), audit_logs (conference_id|actor_user_id, occurred_at): none serves an
+  unfiltered date order). The 2 removed indexes are prefixes of the composite indexes behind agenda_items_session_fk
+  (session_id, conference_id) and payments_registration_fk (registration_id, conference_id); no code names an index
+  (no FORCE/USE INDEX). Operational size 4.5 MB in 71 tables; 936 GB free on the MySQL volume.
+- Fresh operational backup `live\backups\20261208-145411` (`scalable.ps1 -Live backup`): restored in a separate MySQL,
+  identical to the live database; storage volume holds 0 uploaded files (archive correct). Side note: the archive
+  check prints "sh: 1: set: not found" (a byte-order mark from PowerShell 5.1 before `set -e`); the check still
+  compares hashes, so it cannot pass falsely, but `set -e` is not in effect there.
+- scripts/test-lab/index-rehearsal.sh on that backup (network-less throwaway MySQL): both changes OK (349 + 259 ms),
+  data unchanged (row counts + CHECKSUM TABLE, 71 tables), schema == database-schema/current_schema.sql (trigger
+  DEFINER ignored: root on the operational copy, cms_local_owner in the XAMPP-made file), CHECK TABLE 71/71 OK,
+  rollback == original definitions (re-added duplicates are listed last, so not byte-identical), re-apply ==
+  first apply, dump of the changed database restores to identical schema and data. PASS.
+  The schema file listed registrations_conf_registered_idx where it was typed by hand on 12-07; moved to where MySQL
+  puts it (last).
+
+- **Operational apply, 2026-12-08 14:58:38 +0545 (09:13:38 UTC).** Quiet: 0 requests in 15 min, 0 open transactions,
+  only 2 idle app connections. Applied as root in `cms-live-mysql-1` with lock_wait_timeout 10 s:
+  2026-12-07_query_indexes.sql 380 ms, 2026-12-08_log_indexes.sql 290 ms, both exit 0, no MySQL warnings.
+  Verified: the 5 indexes exist with the right columns, the 2 duplicates are gone; indexes 289 → 292, triggers 14,
+  foreign keys 148, check constraints 89 (all unchanged); CHECK TABLE 71/71 OK; live schema ==
+  database-schema/current_schema.sql; exact row counts and CHECKSUM TABLE of all 71 tables identical before/after
+  except platform_settings.email_worker_status (the worker heartbeat written at 09:13:42, i.e. the worker kept
+  running).
+- Application after the change (read-only): /api/health ok (database 1 ms, e-mail queue 1 queued = the held
+  invitation, 0 failed in 24 h, storage s3); / 200; /api/conferences/public 200 (1 conference) and its page 200;
+  /api/auth/me 401 without a session; sign-in with an unknown address 401 "Email or password is incorrect." (no row
+  written: audit_logs 18, users 4 unchanged); 0 error lines in app, worker and scheduler logs; worker heartbeat 19 s
+  old; scheduler ran every job after the change (announcement-publisher each minute, email-recovery and
+  schedule-change-emails at 09:15), 0 FAIL today.
+  Finding (not caused by the change): `docker logs` showed no scheduler output after 2026-12-07 06:57 because Docker
+  Desktop's unclean restart left 220 NUL bytes in that container's json log; forward reads stop there (`--tail` works).
+  The raw file shows 168 normal runs 06:30–09:18 UTC. The scheduler container was restarted once (09:18:20 UTC) while
+  diagnosing; harmless, not needed. Also: `php artisan schedule:list` (an ad-hoc command) fails because Laravel's own
+  cache defaults to `database` on an unset SQLite connection; schedule:work/run do not use that cache.
+
+- Read-only performance check on the operational database (EXPLAIN / EXPLAIN ANALYZE of SELECTs only): registrations
+  page uses registrations_conf_registered_idx, audit by date audit_logs_time_idx, audit by action
+  audit_logs_action_time_idx (all backward index scans, "Using index"); users (4 rows) and e-mail log (6 rows) are
+  sorted in memory, the cheaper plan at that size (the indexes take over as the tables grow, see phase 12); agenda by
+  session uses agenda_items_session_fk and payments by registration payments_registration_fk (the removed duplicates
+  are not missed). All five queries 0.006–0.04 ms on the operational data.
+
+- Phase 20. scalable-test first failed 4 upload checks ("This submission does not exist."): the synthetic conference
+  e2e-conf ended 2026-12-07 and an ended conference refuses new submissions (SubmissionService::67), so the draft was
+  never created (and the test opened the deadline only after creating it). Test fixed: before the draft it keeps the
+  synthetic conference's end date ≥ today + 30 days and opens the window. Not related to the indexes. Browser suite
+  (118 tests) not re-run: no code or UI change. Local (git-ignored) root current_schema.sql given the 3 phase 12 indexes
+  (it already had the 12-07 ones); it lists registrations_conf_registered_idx in creation order, the tracked file in
+  the operational order (same definition).
+
 ## Next exact action
-Phase 17: confirm the five database panels show data on the test copy's Grafana (start the monitoring profile of
-`cms-scalable`); then phase 18 (future scalability) using the Scenario C table above.
+Phases 18 (future scalability), 21 (privacy), 22 (documentation), 23 (comparison), 24–26.
