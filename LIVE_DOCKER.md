@@ -164,7 +164,7 @@ against the operational copy.
 | Email: queue health only | `scripts\scalable.ps1 -Live queue` (queued, stuck, failed, daily limit, worker heartbeat) |
 | Email page | http://localhost:8080 → Super Admin → Email log |
 | Monitoring | `start-live.bat -Monitoring`, then http://localhost:3000 (user `admin`, password `GRAFANA_PASSWORD` in `live.env`) |
-| Backup now | `backup-live.bat` (restore-tested; newest 7 kept); with a second copy: `scripts\scalable.ps1 -Live backup -CopyTo E:\cms-backups` |
+| Backup now | `backup-live.bat` (restore-tested; newest 14 kept); with a second copy: `scripts\scalable.ps1 -Live backup -CopyTo E:\cms-backups` |
 | Restore a backup (asks first) | `powershell -ExecutionPolicy Bypass -File scripts\scalable.ps1 -Live restore [-Backup <folder>]` |
 | Update after a code change | test first (`scripts\scalable.ps1 update` + tests), then `scripts\scalable.ps1 -Live update`; undo with `-Live rollback` |
 | Test copy | `start-scalable.bat` / `stop-scalable.bat`, http://localhost:8090, caught email http://localhost:8026 |

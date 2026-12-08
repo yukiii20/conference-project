@@ -28,13 +28,13 @@ Status words: **Done** = implemented and verified; **Tested** = implemented and 
 | 15 | Resilience | Done | MySQL restart: API 500 for 4.6 s, then recovered without restarts; worker lost 1 batch, reconnected (fresh connections per batch), nothing duplicated. Redis stopped: pages 200, login 401, rate limit falls back to APCu. Replica restart: 60/60 requests 200 | – |
 | 16 | Backup/restore | Done | test-copy backup 4.3 s (2.4 MB gz); restore into network-less container 11.1 s; tables, rows, FKs (148), indexes (289), triggers (14) identical | – |
 | 17 | Monitoring | Done | 5 database panels (ids 19–23) provisioned in Grafana on the test copy; all 7 expressions return a live series through the Grafana data source (up 1, connections 5 % of limit, reads from memory 100 %, row-lock waits/slow queries/disk sorts/disk temp tables 0). Exporter connects as `cms_scale_monitor` (PROCESS, REPLICATION CLIENT only) | see log |
-| 18 | Future scalability | see log | | |
+| 18 | Future scalability | Done (analysis; proposals need approval) | Scenario C = 1.1 GB (372 MB data + 738 MB indexes) in a 256 MB buffer pool, every paged query ≤ 2.6 ms. Growth drivers: audit_logs ≈ 590 B/row (1M rows = 560 MB), registrations ≈ 1.5 kB/row, e-mail log ≈ 320 B/row. What grows linearly: counts for paging (e-mail log 3 → 12.8 ms at 50k → 200k), the convenor submissions overview (all rows of one conference: 17 ms for 3,205), users-by-day chart (all rows of 30 days). Thresholds and proposals in the log | see log |
 | 19 | Migrations | Done | database-schema/changes/2026-12-07_query_indexes.sql + rollback; old+change==new, +rollback==old | 9f5669e |
 | 20 | Regression | Done | After all 5 indexes (2026-12-08): PHPUnit 93/93 (359 assertions); security probe 38/38; scalable test 22/22; concurrency race 1 ok + 19 conflict / 20 unique consecutive numbers / 0 deadlocks; lab (throwaway MySQL :3399, reseeded with the new schema) contract scenarios 34, 50, 91, 102, 135, 136, 137, 145, 149, 150, 153 (activity log, admin users and audit, e-mail log, registrations, dashboard) 11/11, 187/187 comparisons identical to Node. Earlier (12-07 query change): contract 70, 71, 80, 81, 120, 122, 124, 141 | see log |
-| 21 | Privacy | see log | | |
-| 22 | Documentation | see log | | |
-| 23 | Comparison | see log | | |
-| 24–26 | Restrictions / acceptance / final report | see log | | |
+| 21 | Privacy | Done (review; 1 proposal) | Passwords bcrypt ($2y$, 3 of 3 operational accounts); session, sign-in and invitation tokens stored only as SHA-256; IPs hashed; one-time links redacted from the e-mail log after sending or final failure (operational rows: 3 of 3 sent/failed redacted; only the held invitation #51 still has its link, by design until sent); plain bearer tokens only where the product shows them again (calendar feed URL, certificate verification code, ticket QR); monitoring account cannot read data; backups readable only by the owner, SYSTEM and Administrators; all benchmark and rehearsal data synthetic or kept inside network-less throwaway containers | see log |
+| 22 | Documentation | Done | New: DATABASE_ARCHITECTURE.md, DATABASE_OPTIMIZATION_REPORT.md, DATABASE_BENCHMARK_REPORT.md, DATABASE_SECURITY_REPORT.md, DATABASE_MAINTENANCE_GUIDE.md (every figure from this file or logs/). Updated: DATABASE_AUDIT.md findings (F2–F4 applied, F6 status, F1 running, new F9), LIVE_DOCKER.md and DISASTER_RECOVERY.md (retention 14, not 7). University portfolio (untracked folder): performance report §6/6A/Table 11.1, database design report, data dictionary and index appendix regenerated, NFR-003 → implemented and verified (RTM regenerated), viva guide, evidence register, missing information, story, checklist; master report Markdown regenerated | see log |
+| 23 | Comparison | Done | DATABASE_OPTIMIZATION_REPORT.md §6: MySQL CPU at 250 users 401–413 % → 239–250 %; median 234–282 → 104 ms; registrations page 6.1 → 0.3 ms; user list 1.1 → 0.1 ms; audit by date/action and e-mail log at 10× data 273/205/68 → 0.13/0.34/0.06 ms; p95 at 500 users not improved (PHP replicas saturated). Operational: 289 → 292 indexes, data and constraints identical | see log |
+| 24–26 | Restrictions / acceptance / final report | Done | Restrictions held (log). Acceptance: all 18 approval conditions met (log). Final report: DATABASE_OPTIMIZATION_REPORT.md + the session summary | see log |
 
 ## Log (newest last)
 
@@ -141,5 +141,44 @@ written but not committed. The other five DATABASE_*.md reports not written. Tes
   (it already had the 12-07 ones); it lists registrations_conf_registered_idx in creation order, the tracked file in
   the operational order (same definition).
 
+- Phase 18 thresholds (measured at C, extrapolated linearly; proposals, not done):
+  1. E-mail log / user list counts: about 6 ms per 100k rows; at ~1M e-mails (≈ 60 ms per page view) replace the
+     exact total with "more pages" (keyset paging) or a cached count.
+  2. Convenor submissions overview returns every submission of a conference (17 ms at 3,205); paginate when one
+     conference passes ~10k submissions.
+  3. Users-by-day chart reads every row of 30 days (6 ms at 11.7k rows); GROUP BY DATE in SQL if sign-ups pass
+     ~100k a month.
+  4. Audit log is the largest table and is append-only (triggers); a retention/archive rule (e.g. move entries older
+     than N years to an archive table or a dump) is the owner's decision. E-mail log rows older than 1 year could be
+     deleted the same way.
+  5. Buffer pool: 256 MB is ample for the operational 4.5 MB; give MySQL ~1 GB (50–70 % of a dedicated server) before
+     the data passes ~500 MB. Connections: phase 6 (2 replicas ≈ 38 of 80). PHP replicas, not MySQL, limit throughput
+     (phase 7), so no read replica, partitioning or sharding is justified.
+  6. UUID char(36) keys make indexes ~2× the data; BINARY(16) would roughly halve that but touches every table and
+     query: not worth it below several GB.
+- Phase 21: also checked the feedback e-mail key "link" (not covered by the _url/_link/token redaction pattern): it
+  holds only /portal/feedback?c=<conference id> (sign-in required), no secret. Proposal: the audit log keeps old/new
+  values and cannot be edited by the app (append-only), so erasing one person's data needs a documented DBA
+  procedure; none exists yet.
+
+- Phase 22 notes: the university folder is untracked (another task's work) and is left uncommitted; its DOCX/PDF copies
+  are now older than the Markdown (rebuilding needs `marked` and Word: `node _tools/build-docs.mjs <marked.esm.js> <out>`
+  then `powershell -File _tools/convert-word.ps1 <out>`). The master Markdown was regenerated with a stand-in renderer
+  (HTML discarded): only the intended changes plus three front-matter blocks that no longer leak (the generator's
+  front-matter match fails on CRLF files; the edited sources are now LF).
+- Phase 24, restrictions checked at the end: operational e-mail log still 6 rows, newest 2026-12-06 13:44 (no e-mail
+  sent); users 4, conferences 4, audit 18 (no record deleted or added by this work); Windows MySQL80 service running
+  and never connected to; XAMPP Apache not running and not touched; the lab mysqld (:3399) stopped again; no UI or
+  security setting changed; no new services (only scripts and documents); nothing pushed (origin/php-backend was
+  last pushed at 11:32 today, before this session; 2669aa6 and later are local).
+- Phase 25, the 18 approval conditions: (1) phases complete; (2) Grafana panels verified; (3)(4) index review, none
+  redundant or present; (5) backup 20261208-145411 restore-verified; (6) rehearsal PASS; (7) locking (INPLACE/NONE,
+  10 s limit, no open transactions), disk (936 GB free, +<0.1 MB) and rollback assessed; (8) applied in a quiet period;
+  (9) all 5 present, 2 duplicates gone; (10) data, constraints, triggers, CHECK TABLE verified; (11) site, sign-in
+  path, conferences, worker, scheduler verified; (12) read-only EXPLAIN; (13) intensive tests only on the test copy,
+  lab and throwaways; (14) backup round trip of the changed schema; (15) all 26 phases done; (16) this file updated
+  per phase; (17) documentation updated; (18) committed locally.
+
 ## Next exact action
-Phases 18 (future scalability), 21 (privacy), 22 (documentation), 23 (comparison), 24–26.
+None in this task. Owner decisions: proposals F5 (binary log), F6 on the operational copy (monitor account), F8,
+P1 (audit-log erasure procedure), log retention, and the phase 18 thresholds. Rebuild the university DOCX/PDF.

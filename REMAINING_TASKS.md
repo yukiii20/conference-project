@@ -54,3 +54,16 @@ unpushed commits only; nothing pushed); daily backup at 13:00 with full verifica
    Until then email links open only on this computer, and Brevo must be re-authorised when your internet address changes.
 6. The conference A invitation (#51) stays held; its link expires 2026-12-12 13:36 UTC.
 
+
+## 6. Database optimization (2026-12-08): done, with proposals for you
+
+All 26 phases are done (`DATABASE_OPTIMIZATION_PROGRESS.md`); the five tested indexes are on the operational database
+since 2026-12-08 14:58 (backup `live\backups\20261208-145411`). Your decisions, none urgent:
+1. **Binary log** for point-in-time recovery (F5; restart needed).
+2. **Read-only monitoring account** on the operational copy (F6; tested on the test copy).
+3. **Retention** for the audit and e-mail logs, and an approved procedure to erase one person's data from the
+   append-only audit log (P1).
+4. Restrict `root@'%'` to localhost at the next privilege change (F8).
+5. Rebuild the university DOCX/PDF from the updated Markdown (`docs/university-submission/_tools/build-docs.mjs`,
+   then `convert-word.ps1`); that folder is still untracked.
+6. The branch is 3 commits ahead of `origin/php-backend`; push only when you approve.

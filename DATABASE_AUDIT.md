@@ -81,11 +81,15 @@ No record was repaired, merged or deleted.
 
 | # | Finding | Severity | Action |
 |---|---|---|---|
-| F1 | Submissions list for review used 3 dependent subqueries per row (36% of all database time under load) | High (performance) | Rewritten; committed (test copy) |
-| F2 | Registrations list sorted every registration of a conference per page (26% of database time) | High (performance) | New index; awaiting approval for the live copy |
-| F3 | Super Admin user list scanned and sorted all users | Medium | New index; awaiting approval |
-| F4 | Two duplicate indexes | Low | Removed in the same change |
+| F1 | Submissions list for review used 3 dependent subqueries per row (36% of all database time under load) | High (performance) | Rewritten (9f5669e); the operational application runs it (same file in the running image, checked 2026-12-08) |
+| F2 | Registrations list sorted every registration of a conference per page (26% of database time) | High (performance) | New index; **applied to the operational database 2026-12-08** (approved) |
+| F3 | Super Admin user list scanned and sorted all users | Medium | New index; **applied 2026-12-08** |
+| F4 | Two duplicate indexes | Low | Removed in the same change; **applied 2026-12-08** |
 | F5 | No binary log, so no point-in-time recovery; RPO = time since the daily 13:00 backup | Medium (reliability) | Recommendation only (needs a restart and approval) |
-| F6 | MySQL exporter connects with the application account, which can write | Low (security) | Proposed read-only monitor account; not applied |
+| F6 | MySQL exporter connects with the application account, which can write | Low (security) | Read-only monitor account done and tested on the test copy; operational copy: proposal |
 | F7 | Encryption at rest not enabled; TLS not required on the private network | Low in this deployment | Documented; see the security report |
 | F8 | `root@'%'` exists | Low: MySQL has no published port and sits on an internal-only Docker network | Documented; restrict when access permissions are next changed with approval |
+| F9 | At 10× data the Super Admin audit log (by date, by action) and the e-mail log page read and sorted every entry (273 / 205 / 68 ms) | Medium (growth) | Three indexes (2026-12-08 change file); **applied 2026-12-08**: 0.13 / 0.34 / 0.06 ms |
+
+Status updated 2026-12-08: the operational database now has 292 indexes (289 + 5 − 2); every other count above is
+unchanged. Details: [optimization report](DATABASE_OPTIMIZATION_REPORT.md) section 7.

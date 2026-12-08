@@ -9,7 +9,7 @@ connect an external disk and add `-CopyTo` (section 0).
 | | |
 |---|---|
 | Back up now | `backup-live.bat` (database dump + file archive + checksums; then restored into a separate MySQL and compared with the live database) |
-| Where | `%LOCALAPPDATA%\ConferenceCMS\live\backups\<date-time>`; the newest 7 are kept |
+| Where | `%LOCALAPPDATA%\ConferenceCMS\live\backups\<date-time>`; the newest 14 are kept (folders with KEEP.txt never removed) |
 | Also copy elsewhere | `scripts\scalable.ps1 -Live backup -CopyTo E:\cms-backups` (copied, then every file checked against its checksum; skipped with a warning if the disk is not connected) |
 | Restore (replaces the live data; asks first) | `scripts\scalable.ps1 -Live restore [-Backup <folder>]` |
 | Go back to XAMPP | `scripts
