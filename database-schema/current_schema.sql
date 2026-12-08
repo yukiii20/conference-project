@@ -140,7 +140,9 @@ CREATE TABLE `audit_logs` (
   PRIMARY KEY (`id`),
   KEY `audit_logs_entity_idx` (`entity_type`,`entity_id`),
   KEY `audit_logs_conf_time_idx` (`conference_id`,`occurred_at`),
-  KEY `audit_logs_actor_idx` (`actor_user_id`,`occurred_at`)
+  KEY `audit_logs_actor_idx` (`actor_user_id`,`occurred_at`),
+  KEY `audit_logs_time_idx` (`occurred_at`),
+  KEY `audit_logs_action_time_idx` (`action`,`occurred_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Append-only; the app DB user has no UPDATE/DELETE on this table';
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!50003 SET @saved_cs_client      = @@character_set_client */ ;
@@ -1053,6 +1055,7 @@ CREATE TABLE `email_logs` (
   KEY `email_logs_queue_idx` (`status`,`queued_at`),
   KEY `email_logs_conf_idx` (`conference_id`,`queued_at`),
   KEY `email_logs_user_fk` (`user_id`),
+  KEY `email_logs_queued_idx` (`queued_at`),
   CONSTRAINT `email_logs_conf_fk` FOREIGN KEY (`conference_id`) REFERENCES `conferences` (`id`),
   CONSTRAINT `email_logs_user_fk` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Stores template key + placeholder values only, never rendered bodies';
