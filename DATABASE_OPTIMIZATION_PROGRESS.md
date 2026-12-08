@@ -20,11 +20,11 @@ Status words: **Done** = implemented and verified; **Tested** = implemented and 
 | 7 | Redis caching | Done (reviewed, no change) | Public pages only, `cache:` namespace, Redis errors fall back to MySQL, no auth data. Stays off: after F1 the PHP replicas, not MySQL, are the limit (app 623 % vs MySQL 239 % CPU at 250 users) | – |
 | 8 | Data integrity | Done (read-only) | 0 orphans on 148 FKs, 11 domain checks 0 on both DBs; CHECK TABLE OK | – |
 | 9 | Transactions/concurrency | Done | scripts/test-lab/concurrency-race.sh: 20 simultaneous registrations of one user → 1 ok, 19 conflict (409), 1 row; 20 users → 20 unique consecutive numbers; 0 deadlocks. Deadlocks/lock timeouts/row-lock waits 0 on both DBs. No retry added (Node has none; 0 deadlocks measured) | see log |
-| 10 | Security | see log | | |
+| 10 | Security | Done (test) / Proposed (live) | 1,228 SQL calls scanned, ~100 built dynamically: every identifier from a code allow-list, every value bound, DSN charset set (safe emulated prepares). MySQL/Redis publish no ports; gateway on 127.0.0.1; no secrets in image or Git. F6 fixed on the test copy: `cms_scale_monitor` (PROCESS, REPLICATION CLIENT, 3 connections) feeds every dashboard metric, denied SELECT/UPDATE on app tables; compose falls back to the app account when DB_MONITOR_USER is unset | see log |
 | 11 | Conference isolation | Done | scripts/security-probe.mjs 38/38 on the test copy | – |
 | 12 | Large dataset | see log | | |
 | 13 | Concurrent load | Done | 100/250/500 users before/after, repeated (CSV above) | – |
-| 14 | Storage | see log | | |
+| 14 | Storage | Done (read-only; retention = proposal) | Test copy 58.5 MB data + 84.2 MB indexes (UUID char(36) PKs repeated in every secondary index); 0 BLOB columns (files in object storage); expired sessions/tokens purged daily. Removed yesterday's 64 MB profile.log and a mis-named slow log from the test datadir (511 → 448 MB) | – |
 | 15 | Resilience | Done | MySQL restart: API 500 for 4.6 s, then recovered without restarts; worker lost 1 batch, reconnected (fresh connections per batch), nothing duplicated. Redis stopped: pages 200, login 401, rate limit falls back to APCu. Replica restart: 60/60 requests 200 | – |
 | 16 | Backup/restore | Done | test-copy backup 4.3 s (2.4 MB gz); restore into network-less container 11.1 s; tables, rows, FKs (148), indexes (289), triggers (14) identical | – |
 | 17 | Monitoring | see log | 5 database panels added to deploy/scalable/monitoring/dashboard.json; 27 expressions parse (promtool) | |
@@ -53,5 +53,8 @@ written but not committed. The other five DATABASE_*.md reports not written. Tes
 - Phases 6, 7, 9, 15 completed (table). Concurrency harness added; it set up `load-conf-299` on the test copy
   (settings row, open registration window, `race` category) and created ~100 synthetic registrations there.
 
+- Phases 10 and 14 completed (table). Test env file now has DB_MONITOR_USER/DB_MONITOR_PASSWORD (value never printed).
+
 ## Next exact action
-Phase 10 (SQL injection scan of raw SQL in backend-php/app), then Phase 14 (storage sizes).
+Phase 12: Scenario C (50k users, 500 conferences, 200k registrations, 50k submissions, 1M audit rows) in a throwaway,
+network-less MySQL container restored from the latest test-copy backup; time the top query shapes from the profile.

@@ -198,8 +198,10 @@ services:
   mysql-exporter:
     profiles: [monitoring]
     image: prom/mysqld-exporter:latest
-    command: ["--mysqld.address=mysql:3306", "--mysqld.username=${DB_USER:-cms_scale_app}", "--no-collect.slave_status"]
-    environment: { MYSQLD_EXPORTER_PASSWORD: "${DB_PASSWORD}" }
+    # DB_MONITOR_USER: an account that can read server status but no application data (PROCESS, REPLICATION CLIENT;
+    # DATABASE_SECURITY_REPORT.md). Without it the exporter falls back to the application account, as before.
+    command: ["--mysqld.address=mysql:3306", "--mysqld.username=${DB_MONITOR_USER:-${DB_USER:-cms_scale_app}}", "--no-collect.slave_status"]
+    environment: { MYSQLD_EXPORTER_PASSWORD: "${DB_MONITOR_PASSWORD:-${DB_PASSWORD}}" }
     networks: [private]
     restart: unless-stopped
     mem_limit: 48m
