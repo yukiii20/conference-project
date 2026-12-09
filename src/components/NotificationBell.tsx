@@ -94,7 +94,15 @@ export function NotificationBell() {
       <button
         type="button"
         onClick={handleOpen}
-        aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : 'Notifications'}
+        // The name contains the badge's visible text as a word of its own ("5", or "9+" above nine), so voice control
+        // can use what is shown (WCAG 2.5.3 Label in Name; "(5" is not the word "5"); the exact number is still read.
+        aria-label={
+          unreadCount > 9
+            ? `Notifications, 9+ unread (${unreadCount} in total)`
+            : unreadCount > 0
+              ? `Notifications, ${unreadCount} unread`
+              : 'Notifications'
+        }
         className="relative flex h-10 w-10 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-muted hover:text-text"
       >
         <Icon icon={Bell} size={19} />
