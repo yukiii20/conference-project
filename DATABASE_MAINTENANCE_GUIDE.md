@@ -100,3 +100,40 @@ Orphan checks for each foreign key and the domain checks of the audit (section 6
   not use it and is unaffected.
 - Inside Docker the MySQL error log is `docker logs cms-live-mysql-1`; slow statements (over 0.5 s) go to the slow log
   in the data directory.
+
+## Hardening and PITR (prepared 2026-12-09; live: awaiting the owner's approval)
+
+Tool: `scripts\db-hardening.ps1` (dry run unless `-Apply`; `-Live` for the operational copy, which also requires a
+verified backup from the last two hours). All three were applied and verified on the test copy on 2026-12-09.
+
+| Change | Live command | What it does | Downtime | Reversal |
+|---|---|---|---|---|
+| Point-in-time recovery | `db-hardening.ps1 -Live binlog-on -Apply` | `MYSQL_BINLOG=log-bin=binlog` in live.env, MySQL container recreated, `binlog_expire_logs_seconds` = 14 days (persisted). Daily backups then record their binary-log position (`--source-data=2`, added automatically when the log is on) | MySQL restart ~10-20 s (the site answers 503 meanwhile and recovers by itself; measured 4.6 s on 2026-12-08) | `binlog-off -Apply` |
+| Monitoring account | `db-hardening.ps1 -Live monitor-account -Apply` | `cms_local_monitor`@'%': PROCESS, REPLICATION CLIENT, 3 connections, random password in live.env (`DB_MONITOR_USER/PASSWORD`) | none | `monitor-remove -Apply` |
+| Root only inside the DB container | `db-hardening.ps1 -Live root-local -Apply` | `RENAME USER root@'%' TO root@'127.0.0.1'`; checks the health-check login and rolls back by itself if it fails | none | `root-remote -Apply` |
+
+Why the compose change is safe: the line is `--${MYSQL_BINLOG:-skip-log-bin}`, which renders exactly as the old
+`--skip-log-bin` while the setting is unset (checked with `docker compose config` for both copies, and
+`up --dry-run` on live shows MySQL "Running", not "Recreate").
+
+Test-copy evidence: binary log on, 14 days, `sync_binlog=1`, `innodb_flush_log_at_trx_commit=1` (no durability
+change); backup dump records `CHANGE MASTER TO MASTER_LOG_FILE=…, MASTER_LOG_POS=…`; `scripts/test-lab/pitr-test.sh`
+PASS twice (restored copy holds the change before T, not the one after, 71 tables); root from another container
+refused with the right password, MySQL restart healthy in 6 s, socket backup fine, app 200; monitor account reads
+status, SELECT and UPDATE on application tables denied; every reversal run once and re-applied.
+
+### Point-in-time recovery: the procedure (after a bad change at a known time)
+
+1. Note the time T (UTC) just **before** the bad change. The site can keep running while you prepare.
+2. Take a verified backup of the current state (`backup-live.bat`), so nothing is lost if you change your mind.
+3. Choose the newest daily backup older than T; its `database.sql.gz` line 22 holds
+   `MASTER_LOG_FILE='binlog.N', MASTER_LOG_POS=P`.
+4. Copy the binary logs `binlog.N` … newest out of the live MySQL container (`docker cp cms-live-mysql-1:/var/lib/mysql/binlog.N …`).
+5. Restore into a **separate** MySQL first (as `scripts/test-lab/pitr-test.sh` does): dump, then
+   `TZ=UTC0 mysqlbinlog --database=conference_cms_local --start-position=P --stop-datetime="T" binlog.N … | mysql`.
+   `mysqlbinlog` is not in the `mysql:8.0` image; use `C:\Program Files\MySQL\MySQL Server 8.0\bin\mysqlbinlog.exe`
+   (8.0.46, same version; only its file decoder is used).
+6. Check the result there; only then replace the live database with it (`scalable.ps1 -Live restore` style, with the
+   owner's approval), and take a fresh backup.
+Limits: the binary logs live in the same Docker volume as the database, so PITR protects against wrong changes and
+mistakes, not against losing the disk (the off-site backup is still open, REMAINING_TASKS.md §2).

@@ -362,7 +362,9 @@ function Invoke-Backup {
     $name = Get-Date -Format 'yyyyMMdd-HHmmss'; $dir = Join-Path $Home_ "backups\$name"
     New-Item -ItemType Directory -Force -Path $dir | Out-Null
     # Dump and archive inside the containers, then copy: PowerShell pipes would damage the bytes.
-    Invoke-Compose exec -T mysql sh -c "MYSQL_PWD=`$MYSQL_ROOT_PASSWORD mysqldump -uroot --single-transaction --triggers --hex-blob --set-gtid-purged=OFF $Db | gzip > /tmp/db.sql.gz && gzip -t /tmp/db.sql.gz"
+    # With the binary log on (db-hardening.ps1 binlog-on), the dump records its position as a comment
+    # (--source-data=2), where a point-in-time recovery starts replaying. With it off, the command is as before.
+    Invoke-Compose exec -T mysql sh -c "export MYSQL_PWD=`$MYSQL_ROOT_PASSWORD; SD=; case `$(mysql -uroot -N -e 'SELECT @@log_bin') in 1) SD=--source-data=2;; esac; mysqldump -uroot --single-transaction `$SD --triggers --hex-blob --set-gtid-purged=OFF $Db | gzip > /tmp/db.sql.gz && gzip -t /tmp/db.sql.gz"
     if ($LASTEXITCODE -ne 0) { Stop-Script 'The database backup failed.' }
     Invoke-Compose cp mysql:/tmp/db.sql.gz "$dir\database.sql.gz"
     & $docker run --rm --network none -v ${Project}_storage-data:/data:ro -v "${dir}:/out" --user root conference-cms:local tar --xattrs --xattrs-include=user.* -czf /out/files.tar.gz -C /data .

@@ -127,7 +127,9 @@ services:
       - --innodb-buffer-pool-size=${MYSQL_BUFFER:-256M}
       - --max-connections=80
       - --performance-schema=OFF
-      - --skip-log-bin
+      # MYSQL_BINLOG=log-bin=binlog turns on the binary log for point-in-time recovery (scripts/db-hardening.ps1
+      # binlog-on). Unset, this line is exactly the previous --skip-log-bin, so nothing changes or restarts.
+      - --${MYSQL_BINLOG:-skip-log-bin}
       - --skip-name-resolve
       - --mysqlx=OFF
       - --slow-query-log=ON
