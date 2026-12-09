@@ -41,7 +41,10 @@ function docker(args, input) {
   if (r.status !== 0) throw new Error(`docker ${args.slice(0, 3).join(' ')}: ${(r.stderr || '').trim().split('\n').pop()}`)
   return r.stdout
 }
-const compose = (...args) => docker(['compose', '-p', PROJECT, '--env-file', ENV_FILE, '-f', path.join(ROOT, 'deploy', 'scalable', 'compose.yaml'), ...args])
+// LAB_COMPOSE_EXTRA: an extra compose file for the test copy (e.g. a candidate image), as in scripts/test-lab/lab.sh.
+const EXTRA = process.env.LAB_COMPOSE_EXTRA || ''
+if (/live\.yaml$/i.test(EXTRA)) { console.log('Refusing: LAB_COMPOSE_EXTRA must not be the live copy\'s file.'); process.exit(2) }
+const compose = (...args) => docker(['compose', '-p', PROJECT, '--env-file', ENV_FILE, '-f', path.join(ROOT, 'deploy', 'scalable', 'compose.yaml'), ...(EXTRA ? ['-f', EXTRA] : []), ...args])
 /** Runs SQL as root in the TEST database; returns rows of tab-separated values. */
 function sql(query) {
   const out = docker(['exec', '-i', `${PROJECT}-mysql-1`, 'sh', '-c', `MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -uroot -N -B ${DB}`], query)
@@ -105,6 +108,10 @@ const stopWorker = () => docker(['stop', '-t', '40', workerName])
 const startWorker = () => docker(['start', workerName])
 
 // ---------- sessions ----------
+// Start from fresh sign-in counters on the TEST copy, like run-load-tests.ps1: every check here signs in from the same
+// address, so a suite run just before (e.g. scalable-invite-check.mjs) would otherwise use up the shared allowance and
+// later sign-ins would get 429. Only rate-limit keys (rl:*) are removed; the limit itself is unchanged.
+docker(['exec', `${PROJECT}-redis-1`, 'sh', '-c', 'REDISCLI_AUTH=$REDIS_PASSWORD redis-cli --scan --pattern "rl:*" | xargs -r -n 100 env REDISCLI_AUTH=$REDIS_PASSWORD redis-cli DEL > /dev/null'])
 const admin = new Session()
 const adminLogin = await admin.post('/auth/admin-login', { email: ADMIN, password: ADMIN_PASSWORD })
 if (adminLogin.status !== 200) { console.log(`Cannot sign in as ${ADMIN} (HTTP ${adminLogin.status}).`); process.exit(2) }

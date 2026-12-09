@@ -3,6 +3,7 @@
 // the invitee opens the link, sets a password and lands in the convenor portal, then signs in again with it.
 // It refuses to run against anything without the synthetic test conference, so it can never touch the live copy.
 //   node scripts/scalable-invite-check.mjs
+import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { chromium } from 'playwright'
@@ -15,7 +16,11 @@ let failed = 0
 const check = (name, ok, info = '') => { if (!ok) failed++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${info === '' ? '' : `  (${info})`}`) }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
-if ((await fetch(`${BASE}/api/conferences/e2e-conf`).catch(() => ({}))).status !== 200) { console.log(`Refusing: ${BASE} is not the test copy.`); process.exit(2) }
+if (setting('DB_NAME', '') !== 'conference_cms_scale' || (await fetch(`${BASE}/api/conferences/e2e-conf`).catch(() => ({}))).status !== 200) { console.log(`Refusing: ${BASE} is not the test copy.`); process.exit(2) }
+// Fresh sign-in counters on the TEST copy (only rl:* keys; the limit is unchanged): every check signs in from the same
+// address, so a suite run just before (e.g. email-verify.mjs) would otherwise leave this one answered with 429.
+const DOCKER = process.platform === 'win32' ? 'C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.exe' : 'docker'
+spawnSync(DOCKER, ['exec', 'cms-scalable-redis-1', 'sh', '-c', 'REDISCLI_AUTH=$REDIS_PASSWORD redis-cli --scan --pattern "rl:*" | xargs -r -n 100 env REDISCLI_AUTH=$REDIS_PASSWORD redis-cli DEL > /dev/null'])
 
 const stamp = Date.now(), email = `invite-check-${stamp}@example.com`, name = `Invite check ${stamp}`, code = `INV${stamp}`.slice(0, 20)
 const nepal = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kathmandu' }).format(new Date(ms))
