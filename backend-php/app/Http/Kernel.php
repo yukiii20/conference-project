@@ -120,9 +120,13 @@ final class Kernel
             }
         }
 
-        foreach ($this->routes->mounts() as [$prefix, $middleware, $router]) {
+        foreach ($this->routes->entries() as $i => [$prefix, $middleware]) {
             $sub = self::stripPrefix($prefix, $req->path);
             if ($sub === null) {
+                continue;
+            }
+            $router = $this->routes->router($i);
+            if ($router === null) {
                 continue;
             }
             $match = $router->match($req->method, $sub);

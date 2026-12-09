@@ -14,7 +14,12 @@ namespace App\Http;
  */
 final class Router
 {
-    /** @var list<array{method:string, regex:string, keys:list<string>, stack:list<callable>, path:string}> */
+    /**
+     * regex/keys are compiled on first use: every request builds all routers but tries only the
+     * routes before its match, so compiling every pattern up front was wasted work on each request.
+     *
+     * @var list<array{method:string, regex:?string, keys:list<string>, stack:list<callable>, path:string}>
+     */
     private array $routes = [];
 
     public function get(string $path, callable ...$stack): self
@@ -45,8 +50,7 @@ final class Router
     /** @param list<callable> $stack */
     private function add(string $method, string $path, array $stack): self
     {
-        [$regex, $keys] = self::compile($path);
-        $this->routes[] = ['method' => $method, 'regex' => $regex, 'keys' => $keys, 'stack' => array_values($stack), 'path' => $path];
+        $this->routes[] = ['method' => $method, 'regex' => null, 'keys' => [], 'stack' => array_values($stack), 'path' => $path];
         return $this;
     }
 
@@ -63,9 +67,13 @@ final class Router
      */
     public function match(string $method, string $path): ?array
     {
-        foreach ($this->routes as $route) {
+        foreach ($this->routes as $index => $route) {
             if ($route['method'] !== $method && !($method === 'HEAD' && $route['method'] === 'GET')) {
                 continue;
+            }
+            if ($route['regex'] === null) {
+                [$route['regex'], $route['keys']] = self::compile($route['path']);
+                $this->routes[$index] = $route;
             }
             if (!preg_match($route['regex'], $path, $m)) {
                 continue;

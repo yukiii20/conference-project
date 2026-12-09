@@ -16,7 +16,13 @@ use App\Storage\Storage;
  */
 final class Routes
 {
-    /** @var list<array{0: string, 1: list<callable>, 2: Router}>|null */
+    /**
+     * Mount entries in order; the third element is the Router, or a factory until a request first
+     * reaches that mount. Building only the routers a request can reach saves most of the route
+     * table's cost on every request; the order, and so which router wins, is unchanged.
+     *
+     * @var list<array{0: string, 1: list<callable>, 2: Router|\Closure(): ?Router}>|null
+     */
     private ?array $mounts = null;
 
     private static ?int $startedAt = null;
@@ -26,10 +32,34 @@ final class Routes
         self::$startedAt ??= (int) floor(microtime(true) * 1000);
     }
 
-    /** @return list<array{0: string, 1: list<callable>, 2: Router}> */
+    /** Every mount with its router built (route inventory). @return list<array{0: string, 1: list<callable>, 2: Router}> */
     public function mounts(): array
     {
+        $all = [];
+        foreach (array_keys($this->entries()) as $i) {
+            $router = $this->router($i);
+            if ($router !== null) {
+                $all[] = [$this->mounts[$i][0], $this->mounts[$i][1], $router];
+            }
+        }
+        return $all;
+    }
+
+    /** @return list<array{0: string, 1: list<callable>, 2: Router|\Closure(): ?Router}> */
+    public function entries(): array
+    {
         return $this->mounts ??= $this->build();
+    }
+
+    /** The router of entry $i, built on first use; null when its module class does not exist. */
+    public function router(int $i): ?Router
+    {
+        $router = $this->entries()[$i][2];
+        if ($router instanceof \Closure) {
+            $router = $router();
+            $this->mounts[$i][2] = $router;
+        }
+        return $router;
     }
 
     private function build(): array
@@ -41,9 +71,7 @@ final class Routes
 
         $m = [['', [], $app]];
         $add = static function (string $prefix, string $class, string $method = 'router', array $middleware = []) use (&$m): void {
-            if (class_exists($class)) {
-                $m[] = [$prefix, $middleware, $class::$method()];
-            }
+            $m[] = [$prefix, $middleware, static fn (): ?Router => class_exists($class) ? $class::$method() : null];
         };
 
         $add('/api/webhooks', 'App\\Modules\\EmailWebhooks\\EmailWebhookRoutes', 'router', [RateLimit::machine()]);
