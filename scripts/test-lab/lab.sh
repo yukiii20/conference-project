@@ -161,6 +161,11 @@ CONF
 e2e_docker(){
   export PATH="/c/Program Files/Docker/Docker/resources/bin:$PATH" CMS_PORT=5273 CMS_MODE=test CMS_TEST_SERVER=1
   local h; h="$(cygpath -m "$LOCALAPPDATA")/ConferenceCMS/scalable"; local dc=(docker compose -p cms-scalable --env-file "$h/scalable.env" -f "$(cygpath -m "$ROOT")/deploy/scalable/compose.yaml")
+  # LAB_COMPOSE_EXTRA: an extra compose file for the test copy, e.g. one that runs a candidate image (never live.yaml).
+  if [ -n "${LAB_COMPOSE_EXTRA:-}" ]; then
+    case "$LAB_COMPOSE_EXTRA" in *live.yaml) echo "Refusing: LAB_COMPOSE_EXTRA must not be the live copy's file."; return 1;; esac
+    dc+=(-f "$(cygpath -m "$LAB_COMPOSE_EXTRA")")
+  fi
   for p in 4300 5273; do stop_port $p; done
   "${dc[@]}" up -d --no-build >/dev/null 2>&1; touch "$LAB/e2e-docker-passed.txt"
   sed 's/DEFINER=`[^`]*`@`[^`]*`/DEFINER=`cms_scale_owner`@`localhost`/' "$LAB/verify.sql" > "$LAB/docker-seed.sql"
