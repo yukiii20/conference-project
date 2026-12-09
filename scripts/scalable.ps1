@@ -422,7 +422,9 @@ function Test-Backup([string]$Dir) {
     if ($diff) { Stop-Script "The backup in $Dir does not restore to the same data ($($diff -join ', '))." }
     Write-Host '    restored in a separate MySQL: identical to the live database' -ForegroundColor Green
     # Uploaded files: unpack the archive in a throwaway container (no network) and compare every file with the storage.
-    # The script goes in through standard input: PowerShell 5.1 damages quotes inside arguments.
+    # The script goes in as a mounted file (UTF-8 without BOM, LF): PowerShell 5.1 damages quotes inside arguments, and
+    # through standard input a UTF-8 console (code page 65001) prefixes a BOM, which disabled 'set -e' (2026-12-09).
+    # With 'set -e' a damaged archive fails here even when the storage holds no files.
     $sh = @'
 set -e
 mkdir /tmp/r
@@ -432,7 +434,10 @@ a=$(list /data | sha256sum); b=$(list /tmp/r | sha256sum)
 n=$(cd /tmp/r && find . -type f ! -path './.sgwtmp/*' | wc -l)
 [ "$a" = "$b" ] && echo "same $n"
 '@
-    $check = ($sh -replace "`r`n", "`n") | & $docker run -i --rm --network none -v ${Project}_storage-data:/data:ro -v "${Dir}:/in:ro" --user root conference-cms:local sh
+    $script = Join-Path $Home_ 'compare\backup-files-check.sh'
+    [IO.File]::WriteAllText($script, ($sh -replace "`r`n", "`n"), (New-Object System.Text.UTF8Encoding $false))
+    $check = & $docker run --rm --network none -v ${Project}_storage-data:/data:ro -v "${Dir}:/in:ro" -v "${script}:/check.sh:ro" --user root conference-cms:local sh /check.sh
+    Remove-Item -LiteralPath $script -Force -ErrorAction SilentlyContinue
     if ($LASTEXITCODE -ne 0 -or "$check" -notmatch '^same (\d+)') { Stop-Script "The file archive in $Dir does not unpack to the stored files." }
     Write-Host "    files unpacked in a separate container: $($Matches[1]) file(s), identical to the storage" -ForegroundColor Green
 }
@@ -537,7 +542,7 @@ switch ($Action) {
         foreach ($i in 'conference-cms', 'conference-cms-gateway') { & $docker tag "${i}:local" "${i}:previous" }
         Invoke-Compose build app gateway
         if ($LASTEXITCODE -ne 0) { Stop-Script 'The build failed; nothing was changed.' }
-        Switch-Version; Write-Host 'Updated. Undo with: scripts\scalable.ps1 rollback' -ForegroundColor Green
+        Switch-Version; Write-Host "Updated. Undo with: scripts\scalable.ps1 $(if ($Live) { '-Live ' })rollback" -ForegroundColor Green
     }
     'rollback' {
         foreach ($i in 'conference-cms', 'conference-cms-gateway') {
