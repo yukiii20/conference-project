@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 
 // The app shell's sidebar (#portal-sidebar, #convenor-sidebar, #admin-sidebar). A bare 'nav' also matches
 // the dashboard's Quick links and the breadcrumb.
@@ -85,6 +85,20 @@ async function openMobileNavIfPresent(page: Page) {
   await menuButton.click()
 }
 
+/**
+ * Clicks a navigation item that may sit in the sidebar drawer. The page settles first (its data decides its
+ * height, and where scrollbars take room - Playwright's WebKit on Windows - a page that grows a scrollbar at exactly
+ * 768 px drops to the 760 px mobile layout). Then whichever is visible - the item or the closed drawer's "Menu"
+ * toggle - decides whether the drawer is opened first.
+ */
+async function clickNavItem(page: Page, item: Locator) {
+  await page.waitForLoadState('networkidle')
+  const toggle = page.getByRole('button', { name: 'Menu', exact: true })
+  await expect(item.or(toggle).first()).toBeVisible()
+  if (!(await item.isVisible()) && (await toggle.isVisible())) await toggle.click()
+  await item.click()
+}
+
 for (const width of WIDTHS) {
   test.describe(`responsive @ ${width}px`, () => {
     test.beforeEach(async ({ page }) => {
@@ -149,7 +163,7 @@ for (const width of WIDTHS) {
       await signInAdmin(page)
       await expectNoHorizontalOverflow(page, `super-admin dashboard`)
       for (const tab of ['Conferences', 'Users', 'Admins', 'Platform settings', 'Email log']) {
-        await page.getByRole('tab', { name: tab, exact: true }).click()
+        await clickNavItem(page, page.getByRole('tab', { name: tab, exact: true }))
         await expectNoHorizontalOverflow(page, `super-admin / ${tab}`)
       }
     })
@@ -169,8 +183,7 @@ for (const width of WIDTHS) {
         // Each NavLink click closes the mobile drawer again (PortalSidebar's
         // onNavigate), so it has to be reopened before every subsequent click.
         for (const sectionLabel of [r.section, 'My ticket', 'My certificates']) {
-          await openMobileNavIfPresent(page)
-          await page.locator(SIDEBAR).getByRole('link', { name: sectionLabel }).click()
+          await clickNavItem(page, page.locator(SIDEBAR).getByRole('link', { name: sectionLabel }))
           await expectNoHorizontalOverflow(page, `${r.role} / ${sectionLabel}`)
         }
       }

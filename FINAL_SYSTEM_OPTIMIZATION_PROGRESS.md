@@ -146,18 +146,8 @@ Comparable with LOAD_TEST_REPORT.md (2 copies, 250 users: 356/s, p95 459 ms). Bo
 
 ## Next exact action
 
-All 35 phases have a status above. Waiting for the owner (REMAINING_TASKS.md §7):
-1. Approve the live release (FINAL_SYSTEM_OPTIMIZATION_REPORT.md §4): backup-live.bat, then
-   `scripts\scalable.ps1 -Live update`; verify; rollback with `-Live rollback`.
-2. Approve re-registering the autostart task (`scripts\install-live-autostart.ps1`).
-3. Approve the push of php-backend, then the default-branch change (report §3).
-
-Test copy state: runs `conference-cms:candidate` and `conference-cms-gateway:candidate` through a scratch override:
-```yaml
-services:
-  app: { image: "conference-cms:candidate" }
-  worker: { image: "conference-cms:candidate" }
-  scheduler: { image: "conference-cms:candidate" }
-  gateway: { image: "conference-cms-gateway:candidate" }
-```
-A plain `start-scalable.bat` returns it to `:local`. Live runs `conference-cms:local` (a6eaadd code), unchanged.
+Release done (2026-12-09, owner approval): live runs the optimized build (two updates, both verified; rollback
+images `:previous` and `:pre-final-20261209`). Auto-start task re-registered and verified once. php-backend pushed;
+GitHub Actions 4/4 green. Default branch kept `main` (deployment settings not verifiable).
+Remaining for the owner: REMAINING_TASKS.md §7 (first scheduled backup on 2026-12-10 13:00, observe auto-start after a
+restart, role-chip contrast, legacy Node services).
