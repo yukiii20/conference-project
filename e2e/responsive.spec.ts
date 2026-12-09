@@ -18,8 +18,9 @@ const FIXTURE = {
 }
 
 // Per docs/archive/responsive-ui-audit.md — the widths the task explicitly calls out
-// for automated coverage. (320/375/390/430 mobile, 768/1024 tablet-ish, 1440 desktop.)
-const WIDTHS = [320, 375, 390, 430, 768, 1024, 1440] as const
+// for automated coverage. (320/360/375/390/430 mobile, 768/1024 tablet-ish, 1440/1920 desktop.)
+// 360 (common Android width) and 1920 (full-HD desktop) added 2026-12-09.
+const WIDTHS = [320, 360, 375, 390, 430, 768, 1024, 1440, 1920] as const
 
 // A 1px tolerance for sub-pixel rounding — anything beyond that is a real,
 // user-visible horizontal scrollbar.
