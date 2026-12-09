@@ -93,6 +93,8 @@ jobs:
       - name: Compose files are valid
         run: |
           docker build --target gateway -t conference-cms-gateway .
-          export CMS_SCALE_HOME=/tmp SESSION_SECRET=x DB_PASSWORD=x REDIS_PASSWORD=x S3_SECRET=x MYSQL_ROOT_PASSWORD=x GRAFANA_PASSWORD=x SITE=cms.example.org
+          # Placeholders for every required (${VAR:?}) setting. CMS_PORT is required on purpose (since c1fc20a):
+          # the test and live copies must never fall back to the same port, so CI supplies one instead.
+          export CMS_SCALE_HOME=/tmp CMS_PORT=8080 SESSION_SECRET=x DB_PASSWORD=x REDIS_PASSWORD=x S3_SECRET=x MYSQL_ROOT_PASSWORD=x GRAFANA_PASSWORD=x SITE=cms.example.org
           docker compose -f deploy/scalable/compose.yaml --profile monitoring config --quiet
           touch deploy/vps/.env && docker compose -f deploy/vps/compose.yaml config --quiet
