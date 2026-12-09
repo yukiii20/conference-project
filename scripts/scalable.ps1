@@ -370,9 +370,11 @@ function Invoke-Backup {
     if ($Live) { Save-RecoveryInfo $dir }
     Get-ChildItem $dir -Recurse -File | Where-Object { $_.Name -ne 'SHA256SUMS.txt' } |
         ForEach-Object { "$((Get-FileHash $_.FullName).Hash)  $($_.FullName.Substring($dir.Length + 1))" } | Set-Content "$dir\SHA256SUMS.txt"
-    # Retention: the newest 14 are kept; folders marked with KEEP.txt (e.g. the backups made before automatic backups
-    # existed, or one you want to keep for good) are never removed.
-    Get-ChildItem (Join-Path $Home_ 'backups') -Directory | Where-Object { $_.Name -match '^\d{8}-\d{6}$' -and -not (Test-Path (Join-Path $_.FullName 'KEEP.txt')) } |
+    # Retention: the newest 14 complete backups are kept; folders marked with KEEP.txt (e.g. the backups made before
+    # automatic backups existed, or one you want to keep for good) are never removed. Only complete backups (with
+    # SHA256SUMS.txt) count and are pruned: a failed run (e.g. Docker not running) leaves an incomplete folder, which
+    # must not take the place of a good backup. Incomplete folders are left alone (they hold no verified data).
+    Get-ChildItem (Join-Path $Home_ 'backups') -Directory | Where-Object { $_.Name -match '^\d{8}-\d{6}$' -and (Test-Path (Join-Path $_.FullName 'SHA256SUMS.txt')) -and -not (Test-Path (Join-Path $_.FullName 'KEEP.txt')) } |
         Sort-Object Name -Descending | Select-Object -Skip 14 | ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force; Write-Host "    removed old backup $($_.Name) (retention 14)" }
     Write-Host "Backup: $dir" -ForegroundColor Green
     return $dir
