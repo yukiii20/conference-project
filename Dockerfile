@@ -21,22 +21,33 @@ COPY backend-php/docker/site.conf /etc/nginx/cms-site.conf
 COPY backend-php/docker/gateway.conf.template /etc/nginx/templates/default.conf.template
 
 FROM php:8.3-fpm-bookworm
-# curl, mbstring, openssl and fileinfo are already built into the base image.
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends \
-        libfreetype6-dev libicu-dev libjpeg62-turbo-dev libpng-dev libwebp-dev libzip-dev \
-        nginx qpdf supervisor unzip \
-    && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
-    && docker-php-ext-install -j"$(nproc)" bcmath gd intl opcache pcntl pdo_mysql zip \
-    && pecl install apcu \
-    && docker-php-ext-enable apcu \
-    && rm -rf /var/lib/apt/lists/* /tmp/pear
+# curl, mbstring, openssl and fileinfo are already built into the base image. The extensions are compiled
+# here, then the compiler, the -dev headers (with linux-libc-dev, the source of most fixable image findings)
+# and the base image's $PHPIZE_DEPS are removed again; only the libraries the extensions link to stay
+# (the official php image's own pattern). A later "pecl install" therefore belongs in this step.
+# apcu: per-copy cache and rate-limit fallback; redis: rate limits shared by several copies.
+RUN set -eux; \
+    savedAptMark="$(apt-mark showmanual)"; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends \
+        libfreetype6-dev libicu-dev libjpeg62-turbo-dev libpng-dev libwebp-dev libzip-dev; \
+    docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp; \
+    docker-php-ext-install -j"$(nproc)" bcmath gd intl opcache pcntl pdo_mysql zip; \
+    pecl install apcu redis; \
+    docker-php-ext-enable apcu redis; \
+    apt-mark auto '.*' > /dev/null; \
+    apt-mark manual $savedAptMark > /dev/null; \
+    find /usr/local -type f -executable -exec ldd '{}' ';' 2>/dev/null \
+        | awk '/=>/ { so = $(NF-1); if (index(so, "/usr/local/") == 1) { next }; gsub("^/(usr/)?", "", so); printf "*%s\n", so }' \
+        | sort -u | xargs -r dpkg-query --search | cut -d: -f1 | sort -u | xargs -r apt-mark manual; \
+    # libc6-dev by name: $PHPIZE_DEPS lists it as the virtual "libc-dev", which purge cannot resolve.
+    apt-get purge -y --auto-remove -o APT::AutoRemove::RecommendsImportant=false $PHPIZE_DEPS libc6-dev; \
+    apt-get install -y --no-install-recommends nginx qpdf supervisor unzip; \
+    rm -rf /var/lib/apt/lists/* /tmp/pear; \
+    for ext in apcu redis gd intl zip pdo_mysql bcmath pcntl; do php -m | grep -qx "$ext"; done
 
 # Security updates released since the base image was published.
 RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
-
-# Only used when several servers share their rate limits.
-RUN pecl install redis && docker-php-ext-enable redis && rm -rf /tmp/pear
 
 COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 
@@ -61,6 +72,8 @@ COPY backend-php/docker/nginx.conf /etc/nginx/sites-available/default
 COPY backend-php/docker/supervisord.conf /etc/supervisor/cms.conf
 COPY backend-php/docker/php.ini /usr/local/etc/php/conf.d/zz-cms.ini
 COPY backend-php/docker/fpm-pool.conf /usr/local/etc/php-fpm.d/zz-cms.conf
+COPY --chmod=755 backend-php/docker/entrypoint.sh /usr/local/bin/cms-entrypoint
+ENTRYPOINT ["cms-entrypoint"]
 
 # FPM_MAX_CHILDREN: simultaneous API requests. Allow about 60 MB of memory for each.
 # STORAGE_DIR is only used with STORAGE_DRIVER=local; mount a persistent disk at /data.
