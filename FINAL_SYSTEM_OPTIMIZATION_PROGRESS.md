@@ -51,7 +51,7 @@ Status words: **Done** (implemented and verified) · **Verified (earlier evidenc
 - **Git:** branch `php-backend` at `a6eaadd`, equal to `origin/php-backend` (the 3 unpushed commits noted in
   `REMAINING_TASKS.md` §6.6 were pushed). `origin/main` = `fc03d12`; php-backend is 212 ahead, 0 behind (fast-forward
   possible). Only untracked item: `docs/university-submission/` (private, kept untracked, not committed).
-- **Obsolete copy:** `C:\Users\ADMIN\OneDrive\Desktop\conference project` is at `274fdd8` (older); not used.
+- **Obsolete copy:** an older working copy in a synced desktop folder (at `274fdd8`); not used.
 - **Host:** i9-12900H, 14 cores / 20 threads; 15.7 GB RAM (4.2 GB free at start); C: 67.8 GB free of 375 GB.
 - **Docker Desktop was not running at start** → operational CMS on :8080 unreachable; test copy and lab also down.
   Starting Docker restarts `cms-live` containers (`restart: unless-stopped`) including the live email worker → owner
