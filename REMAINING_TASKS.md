@@ -69,18 +69,24 @@ since 2026-12-08 14:58 (backup `live\backups\20261208-145411`). Your decisions, 
 6. (Pushed since; see section 7 for the current local commits.)
 
 
-## 7. Final optimization (2026-12-09): your decisions
+## 7. Final optimization (2026-12-09): released
 
-Everything is in `FINAL_SYSTEM_OPTIMIZATION_REPORT.md`. The live CMS still runs the a6eaadd image.
-1. **Release to live** (section 4 of the report): backup, then `scripts\scalable.ps1 -Live update`; rollback with
-   `-Live rollback`. About a third less CPU per request; p95 at 250 users 234–385 → 48–59 ms (test copy).
-2. **Re-register the auto-start task** with the retry: `powershell -File scripts\install-live-autostart.ps1`. On
-   2026-12-09 the task was killed one second after sign-in, the CMS stayed down and the 13:00 backup failed.
-3. **Push** `php-backend` (11 local commits plus reports; fast-forward, no force). This fixes the failing GitHub check.
-4. **GitHub default branch → php-backend**, tag `node-final` on main; do not merge into `main` while Vercel and Render
-   deploy it (report section 3).
-5. Old Node service on Render: `server/` now has 8 npm advisories (2 high). Switch it off, or keep it as is.
-6. Accessibility: role-chip contrast 4.28:1 (brand colour); unsaved-changes warning outside the convenor area.
-7. Optional: install Firefox/WebKit for Playwright (download about 200 MB); merge the two connection SETs.
-8. Check on 2026-12-10 after 13:00 that `status-live.bat` shows the backup as OK (first run with the retention fix).
-Items 6.1–6.5 above are still open.
+Done with your approval: the optimized version is live (two releases, both verified; rollback images kept); the
+auto-start task is re-registered with retries (one real run: result 0, nothing restarted); all commits pushed to
+`php-backend`, GitHub Actions 4/4 green. Details: `FINAL_SYSTEM_OPTIMIZATION_REPORT.md`.
+
+**Still yours:**
+1. **2026-12-10 after 13:00:** run `status-live.bat`. "Last backup: 2026-12-10T13:0… OK …" means the first scheduled
+   run with the retention and file-check fixes worked. If it says FAILED, read the end of
+   `%LOCALAPPDATA%ConferenceCMSliveackup-task.log`.
+2. **After the next restart, or a sign-in after sleep:** the end of
+   `%LOCALAPPDATA%ConferenceCMSliveautostart.log` should read "attempt ended, exit code 0". Not yet observed.
+3. **GitHub default branch:** kept `main`. Switching is safe only after you have checked, in the Vercel project
+   (Settings → Git → Production Branch) and in the Render service (Settings → Branch), that neither follows the GitHub
+   default; or once the old services are switched off.
+4. **Old Node site (Render + Vercel from `main`):** 8 npm advisories, none reachable (LEGACY_NODE_VULNERABILITIES.md).
+   Recommended: switch both services off once the PHP version is public.
+5. **Role-chip contrast** (the last axe finding): approve a darker chip text, e.g. `#806229` (4.84:1), or keep it.
+6. Unsaved-changes warning outside the convenor area (navigation behaviour; your decision).
+7. Database decisions 6.1–6.5 above (binlog/PITR, monitoring account, retention and erasure, `root@'%'`).
+8. University folder: rebuild DOCX/PDF from the Markdown when no tests are running.

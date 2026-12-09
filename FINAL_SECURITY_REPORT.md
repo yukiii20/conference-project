@@ -16,7 +16,7 @@ Tests were run only against the test copy and throwaway containers, with nothing
 | No unsafe retries | nginx retries only GET/HEAD on 502/504; the browser client never retries or times out writes | reviewed |
 | Containers | no internet from the app network, no Brevo key in the test copy, loopback-only ports | scalable-test |
 | Image | no compiler or `-dev` headers; Trivy 0 fixable HIGH/CRITICAL; config cache made at start, 0600 www-data, never in the image | f6e4723 |
-| Dependencies | composer audit 0; frontend `npm audit` 0 (re-run today); **Node reference `server/`: 8 (6 moderate, 2 high, incl. `unzipper`)**. That was 2 moderate earlier; new advisories since. It is not in the PHP image, but it is what the old Render service built from `main` runs. Not changed (historical reference, `main` untouched); see the transition plan | npm audit 2026-12-09 |
+| Dependencies | composer audit 0; frontend `npm audit` 0 (re-run today); **Node reference `server/`: 8 (6 moderate, 2 high, incl. `unzipper`)**. That was 2 moderate earlier; new advisories since. It is not in the PHP image, but it is what the old Render service built from `main` runs. Not changed (historical reference, `main` untouched). Analysis in LEGACY_NODE_VULNERABILITIES.md: all 8 come from `exceljs` (write-only use), none reachable; risk low | npm audit 2026-12-09 |
 | Public repository | tracked files: no API-key, token, private-key or AWS-key shapes; the one bcrypt string is the timing-equaliser constant (a hash of a value no account uses); no dumps or `.env` | grep scan of `git ls-files` |
 
 ## Changes with a security aspect

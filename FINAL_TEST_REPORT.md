@@ -20,9 +20,11 @@ copy, apart from read-only health checks. "Candidate" means the image built from
 | Email verification (`email-verify.mjs`) | test copy, candidate | **Passed** 111/111 | **First runs: 2 failures (HTTP 429)**, reproducible when run straight after the invitation check (a shared sign-in allowance). Test fix in 546ee22: each suite clears the rate-limit counters first; the limit itself is unchanged. After the fix: 6/6, 111/111, 6/6 back to back |
 | Concurrency race (`concurrency-race.sh 20`) | test copy, candidate | **Passed** | same person ×20: 1 ok, 19 conflicts, 1 row; 20 people: 20 unique consecutive numbers; 0 deadlocks |
 | Conference lifecycle (`scripts/lifecycle-check.mjs`, new) | test copy, candidate | **Passed** 75/75, twice | first run 59/72: 13 failures caused by the new script's own wrong request shapes (settings, reviewer list), fixed in the script; no application change |
-| Browser tests (Playwright, Chromium, **1 worker**) | Docker test copy, candidate | **Passed** 22/22 specs, 124 tests | run twice (before and after the frontend fix) |
+| Browser tests (Playwright, Chromium, **1 worker**) | Docker test copy, candidate | **Passed** 22/22 specs, 124 tests | run twice (before and after the bell fix); after the sign-up fix the 5 affected specs again: 37/37 |
+| Live release checks (read-only) | live copy | **Passed** | two releases; 8/8 containers; health, routing, 401/403/404, Redis, worker, scheduler; 5 pages × 2 widths rendered, 0 script errors |
+| GitHub Actions | push 7cf3685 | **Passed** 4/4 | run 48319177249; the image check failed on every push before |
 | Responsive spec with 360 and 1920 px added | Docker test copy | **Passed** 54/54 | was 42 |
-| Accessibility (axe-core 4.14.1, 19 pages, 5 kinds of visitor) | test copy, candidate | 18 findings (was 25 today, 104 before 2026-12-05) | the remaining 18 are owner decisions (UI_UX_AUDIT.md) |
+| Accessibility (axe-core 4.14.1, 19 pages, 5 kinds of visitor) | test copy, candidate | **12** findings (25 → 18 → 12 today; 104 before 2026-12-05) | the 12 left are the role-chip contrast (brand colour, your decision) |
 | Backup and restore | test copy | **Passed** | backup, then restore in 23 s; every row count, triggers, FKs, indexes and files identical |
 | Monitoring | test copy, candidate | **Passed** | 6/6 Prometheus targets up; 27/27 dashboard expressions return data |
 | Load 10–250 users | test copy | **Passed**, 0 % errors | FINAL_PERFORMANCE_REPORT.md |

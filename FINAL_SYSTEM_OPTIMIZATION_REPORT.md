@@ -75,6 +75,13 @@ site** (Vercel frontend + Render Node API). The old Node `server/` now has 8 npm
 5. Merge or fast-forward `main` only after the PHP version has its own public deployment
    (REMAINING_TASKS.md §2) and the old services are switched off.
 
+**Outcome (2026-12-09, approved):** `php-backend` was pushed as a fast-forward (`a6eaadd..7cf3685`, then the later
+commits), with no force-push. GitHub Actions run 48319177249: **4/4 green**, so the `CMS_PORT` fix resolves the failing
+check. `main` was not touched or merged. **The default branch stays `main`.** I could not verify that switching it
+leaves Vercel and Render alone: their branch settings live in their own dashboards, and the scheduled `tick.yml` would
+move to the new default branch. Check Vercel (Settings → Git → Production Branch) and Render (service → Settings →
+Branch) first. A `node-final` tag was not created (not requested in the approval).
+
 ## 4. Release to the live copy (approved and done 2026-12-09)
 
 **Result: released and verified, no rollback needed.**
@@ -144,3 +151,34 @@ Details: DEPLOYMENT_GUIDE.md and REMAINING_TASKS.md §2.
 | Changes documented and committed locally | Done |
 | Safe release plan ready | Done (section 4) |
 | Remaining limitations identified | Done (FINAL_SYSTEM_AUDIT.md, REMAINING_TASKS.md) |
+
+## 7. Second release (accessibility, 2026-12-09 19:59)
+
+The sign-up card fix (c4e0725) went live with the same procedure: the original pre-optimization images were first
+kept as `conference-cms:pre-final-20261209` / `conference-cms-gateway:pre-final-20261209`; verified backup
+`20261209-195854`; `-Live update` exit 0. `:previous` now holds the first release (`ca578371102b`), and `:local` is
+`7602f81ef3a0`. The same read-only checks passed (8/8 containers, health, 401/403/404, Redis, 5 pages × 2 widths, 0
+errors), and live's sign-up cards no longer carry a role-only `aria-label`.
+
+## 8. Final architecture (unchanged in shape)
+
+Browser → `127.0.0.1:8080` → nginx gateway (static React build; `/api` and `/files` to PHP) → 2 PHP-FPM copies
+(custom Express-compatible kernel on Laravel 12; lazy route table; Laravel config/event cache made at container start)
+→ MySQL 8 (`conference_cms_local`), Redis (shared rate limits), S3-compatible storage (versitygw); an email worker
+(Brevo) and a scheduler from the same image. All on one computer, in Docker, with loopback-only ports. The test copy
+(8090) is the same stack with synthetic data and a local mail catcher. Monitoring (Prometheus/Grafana) is an optional
+profile. Diagrams: `docs/images/diagrams/`, SCALABLE_ARCHITECTURE.md.
+
+## 9. Daily operation (double-click files in the project folder)
+
+| Task | Command |
+|---|---|
+| Start / stop / restart the live CMS | `start-live.bat` · `stop-live.bat` · `restart-live.bat` |
+| Health, containers, last backup | `status-live.bat` |
+| Email: queue, worker, Brevo authorisation | `email-live.bat` |
+| Backup now (with restore check) | `backup-live.bat` (automatic daily at 13:00) |
+| Logs | `logs-live.bat` |
+| Release new code / undo | `powershell -File scripts\scalable.ps1 -Live update` · `… -Live rollback` |
+| Test copy (synthetic) | `start-scalable.bat` · `stop-scalable.bat` (http://localhost:8090) |
+
+Logs to know: `%LOCALAPPDATA%\ConferenceCMS\live\autostart.log`, `backup-task.log`, `backups\LAST-RESULT.txt`.
