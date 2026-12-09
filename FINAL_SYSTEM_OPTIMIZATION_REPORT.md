@@ -19,16 +19,16 @@ The system was already in good shape. This pass found and fixed what still matte
 - **Accessibility:** the notification bell problem on every signed-in page is fixed.
 - **New test coverage:** a full-lifecycle test (75 checks) and responsive tests at 360 and 1920 px.
 
-**The live CMS is unchanged.** It runs the a6eaadd image, so none of the improvements are in operation yet. All work
-was tested on the test copy with the candidate image. Releasing it is section 4.
+**Released to the live CMS on 2026-12-09 at 19:43 (+05:45), with your approval** (section 4 has the evidence). Before
+that, all work was tested on the test copy with the candidate image.
 
 | Item | Status |
 |---|---|
-| Backend, image and accessibility improvements | Implemented · tested · verified on the test copy · **not released** |
-| CI fix | Implemented · locally verified · **not pushed** |
-| Backup retention fix | Implemented · dry-run verified · active from the next live backup run |
-| Auto-start retry | Implemented · verified with stubs · **task not re-registered** |
-| 500-user load, Firefox/WebKit | Not executed (owner-excluded / not installed) |
+| Backend, image and accessibility improvements | Implemented · tested · **released and verified on live** |
+| CI fix | Implemented · locally verified · pushed (CI result: see section 3) |
+| Backup retention fix + file-check fix | Implemented · verified · two verified live backups taken today |
+| Auto-start retry | **Task re-registered**; real run (result 0, no container restarted); sign-in after sleep or reboot not yet observed |
+| 500-user load, Firefox/WebKit | Not executed (owner-excluded / see FINAL_TEST_REPORT.md) |
 | Binlog, monitoring account, root@'%', retention, contrast | Pending your decisions |
 
 ## 2. Commits (local, branch php-backend, on top of origin/php-backend a6eaadd)
@@ -75,7 +75,26 @@ site** (Vercel frontend + Render Node API). The old Node `server/` now has 8 npm
 5. Merge or fast-forward `main` only after the PHP version has its own public deployment
    (REMAINING_TASKS.md §2) and the old services are switched off.
 
-## 4. Release plan for the live copy (needs your approval)
+## 4. Release to the live copy (approved and done 2026-12-09)
+
+**Result: released and verified, no rollback needed.**
+
+| Check | Result |
+|---|---|
+| Code released | commit 36dd670 tree: application code identical to the tested candidate (98c5cf5); image `conference-cms:local` = `ca578371102b` |
+| Rollback set | `conference-cms:previous` `5b0320215eed` and `conference-cms-gateway:previous` `0664e357d553`, exactly the images live ran before |
+| Backup before | `backups\20261209-194207`: database restored in a separate MySQL, identical to live; files identical; 6/6 checksums |
+| Update | `scripts\scalable.ps1 -Live update`, exit 0 in 25 s (build cached from the candidate); copies replaced side by side |
+| Containers | 8/8 up: app ×2, gateway, MySQL and Redis healthy (the four with health checks); worker, scheduler and storage running |
+| Site | `/` renders; `/api/health` ok (database 2 ms, storage s3); the public list answers 200 in 12 ms; SPA deep links 200 |
+| Protection | admin API unsigned 401; cross-origin write 403; unknown route 404; `/.env` 404; anonymous session `user: null` |
+| Redis / worker / scheduler | PONG; worker heartbeat 1 s, queue unchanged (1 held, 0 failed); scheduler ran its job (5 ms) |
+| Screens (read-only, no sign-in) | home, Super Admin sign-in, a conference page and its sign-in at 390 and 1440 px: rendered, no overflow, 0 script errors |
+| New code active | lazy router present; config cache 0600 www-data; no compiler in the image |
+| Backup after | `backups\20261209-194538`: OK (verified the live data after the release and the fixed file check) |
+| Not done on live | no benchmarks; no sign-in with real accounts (that would write audit and rate-limit entries); Prometheus/Grafana are not run for the live copy (they were not before either) |
+
+The original plan follows.
 
 | Step | Action |
 |---|---|
@@ -91,8 +110,13 @@ site** (Vercel frontend + Render Node API). The old Node `server/` now has 8 npm
 | 10. Downtime | none expected for API requests (copies are replaced one set after the other); a few seconds while the gateway restarts; the email worker stops gracefully (finishes its current message) |
 | 11. After the release | the same health checks, then the next day `status-live.bat` (13:00 backup OK) |
 
-Also waiting for approval: re-register the auto-start task with the retry (`powershell -File
-scripts\install-live-autostart.ps1`). It is only active after that.
+**Auto-start (approved and done 2026-12-09):** `ConferenceCMS-DockerLive` was re-registered with the installer:
+`wscript.exe //B //NoLogo scripts\launch-hidden.vbs live-autostart.ps1`, at sign-in + 1 minute, 3 restarts 2 minutes
+apart, one instance, 15-minute limit, normal user rights. One run started by hand: result 0 after 12 s, log
+`autostart.log` "attempt ended, exit code 0", same 8 container IDs before and after (nothing restarted).
+`ConferenceCMS-XamppMonitor` stays disabled, and `ConferenceCMS-LiveBackup` (daily 13:00) is unchanged.
+**Not yet observed:** a real sign-in after a restart or after sleep (it needs a Windows restart, which you did not
+approve). Check after the next restart: `autostart.log` should end with "attempt ended, exit code 0".
 
 ## 5. Production readiness (public use)
 
