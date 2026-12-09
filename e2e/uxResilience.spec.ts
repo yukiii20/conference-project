@@ -62,7 +62,9 @@ test('an ended session: one notice with a way to sign in, and the page stays as 
   await expect(notice).toHaveCount(0)
 })
 
-test('a paper upload shows real progress, then confirms', async ({ page }) => {
+test('a paper upload shows real progress, then confirms', async ({ page, browserName }) => {
+  // The slow connection is simulated through the Chrome DevTools Protocol, which only Chromium has.
+  test.skip(browserName !== 'chromium', 'network throttling needs a Chromium CDP session')
   await signIn(page, FIXTURE.authorEmail, 'author')
   const conference = (await (await page.request.get(`/api/conferences/${FIXTURE.conferenceSlug}`)).json()).conference.id
   const form = await (await page.request.get(`/api/conferences/${conference}/author-form`)).json()

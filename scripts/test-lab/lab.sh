@@ -166,18 +166,22 @@ e2e_docker(){
     case "$LAB_COMPOSE_EXTRA" in *live.yaml) echo "Refusing: LAB_COMPOSE_EXTRA must not be the live copy's file."; return 1;; esac
     dc+=(-f "$(cygpath -m "$LAB_COMPOSE_EXTRA")")
   fi
+  # LAB_PW_ARGS: extra Playwright arguments, e.g. "--config playwright.crossbrowser.config.ts --project firefox";
+  # LAB_RUN_TAG: keeps that run's passed list, results and logs apart (e.g. "firefox").
+  local tag="${LAB_RUN_TAG:+-$LAB_RUN_TAG}"; local passed="$LAB/e2e-docker${tag}-passed.txt" results="$LAB/e2e-docker${tag}-results.txt"
   for p in 4300 5273; do stop_port $p; done
-  "${dc[@]}" up -d --no-build >/dev/null 2>&1; touch "$LAB/e2e-docker-passed.txt"
+  "${dc[@]}" up -d --no-build >/dev/null 2>&1; touch "$passed"
   sed 's/DEFINER=`[^`]*`@`[^`]*`/DEFINER=`cms_scale_owner`@`localhost`/' "$LAB/verify.sql" > "$LAB/docker-seed.sql"
   local spec name left=${1:-99}; for spec in "$ROOT"/e2e/*.spec.ts; do
-    name="$(basename "$spec" .spec.ts)"; grep -qx "$name" "$LAB/e2e-docker-passed.txt" && continue
+    name="$(basename "$spec" .spec.ts)"; grep -qx "$name" "$passed" && continue
     [ "$left" -gt 0 ] || break; left=$((left - 1))
     "${dc[@]}" exec -T mysql sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -uroot conference_cms_scale' < "$LAB/docker-seed.sql"
     wait_http http://localhost:5273/api/conferences/e2e-conf || return 1
-    (cd "$ROOT" && npx playwright test --workers=1 --reporter=list --output "$(cygpath -m "$LAB/pw/docker-$name")" "\b$name\.spec\.ts") > "$LAB/logs/docker-e2e-$name.log" 2>&1
-    local rc=$?; [ $rc = 0 ] && echo "$name" >> "$LAB/e2e-docker-passed.txt"
-    echo "$([ $rc = 0 ] && echo PASS || echo FAIL) $name:$(grep -E '^ +[0-9]+ (passed|failed|flaky|did not run|skipped)' "$LAB/logs/docker-e2e-$name.log" | tr -s ' 
-' ' ')" | tee -a "$LAB/e2e-docker-results.txt"
+    # LAB_PW_ARGS is split into separate arguments on purpose.
+    (cd "$ROOT" && npx playwright test ${LAB_PW_ARGS:-} --workers=1 --reporter=list --output "$(cygpath -m "$LAB/pw/docker${tag}-$name")" "\b$name\.spec\.ts") > "$LAB/logs/docker-e2e${tag}-$name.log" 2>&1
+    local rc=$?; [ $rc = 0 ] && echo "$name" >> "$passed"
+    echo "$([ $rc = 0 ] && echo PASS || echo FAIL) $name:$(grep -E '^ +[0-9]+ (passed|failed|flaky|did not run|skipped)' "$LAB/logs/docker-e2e${tag}-$name.log" | tr -s '
+' ' ')" | tee -a "$results"
   done
   unset CMS_PORT CMS_MODE CMS_TEST_SERVER; "${dc[@]}" up -d --no-build >/dev/null 2>&1   # back to its normal port with rate limits on
 }

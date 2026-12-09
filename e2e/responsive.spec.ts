@@ -63,14 +63,19 @@ async function signInAdmin(page: Page) {
  * checks `aria-expanded` rather than clicking blindly).
  */
 async function openMobileNavIfPresent(page: Page) {
-  // PortalPage's toggle is `md:hidden` (src/pages/PortalPage.tsx) - at >=768px
-  // it never renders at all, so don't wait for it (the caller also runs this
-  // at the 768/1024/1440px widths, where waiting out a real timeout for an
-  // element that structurally never exists would blow the test timeout).
+  // The toggle is `md:hidden` - at >=768px it is normally absent, so don't wait for it (the caller also
+  // runs this at the 768/1024/1440px widths, where waiting out a timeout would blow the test timeout).
   const width = page.viewportSize()?.width ?? 0
-  if (width >= 768) return
-
   const menuButton = page.getByRole('button', { name: 'menu' }).first()
+  if (width >= 768) {
+    // Usually no toggle here. But where scrollbars take room (Playwright's WebKit on Windows), a long page at
+    // exactly 768 px is 760 px wide for CSS, so the mobile layout and its toggle appear: use it if it is there.
+    // Exact name: only AppShell's closed drawer toggle ("Menu"), never another button with "menu" in its name.
+    const toggle = page.getByRole('button', { name: 'Menu', exact: true })
+    if (await toggle.isVisible()) await toggle.click()
+    return
+  }
+
   // Lazy-loaded routes (convenor/manager/portal/super-admin, see src/App.tsx)
   // show a brief Suspense fallback with no nav chrome at all before the real
   // page mounts - wait for the button rather than taking an instant snapshot,

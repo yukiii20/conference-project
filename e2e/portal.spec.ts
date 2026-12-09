@@ -63,6 +63,8 @@ async function sidebarLabels(page: Page, mobile: boolean): Promise<string[]> {
   if (mobile) await page.getByRole('button', { name: 'Menu' }).click()
   // Only the navigation list: the sidebar's brand link goes back to the public home page.
   const links = page.locator(SIDEBAR).locator('nav').getByRole('link')
+  // The links come from the session request; count() does not wait, so wait for the first one (WebKit read 0).
+  await links.first().waitFor()
   const count = await links.count()
   const labels: string[] = []
   for (let i = 0; i < count; i++) labels.push((await links.nth(i).innerText()).trim())
