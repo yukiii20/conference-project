@@ -1,4 +1,4 @@
-# Remaining tasks (2026-12-06, email system verified; Docker cutover prepared, not done)
+# Remaining tasks (updated 2026-12-09; final optimization in section 7)
 
 > Public IP addresses in this file are masked with documentation examples (198.51.100.x, 2001:db8::); `email-live.bat` shows the real one.
 
@@ -66,4 +66,21 @@ since 2026-12-08 14:58 (backup `live\backups\20261208-145411`). Your decisions, 
 4. Restrict `root@'%'` to localhost at the next privilege change (F8).
 5. Rebuild the university DOCX/PDF from the updated Markdown (`docs/university-submission/_tools/build-docs.mjs`,
    then `convert-word.ps1`); that folder is still untracked.
-6. The branch is 3 commits ahead of `origin/php-backend`; push only when you approve.
+6. (Pushed since; see section 7 for the current local commits.)
+
+
+## 7. Final optimization (2026-12-09): your decisions
+
+Everything is in `FINAL_SYSTEM_OPTIMIZATION_REPORT.md`. The live CMS still runs the a6eaadd image.
+1. **Release to live** (section 4 of the report): backup, then `scripts\scalable.ps1 -Live update`; rollback with
+   `-Live rollback`. About a third less CPU per request; p95 at 250 users 234–385 → 48–59 ms (test copy).
+2. **Re-register the auto-start task** with the retry: `powershell -File scripts\install-live-autostart.ps1`. On
+   2026-12-09 the task was killed one second after sign-in, the CMS stayed down and the 13:00 backup failed.
+3. **Push** `php-backend` (11 local commits plus reports; fast-forward, no force). This fixes the failing GitHub check.
+4. **GitHub default branch → php-backend**, tag `node-final` on main; do not merge into `main` while Vercel and Render
+   deploy it (report section 3).
+5. Old Node service on Render: `server/` now has 8 npm advisories (2 high). Switch it off, or keep it as is.
+6. Accessibility: role-chip contrast 4.28:1 (brand colour); unsaved-changes warning outside the convenor area.
+7. Optional: install Firefox/WebKit for Playwright (download about 200 MB); merge the two connection SETs.
+8. Check on 2026-12-10 after 13:00 that `status-live.bat` shows the backup as OK (first run with the retention fix).
+Items 6.1–6.5 above are still open.

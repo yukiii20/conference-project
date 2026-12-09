@@ -21,15 +21,30 @@ Status words: **Done** (implemented and verified) · **Verified (earlier evidenc
 | 6 | Docker image | Done (test copy) | No compiler/-dev headers at runtime, 1.07 → 1.01 GB, Trivy 0 fixable HIGH/CRITICAL; entrypoint verified with backup tar and stdin scripts | f6e4723 |
 | 7 | Nginx | Done (reviewed, no change) | No unsafe retries (GET/HEAD only), token-safe logs, loopback ports, immutable assets, FPM status unpublished; failover verified by scalable-test | – |
 | 8 | Frontend performance | Done (measured, no change) | Initial load 6 files 533 kB / 146 kB gz; ZXing (125 kB gz), Recharts (109 kB gz), docx-preview (47 kB gz) already lazy; 57 files 658 kB gz total | – |
+| 4 | Database | Done (earlier 2026-12-08, re-verified) | counts 71 tables / 148 FKs / 14 triggers / 292 indexes on the test copy; 0 deadlocks; decisions F5/F6/F8/P1 still owner's | – |
+| 5 | Redis | Done (earlier, no change) | caching off by measurement (LOAD_TEST_REPORT.md); rate-limit keys `rl:*` only | – |
+| 9–11, 13, 31 | UI/UX, states, tables | Done | uxResilience and usabilityAudit specs pass; no visual change; FINAL_UI_UX_REPORT.md | – |
 | 12 | Error handling (client) | Done (verified, no change) | src/lib/api.ts: writes never retried or timed out, reads 30 s timeout, write-generation cache guard, 401 event, 502/503/504 message | – |
-| 15/16 | Security, isolation | Done (test copy, candidate) | security-probe 38/38 | – |
+| 14 | Responsive, accessibility | Done | responsive 54/54 incl. 360/1920; axe 25 → 18 (bell fixed; rest owner decisions) | 98c5cf5, e51d75a |
+| 15/16 | Security, isolation | Done (test copy, candidate) | security-probe 38/38; lifecycle role boundaries 75/75; npm audit: Node reference 8 (2 high) | – |
+| 17 | Files | Done (review + tests) | public images re-encoded by GD, no SVG; private files 401/403; nginx runs only index.php | – |
+| 18 | Email | Done (test copy, candidate) | invite 6/6, email-verify 111/111 (429 test-order issue fixed, 546ee22); daily cap holds the queue as designed | 546ee22 |
+| 19 | Concurrency | Done | race 1 ok/19 conflict, 20 unique consecutive, 0 deadlocks; scalable-test races | – |
+| 20 | Lifecycle | Done | scripts/lifecycle-check.mjs 75/75 twice | b4c7f5b |
+| 21 | Load | Done (10–250) / not executed (500, owner) | FINAL_PERFORMANCE_REPORT.md | – |
 | 22 | Resilience | Done (test copy, candidate) | scalable-test: replica kill 331/0, Redis down, MySQL down → 503 and recovery in 1 s, all passed | – |
-| 23 | Backups | Partial | Retention bug fixed (6149314); today's failed run explained (Docker down) | 6149314 |
-| 26 | GitHub checks | Done locally (push pending approval) | Deterministic failure: compose step lacked CMS_PORT (1560ed9); Trivy fragility removed (f6e4723); full image job passes on candidate | 1560ed9 |
+| 23 | Backups | Done (test copy) / live next run | Retention fix (6149314); test-copy backup + restore 23 s, all counts identical | 6149314 |
+| 24 | Monitoring | Done (test copy) | 6/6 targets up, 27/27 expressions with data; alert recommendations in FINAL_SYSTEM_AUDIT.md | – |
+| 25 | Code quality | Done (targeted) | no dead-code removals without need; Node reference kept | – |
+| 26 | GitHub checks | Done locally (push pending approval) | GitHub log confirms: step "Compose files are valid", CMS_PORT missing (run 48056623424); fixed 1560ed9; Trivy fragility removed (f6e4723) | 1560ed9 |
 | 27 | Public repo privacy | Done (tracked tree) | No key/token/private-key shapes; one bcrypt = timing-equaliser constant; history: GIT_HISTORY_AUDIT.md | – |
-| 28 | Daily operation | Partial | Autostart retry prepared and verified with stubs (f7e5b10); re-registering the task needs approval | f7e5b10 |
-| 29 | Regression | Done for this batch | PHPUnit 93/93; route inventory 368/368+6; probe 38/38; scalable-test pass; browser 22/22 specs (124 tests, 1 worker, Docker test copy, candidate image) | – |
-| other | | Not started | | |
+| 28 | Daily operation | Prepared | Autostart retry verified with stubs (f7e5b10); re-registering the task needs approval | f7e5b10 |
+| 29 | Regression | Done | FINAL_TEST_REPORT.md; Firefox/WebKit not installed (not executed) | – |
+| 30 | Comparison | Done | FINAL_PERFORMANCE_REPORT.md | – |
+| 32 | Production readiness | Done (assessment) | not ready for public use; mandatory list in report §5 | – |
+| 33 | Documentation | Done | FINAL_* reports, REMAINING_TASKS.md §7; university folder: addendum files (untracked, not committed) | – |
+| 34 | Release plan | Done, awaiting approval | FINAL_SYSTEM_OPTIMIZATION_REPORT.md §4 | – |
+| 35 | Final report | Done | FINAL_SYSTEM_OPTIMIZATION_REPORT.md | – |
 
 ## Phase 0: recover project state
 
@@ -131,13 +146,18 @@ Comparable with LOAD_TEST_REPORT.md (2 copies, 250 users: 356/s, p95 459 ms). Bo
 
 ## Next exact action
 
-Owner approval 2026-12-09 covers isolated testing (10–250 users, sequential tests, one browser worker). Still needs
-approval: candidate on live, operational MySQL restart, scheduled-task changes, pushing.
+All 35 phases have a status above. Waiting for the owner (REMAINING_TASKS.md §7):
+1. Approve the live release (FINAL_SYSTEM_OPTIMIZATION_REPORT.md §4): backup-live.bat, then
+   `scripts\scalable.ps1 -Live update`; verify; rollback with `-Live rollback`.
+2. Approve re-registering the autostart task (`scripts\install-live-autostart.ps1`).
+3. Approve the push of php-backend, then the default-branch change (report §3).
 
-1. Phase 17/18/19/20: uploads (types, execution), email (worker, quota, links), concurrency race, lifecycle e2e.
-2. Phase 9–14/31: a11y audit (scripts/ui-ux/a11y-audit.mjs) on the candidate; compare with docs/images/ui-ux.
-3. Phase 23: restore test of a test-copy backup; Phase 24: monitoring profile check if memory allows.
-4. Reports (Phase 33) and release plan (Phase 34).
-
-The test copy runs `conference-cms:candidate` (override: scratchpad `candidate.override.yaml`; a plain
-`start-scalable.bat` returns it to `:local`). Live runs `conference-cms:local` (a6eaadd code), unchanged.
+Test copy state: runs `conference-cms:candidate` and `conference-cms-gateway:candidate` through a scratch override:
+```yaml
+services:
+  app: { image: "conference-cms:candidate" }
+  worker: { image: "conference-cms:candidate" }
+  scheduler: { image: "conference-cms:candidate" }
+  gateway: { image: "conference-cms-gateway:candidate" }
+```
+A plain `start-scalable.bat` returns it to `:local`. Live runs `conference-cms:local` (a6eaadd code), unchanged.
