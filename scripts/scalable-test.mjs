@@ -9,7 +9,11 @@ const password = 'Str0ng!Pass1', slug = 'e2e-conf', HOME = path.join(process.env
 const setting = (k, d) => readFileSync(path.join(HOME, 'scalable.env'), 'utf8').match(new RegExp(`^${k}=(.*)$`, 'm'))?.[1].trim() || d
 const BASE = `http://localhost:${setting('CMS_PORT', '8090')}`, MAIL = `http://localhost:${setting('MAIL_PORT', '8026')}`
 const bin = 'C:\\Program Files\\Docker\\Docker\\resources\\bin', env = { ...process.env, PATH: `${bin};${process.env.PATH}` }, docker = `${bin}\\docker.exe`
-const compose = ['compose', '-p', 'cms-scalable', '--env-file', path.join(HOME, 'scalable.env'), '-f', fileURLToPath(new URL('../deploy/scalable/compose.yaml', import.meta.url))]
+// LAB_COMPOSE_EXTRA: an extra compose file for the test copy (e.g. a candidate image), as in scripts/test-lab/lab.sh;
+// without it, the restarts below would bring the copies back on the default image.
+const EXTRA = process.env.LAB_COMPOSE_EXTRA || ''
+if (/live\.yaml$/i.test(EXTRA)) { console.log('Refusing: LAB_COMPOSE_EXTRA must not be the live copy\'s file.'); process.exit(2) }
+const compose = ['compose', '-p', 'cms-scalable', '--env-file', path.join(HOME, 'scalable.env'), '-f', fileURLToPath(new URL('../deploy/scalable/compose.yaml', import.meta.url)), ...(EXTRA ? ['-f', EXTRA] : [])]
 const dc = (...a) => execFileSync(docker, [...compose, ...a], { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
 const dcAsync = (...a) => new Promise((r) => execFile(docker, [...compose, ...a], { env }, (e, out) => r(String(out))))
 const secret = (k) => readFileSync(path.join(HOME, 'scalable.env'), 'utf8').match(new RegExp(`^${k}=(.*)$`, 'm'))[1].trim()

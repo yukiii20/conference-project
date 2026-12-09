@@ -78,8 +78,9 @@ const noOrigin = await fetch(`${BASE}/api/auth/profile`, { method: 'PATCH', head
 check('cross-site state change without Origin is refused (Fetch Metadata)', noOrigin.status === 403, `HTTP ${noOrigin.status}`)
 
 // Mass assignment
-const before = (await convenor.req('GET', '/api/auth/me')).json
-const ma = await convenor.req('PATCH', '/api/auth/profile', { full_name: before?.user?.full_name ?? 'E2E Convenor', email: 'hijack@example.com', status: 'suspended', is_super_admin: true, role: 'super_admin', password_hash: 'x' })
+// A fixed, valid name: echoing the current one failed validation whenever the browser-test seed was loaded, because
+// its "E2E Convenor" contains a digit, which the name rule refuses (400 before mass assignment could be tested).
+const ma = await convenor.req('PATCH', '/api/auth/profile', { full_name: 'Probe Convenor', email: 'hijack@example.com', status: 'suspended', is_super_admin: true, role: 'super_admin', password_hash: 'x' })
 const after = (await convenor.req('GET', '/api/auth/me')).json
 check('profile update ignores email, status, role and password fields', ma.status === 200 && after?.user?.email === 'e2e-convenor@example.com' && !JSON.stringify(after?.roles ?? []).includes('super_admin'), `HTTP ${ma.status}`)
 
