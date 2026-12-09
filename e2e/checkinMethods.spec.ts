@@ -31,7 +31,7 @@ async function signUpAndRegister(page: Page, fullName: string): Promise<{ email:
   const email = `e2e-checkin-${Date.now()}-${randomLetters(4)}@example.com`
 
   await page.goto(`/c/${FIXTURE.conferenceSlug}/signup`)
-  await page.getByRole('button', { name: 'Author', exact: true }).click()
+  await page.getByRole('button', { name: /^Author\b/ }).click()
   await page.getByRole('button', { name: 'Continue' }).click()
   await page.locator('#su-full_name').fill(fullName)
   await page.locator('#su-email').fill(email)

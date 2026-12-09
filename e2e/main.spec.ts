@@ -89,7 +89,7 @@ test.describe('author sign-up -> convenor approval -> author login', () => {
     const errors = trackConsoleErrors(page)
     await page.goto(`/c/${FIXTURE.conferenceSlug}/signup`)
 
-    await page.getByRole('button', { name: 'Author', exact: true }).click()
+    await page.getByRole('button', { name: /^Author\b/ }).click()
     await page.getByRole('button', { name: 'Continue' }).click()
 
     await page.locator('#su-full_name').fill('Test Author')
@@ -187,7 +187,7 @@ test.describe('authorization boundaries', () => {
   test('an author visiting /convenor is redirected away, not shown the page', async ({ page }) => {
     const authorEmail = `e2e-blocked-${Date.now()}@example.com`
     await page.goto(`/c/${FIXTURE.conferenceSlug}/signup`)
-    await page.getByRole('button', { name: 'Author', exact: true }).click()
+    await page.getByRole('button', { name: /^Author\b/ }).click()
     await page.getByRole('button', { name: 'Continue' }).click()
     await page.locator('#su-full_name').fill('Blocked Author')
     await page.locator('#su-email').fill(authorEmail)

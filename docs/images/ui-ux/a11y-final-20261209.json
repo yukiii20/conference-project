@@ -1,12 +1,5 @@
 {
  "byRule": {
-  "label-content-name-mismatch": {
-   "impact": "serious",
-   "help": "Elements must have their visible text as part of their accessible name",
-   "pages": 1,
-   "nodes": 6,
-   "sample": ".sm\\:col-span-2 :: Text inside the element is not included in the accessible name"
-  },
   "color-contrast": {
    "impact": "serious",
    "help": "Elements must meet minimum color contrast ratio thresholds",
@@ -16,15 +9,6 @@
   }
  },
  "all": [
-  {
-   "who": "visitor",
-   "url": "/c/e2e-conf/signup",
-   "id": "label-content-name-mismatch",
-   "impact": "serious",
-   "help": "Elements must have their visible text as part of their accessible name",
-   "nodes": 6,
-   "sample": ".sm\\:col-span-2 :: Text inside the element is not included in the accessible name"
-  },
   {
    "who": "convenor",
    "url": "/convenor/dashboard",

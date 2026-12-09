@@ -150,7 +150,7 @@ test('author registers to attend from My ticket, staff checks them in, convenor 
   const fullName = `Portal Cert Author ${randomLetters(8)}`
 
   await page.goto(`/c/${FIXTURE.conferenceSlug}/signup`)
-  await page.getByRole('button', { name: 'Author', exact: true }).click()
+  await page.getByRole('button', { name: /^Author\b/ }).click()
   await page.getByRole('button', { name: 'Continue' }).click()
   await page.locator('#su-full_name').fill(fullName)
   await page.locator('#su-email').fill(email)

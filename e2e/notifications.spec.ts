@@ -26,7 +26,7 @@ test('role approval notifies the author (bell badge + dropdown) and shows up in 
 
   // 1. Sign up a fresh author.
   await page.goto(`/c/${FIXTURE.conferenceSlug}/signup`)
-  await page.getByRole('button', { name: 'Author', exact: true }).click()
+  await page.getByRole('button', { name: /^Author\b/ }).click()
   await page.getByRole('button', { name: 'Continue' }).click()
   await page.locator('#su-full_name').fill('Notif Author')
   await page.locator('#su-email').fill(authorEmail)
