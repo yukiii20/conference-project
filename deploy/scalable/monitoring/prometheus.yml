@@ -17,3 +17,4 @@ scrape_configs:
     static_configs: [{ targets: ["mysql-exporter:9104"] }]
   - job_name: containers
     static_configs: [{ targets: ["container-stats:9417"] }]
+rule_files: ["/etc/prometheus/alert-rules.yml"]

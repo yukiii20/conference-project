@@ -238,7 +238,7 @@ services:
     profiles: [monitoring]
     image: prom/prometheus:latest
     command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=7d", "--storage.tsdb.retention.size=1GB"]
-    volumes: ["./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro", "prometheus-data:/prometheus"]
+    volumes: ["./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro", "./monitoring/alert-rules.yml:/etc/prometheus/alert-rules.yml:ro", "prometheus-data:/prometheus"]
     networks: [private]
     restart: unless-stopped
     mem_limit: 256m

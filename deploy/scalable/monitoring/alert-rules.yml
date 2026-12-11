@@ -1,0 +1,79 @@
+# Alert rules for the optional monitoring profile (Prometheus). Thresholds come from measured behaviour
+# (FINAL_PERFORMANCE_REPORT.md: p95 34–59 ms and 0 % errors at 100–250 simulated users; idle memory per PHP copy ~40 MiB
+# of a 640 MiB limit). They show in Prometheus' Alerts page and in Grafana; nothing sends a message until a
+# notification channel is chosen (MONITORING_AND_ALERTING.md). Worker, scheduler, email queue, backups and disk are
+# not Prometheus metrics here: see the same document for how those are watched.
+groups:
+  - name: cms
+    rules:
+      - alert: AppCopiesDown
+        expr: sum(up{job="php"}) == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations: { summary: "No application copy answers (site down)" }
+      - alert: AppCopyMissing
+        expr: count(up{job="php"} == 1) < 2
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "Only {{ $value }} application copy answers (2 expected)" }
+      - alert: ServerErrors
+        # Only with real traffic (≥ 0.2 requests/s), so one failing request at night does not page anyone.
+        expr: (sum(rate(cms_http_response_count_total{status=~"5.."}[5m])) / sum(rate(cms_http_response_count_total[5m]))) > 0.02 and sum(rate(cms_http_response_count_total[5m])) > 0.2
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "More than 2 % of requests fail with 5xx" }
+      - alert: ServerErrorsHigh
+        expr: (sum(rate(cms_http_response_count_total{status=~"5.."}[5m])) / sum(rate(cms_http_response_count_total[5m]))) > 0.10 and sum(rate(cms_http_response_count_total[5m])) > 0.2
+        for: 5m
+        labels: { severity: critical }
+        annotations: { summary: "More than 10 % of requests fail with 5xx" }
+      - alert: SlowResponses
+        expr: histogram_quantile(0.95, sum by (le) (rate(cms_http_response_time_seconds_hist_bucket[5m]))) > 0.5 and sum(rate(cms_http_response_count_total[5m])) > 0.2
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: "p95 response time above 0.5 s (normal: under 0.06 s)" }
+      - alert: SlowResponsesHigh
+        expr: histogram_quantile(0.95, sum by (le) (rate(cms_http_response_time_seconds_hist_bucket[5m]))) > 2 and sum(rate(cms_http_response_count_total[5m])) > 0.2
+        for: 5m
+        labels: { severity: critical }
+        annotations: { summary: "p95 response time above 2 s" }
+      - alert: PhpQueueing
+        expr: max(phpfpm_listen_queue) > 0
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "Requests wait for a free PHP process (all busy for 5 min): more copies or CPU needed" }
+      - alert: ContainerMemoryHigh
+        expr: max by (name) (container_memory_working_set_bytes / container_spec_memory_limit_bytes) > 0.9 and max by (name) (container_spec_memory_limit_bytes) > 0
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: "{{ $labels.name }} uses more than 90 % of its memory limit" }
+      - alert: DatabaseDown
+        expr: mysql_up == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations: { summary: "MySQL does not answer" }
+      - alert: DatabaseConnectionsHigh
+        expr: mysql_global_status_threads_connected / mysql_global_variables_max_connections > 0.8
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: "MySQL uses more than 80 % of its connections" }
+      - alert: DatabaseSlowQueries
+        expr: rate(mysql_global_status_slow_queries[15m]) > 0.1
+        for: 15m
+        labels: { severity: warning }
+        annotations: { summary: "More than 6 slow queries (> 0.5 s) a minute" }
+      - alert: DatabaseLockWaits
+        expr: rate(mysql_global_status_innodb_row_lock_waits[5m]) > 1
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: "Frequent row-lock waits" }
+      - alert: RedisDown
+        expr: redis_up == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations: { summary: "Redis does not answer (sign-in limits fall back; check the app logs)" }
+      - alert: MonitoringTargetDown
+        expr: up{job=~"mysql|redis|containers|web"} == 0
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "Monitoring cannot read {{ $labels.job }}" }
