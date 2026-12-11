@@ -53,7 +53,7 @@ The rules are evaluated and visible in Prometheus (Alerts) and Grafana; **no not
 | Disk | Windows | cron `df` > 80 % → Healthchecks `/fail` |
 | Site down | — | UptimeRobot / Better Stack on `https://<domain>/api/health` |
 
-## 4. Least-privilege accounts for monitoring (proposal; nothing created on live)
+## 4. Least-privilege accounts for monitoring (active on live since 2026-12-11)
 
 - **Exporter:** `scripts\db-hardening.ps1 -Live monitor-account -Apply` creates an account with only `PROCESS,
   REPLICATION CLIENT` and at most 3 connections — enough for the default collectors (global status/variables, InnoDB
@@ -71,3 +71,12 @@ The rules are evaluated and visible in Prometheus (Alerts) and Grafana; **no not
 `promtool check rules` and `check config`: SUCCESS (14 rules). The dashboard (24 panels) and 27 expressions were
 verified on the test copy on 2026-12-09 (FINAL_TEST_REPORT.md). The rules were **not** seen firing (that needs a
 running stack and induced faults); first check when monitoring is next started: Prometheus → Alerts shows 14 inactive.
+
+## 6. Status 2026-12-11 evening
+
+Live: `cms_local_monitor` (exporter) and `cms_local_grafana` (email panels, column-limited) created in the maintenance
+window; `live.env` holds their credentials. Starting monitoring on live without them is refused (no silent fallback to
+the application account). Verified on live by SQL (6/6 panel queries, private columns and UPDATE denied; exporter reads
+status, no database access) and end to end on the test copy (Grafana data source healthy as the restricted account;
+Prometheus targets up; 14 rules ok; RedisDown fired on an induced outage and cleared). Not started on live today
+(≈ 1 GB memory); first "Open Grafana" will use the restricted accounts.

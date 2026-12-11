@@ -207,3 +207,15 @@ dashboard SQL queries run; recipient_email, subject, users → denied (1143/1142
 user = cms_scale_grafana, health "Database Connection OK"; Prometheus targets containers/mysql/php×2/redis/web all up;
 mysql_up 1, redis_up 1, php copies 2. **Alert rules: 14 loaded, health ok, inactive**; induced fault (test copy Redis
 stopped 100 s) → **RedisDown firing**; after restart all inactive.
+
+### Release attempt — BLOCKED (19:20–19:37)
+Pre-release full lab browser run (new frontend + patched PHP libraries together) was **stopped by the system for
+critically low memory** after 10 spec files; 6 of those had failed with "element not found within 5 s" while pages were
+still loading (no PHP errors in the API log). Two-spec diagnostic rerun: the lab itself broke (site guard found no
+seed; PHP dev server refusing connections) — no result about the code. Release **not done** (owner's rule: stop when
+verification cannot be completed). Evidence that does exist: lab 23/23 with the new frontend (pre-update PHP);
+contract 87/88 + PHPUnit 93 + routes 368 with the patched PHP. Missing: one full browser run of both together.
+
+### Database maintenance window — DONE (19:38–19:43); details in DATABASE_MAINTENANCE_GUIDE.md
+binlog ON 14 days · root@'%' gone (remote root refused) · app DELETE on 21 tables · monitor + grafana accounts ·
+counts and structure unchanged · worker, scheduler, health, protections ok · backup with binlog position OK.

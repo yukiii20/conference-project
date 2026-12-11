@@ -137,3 +137,37 @@ status, SELECT and UPDATE on application tables denied; every reversal run once 
    owner's approval), and take a fresh backup.
 Limits: the binary logs live in the same Docker volume as the database, so PITR protects against wrong changes and
 mistakes, not against losing the disk (the off-site backup is still open, REMAINING_TASKS.md §2).
+
+## Maintenance window 2026-12-11 (applied on the live copy, owner-approved)
+
+Window 19:38–19:43 (+05:45). Preconditions: identity `conference_cms_local` (only application schema), quiet (0 user
+requests in 30 min, 0 open transactions), 49.7 GB free, verified backup `backups\20261211-193928` (restore identical;
+marked KEEP.txt), configuration and grants recorded (`%LOCALAPPDATA%\ConferenceCMS\live\maintenance-20261211\before-*`),
+every reversal tested on the test copy.
+
+| Step | Command | Result |
+|---|---|---|
+| A. Binary log | `scripts\db-hardening.ps1 -Live binlog-on -Apply` | ON, ROW, `sync_binlog=1`, `innodb_flush_log_at_trx_commit=1`, `binlog_expire_logs_seconds=1209600` (14 days); MySQL recreated in 14 s; the app reconnected by itself |
+| B. Root | `… -Live root-local -Apply` | accounts `root@127.0.0.1`, `root@localhost`; root from another container refused (1045) even with the right password; health check and socket root (backups) work |
+| C. DELETE narrowing | `… -Live delete-narrow -Apply` | `cms_local_app`: DELETE on 21 tables (the ones the code deletes from), UPDATE on 70, never on `audit_logs` |
+| D. Monitoring accounts | `… -Live monitor-account -Apply` | `cms_local_monitor` (PROCESS, REPLICATION CLIENT; database access denied); `cms_local_grafana` (column SELECT on 5 email_logs + 3 platform_settings columns; 6/6 dashboard queries ok; addresses, users, UPDATE denied); credentials only in live.env |
+
+After: counts users/conferences/audit/email 4/4/18/6 (= before); 71 tables, 14 triggers, 148 foreign keys, 292 indexes
+(= before); `/`, `/api/health`, public list, sign-in page 200; admin unsigned 401; cross-origin write 403; worker
+heartbeat 12 s, queue 1 held / 0 stuck / 0 failed; scheduler jobs DONE every minute; backup `20261211-194214` OK with
+`MASTER_LOG_FILE='binlog.000001', MASTER_LOG_POS=19244` in the dump; the live binary log decodes with `mysqlbinlog`.
+Records: `maintenance-20261211\after-summary.txt`, `after-grants.txt` (no passwords).
+
+**Final accounts:** `cms_local_app@%` (application, worker, scheduler), `cms_local_owner@localhost` (locked; trigger
+definer), `cms_local_monitor@%`, `cms_local_grafana@%`, `root@localhost` (backups/restores/administration inside the
+container), `root@127.0.0.1` (MySQL health check). No `root@'%'`.
+
+**Rollback (each tested on the test copy):** `-Live binlog-off -Apply` · `-Live root-remote -Apply` · `-Live
+delete-restore -Apply` · `-Live monitor-remove -Apply`. Emergency administration: `docker exec -it cms-live-mysql-1 sh
+-c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -uroot'` (socket root, always available while the container runs).
+
+**Point-in-time recovery on live (procedure; rehearsed by scripts/test-lab/pitr-drill.sh):** take the newest daily
+backup's `MASTER_LOG_FILE/POS`; copy `binlog.*` from that file onward out of `cms-live-mysql-1`; restore the dump into a
+**separate** MySQL; replay with `mysqlbinlog --database=conference_cms_local --start-position=<POS> [--stop-datetime=…
+or --stop-position=…]` (Windows `mysqlbinlog.exe` from MySQL Server 8.0, `TZ=UTC0`); compare; copy back only what is
+needed. Binary logs live on the same volume as the data (protects against mistakes, not disk loss).

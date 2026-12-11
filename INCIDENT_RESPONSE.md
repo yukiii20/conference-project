@@ -125,8 +125,8 @@ Docker CLI (when needed): `"C:\Program Files\Docker\Docker\resources\bin\docker.
 ### 16. Data is wrong or missing (accidental deletion, bad bulk action, corruption)
 1. **Stop further damage:** ask organisers to pause; consider `stop-live.bat` if writes continue.
 2. `backup-live.bat` (keep the current state too, even if wrong).
-3. Decide with the owner: (a) correct by hand in the application; (b) once the binary log is on (approval):
-   point-in-time recovery into a **separate** MySQL first (DATABASE_MAINTENANCE_GUIDE.md "Hardening and PITR";
+3. Decide with the owner: (a) correct by hand in the application; (b) point-in-time recovery (binary log on since
+   2026-12-11) into a **separate** MySQL first (DATABASE_MAINTENANCE_GUIDE.md "Hardening and PITR";
    rehearsed by `scripts/test-lab/pitr-drill.sh`), then copy back only what is needed; (c) last resort: restore the
    last good backup with `scalable.ps1 -Live restore -Backup <folder>` — everything after that backup is lost.
 4. Verify with the organisers; record what happened.
@@ -152,6 +152,5 @@ Docker CLI (when needed): `"C:\Program Files\Docker\Docker\resources\bin\docker.
 | Situation | Data lost (RPO) | Time to recover (RTO) |
 |---|---|---|
 | Container or app failure | none | minutes (`restart-live.bat` / `-Live rollback`) |
-| Accidental change, binlog **off** (today) | since the last backup (≤ 24 h) | ~1 h (restore + checks) |
-| Accidental change, binlog on | seconds (to just before the mistake) | ~1–2 h (rehearsed steps) |
+| Accidental change (binary log **on** since 2026-12-11, 14 days) | seconds (to just before the mistake) | ~1–2 h (rehearsed steps; DATABASE_MAINTENANCE_GUIDE.md) |
 | Disk or computer failure | since the last backup **that was copied off this computer** — today none exists off-site, so potentially everything | a day (new computer, Docker, restore) |
