@@ -2,6 +2,7 @@
 ' code, so Task Scheduler sees a failure and applies the task's restart settings.
 '   wscript.exe launch-hidden.vbs                      -> cms-monitor.ps1 (task ConferenceCMS-XamppMonitor)
 '   wscript.exe launch-hidden.vbs live-autostart.ps1   -> live-autostart.ps1 (task ConferenceCMS-DockerLive)
+'   wscript.exe launch-hidden.vbs live-backup-task.ps1 -> live-backup-task.ps1 (task ConferenceCMS-LiveBackup)
 Option Explicit
 Dim shell, fso, scriptDir, target, cmd, rc
 Set shell = CreateObject("WScript.Shell")
