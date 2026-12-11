@@ -175,7 +175,8 @@ Run them in order; later steps use what earlier steps created. Each line says wh
 
 ## 7. Resetting the test environment
 
-After `uat-setup.mjs`, the owner keeps a backup called "UAT baseline" (made with `scripts\scalable.ps1 backup`).
+After `uat-setup.mjs`, the owner keeps a backup called "UAT baseline" (made with `scripts\scalable.ps1 backup`;
+current one: `%LOCALAPPDATA%\ConferenceCMS\scalable\backups\20261211-191320`, 12 accounts, marked KEEP.txt).
 To start again from the beginning: `powershell -File scripts\scalable.ps1 restore -Backup <that folder>` (asks
 first; replaces only the **test copy's** data). Tester's own copy: the same command with your own backup, or delete the
 UAT conference as Super Admin and run `uat-setup.mjs` again.

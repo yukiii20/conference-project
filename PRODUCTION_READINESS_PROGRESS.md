@@ -219,3 +219,15 @@ contract 87/88 + PHPUnit 93 + routes 368 with the patched PHP. Missing: one full
 ### Database maintenance window — DONE (19:38–19:43); details in DATABASE_MAINTENANCE_GUIDE.md
 binlog ON 14 days · root@'%' gone (remote root refused) · app DELETE on 21 tables · monitor + grafana accounts ·
 counts and structure unchanged · worker, scheduler, health, protections ok · backup with binlog position OK.
+
+### Release — still BLOCKED (19:50–20:00); push and CI done
+- Pushed `7bd3aa3..36bfab5` (15 commits, fast-forward, main untouched) after the final scan (no real addresses, public
+  IPs, keys, env values, backups, logs or university files). **GitHub Actions run 48797441101: 4/4 success** (PHP incl.
+  `composer audit`; frontend lint/types/unit/build; Node reference; production image build+start+Trivy).
+- Batched lab run (2.5 GB free): adminPortal, agenda, analytics PASS; abstractBook, audience, badges FAIL; abstractBook
+  alone FAIL again. Trace: every API call 0.5–5 s, queued on the single-threaded, opcache-less lab PHP server; the
+  page's data request was still queued at the 5 s assertion; no PHP error. All specs ran ≈ 2× slower than in the
+  morning. Likely environment (memory pressure), **not proven** → release not performed.
+- Exact next step when ≥ 4 GB are free (close VS Code/Chrome): build the candidate image and run the browser suite on
+  the Docker test copy with it (`LAB_COMPOSE_EXTRA`, multi-worker FPM + opcache like live); if 23/23 (or 22/23 plus a
+  confirmed explanation), release with `scalable.ps1 -Live update`.

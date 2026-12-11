@@ -121,3 +121,11 @@ section 8: dialog forms guarded; 13 PHP advisories patched (CI fails until pushe
 account cannot delete payments/registrations/certificates); PITR drill passed; 14 alert rules; privacy, incident and
 monitoring guides; UAT tracker + per-role instructions + `uat-admin` account. The 13:00 backup ran OK today.
 Pending because of low memory: restore the UAT test copy and run the contract suite (report part E).
+
+## 10. After the approved actions (2026-12-11 evening)
+
+Done: backup task re-registered and verified; database maintenance window (binary log 14 days, root restricted,
+DELETE narrowed, monitoring accounts); UAT environment restored (baseline 20261211-191320); pushed to GitHub, CI 4/4.
+**Not done: the release** — blocked by memory (PRODUCTION_READINESS_REPORT.md part F has the exact next step).
+Yours: real UAT (UAT_TEAM_HANDOVER.md), encrypted external drive (DISASTER_RECOVERY.md), Word/PDF conversion, public
+deployment, GitHub settings, retiring the old Node site.

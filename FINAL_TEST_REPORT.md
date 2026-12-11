@@ -37,3 +37,10 @@ copy, apart from read-only health checks. "Candidate" means the image built from
 Flaky tests: none hidden. All intermittent failures were in the test set-up (shared sign-in allowance, seed data,
 image override) and are explained above; none needed an application change. Raw outputs: the university evidence
 register E25–E34 (local, untracked).
+
+## Addendum 2026-12-11
+
+Contract 87/88 after the PHP library update (scenario 71: known Node-side deadlock). Lab Chromium 23/23 with the
+new frontend before that update; a combined run afterwards could not complete under memory pressure (PRODUCTION_READINESS_REPORT.md part F).
+WebKit and Chromium responsive 54/54 without retries. PITR drill PASS. Narrowed DELETE grants: lifecycle 75/75, browser 22/23
+(the 23rd needs the unreleased frontend). Alert rules: 14 ok, RedisDown fired on an induced outage. UAT tracker formulas verified in Excel.

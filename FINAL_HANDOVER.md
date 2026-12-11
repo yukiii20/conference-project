@@ -1,6 +1,6 @@
 # Final handover: production preparation and user acceptance testing (2026-12-11)
 
-> **Superseded on 2026-12-11 (afternoon) by PRODUCTION_READINESS_REPORT.md** for status and approvals; this file stays
+> **Superseded on 2026-12-11 by PRODUCTION_READINESS_REPORT.md (parts A–F)** for status and approvals; this file stays
 > as the morning record.
 
 Scope: close genuinely unfinished technical items, prepare UAT, prepare (not execute) the public deployment.

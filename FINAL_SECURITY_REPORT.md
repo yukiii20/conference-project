@@ -37,3 +37,10 @@ Tests were run only against the test copy and throwaway containers, with nothing
 
 No dynamic fuzzing or external penetration test was run. Authorization inside all 374 handlers was sampled by the
 suites above, not proven route by route.
+
+## Addendum 2026-12-11
+
+Applied on live (owner-approved): root@% removed (root only inside the MySQL container), application DELETE right limited
+to the 21 tables the code deletes from (payments, registrations, certificates, decisions, reviews protected), restricted
+monitoring accounts (no access to personal data), binary log for point-in-time recovery. 13 PHP advisories closed by patch
+updates (composer audit 0, CI green). Webhook reviewed: bearer secret, constant-time compare, idempotent status updates.

@@ -129,3 +129,39 @@ not published; Word/PDF not rebuilt).
    `KEEP.txt` in the new folder (new UAT baseline).
 2. Contract suite after the dependency update: `bash scripts/test-lab/lab.sh sync`, `bash scripts/test-lab/lab.sh
    reset-progress`, `bash scripts/test-lab/lab.sh contract` (expected 87/88; scenario 71 differs in the Node reference).
+
+## Part F — Outcome of the approved actions (2026-12-11 evening)
+
+| # | Item | Result |
+|---|---|---|
+| 1 | Operational release | **Not performed — blocked.** The combined browser run (new frontend + patched PHP) could not give a trustworthy result: the first run was stopped by the system for low memory; reruns at 2.3–2.5 GB free failed 3 spec files on 5 s timeouts while API calls queued for 0.5–5 s on the single-threaded lab server (no PHP errors; every spec ≈ 2× slower than in the morning). Live still runs the approved image `7602f81ef3a0`, unchanged. |
+| 2 | Patched dependencies | composer audit 0; PHPUnit 93/93; routes 368/368; **contract 87/88** (only the known Node-side deadlock in scenario 71); **GitHub Actions 4/4** incl. production image build/start and Trivy |
+| 3 | Database hardening | applied in a 5-minute window (19:38–19:43), all checks passed (DATABASE_MAINTENANCE_GUIDE.md "Maintenance window 2026-12-11") |
+| 4 | Binary log | ON, ROW, sync_binlog=1, flush at commit=1, 14 days; ≈ 1 KB of log per handful of writes today |
+| 5 | Point-in-time recovery | drill PASS on the test copy (position and time); live backups now record their log position (`binlog.000001:19244`) and the live log decodes |
+| 6 | Final privileges | app: SELECT/INSERT all, UPDATE 70 tables, DELETE 21 tables, nothing on audit_logs changes; root only `@localhost` and `@127.0.0.1` (remote root refused); owner locked; monitor: PROCESS, REPLICATION CLIENT; grafana: 8 named columns |
+| 7 | Monitoring accounts | live: SQL-verified (panels ok, private data and UPDATE denied, exporter no database access); test copy: Grafana data source healthy as the restricted account, targets up, 14 rules ok, RedisDown fired on an induced outage; live refuses to start monitoring without them |
+| 8 | Backup task | re-registered (wscript launcher, 13:00, catch-up, 2 retries); Task Scheduler run result 0, backup verified; later backups (19:39, 19:42) verified, the last one with the binary-log position |
+| 9 | Application health | 8/8 containers, health ok, routes 200, admin unsigned 401, cross-origin 403, worker heartbeat seconds old, scheduler every minute, 0 failed emails, held invitation untouched |
+| 10 | Remaining tests | UAT tracker formulas verified in Excel; contract 87/88; full combined browser run **not completed** (memory) |
+| 11 | UAT environment | restored and verified: uat-2027, 12 accounts sign in, local mail catcher, allow-list; baseline `20261211-191320` (KEEP); UAT_TEAM_HANDOVER.md |
+| 12 | GitHub commits | pushed `7bd3aa3..36bfab5` (15 commits) + the documentation commit after this report; main untouched; default branch unchanged |
+| 13 | GitHub Actions | run 48797441101 on 36bfab5: 4/4 success |
+| 14 | Privacy decisions | retention periods recommended (DATA_PRIVACY_AND_RETENTION.md §5); legal periods, privacy notice details and the Linux erasure tool remain open |
+| 15 | Daily commands | INCIDENT_RESPONSE.md "Everyday commands" |
+| 16 | Remaining | below |
+
+**Exact next step for the release** (when ≥ 4 GB are free, e.g. after closing VS Code and Chrome):
+1. `docker build -t conference-cms:candidate .` and `docker build --target gateway -t conference-cms-gateway:candidate .`
+   (never retag `:local` before the release — live restarts from it).
+2. A scratch compose file that sets `image: conference-cms:candidate` for app, worker, scheduler and
+   `conference-cms-gateway:candidate` for gateway; then `LAB_COMPOSE_EXTRA=<that file> LAB_RUN_TAG=candidate bash
+   scripts/test-lab/lab.sh e2e-docker` (multi-process PHP-FPM with opcache, like live).
+3. If 23/23 pass: `backup-live.bat`, then `powershell -File scripts\scalable.ps1 -Live update`, then the post-release
+   checks (health, containers, 401/403, worker, scheduler, chip colour, a "Discard changes?" check in a dialog).
+4. Restore the UAT baseline afterwards (e2e-docker reloads the test copy's data).
+
+**Genuinely remaining:** the release (above); real UAT by the team; an encrypted external backup drive
+(DISASTER_RECOVERY.md); academic Word/PDF conversion; future public deployment (server, domain, Brevo domain and
+webhook, off-site backups, uptime alerts, privacy notice, Linux erasure tool); GitHub repository settings and the
+default branch; retiring the old Node site.
