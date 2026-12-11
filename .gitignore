@@ -77,4 +77,5 @@ server/.migration-admin-node.mjs
 
 # Production server settings and database (deploy/vps)
 /deploy/vps/.env
+/deploy/production/*.env
 /deploy/vps/init/

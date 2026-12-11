@@ -1,0 +1,64 @@
+# Public server (Linux VPS): the SAME stack as the operational copy on this computer (deploy/scalable/compose.yaml
+# + live.yaml: nginx gateway, 2 PHP-FPM copies, email worker, scheduler, MySQL 8, Redis, S3-compatible storage),
+# plus one thing a public address needs: Caddy in front for HTTPS (automatic Let's Encrypt certificate, as in
+# deploy/vps). Nothing else is new. Prepared 2026-12-11; NOT deployed. Procedure: PUBLIC_DEPLOYMENT_PLAN.md.
+#
+#   docker compose -p cms -f deploy/scalable/compose.yaml -f deploy/scalable/live.yaml \
+#     -f deploy/production/compose.production.yaml --env-file /etc/conference-cms/production.env up -d
+# (deploy/production/cms.sh runs exactly this.)
+#
+# Network rules: only Caddy publishes ports (80, 443). The gateway's loopback port from compose.yaml is removed:
+# Docker writes its own firewall rules for published ports, which ufw does not see, so nothing else is published at
+# all. MySQL, Redis and storage stay on the "private" network, which has no internet access. The application, worker
+# and scheduler also join "internet" (live.yaml) because Brevo is reached over the internet.
+services:
+  https:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    # X-Forwarded-For is set by Caddy from the real client address (incoming values from the internet are not
+    # trusted); the gateway passes it to PHP unchanged, so TRUST_PROXY=1 below is exact.
+    command: ["caddy", "reverse-proxy", "--from", "${SITE:?the public domain, without https://}", "--to", "gateway:8080"]
+    # HTTP_PORT/HTTPS_PORT/PORT_SUFFIX only for a rehearsal on a computer where 80/443 are taken (as in deploy/vps).
+    ports: ["${HTTP_PORT:-80}:80", "${HTTPS_PORT:-443}:443", "${HTTPS_PORT:-443}:443/udp"]
+    volumes: ["caddy-data:/data", "caddy-config:/config"]
+    networks: [edge]
+    depends_on: { gateway: { condition: service_healthy } }
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    logging: { driver: json-file, options: { max-size: 5m, max-file: "2" } }
+
+  gateway:
+    ports: !reset []
+
+  app:
+    environment: &prod-env
+      NODE_ENV: production
+      APP_ENV: production
+      APP_URL: https://${SITE}${PORT_SUFFIX:-}
+      CLIENT_ORIGIN: https://${SITE}${PORT_SUFFIX:-}
+      CLIENT_ORIGINS: ""
+      TRUST_PROXY: "1"
+      # Shared by every application copy (sign-in limits must count across copies).
+      RATE_LIMIT_STORE: redis
+      EMAIL_MODE: brevo
+      EMAIL_RECIPIENTS: open
+      EMAIL_ALLOWED_RECIPIENTS: ""
+      BREVO_IP_VERSION: "4"
+  worker: { environment: *prod-env }
+  scheduler: { environment: *prod-env }
+
+  mysql:
+    environment:
+      # root only from inside the MySQL container (socket = root@localhost, used by backups; 127.0.0.1 = the health
+      # check), never root@'%' (db-hardening.ps1 root-local does the same on this computer). Read at the first start.
+      MYSQL_ROOT_HOST: 127.0.0.1
+  # MySQL otherwise unchanged. The binary log (point-in-time recovery) is switched on by MYSQL_BINLOG=log-bin=binlog in
+  # production.env, which compose.yaml reads; cms.sh sets the 14-day retention.
+
+  # The test copy's email catcher never runs on the server (live.yaml already gives it the test-only profile).
+
+volumes:
+  caddy-data: {}
+  caddy-config: {}

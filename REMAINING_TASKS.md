@@ -1,4 +1,4 @@
-# Remaining tasks (updated 2026-12-09; final optimization in section 7)
+# Remaining tasks (updated 2026-12-11; production preparation and UAT in section 8)
 
 > Public IP addresses in this file are masked with documentation examples (198.51.100.x, 2001:db8::); `email-live.bat` shows the real one.
 
@@ -78,9 +78,9 @@ auto-start task is re-registered with retries (one real run: result 0, nothing r
 **Still yours:**
 1. **2026-12-10 after 13:00:** run `status-live.bat`. "Last backup: 2026-12-10T13:0… OK …" means the first scheduled
    run with the retention and file-check fixes worked. If it says FAILED, read the end of
-   `%LOCALAPPDATA%ConferenceCMSliveackup-task.log`.
+   `%LOCALAPPDATA%\ConferenceCMS\live\backup-task.log`.
 2. **After the next restart, or a sign-in after sleep:** the end of
-   `%LOCALAPPDATA%ConferenceCMSliveautostart.log` should read "attempt ended, exit code 0". Not yet observed.
+   `%LOCALAPPDATA%\ConferenceCMS\live\autostart.log` should read "attempt ended, exit code 0". Observed 2026-12-11 09:39 (section 8).
 3. **GitHub default branch:** kept `main`. Switching is safe only after you have checked, in the Vercel project
    (Settings → Git → Production Branch) and in the Render service (Settings → Branch), that neither follows the GitHub
    default; or once the old services are switched off.
@@ -90,3 +90,26 @@ auto-start task is re-registered with retries (one real run: result 0, nothing r
 6. Unsaved-changes warning outside the convenor area (navigation behaviour; your decision).
 7. Database decisions 6.1–6.5 above (binlog/PITR, monitoring account, retention and erasure, `root@'%'`).
 8. University folder: rebuild DOCX/PDF from the Markdown when no tests are running.
+
+
+## 8. Production preparation and UAT (2026-12-11): prepared, nothing released or bought
+
+Read `FINAL_HANDOVER.md` (status, costs, checklist, approvals). Record: `PRODUCTION_PREPARATION_PROGRESS.md`.
+
+Done and verified: auto-start after a real restart (result 0); the **automatic backup was failing silently** (none
+2026-12-10, catch-up run killed) and is fixed in code, tested through the launcher; unsaved-changes warnings and
+chip contrast implemented (23/23 browser specs; WebKit and Chromium responsive 54/54 without retries); UAT conference
+and 11 accounts on the test copy (`UAT_GUIDE.md`, `UAT_FEEDBACK_TEMPLATE.md`); public deployment plan
+(`PUBLIC_DEPLOYMENT_PLAN.md`, `deploy/production/`) rehearsed here in production mode with synthetic data.
+Supersedes items 7.1, 7.2 (observed), 7.5, 7.6 above.
+
+**Yours (each needs your approval; none done):**
+1. Re-register the backup task: `powershell -ExecutionPolicy Bypass -File scripts\install-live-backup-task.ps1 -At 13:00`
+   — until then the daily backup can fail again after sign-in. A manual one was made today (`20261211-104018`).
+2. Release the new frontend to live (`scripts\scalable.ps1 -Live update`); confirm the chip colour `#806229`.
+3. Live database hardening (binlog, `root@'%'`, monitoring account, retention periods): section 6 / FINAL_HANDOVER §8.3.
+4. Send `UAT_GUIDE.md` and the template to project members; UAT passes only on their signed reports.
+5. Buy server + domain; Brevo sender domain and server key; R2/B2 bucket; uptime + heartbeat checks.
+6. Push `php-backend` (local commits since 89e56da).
+7. GitHub settings with the owner's account: branch protection, Dependabot alerts, secret scanning.
+8. Before launch: port the erasure tool to `deploy/production/cms.sh`; complete `PRIVACY_NOTICE_DRAFT.md`.

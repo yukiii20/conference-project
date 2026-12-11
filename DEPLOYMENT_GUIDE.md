@@ -77,7 +77,10 @@ server. Email queued on this computer is not copied to the server's queue unless
 ## 7. Still to do on the real server
 Load test, restore test, monitoring alerts (poll `/api/health`), and a rollback rehearsal.
 
-## 8. Public deployment plan (prepared 2026-12-06; not executed, nothing bought)
+## 8. Public deployment plan (prepared 2026-12-06; superseded 2026-12-11 by PUBLIC_DEPLOYMENT_PLAN.md)
+
+> The current plan of record, for the existing Docker stack with `deploy/production/`, is **PUBLIC_DEPLOYMENT_PLAN.md**.
+> This section is kept for reference.
 
 ### 8.1 Mandatory before real participants use it
 
