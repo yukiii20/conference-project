@@ -1,4 +1,4 @@
-# Remaining tasks (updated 2026-12-11; production preparation and UAT in section 8)
+# Remaining tasks (updated 2026-12-11 afternoon; current approvals: PRODUCTION_READINESS_REPORT.md part B)
 
 > Public IP addresses in this file are masked with documentation examples (198.51.100.x, 2001:db8::); `email-live.bat` shows the real one.
 
@@ -113,3 +113,11 @@ Supersedes items 7.1, 7.2 (observed), 7.5, 7.6 above.
 6. Push `php-backend` (local commits since 89e56da).
 7. GitHub settings with the owner's account: branch protection, Dependabot alerts, secret scanning.
 8. Before launch: port the erasure tool to `deploy/production/cms.sh`; complete `PRIVACY_NOTICE_DRAFT.md`.
+
+## 9. Readiness pass (2026-12-11 afternoon): supersedes section 8's list
+
+**Read `PRODUCTION_READINESS_REPORT.md`** (matrix, approval package in three groups, completion report). New since
+section 8: dialog forms guarded; 13 PHP advisories patched (CI fails until pushed); `delete-narrow` prepared (app
+account cannot delete payments/registrations/certificates); PITR drill passed; 14 alert rules; privacy, incident and
+monitoring guides; UAT tracker + per-role instructions + `uat-admin` account. The 13:00 backup ran OK today.
+Pending because of low memory: restore the UAT test copy and run the contract suite (report part E).

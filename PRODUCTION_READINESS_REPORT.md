@@ -1,0 +1,131 @@
+# Production readiness report (2026-12-11)
+
+Final report of the readiness pass. Step-by-step record: PRODUCTION_READINESS_PROGRESS.md (this pass) and
+PRODUCTION_PREPARATION_PROGRESS.md (the same morning). **Distinguishes done-and-verified work from preparation.**
+Nothing was released to the live copy, bought, deployed, pushed or emailed; no GitHub, Render, Vercel or Aiven
+setting was changed; no live database setting or privilege was changed.
+
+## Part A — Readiness matrix
+
+Status values: **Verified** · **Implemented, unverified** · **Ready for approval** · **Pending infrastructure** ·
+**Pending real users** · **Blocked** · **Optional**. "Blocks" = blocks *public* deployment.
+
+| Area | Status | Evidence | Remaining work | Who | Approval | Blocks |
+|---|---|---|---|---|---|---|
+| Application functionality | Verified (synthetic) | lifecycle 75/75 (E31, again today), browser 23/23 lab, contract 88 (12-09) | real-user UAT | testers | — | no |
+| Database performance | Verified | DATABASE_BENCHMARK_REPORT.md; indexes live since 12-08 | — | — | — | no |
+| Backend performance | Verified (local) | 507 req/s at 250 users, p95 48–59 ms (test copy) | measure on the real server | owner | — | no |
+| Frontend performance | Verified | FINAL_PERFORMANCE_REPORT.md | — | — | — | no |
+| UI/UX | Verified | FINAL_UI_UX_REPORT.md | UAT feedback | testers | — | no |
+| Accessibility | Ready for approval | chip 4.84:1 (cfb8ab8); axe: only that finding left | release; manual screen-reader pass | owner | release | no |
+| Unsaved-changes protection | Ready for approval | cfb8ab8, 9d84301; lab specs pass | release; raw browser Back not intercepted | owner | release | no |
+| Authentication / sessions | Verified | security probe 38/38 (E30); today: Secure/HttpOnly/SameSite cookie in production mode | — | — | — | no |
+| Authorisation, conference isolation | Verified | 75/75 role boundaries, lifecycle checks | — | — | — | no |
+| Database security (accounts) | Ready for approval | root-local, monitor account (12-09), **delete-narrow** (today, E42) | apply on live | owner | yes | no (recommended before) |
+| Data integrity | Verified | 14 triggers, 148 FKs; restore identical; PITR drill (E41) | — | — | — | no |
+| File storage | Verified (local) | backup file-by-file check; private files behind permission checks | durable storage on the server | owner | — | **yes** (server) |
+| Email delivery | Verified (local, real Brevo 12-06) | queue 0 failed; worker heartbeat | sender domain, server key, webhook | owner | yes | **yes** |
+| Background processing | Verified | worker/scheduler running; boot race recovers by itself | — | — | — | no |
+| Cross-browser | Verified (engines) | Firefox (12-09), WebKit 54/54, Chromium 54/54 no retries (E40) | real Safari/phones in UAT | testers | — | no |
+| Automated testing | Verified | vitest 155, PHPUnit 93, browser 23 specs, lifecycle 75, routes 368 | contract 88 after the dependency update (pending memory) | me/next session | — | no |
+| User acceptance testing | **Pending real users** | package ready (UAT_GUIDE, tracker, 12 accounts) | run it; UAT test copy must be restored first (§E) | testers, owner | distribute | **yes** |
+| GitHub collaboration | Implemented, unverified | TEAM_SETUP.md + onboarding checklist; CI green on pushed commits | push; owner's repo settings | owner | yes | no |
+| CI/CD | Implemented (CI) / Optional (CD) | 4 CI jobs; CI will fail on the old lock file until pushed | push; release workflow later | owner | yes | no |
+| Backup and recovery | Verified (local) / Ready for approval | 13:00 run OK today; launcher fix tested | re-register task; off-site copy | owner | yes | **yes** (off-site) |
+| Point-in-time recovery | Ready for approval | drill PASS (E41); 14-day retention justified | `binlog-on` on live | owner | yes | no (on by default on the server) |
+| Monitoring | Implemented, unverified alerts | 24 panels verified 12-09; 14 rules pass promtool | notification channel; server uptime checks | owner | — | no |
+| Alerting | Pending infrastructure | rules + plan (MONITORING_AND_ALERTING.md) | external uptime + heartbeat on the server | owner | accounts | **yes** |
+| Privacy procedures | Ready for approval (draft) | DATA_PRIVACY_AND_RETENTION.md, PRIVACY_NOTICE_DRAFT.md | legal confirmation; erasure tool on Linux | owner, institution | yes | **yes** |
+| Network security | Implemented, rehearsed | production overlay: only Caddy published; private networks | firewall on the server | owner | — | **yes** (server) |
+| Public hosting | Pending infrastructure | three tiers + providers (PUBLIC_DEPLOYMENT_PLAN.md §17–18) | buy | owner | **purchase** | **yes** |
+| HTTPS | Implemented, rehearsed (local cert) | Caddy, HSTS, https-only APP_URL | real domain + Let's Encrypt | owner | yes | **yes** |
+| Domain configuration | Pending infrastructure | §4 of the plan | buy or university subdomain | owner | **purchase** | **yes** |
+| Production deployment | Implemented, rehearsed | `deploy/production/` rehearsal (plan §14) | on Linux; Let's Encrypt; restic to S3 | owner | yes | **yes** |
+| Incident response | Implemented | INCIDENT_RESPONSE.md (18 scenarios, RPO/RTO) | — | — | — | no |
+| Dependency security | Ready for approval | composer audit 0 (8657186); npm audit 0 (frontend) | push + release | owner | yes | no |
+| Legacy Node site | Ready for decision | 8 server + 2 frontend advisories on `main` | retire after the move | owner | yes | no |
+
+## Part B — Approval package
+
+Group 1 is independent and can be approved now; group 2 is one database maintenance window; group 3 depends on
+infrastructure. Every live change below requires a fresh verified backup (`backup-live.bat`; the scripts refuse
+without one) and is reversible.
+
+| # | Exact change | Reason / benefit | Security | Performance | Downtime | Data-loss risk | Test evidence | Rollback |
+|---|---|---|---|---|---|---|---|---|
+| **1.1** | `powershell -ExecutionPolicy Bypass -File scripts\install-live-backup-task.ps1 -At 13:00` | catch-up runs after sign-in were killed (0xC000013A); adds Docker wait + 2 retries | none | none | none | none | manual run through the launcher OK (10:40); 13:00 run OK on the old action | re-run the old installer from Git (`git show 89e56da:scripts/install-live-backup-task.ps1`) |
+| **1.2** | Release: `powershell -File scripts\scalable.ps1 -Live update` (frontend: unsaved changes + dialogs + chip `#806229`; backend: patched PHP libraries) | data-loss prevention; AA contrast; 13 advisories closed | positive | none measurable | a few seconds while copies are replaced | none (no schema change) | lab 23/23 specs; vitest 155; PHPUnit 93; routes 368; audit 0 | `scalable.ps1 -Live rollback` |
+| **1.3** | Push `php-backend` (13 local commits incl. this report, fast-forward, no force) | CI otherwise fails on the old lock file; teammates and the server need the code | public repo: commits checked for secrets/addresses before push | — | — | none | `git log origin/php-backend..HEAD` | none needed (no force-push ever) |
+| **2.1** | `scripts\db-hardening.ps1 -Live binlog-on -Apply` | point-in-time recovery (RPO from 24 h to seconds) | binlogs hold data: same protection as the volume | negligible (ROW, ~55 KiB per 470 row changes) | MySQL restart 5–20 s | none | PITR drill PASS (E41), test copy runs with it since 12-09 | `binlog-off -Apply` |
+| **2.2** | `… -Live root-local -Apply` | other containers can no longer log in as MySQL root | positive | none | none | none | test copy since 12-09; self-rollback if the health login fails | `root-remote -Apply` |
+| **2.3** | `… -Live delete-narrow -Apply` | payments, registrations, certificates, decisions, reviews, users cannot be deleted by the app account | positive | none | none | none (a code path needing DELETE would fail visibly) | lifecycle 75/75; browser 22/23 (E42) | `delete-restore -Apply` (tested) |
+| **2.4** | `… -Live monitor-account -Apply` (+ column-limited Grafana account, to be scripted) | "Open Grafana" currently reads the DB with the app account | positive | none | none | none | test copy (SELECT/UPDATE refused) | `monitor-remove -Apply` |
+| **2.5** | Decide retention periods (email log 12 months, audit 24 months redaction) | privacy | positive | none | none | redaction is irreversible (backups keep old values until rotation) | report-only today | restore a backup |
+| **3.1** | Buy server (recommended Hetzner CX33 ≈ €9/month) + domain (≈ $10–15/year) or university subdomain | public access | new attack surface: plan §7 | — | — | — | rehearsal (plan §14) | cancel |
+| **3.2** | Brevo: verified sender domain, server-only key, webhook; R2/B2 bucket; UptimeRobot + Healthchecks.io | delivery, off-site backups, alerts | keys stay on the server | — | — | — | — | delete keys |
+| **3.3** | Move window (plan §12 B): stop local live, migrate, start server | go public | — | — | ~30 min announced | none if the plan is followed (local copy kept unchanged) | rehearsal | restart local live |
+| **3.4** | After the move: switch off Render + Vercel (old Node site); then decide the default branch | 10 advisories on an unused public site | positive | — | old site gone | none (main kept) | — | re-enable services |
+| **3.5** | GitHub settings: protect `main`/`php-backend`, Dependabot alerts, secret scanning | supply-chain hygiene | positive | — | — | — | — | turn off |
+| **3.6** | Off-site copy for this computer meanwhile: BitLocker external disk + `install-live-backup-task.ps1 -At 13:00 -CopyTo E:\cms-backups` | today a disk failure loses everything | positive | none | none | none | `-CopyTo` checked 12-06 | `-CopyTo` removed |
+
+## Part C — Final completion report
+
+1. **Executive summary.** The CMS runs healthily on this computer and is functionally verified with synthetic data.
+   This pass found and fixed two real problems (a silently failing backup task; forms in dialogs losing input),
+   closed 13 new library advisories, prepared stronger database permissions and point-in-time recovery (both tested),
+   and completed UAT, privacy, monitoring, incident and deployment material. It is **not** publicly deployed and
+   **not** user-acceptance tested.
+2. **Previous state.** Optimised release live since 2026-12-09 (image 7602f81ef3a0); morning pass of 12-11 (backup
+   fix, unsaved changes, UAT environment, deployment plan) committed locally.
+3. **Issues identified today.** Backup catch-up killed after sign-in; dialog forms unguarded; app account may delete
+   financial records; 13 PHP advisories (CI would fail); legacy frontend advisory on `main`; "Open Grafana" reads the DB
+   with the app account; worker logs a start-up error after reboot (self-recovering); stale lab seed (test tooling).
+4. **Resolved.** Backup launcher (prepared); dialog guard (committed); delete-narrow (prepared); PHP advisories
+   (committed); lab reseed; documentation of every remaining item.
+5. **Operational health.** 8/8 live containers healthy since the reboot, 0 restarts, no OOM; health ok; queue 1 held,
+   0 failed; logs clean except boot-time races; image = approved release; rollback images present.
+6. **Database recovery.** Daily verified backups (13:00 OK today); PITR drill PASS (position and time; ~6 s); binlog
+   off on live pending approval.
+7. **Privileges.** App never uses root; backups use root over the socket; owner account locked; root@'%' restriction
+   and delete-narrow ready.
+8. **Monitoring.** Dashboard verified; 14 alert rules valid; least-privilege accounts proposed.
+9. **Accessibility.** Chip 4.84:1 (unreleased); no other automated finding; no screen-reader test.
+10. **Unsaved changes.** Whole application incl. dialogs (unreleased); browser Back on a dirty page not intercepted.
+11. **Cross-browser.** Chromium, Firefox, WebKit (Playwright engines) pass; not real Safari/phones.
+12. **Email.** Brevo live, open recipients, safeguards intact; links follow APP_URL; webhook idempotent; nothing sent.
+13. **Backups.** See 6; no off-site copy yet (approval 3.6 / server).
+14. **Windows start-up.** Verified after a real reboot.
+15. **UAT package.** UAT_GUIDE.md, UAT_ROLE_INSTRUCTIONS.md, UAT_TRACKER.xlsx, UAT_FEEDBACK_TEMPLATE.md, 12 accounts.
+16. **Team collaboration.** TEAM_SETUP.md + checklist, CONTRIBUTING.md; not re-verified in a fresh clone (memory).
+17. **GitHub/CI.** Public; CI green on pushed commits; push pending; settings owner-only.
+18. **Legacy deployment.** `main` still deployed (Render/Vercel); 10 advisories; retire after the move.
+19–20. **Hosting and cost.** Hetzner CX33 ≈ €10–11/month all-in; alternatives €6–7 (demo) to €30–45 (growth).
+21–24. **Architecture, security, migration, release.** PUBLIC_DEPLOYMENT_PLAN.md §1–22 (rehearsed locally).
+25. **Incidents.** INCIDENT_RESPONSE.md.
+26. **Documentation updated.** See Part D.
+27. **Local commits** (not pushed): 89e56da (12-09), faab8e7, cfb8ab8, 37d43a3, 3402082, 543572c, 9d84301, 8657186, 5d39fbc,
+    acfab79, 937f5cf, edd9fb3 (+ this report).
+28. **Limitations.** Single computer, no off-site copy, ISP-changing IP for Brevo, Devanagari in PDFs, no
+    self-service data export, raw browser Back, no independent penetration test, cloud performance unmeasured.
+29. **Mandatory before public deployment.** 3.1–3.3, off-site backups with a restore test there, alerts, privacy
+    notice + Linux erasure tool, UAT passed, PHP release containing the dependency update.
+30. **Approvals.** Part B.
+
+## Part D — Documents
+
+New today: PRODUCTION_READINESS_PROGRESS.md, PRODUCTION_READINESS_REPORT.md, MONITORING_AND_ALERTING.md,
+DATA_PRIVACY_AND_RETENTION.md, INCIDENT_RESPONSE.md, UAT_ROLE_INSTRUCTIONS.md, UAT_TRACKER.xlsx (and in the morning
+UAT_GUIDE.md, UAT_FEEDBACK_TEMPLATE.md, PUBLIC_DEPLOYMENT_PLAN.md, PRIVACY_NOTICE_DRAFT.md, FINAL_HANDOVER.md).
+Updated: PUBLIC_DEPLOYMENT_PLAN.md (§17–22), TEAM_SETUP.md (§9), REMAINING_TASKS.md, university folder (Evidence
+Register E39–E42, Software Test Documentation limitations, Project Story addendum, Missing Information §9; untracked,
+not published; Word/PDF not rebuilt).
+
+## Part E — Pending because of this computer's memory (exact next actions)
+
+1. Restore the UAT test copy (the browser suite reloaded its data): `stop-scalable.bat` is already done; when ≥ 2 GB
+   are free: `powershell -File scripts\scalable.ps1 start`, then
+   `powershell -File scripts\scalable.ps1 restore -Backup %LOCALAPPDATA%\ConferenceCMS\scalable\backups\20261211-112812 -Force`,
+   then `node scripts/uat-setup.mjs` (adds uat-admin), then `powershell -File scripts\scalable.ps1 backup` and put a
+   `KEEP.txt` in the new folder (new UAT baseline).
+2. Contract suite after the dependency update: `bash scripts/test-lab/lab.sh sync`, `bash scripts/test-lab/lab.sh
+   reset-progress`, `bash scripts/test-lab/lab.sh contract` (expected 87/88; scenario 71 differs in the Node reference).

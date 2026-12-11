@@ -140,3 +140,22 @@ static SPA without that server endpoint, so likely not reachable, unverified). C
 PHP: `composer audit` found **13 advisories (4 packages, low/medium, reported 11/24–12/09)** → patch update
 (laravel 12.75→12.77, carbon 3.15.2, commonmark 2.10.12, guzzle 7.18, symfony 7.4.26): audit 0, PHPUnit 93/93,
 route inventory 368/368, php -l clean. CI would fail on the pushed lock file until this is pushed.
+
+## Phases 18–37 (17:00)
+
+- 18 Team: TEAM_SETUP.md already covers clone/branch/install/no `.env`/lab/test copy/tests; onboarding checklist added.
+  Fresh-clone install **not re-run** (memory).
+- 19 GitHub: public; 2 branches; 0 open PRs; no branch protection/rulesets; Dependabot alerts off; signed-in account
+  has push, not admin. `tick.yml` identical on both branches (calls the old Render API via secrets; green). Vercel and
+  Render follow their own dashboard branch settings; php-backend's vercel.json disables its builds, render.yaml
+  autoDeploy false. Default-branch switch: low risk, dashboards unverified → owner.
+- 21–29: PUBLIC_DEPLOYMENT_PLAN.md §17–22 (tiers, providers, secrets, release/rollback, CI/CD, capacity).
+- 30: INCIDENT_RESPONSE.md. 33: university docs updated (E39–E42, limitations, story addendum, missing info);
+  `_tools/copy_evidence.py` gained selective copying (older evidence never overwritten). 35–37: PRODUCTION_READINESS_REPORT.md.
+- Evidence copies of today's runs: project `logs/2026-12-11-*` (ignored by Git) → university E39–E42.
+- Memory: 1.2–1.4 GB free all afternoon (WSL holds ~2.4 GB); test copy restart refused by its guard.
+
+## Next exact action
+
+1. When ≥ 2 GB free: restore the UAT test copy and run the contract suite (PRODUCTION_READINESS_REPORT.md part E).
+2. Owner approvals: PRODUCTION_READINESS_REPORT.md part B (start with 1.1 backup task, 1.3 push, 1.2 release).
