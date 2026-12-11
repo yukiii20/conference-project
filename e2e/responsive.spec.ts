@@ -97,12 +97,14 @@ async function clickNavItem(page: Page, item: Locator) {
   await page.waitForLoadState('networkidle')
   const toggle = page.getByRole('button', { name: 'Menu', exact: true })
   await expect(item.or(toggle).first()).toBeVisible()
+  // A layout switch (WebKit's 768 -> 760 px) can remove an element while it is measured: give up on it after 1 s
+  // and measure again instead of waiting for the test timeout.
   const onScreenIndex = async () => {
     for (const [i, el] of (await item.all()).entries()) {
       const inView = await el.evaluate((node) => {
         const r = node.getBoundingClientRect()
         return r.width > 0 && r.height > 0 && r.right > 0 && r.left < window.innerWidth
-      })
+      }, undefined, { timeout: 1000 }).catch(() => false)
       if (inView) return i
     }
     return -1
