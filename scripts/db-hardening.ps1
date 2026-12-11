@@ -14,6 +14,8 @@
       scripts\db-hardening.ps1 [-Live] retention-report             audit and email log rows by age (read-only)
       scripts\db-hardening.ps1 [-Live] erasure-report -Email <addr> where one person's data is stored (read-only, counts)
       scripts\db-hardening.ps1 [-Live] erase-person -Email <addr> [-Apply]   erasure on request (RETENTION_AND_ERASURE.md)
+      scripts\db-hardening.ps1 [-Live] delete-narrow    [-Apply]   app account: DELETE only on the 21 tables the code deletes from
+      scripts\db-hardening.ps1 [-Live] delete-restore   [-Apply]   reversal (DELETE on every table except audit_logs, as before)
 
   Why root@'127.0.0.1' and not just dropping root@'%': MySQL's own health check logs in as root over TCP to
   127.0.0.1, which with --skip-name-resolve matches root@'%', not root@localhost. Dropping it would make MySQL
@@ -21,7 +23,7 @@
   Run a verified backup first (backup-live.bat). DATABASE_MAINTENANCE_GUIDE.md section "Hardening and PITR".
 #>
 param(
-    [Parameter(Position = 0)][ValidateSet('status', 'binlog-on', 'binlog-off', 'monitor-account', 'monitor-remove', 'root-local', 'root-remote', 'retention-report', 'erasure-report', 'erase-person')]
+    [Parameter(Position = 0)][ValidateSet('status', 'binlog-on', 'binlog-off', 'monitor-account', 'monitor-remove', 'root-local', 'root-remote', 'retention-report', 'erasure-report', 'erase-person', 'delete-narrow', 'delete-restore')]
     [string]$Action = 'status',
     [switch]$Live, [switch]$Apply, [string]$Email
 )
@@ -140,6 +142,34 @@ switch ($Action) {
             & $docker exec $Container sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -h127.0.0.1 -uroot -N -e \"SELECT 1\"' | Out-Null
             if ($LASTEXITCODE -ne 0) { Sql "RENAME USER 'root'@'127.0.0.1' TO 'root'@'%'" | Out-Null; Write-Host 'Health-check login failed; rolled back.' -ForegroundColor Red; exit 1 }
             Show-Status
+        }
+    }
+    { $_ -in 'delete-narrow', 'delete-restore' } {
+        # The only tables the application's code deletes from (grep "DELETE FROM" backend-php/app, 2026-12-11; committees
+        # and committee_members through CommitteeService::remove). Everything else (payments, registrations, certificates,
+        # decisions, reviews, submissions, users, ...) is changed by status, never deleted, so the application account
+        # does not need DELETE there; without it a bug or a stolen app password cannot destroy those records.
+        # Foreign-key cascades are not affected (they need no privilege on the child table).
+        $keep = @('agenda_items', 'announcements', 'auth_sessions', 'auth_tokens', 'bulk_emails', 'committee_members', 'committees',
+            'conference_materials', 'conference_sessions', 'conference_speakers', 'conference_supporters', 'email_templates',
+            'feedback_questions', 'platform_user_roles', 'registration_fees', 'reviewer_tracks', 'schedule_slots',
+            'session_chairs', 'session_question_votes', 'submission_authors', 'suggestions')
+        $app = "${Prefix}_app"
+        $tables = @(Sql "SELECT table_name FROM information_schema.tables WHERE table_schema = '$Db' AND table_type = 'BASE TABLE' AND table_name <> 'audit_logs' ORDER BY 1")
+        $withDelete = @(Sql "SELECT table_name FROM mysql.tables_priv WHERE Db = '$Db' AND User = '$app' AND FIND_IN_SET('Delete', Table_priv) ORDER BY 1")
+        if ($Action -eq 'delete-narrow') {
+            $revoke = @($withDelete | Where-Object { $keep -notcontains $_ })
+            Step "REVOKE DELETE on $($revoke.Count) tables from '$app'@'%' (UPDATE and every other right unchanged): $($revoke -join ', ')"
+            if ($Apply -and $revoke.Count) { Invoke-SqlFile (($revoke | ForEach-Object { "REVOKE DELETE ON ``$Db``.``$_`` FROM '$app'@'%';" }) -join "`n") | Out-Null }
+        } else {
+            $grant = @($tables | Where-Object { $withDelete -notcontains $_ })
+            Step "GRANT DELETE on $($grant.Count) tables back to '$app'@'%' (every table except audit_logs, as before)"
+            if ($Apply -and $grant.Count) { Invoke-SqlFile (($grant | ForEach-Object { "GRANT DELETE ON ``$Db``.``$_`` TO '$app'@'%';" }) -join "`n") | Out-Null }
+        }
+        if ($Apply) {
+            $now = Sql "SELECT COUNT(*) FROM mysql.tables_priv WHERE Db = '$Db' AND User = '$app' AND FIND_IN_SET('Delete', Table_priv)"
+            $upd = Sql "SELECT COUNT(*) FROM mysql.tables_priv WHERE Db = '$Db' AND User = '$app' AND FIND_IN_SET('Update', Table_priv)"
+            Write-Host "    '$app': DELETE on $now tables, UPDATE on $upd tables"
         }
     }
     'retention-report' {
