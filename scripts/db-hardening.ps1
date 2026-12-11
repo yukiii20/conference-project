@@ -7,7 +7,7 @@
       scripts\db-hardening.ps1 [-Live] status
       scripts\db-hardening.ps1 [-Live] binlog-on        [-Apply]   restart of MySQL (~10-20 s): binary log, 14 days kept
       scripts\db-hardening.ps1 [-Live] binlog-off       [-Apply]   reversal (restart)
-      scripts\db-hardening.ps1 [-Live] monitor-account  [-Apply]   <db>_monitor: PROCESS, REPLICATION CLIENT, 3 connections
+      scripts\db-hardening.ps1 [-Live] monitor-account  [-Apply]   <db>_monitor (PROCESS, REPLICATION CLIENT) + <db>_grafana (email-panel columns only)
       scripts\db-hardening.ps1 [-Live] monitor-remove   [-Apply]   reversal
       scripts\db-hardening.ps1 [-Live] root-local       [-Apply]   root@'%' -> root@'127.0.0.1' (same password and rights)
       scripts\db-hardening.ps1 [-Live] root-remote      [-Apply]   reversal
@@ -114,21 +114,41 @@ switch ($Action) {
         if ($Apply) { Remove-Setting 'MYSQL_BINLOG'; Invoke-Compose up -d --no-deps mysql; Wait-Healthy; Show-Status }
     }
     'monitor-account' {
+        # 1. The MySQL exporter: server status only, no data.
         $user = "${Prefix}_monitor"
-        if (Sql "SELECT 1 FROM mysql.user WHERE user='$user'") { Write-Host "$user exists already."; Show-Status; break }
-        Step "CREATE USER '$user'@'%' (random password, at most 3 connections); GRANT PROCESS, REPLICATION CLIENT ON *.*; no data rights"
-        Step "save DB_MONITOR_USER / DB_MONITOR_PASSWORD in $EnvFile (used by the MySQL exporter when monitoring is started)"
-        if ($Apply) {
-            $pw = New-Password
-            Sql "CREATE USER '$user'@'%' IDENTIFIED BY '$pw' WITH MAX_USER_CONNECTIONS 3; GRANT PROCESS, REPLICATION CLIENT ON *.* TO '$user'@'%';" | Out-Null
-            Set-Setting 'DB_MONITOR_USER' $user; Set-Setting 'DB_MONITOR_PASSWORD' $pw
-            Write-Host "    grants: $(Sql "SHOW GRANTS FOR '$user'@'%'")"
+        if (Sql "SELECT 1 FROM mysql.user WHERE user='$user'") { Write-Host "$user exists already." }
+        else {
+            Step "CREATE USER '$user'@'%' (random password, at most 3 connections); GRANT PROCESS, REPLICATION CLIENT ON *.*; no data rights"
+            Step "save DB_MONITOR_USER / DB_MONITOR_PASSWORD in $EnvFile (used by the MySQL exporter when monitoring is started)"
+            if ($Apply) {
+                $pw = New-Password
+                Sql "CREATE USER '$user'@'%' IDENTIFIED BY '$pw' WITH MAX_USER_CONNECTIONS 3; GRANT PROCESS, REPLICATION CLIENT ON *.* TO '$user'@'%';" | Out-Null
+                Set-Setting 'DB_MONITOR_USER' $user; Set-Setting 'DB_MONITOR_PASSWORD' $pw
+                Write-Host "    grants: $(Sql "SHOW GRANTS FOR '$user'@'%'")"
+            }
         }
+        # 2. Grafana's email panels (dashboard.json): only the columns they read — no names, addresses, subjects or
+        #    message contents. error_message is needed to tell "waiting for the email provider" from other waits.
+        $graf = "${Prefix}_grafana"
+        if (Sql "SELECT 1 FROM mysql.user WHERE user='$graf'") { Write-Host "$graf exists already." }
+        else {
+            Step "CREATE USER '$graf'@'%' (3 connections); SELECT (status, error_message, attempts, queued_at, sent_at) ON email_logs; SELECT (setting_key, setting_value, updated_at) ON platform_settings"
+            Step "save DB_GRAFANA_USER / DB_GRAFANA_PASSWORD in $EnvFile (used by Grafana's database data source)"
+            if ($Apply) {
+                $pw = New-Password
+                Sql "CREATE USER '$graf'@'%' IDENTIFIED BY '$pw' WITH MAX_USER_CONNECTIONS 3; GRANT SELECT (status, error_message, attempts, queued_at, sent_at) ON $Db.email_logs TO '$graf'@'%'; GRANT SELECT (setting_key, setting_value, updated_at) ON $Db.platform_settings TO '$graf'@'%';" | Out-Null
+                Set-Setting 'DB_GRAFANA_USER' $graf; Set-Setting 'DB_GRAFANA_PASSWORD' $pw
+                Write-Host "    grants: $((Sql "SHOW GRANTS FOR '$graf'@'%'") -join ' ; ')"
+            }
+        }
+        if ($Apply) { Write-Host '    Monitoring uses these accounts the next time it starts ("Open Grafana", or start -Monitoring).' }
     }
     'monitor-remove' {
-        $user = "${Prefix}_monitor"
-        Step "DROP USER '$user'@'%'; remove DB_MONITOR_USER / DB_MONITOR_PASSWORD (the exporter falls back to the application account)"
-        if ($Apply) { Sql "DROP USER IF EXISTS '$user'@'%'" | Out-Null; Remove-Setting 'DB_MONITOR_USER'; Remove-Setting 'DB_MONITOR_PASSWORD' }
+        Step "DROP USER '${Prefix}_monitor'@'%' and '${Prefix}_grafana'@'%'; remove their settings (monitoring falls back to the application account)"
+        if ($Apply) {
+            Sql "DROP USER IF EXISTS '${Prefix}_monitor'@'%'; DROP USER IF EXISTS '${Prefix}_grafana'@'%'" | Out-Null
+            foreach ($k in 'DB_MONITOR_USER', 'DB_MONITOR_PASSWORD', 'DB_GRAFANA_USER', 'DB_GRAFANA_PASSWORD') { Remove-Setting $k }
+        }
     }
     'root-local' {
         if (-not (Sql "SELECT 1 FROM mysql.user WHERE user='root' AND host='%'")) { Write-Host "root@'%' does not exist (already restricted?)."; Show-Status; break }

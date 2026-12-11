@@ -80,3 +80,21 @@ seen: a real Windows restart with the autostart task, and a Docker Desktop resta
 
 Real application on a new computer: `LOCAL_SETUP.md`, `DATABASE_SETUP.md`, then restore. Its settings (`backend-php\.env`,
 `.env.local-db`) contain passwords and are not in Git or in the backup: keep a copy in a password manager.
+
+## Later: an encrypted external backup drive (instructions; nothing is configured yet)
+
+Today every backup is on this computer's own disk (`%LOCALAPPDATA%\ConferenceCMS\live\backups`): **this protects
+against mistakes, not against a failed disk, theft or fire — it is not off-site protection.**
+
+1. Use a USB drive of 32 GB or more that is used only for this.
+2. Encrypt it: File Explorer → right-click the drive → **Turn on BitLocker** → "Use a password"; save the recovery key
+   to your Microsoft account or print it (keep it away from the drive). Windows 11 Pro includes BitLocker.
+3. Note its drive letter (e.g. `E:`) and keep that letter (Disk Management → Change Drive Letter if needed).
+4. Register the copy step (no administrator rights needed):
+   `powershell -ExecutionPolicy Bypass -File scripts\install-live-backup-task.ps1 -At 13:00 -CopyTo E:\cms-backups`
+   Each daily backup is then also copied to `E:\cms-backups\<date-time>` and checked file by file. If the drive is not
+   connected at 13:00, the copy is skipped and the log says so; the local backup still happens. The copy leaves out
+   `config\` (passwords and the Brevo key): keep `live.env` in a password manager.
+5. Test once: `backup-live.bat` with the drive connected → "Copied and checked: E:\cms-backups\…".
+6. Store the drive somewhere other than the computer between copies (that is what makes it off-site); connect it at
+   least weekly. Copies on the drive are never deleted automatically: delete old folders by hand when it fills up.

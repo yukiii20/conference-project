@@ -80,3 +80,27 @@ Responsible organisation and contact; applicable law / jurisdiction (e.g. Nepal'
 any rules of participants' countries — not assessed here); finance-record retention period; research-record and
 publication retention; whether IP addresses in the audit log are needed for 24 months; answer period for requests;
 whether a data-protection contact must be named; hosting region (EU/India/Singapore) and Brevo (France) as processors.
+
+## 5. Recommended retention periods, with reasoning and storage (2026-12-11 evening)
+
+Measured on the live copy today (read-only): audit_logs 18 rows / 96 KiB, email_logs 6 rows / 80 KiB, sessions 11,
+tokens 3; personal payload ≈ 140 bytes per audit row and ≈ 160 bytes per email row (plus indexes). Estimate for a
+300-participant conference year: ≈ 20,000 audit rows and ≈ 3,000 emails ≈ **10–20 MB**. Storage is therefore not a
+reason to delete anything; the periods below are chosen for **privacy and usefulness**. Nothing is deleted
+automatically except what already is (sessions, tokens). Each period is a recommendation awaiting the owner's and,
+where marked ⚖, the institution's confirmation.
+
+| Data | Recommended | Reasoning | Storage implication |
+|---|---|---|---|
+| Audit log | keep rows; **redact** values, IP and browser after **24 months** ⚖ | covers two conference cycles for disputes ("who changed this decision?"); the action/time/entity trail stays for accountability; IPs are personal data with no use after a security incident window | negligible (≈ 1 MB per 1,000 rows incl. indexes) |
+| Email log | **pseudonymise** address, subject and template values after **12 months** | support questions ("did my invitation arrive?") come within weeks; counts and statuses stay for statistics | negligible |
+| Expired sessions | **deleted daily** (existing `SessionCleanup`) | no purpose after expiry; holds IP and browser | none |
+| Used / expired reset, verification and invitation tokens | **deleted daily** (existing) | single-use secrets; stored only as SHA-256 hashes | none |
+| Temporary files | none exist (uploads are validated in memory and written once to storage) | — | — |
+| Application and container logs | **as now**: rotated at 5 MB × 2 per container (days to weeks); gateway logs only the path area, never tokens | troubleshooting only; contain IP addresses | ≤ 10 MB per container |
+| Backups (this computer) | **newest 14 complete** + `KEEP.txt` folders (as now) | two weeks of daily restore points; KEEP folders are the pre-automation and UAT baselines — review them once a year, since an erased person stays in them | ≈ 0.5 MB per backup today |
+| Backups (future off-site) | 14 daily, 8 weekly, 6 monthly | longer history for late-noticed mistakes; erased data disappears after ≤ 6 months | small (de-duplicated, compressed) |
+| Conference, research, registration and payment records | **keep; no automatic deletion** ⚖ | the conference archive, academic integrity and financial records; periods must come from the institution and finance office | — |
+
+How to apply (when decided): `scripts\db-hardening.ps1 -Live retention-report` shows what would qualify; redaction
+and pseudonymisation would be one reviewed, tested procedure per year (like `erase-person`), never a background job.

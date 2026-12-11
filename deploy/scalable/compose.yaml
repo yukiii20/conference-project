@@ -252,9 +252,11 @@ services:
       GF_ANALYTICS_REPORTING_ENABLED: "false"
       GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
       GF_USERS_ALLOW_SIGN_UP: "false"
-      DB_PASSWORD: ${DB_PASSWORD}
+      # DB_GRAFANA_USER: a column-limited read account for the email panels (db-hardening.ps1 monitor-account);
+      # without it Grafana falls back to the application account, as before.
+      DB_PASSWORD: ${DB_GRAFANA_PASSWORD:-${DB_PASSWORD}}
       DB_NAME: ${DB_NAME:-conference_cms_scale}
-      DB_USER: ${DB_USER:-cms_scale_app}
+      DB_USER: ${DB_GRAFANA_USER:-${DB_USER:-cms_scale_app}}
     volumes:
       - ./monitoring/datasources.yml:/etc/grafana/provisioning/datasources/cms.yml:ro
       - ./monitoring/dashboards.yml:/etc/grafana/provisioning/dashboards/cms.yml:ro

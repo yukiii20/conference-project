@@ -180,8 +180,15 @@ function Start-Environment {
     Invoke-Compose config --quiet
     if ($LASTEXITCODE -ne 0) { Stop-Script 'The configuration is not valid (see above).' }
     $profileArgs = @(); $metrics = ''
+    if ($Monitoring -and $Live -and -not ((Read-Setting 'DB_MONITOR_USER') -and (Read-Setting 'DB_GRAFANA_USER'))) {
+        # Without the restricted accounts the exporter and Grafana would read the real database with the application
+        # account (all data). On the live copy that fallback is refused instead of happening silently: the CMS starts,
+        # monitoring does not.
+        Write-Host 'Monitoring NOT started: its restricted database accounts are missing (scripts\db-hardening.ps1 -Live monitor-account -Apply).' -ForegroundColor Yellow
+        $Monitoring = $false
+    }
     if ($Monitoring) {
-        $profileArgs = '--profile', 'monitoring'; $metrics = 'access_log syslog:server=log-exporter:5531,tag=nginx timing;'
+        $profileArgs = '--profile', 'monitoring'; $metrics ='access_log syslog:server=log-exporter:5531,tag=nginx timing;'
         Invoke-Compose @profileArgs up -d --no-build --no-deps log-exporter   # the load balancer looks it up when it starts
     }
     Set-Setting 'METRICS_LOG' $metrics

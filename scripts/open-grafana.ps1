@@ -5,6 +5,15 @@
   %LOCALAPPDATA%\ConferenceCMS\live\live.env. Stop monitoring again with "Restart CMS" (it restarts without monitoring).
 #>
 $url = 'http://localhost:3000'
+# Monitoring reads the live database only through its restricted accounts (db-hardening.ps1 monitor-account); without
+# them it would use the application account, so it is not started at all.
+$liveEnv = Join-Path $env:LOCALAPPDATA 'ConferenceCMS\live\live.env'
+$settings = if (Test-Path $liveEnv) { Get-Content $liveEnv } else { @() }
+if (-not (($settings -match '^DB_MONITOR_USER=.+') -and ($settings -match '^DB_GRAFANA_USER=.+'))) {
+    Write-Host 'Monitoring is not set up with its restricted database accounts yet:' -ForegroundColor Yellow
+    Write-Host '  powershell -ExecutionPolicy Bypass -File scripts\db-hardening.ps1 -Live monitor-account -Apply'
+    Read-Host 'Press Enter to close'; exit 1
+}
 $up = $false
 try { $up = (Invoke-WebRequest "$url/api/health" -UseBasicParsing -TimeoutSec 3).StatusCode -eq 200 } catch { }
 if (-not $up) {

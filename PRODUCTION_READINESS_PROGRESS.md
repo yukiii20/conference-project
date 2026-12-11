@@ -159,3 +159,51 @@ route inventory 368/368, php -l clean. CI would fail on the pushed lock file unt
 
 1. When ≥ 2 GB free: restore the UAT test copy and run the contract suite (PRODUCTION_READINESS_REPORT.md part E).
 2. Owner approvals: PRODUCTION_READINESS_REPORT.md part B (start with 1.1 backup task, 1.3 push, 1.2 release).
+
+## Approved actions (2026-12-11 evening, owner's approval of the readiness package)
+
+### Resources (18:15)
+2.7 GB RAM free, 50 GB disk. No leftover test processes (lab ports 3399/4100/4200/4201/4300/5273/1027 closed; rehearsal
+containers removed; the two `mysqld` are the Windows MySQL80 service and XAMPP's — untouched). Stopped old containers
+(`db-scale-c`, `welcome-to-docker`) use no memory; left as they are.
+
+### Backup task re-registered (18:19) — verified
+`install-live-backup-task.ps1 -At 13:00` (no admin rights needed). Now: `wscript.exe //B //NoLogo launch-hidden.vbs
+live-backup-task.ps1`, working dir = project, daily 13:00, StartWhenAvailable (missed runs caught up), 2 restarts 15 min
+apart, 45 min limit, IgnoreNew, battery allowed, Limited/Interactive; next run 2026-12-12 13:00. Started once through
+Task Scheduler: result 0x0 in 53 s; backup `20261211-182032` OK (restored in a separate MySQL: identical; files
+identical); log has the start and "backup ended, exit code 0" lines. Retention (newest 14 complete, KEEP.txt never,
+incomplete folders ignored) is unchanged code (6149314, verified 12-09). Failure path: the wrapper returns 1 unless this
+run wrote "OK" (code review; the FAILED record itself was seen on 12-09 when Docker was down).
+
+### UAT_TRACKER.xlsx formulas (18:25) — verified in Excel 16 (scratch copy; original untouched)
+Empty: 50 / 0 / 0 / 0 / 50 not run / blank average / 0 bugs / 0 / 0 / 0 / "Not yet". Sample values: 3 pass, 1 fail,
+1 blocked → 45 not run; usability 4 and 2 → 3.0; bugs Critical-Open + High-Verified → 2 reported, 1 open Critical,
+0 open High; 1 feature request; feedback average 4.5, empty row blank. 0 formula errors.
+
+### Contract suite after the dependency update (19:00) — 87/88, as before
+Lab synced, 88 scenario files: 87 PASS; `71-submission-files` 20/22 — the known reference difference: of two
+simultaneous uploads the **Node** reference answers 500 (deadlock) and PHP 201 to both; #14 (version number) follows from
+it. Same result as 12-06/12-09: no new difference. Evidence: logs/2026-12-11-contract-88.txt, -contract-71-detail.txt.
+
+### Disk (19:05, PowerShell)
+C: 49.7 GB free of 374.9 GB; live MySQL data 212 MB (inside Docker's WSL disk, 929 GB nominal, backed by C:).
+
+### No silent monitoring fallback on live (19:05)
+`scalable.ps1 -Live start -Monitoring` now starts the CMS but **not** monitoring when DB_MONITOR_USER/DB_GRAFANA_USER
+are missing (warning); `open-grafana.ps1` refuses with the exact command. Test copy keeps the old fallback.
+
+### UAT environment restored (19:12) — verified
+Test copy started; UAT baseline 20261211-112812 restored (23 s); `uat-setup.mjs` added uat-admin; **12/12 accounts sign
+in with their roles**; uat-admin: conferences 200, users 200, add administrator **403** (scenario A-5 as written);
+email: EMAIL_MODE=smtp to `mail-catcher`, allow-list @example.com/.test/test.local, DB conference_cms_scale. New
+baseline **20261211-191320** (KEEP.txt).
+
+### Restricted monitoring accounts (19:15) — verified on the test copy
+`monitor-account -Apply` created `cms_scale_grafana` (column SELECT on email_logs: status, error_message, attempts,
+queued_at, sent_at; platform_settings: setting_key, setting_value, updated_at; 3 connections). As that account: all 6
+dashboard SQL queries run; recipient_email, subject, users → denied (1143/1142); UPDATE → denied. Exporter account
+`cms_scale_monitor`: SHOW GLOBAL STATUS ok; database access denied (1044). Monitoring started: Grafana's data source
+user = cms_scale_grafana, health "Database Connection OK"; Prometheus targets containers/mysql/php×2/redis/web all up;
+mysql_up 1, redis_up 1, php copies 2. **Alert rules: 14 loaded, health ok, inactive**; induced fault (test copy Redis
+stopped 100 s) → **RedisDown firing**; after restart all inactive.
