@@ -61,6 +61,7 @@ Result: **P** pass · **F** fail (file a bug in B) · **B** blocked (could not r
 | A-2 | | | |
 | A-3 | | | |
 | A-4 | | | |
+| A-5 | | | |
 
 ## B. Bug reports (one block per problem)
 
@@ -113,7 +114,7 @@ Anything that felt slow? (page and roughly how long)
 | | Count |
 |---|---|
 | Testers who returned a report | |
-| Scenarios run (of 49) | |
+| Scenarios run (of 50) | |
 | Failed / blocked scenarios | |
 | Open Critical / High bugs | |
 | Open Medium / Low bugs accepted for launch | |

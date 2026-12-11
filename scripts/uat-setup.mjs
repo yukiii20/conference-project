@@ -30,6 +30,8 @@ const SEED_ADMIN = { email: 'e2e-admin@example.com', password: 'Str0ng!Pass1' } 
 const SLUG = 'uat-2027'
 const ACCOUNTS = [
   { key: 'superadmin', email: 'uat-superadmin@example.com', name: 'UAT Super Admin', role: 'super_admin', phone: '9800000101' },
+  // Platform administrator without super-administrator rights (cannot manage other administrators).
+  { key: 'admin', email: 'uat-admin@example.com', name: 'UAT Platform Administrator', role: 'admin', phone: '9800000112' },
   { key: 'convenor', email: 'uat-convenor@example.com', name: 'UAT Convenor', role: 'convenor', phone: '9800000102' },
   { key: 'manager', email: 'uat-manager@example.com', name: 'UAT Manager', role: 'manager', phone: '9800000103' },
   { key: 'staff', email: 'uat-staff@example.com', name: 'UAT Check-in Staff', role: 'staff', phone: '9800000104' },
@@ -76,17 +78,42 @@ async function signInAll() {
   console.log('\n== Sign-in check (every account, its own role)')
   for (const a of ACCOUNTS) {
     const s = new Session()
-    const r = a.role === 'super_admin'
+    const r = ['super_admin', 'admin'].includes(a.role)
       ? await s.post('/auth/admin-login', { email: a.email, password: UAT_PASSWORD })
       : await s.post('/auth/login', { email: a.email, password: UAT_PASSWORD, role: a.role, conference: SLUG })
     step(`${a.email} signs in as ${a.role}`, r.status === 200, err(r))
   }
 }
 
+// Platform accounts: signed up as attendees of the UAT conference (a real sign-up path), then given admin rights by
+// the test copy's own Super Admin; the super administrator also gets super rights. Missing ones are added on re-runs.
+async function ensurePlatformAccounts(admin, conferenceId, categoryId) {
+  const list = async () => (await admin.get('/admin/admins')).json?.admins ?? []
+  for (const a of ACCOUNTS.filter((x) => ['super_admin', 'admin'].includes(x.role))) {
+    let row = (await list()).find((x) => x.email === a.email)
+    if (!row) {
+      const reg = await anon.post('/auth/register', { full_name: a.name, email: a.email, password: UAT_PASSWORD, phone: a.phone, requested_role: 'attendee', conference_id: conferenceId, category_id: categoryId })
+      step(`${a.email} account created`, reg.status === 201 || reg.status === 409, err(reg))
+      const grant = await admin.post('/admin/admins', { email: a.email })
+      step(`${a.email}: platform administrator access granted`, grant.status === 200, err(grant))
+      row = (await list()).find((x) => x.email === a.email)
+    }
+    if (a.role === 'super_admin' && row && !row.is_super_admin) {
+      const sup = await admin.post(`/admin/admins/${row.id}/super`)
+      step(`${a.email}: super administrator access granted`, sup.status === 200, err(sup))
+    }
+  }
+}
+
 const anon = new Session()
 const existing = await anon.get(`/conferences/${SLUG}`)
 if (existing.status === 200) {
-  console.log(`"${SLUG}" already exists on the test copy: nothing created.`)
+  console.log(`"${SLUG}" already exists on the test copy: nothing created except missing platform accounts.`)
+  const admin = new Session()
+  step('the test copy Super Admin signs in', (await admin.post('/auth/admin-login', SEED_ADMIN)).status === 200) || process.exit(1)
+  const confId = existing.json?.conference?.id ?? existing.json?.id
+  const cats = (await anon.get(`/conferences/${confId}/registration-categories/public`)).json?.categories ?? []
+  await ensurePlatformAccounts(admin, confId, cats[0]?.id)
   await signInAll()
   console.log(failed ? `\n${failed} problem(s).` : '\nReady.'); process.exit(failed ? 1 : 0)
 }
@@ -143,7 +170,7 @@ const room = await convenor.post(`${C}/rooms`, { name: 'Main Hall', room_number:
 step('room "Main Hall"', room.status === 201, err(room))
 
 console.log('\n== Accounts (sign-up as a real user would; the convenor approves role requests)')
-for (const a of ACCOUNTS.filter((x) => !['convenor', 'super_admin'].includes(x.role))) {
+for (const a of ACCOUNTS.filter((x) => !['convenor', 'super_admin', 'admin'].includes(x.role))) {
   const body = { full_name: a.name, email: a.email, password: UAT_PASSWORD, phone: a.phone, requested_role: a.role, conference_id: conf }
   if (a.role === 'attendee') body.category_id = categories[0]?.id
   const r = await anon.post('/auth/register', body)
@@ -154,16 +181,7 @@ for (const q of pending) {
   const r = await convenor.post(`/role-requests/${q.id}/approve`)
   step(`role request ${q.role_code ?? q.requested_role ?? q.id} approved`, r.status === 200, err(r))
 }
-// Super Admin: a separate account (signed up as an attendee of the UAT conference), then given platform rights.
-const sa = ACCOUNTS.find((a) => a.role === 'super_admin')
-const saReg = await anon.post('/auth/register', { full_name: sa.name, email: sa.email, password: UAT_PASSWORD, phone: sa.phone, requested_role: 'attendee', conference_id: conf, category_id: categories[0]?.id })
-step(`${sa.email} account created`, saReg.status === 201, err(saReg))
-const grant = await admin.post('/admin/admins', { email: sa.email })
-step('platform administrator access granted', grant.status === 200, err(grant))
-const admins = (await admin.get('/admin/admins')).json?.admins ?? []
-const saId = admins.find((x) => x.email === sa.email)?.id ?? admins.find((x) => x.email === sa.email)?.user_id
-const sup = saId ? await admin.post(`/admin/admins/${saId}/super`) : { status: 0 }
-step('super administrator access granted', sup.status === 200, err(sup))
+await ensurePlatformAccounts(admin, conf, categories[0]?.id)
 
 await signInAll()
 console.log(failed ? `\n${failed} problem(s): see above.` : `\nReady: ${BASE}/c/${SLUG}  (accounts: UAT_GUIDE.md section 3)`)

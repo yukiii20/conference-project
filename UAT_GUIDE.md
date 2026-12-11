@@ -38,6 +38,7 @@ Password for every account: **`UatTest!2027`** (valid only on the test copy).
 | Role | Email | Sign in at | Role to choose |
 |---|---|---|---|
 | Super Admin | uat-superadmin@example.com | /super-admin/login | (none) |
+| Platform administrator (not super) | uat-admin@example.com | /super-admin/login | (none) |
 | Convenor (runs the conference) | uat-convenor@example.com | /c/uat-2027/login | Convenor |
 | Manager (organiser without member management) | uat-manager@example.com | /c/uat-2027/login | Manager |
 | Check-in staff | uat-staff@example.com | /c/uat-2027/login | Staff |
@@ -157,6 +158,7 @@ Run them in order; later steps use what earlier steps created. Each line says wh
 | A-1 | Super Admin | Dashboard, Users, Platform settings | Data shown; change a setting and switch section **before saving**: "Discard changes?" |
 | A-2 | Super Admin | Open the UAT conference "view as" | Read-only: saving anything is refused |
 | A-3 | Convenor | Event → Feedback: open the feedback survey; Attendee 1 answers it (Give feedback) | Answers visible to the convenor |
+| A-5 | Platform administrator | Sign in; open Conferences and Users; then try Admins → add an administrator | Conferences and users visible; adding or removing administrators is not possible (refused or not offered) |
 | A-4 | Super Admin | Archive the UAT conference (do this last) | No longer listed publicly; data still readable for the organisers |
 
 ### On every screen you visit

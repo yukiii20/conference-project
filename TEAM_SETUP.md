@@ -132,3 +132,20 @@ Run one heavy suite at a time; the browser tests need about 2 GB of free memory.
 - Test accounts use `@example.com`; never use a real person's address in tests or fixtures.
 - Never commit `.env` files, keys, dumps, `reference-export/`, `logs/` or screenshots of real data (`.gitignore` covers
   them; check `git status` before committing).
+
+## 9. Onboarding checklist (new team member)
+
+Tick each line; ask the owner only for repository access — never for database files, `.env` files or Brevo keys.
+
+- [ ] GitHub account added as a collaborator (owner), two-factor sign-in on
+- [ ] Tools installed (section 2): Git, Node 22, PHP 8.3 + Composer, MySQL Server 8.0 (for the lab's throwaway server), Docker Desktop (WSL 2)
+- [ ] `git clone …`, `git switch php-backend`, `npm ci`, `composer install` (backend-php), `npm ci` (server), `npx playwright install chromium` (section 3)
+- [ ] Test lab works: `bash scripts/test-lab/lab.sh build` then `bash scripts/test-lab/lab.sh e2e main.spec.ts` → PASS
+- [ ] Docker test copy works: `start-scalable.bat` → http://localhost:8090, sign in as `e2e-convenor@example.com` / `Str0ng!Pass1`
+- [ ] UAT data: `node scripts/uat-setup.mjs` → "Ready"; accounts in UAT_GUIDE.md section 3; caught email at http://localhost:8026
+- [ ] Frontend change with hot reload (section 5 C) shows up at http://localhost:5173
+- [ ] Backend change: `bash scripts/test-lab/lab.sh sync`, then the affected tests (section 6)
+- [ ] Database change: a reviewed SQL file in `database-schema/changes/` (CONTRIBUTING.md "Database changes")
+- [ ] Branch → commit → push → pull request into `php-backend` (CONTRIBUTING.md); CI green; one review
+- [ ] Merge conflict practice: `git fetch && git rebase origin/php-backend` on your branch (CONTRIBUTING.md "Merge conflicts")
+- [ ] Read section 8 (safety rules). You never need, and must never ask for, the operational database, its files or credentials.
