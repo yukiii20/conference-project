@@ -42,6 +42,9 @@
   --color-gold: #d9b982;
   --color-gold-soft: #f5ecdb;
   --color-gold-ink: #8a6a2e;
+  /* Gold text on --color-gold-soft: #8a6a2e reaches only 4.28:1 there; this reaches 4.84:1 (WCAG AA 4.5:1).
+     Approved accessibility correction 2026-12-09, used by the header's role chip. */
+  --color-gold-ink-on-soft: #806229;
   /* Same green as the shared success tone (src/lib/status.ts TONE_CLASSES.success
      text colour) - lets a standalone icon (e.g. a checklist tick) use
      `text-success` and match a success Alert/Badge/Toast exactly, instead of

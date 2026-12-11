@@ -33,6 +33,7 @@ import { UsersTab } from './superAdmin/UsersTab'
 import { DashboardTab } from './superAdmin/DashboardTab'
 import { AdminsTab } from './superAdmin/AdminsTab'
 import { PlatformSettingsTab } from './superAdmin/PlatformSettingsTab'
+import { DirtyGuardProvider, useDirtyGuard } from './convenor/DirtyGuard'
 
 // Lazy so recharts is its own chunk, never part of the main bundle.
 const PlatformAnalyticsTab = lazy(() => import('../components/PlatformAnalyticsTab'))
@@ -51,8 +52,21 @@ const TABS: { id: AdminTab; label: string }[] = [
 ]
 
 export function SuperAdminPage() {
+  return (
+    <DirtyGuardProvider>
+      <SuperAdminPageInner />
+    </DirtyGuardProvider>
+  )
+}
+
+function SuperAdminPageInner() {
   useNoIndex()
   const [tab, setTab] = useState<AdminTab>('dashboard')
+  const { beginEdit, markDirty, confirmLeave } = useDirtyGuard()
+  // Every section change goes through the unsaved-changes guard, like the convenor and shared portals.
+  const goTab = useCallback((id: AdminTab) => {
+    if (confirmLeave(() => setTab(id))) setTab(id)
+  }, [confirmLeave])
   const [conferences, setConferences] = useState<ConferenceRow[]>([])
   const [convenorByConference, setConvenorByConference] = useState<Record<string, ConvenorInfo>>({})
   const [loading, setLoading] = useState(true)
@@ -102,8 +116,8 @@ export function SuperAdminPage() {
   const tabsWithCounts = TABS.map((t) => (t.id === 'suggestions' ? { ...t, count: newSuggestionsCount } : t))
   const activeTab = TABS.find((t) => t.id === tab)
   const searchItems = useMemo<SearchItem[]>(
-    () => TABS.map((t) => ({ id: `admin-${t.id}`, label: t.label, group: 'Administration', keywords: ADMIN_SEARCH_KEYWORDS[t.id], onSelect: () => setTab(t.id) })),
-    [],
+    () => TABS.map((t) => ({ id: `admin-${t.id}`, label: t.label, group: 'Administration', keywords: ADMIN_SEARCH_KEYWORDS[t.id], onSelect: () => goTab(t.id) })),
+    [goTab],
   )
 
   return (
@@ -127,7 +141,7 @@ export function SuperAdminPage() {
                   badge={'count' in t ? (t.count ?? 0) : 0}
                   collapsed={collapsed}
                   onClick={() => {
-                    setTab(t.id)
+                    goTab(t.id)
                     onNavigate()
                   }}
                 />
@@ -138,17 +152,24 @@ export function SuperAdminPage() {
       )}
       crumbs={[{ label: 'Administration', to: undefined }, { label: activeTab?.label ?? 'Dashboard' }]}
       search={searchItems}
+      beforeNavigate={confirmLeave}
     >
-      <main>
+      <main
+        onFocusCapture={beginEdit}
+        onPointerDownCapture={beginEdit}
+        onKeyDownCapture={beginEdit}
+        onChangeCapture={markDirty}
+        onInputCapture={markDirty}
+      >
         <PageHeader title="Administrator" subtitle="Manage conferences, convenors, user accounts, and platform-wide settings." />
 
         {/* Phones: the sidebar is an off-canvas drawer, so the sections are also an inline tab row here. */}
         <div className="md:hidden">
-          <Tabs tabs={tabsWithCounts} active={tab} onChange={(id) => setTab(id as AdminTab)} className="mb-6" />
+          <Tabs tabs={tabsWithCounts} active={tab} onChange={(id) => goTab(id as AdminTab)} className="mb-6" />
         </div>
 
         {tab === 'dashboard' ? (
-          <DashboardTab newSuggestionsCount={newSuggestionsCount} onViewSuggestions={() => setTab('suggestions')} />
+          <DashboardTab newSuggestionsCount={newSuggestionsCount} onViewSuggestions={() => goTab('suggestions')} />
         ) : null}
 
         {tab === 'conferences' ? (

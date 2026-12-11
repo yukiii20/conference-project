@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Link, useNavigate, type LinkProps } from 'react-router-dom'
 import { ConfirmDialog } from '../../components/ui/Modal'
 import { API_SAVED_EVENT, isSaving } from '../../lib/api'
 import { DirtyTracker, type TrackableControl } from '../../lib/dirtyTracker'
@@ -72,6 +73,18 @@ export function DirtyGuardProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(API_SAVED_EVENT, onSaved)
   }, [clearDirty, pending])
 
+  // Closing the tab, reloading or typing another address: the browser's own "Leave site?" question, only while
+  // something on the page really differs from what was loaded (same rule as the in-app dialog).
+  useEffect(() => {
+    function onBeforeUnload(event: BeforeUnloadEvent) {
+      if (!trackerRef.current.isDirty()) return
+      event.preventDefault()
+      event.returnValue = ''
+    }
+    window.addEventListener('beforeunload', onBeforeUnload)
+    return () => window.removeEventListener('beforeunload', onBeforeUnload)
+  }, [])
+
   const confirmLeave = useCallback((proceed?: () => void) => {
     if (!trackerRef.current.isDirty()) return true
     setPending({ proceed, whileSaving: isSaving() })
@@ -103,4 +116,21 @@ export function useDirtyGuard(): DirtyGuardValue {
   const ctx = useContext(DirtyGuardContext)
   if (!ctx) throw new Error('useDirtyGuard() must be used inside <DirtyGuardProvider>.')
   return ctx
+}
+
+/** A router Link that asks "Discard changes?" first when the page has unsaved changes (account pages' "Back"). */
+export function GuardedLink({ onClick, to, ...rest }: LinkProps) {
+  const { confirmLeave } = useDirtyGuard()
+  const navigate = useNavigate()
+  return (
+    <Link
+      {...rest}
+      to={to}
+      onClick={(event) => {
+        onClick?.(event)
+        if (event.defaultPrevented) return
+        if (!confirmLeave(() => navigate(to))) event.preventDefault()
+      }}
+    />
+  )
 }

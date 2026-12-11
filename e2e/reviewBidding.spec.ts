@@ -27,7 +27,8 @@ async function signIn(page: Page, email: string, password: string, role: string)
 
 async function signUp(page: Page, role: 'Author' | 'Reviewer', fullName: string, email: string, phone: string) {
   await page.goto(`/c/${FIXTURE.conferenceSlug}/signup`)
-  await page.getByRole('button', { name: role, exact: true }).click()
+  // The role card's name is its visible text, role first ("Author ...").
+  await page.getByRole('button', { name: new RegExp(`^${role}\\b`) }).click()
   await page.getByRole('button', { name: 'Continue' }).click()
   await page.locator('#su-full_name').fill(fullName)
   await page.locator('#su-email').fill(email)

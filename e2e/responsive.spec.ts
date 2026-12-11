@@ -88,15 +88,32 @@ async function openMobileNavIfPresent(page: Page) {
 /**
  * Clicks a navigation item that may sit in the sidebar drawer. The page settles first (its data decides its
  * height, and where scrollbars take room - Playwright's WebKit on Windows - a page that grows a scrollbar at exactly
- * 768 px drops to the 760 px mobile layout). Then whichever is visible - the item or the closed drawer's "Menu"
- * toggle - decides whether the drawer is opened first.
+ * 768 px drops to the 760 px mobile layout, once, ~0.3 s after load). The drawer is opened first when the item is
+ * not on screen: a closed off-canvas drawer's links still count as "visible" to Playwright (they have a size, just
+ * left of the viewport), so the decision is made on the viewport, not on isVisible(). An item can also exist twice
+ * (Super Admin on phones: the drawer and the inline tab row); the one on screen is clicked.
  */
 async function clickNavItem(page: Page, item: Locator) {
   await page.waitForLoadState('networkidle')
   const toggle = page.getByRole('button', { name: 'Menu', exact: true })
   await expect(item.or(toggle).first()).toBeVisible()
-  if (!(await item.isVisible()) && (await toggle.isVisible())) await toggle.click()
-  await item.click()
+  const onScreenIndex = async () => {
+    for (const [i, el] of (await item.all()).entries()) {
+      const inView = await el.evaluate((node) => {
+        const r = node.getBoundingClientRect()
+        return r.width > 0 && r.height > 0 && r.right > 0 && r.left < window.innerWidth
+      })
+      if (inView) return i
+    }
+    return -1
+  }
+  let index = await onScreenIndex()
+  if (index < 0 && (await toggle.isVisible())) {
+    await toggle.click()
+    await expect.poll(onScreenIndex).toBeGreaterThanOrEqual(0)
+    index = await onScreenIndex()
+  }
+  await item.nth(Math.max(index, 0)).click()
 }
 
 for (const width of WIDTHS) {

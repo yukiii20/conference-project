@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
+import { DirtyGuardProvider, GuardedLink, useDirtyGuard } from './convenor/DirtyGuard'
 import { api, ApiError } from '../lib/api'
 import { useAuth } from '../lib/authContext'
 import { profileSchema, type ProfileInput } from '../lib/validation'
@@ -36,6 +37,15 @@ const EMPTY_FORM: FormState = {
 
 /** Identity (and the data this form edits) comes only from GET/PATCH /api/me/profile — never a client-side auth SDK. */
 export function ProfilePage() {
+  return (
+    <DirtyGuardProvider>
+      <ProfilePageInner />
+    </DirtyGuardProvider>
+  )
+}
+
+function ProfilePageInner() {
+  const { beginEdit, markDirty } = useDirtyGuard()
   const navigate = useNavigate()
   const { user, refresh } = useAuth()
   const { showToast } = useToast()
@@ -119,11 +129,18 @@ export function ProfilePage() {
   return (
     <div className="min-h-screen bg-page-bg">
       <PortalHeader roleLabel="Account" />
-      <main className="mx-auto max-w-2xl px-4 py-10">
-        <Link to="/portal" className="mb-4 inline-flex items-center gap-1 text-sm font-medium text-text-muted hover:text-button">
+      <main
+        className="mx-auto max-w-2xl px-4 py-10"
+        onFocusCapture={beginEdit}
+        onPointerDownCapture={beginEdit}
+        onKeyDownCapture={beginEdit}
+        onChangeCapture={markDirty}
+        onInputCapture={markDirty}
+      >
+        <GuardedLink to="/portal" className="mb-4 inline-flex items-center gap-1 text-sm font-medium text-text-muted hover:text-button">
           <ChevronLeft size={16} aria-hidden="true" />
           My portal
-        </Link>
+        </GuardedLink>
         <PageHeader title="My profile" subtitle="Your name, photo, and contact details." />
         <Card>
           <div className="border-b border-border pb-8">

@@ -1,6 +1,7 @@
 import { PortalHeader } from '../components/PortalHeader'
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
+import { DirtyGuardProvider, GuardedLink, useDirtyGuard } from './convenor/DirtyGuard'
 import { api, ApiError } from '../lib/api'
 import { useAuth } from '../lib/authContext'
 import { getPasswordChecklist, resetPasswordSchema } from '../lib/validation'
@@ -8,6 +9,15 @@ import { Alert, Badge, Button, Card, FormField, PasswordInput, Spinner } from '.
 import { portalPathForRoles } from '../components/ConferenceSwitcher'
 
 export function ChangePasswordPage() {
+  return (
+    <DirtyGuardProvider>
+      <ChangePasswordPageInner />
+    </DirtyGuardProvider>
+  )
+}
+
+function ChangePasswordPageInner() {
+  const { beginEdit, markDirty } = useDirtyGuard()
   const navigate = useNavigate()
   const { refresh, conference, roles, isAdmin } = useAuth()
   // "Back" returns to the portal of the conference this session belongs to.
@@ -86,7 +96,14 @@ export function ChangePasswordPage() {
   return (
     <div className="min-h-screen bg-page-bg">
       <PortalHeader roleLabel="Account" />
-      <div className="flex justify-center px-4 py-12">
+      <div
+        className="flex justify-center px-4 py-12"
+        onFocusCapture={beginEdit}
+        onPointerDownCapture={beginEdit}
+        onKeyDownCapture={beginEdit}
+        onChangeCapture={markDirty}
+        onInputCapture={markDirty}
+      >
         <Card className="w-full max-w-md">
         <h1 className="font-display text-2xl font-semibold text-brand">Change password</h1>
         <p className="mt-1 text-sm text-text-muted">Set a new password for your account.</p>
@@ -145,9 +162,9 @@ export function ChangePasswordPage() {
         </form>
 
         <p className="mt-6 text-sm text-text-muted">
-          <Link to={backHref} className="font-medium text-brand underline">
+          <GuardedLink to={backHref} className="font-medium text-brand underline">
             Back
-          </Link>
+          </GuardedLink>
         </p>
         </Card>
       </div>
