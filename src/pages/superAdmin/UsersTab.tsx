@@ -265,7 +265,9 @@ export function AnonymizeConfirmDialog({
       </p>
       <div className="mt-4">
         <FormField label={`Type their email (${profile.email}) to confirm`} htmlFor="anonymize-confirm-email">
+          {/* A typed confirmation, not work to protect: closing the dialog never asks "Discard changes?". */}
           <Input
+            data-no-dirty
             id="anonymize-confirm-email"
             value={typedEmail}
             onChange={(e) => setTypedEmail(e.target.value)}

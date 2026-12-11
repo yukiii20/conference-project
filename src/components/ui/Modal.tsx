@@ -5,6 +5,7 @@ import { X } from 'lucide-react'
 import { Button } from './Button'
 import type { ButtonVariant } from './Button'
 import { useModalLayer, useStableId } from './overlay'
+import { useGuardedDismiss } from './dismissGuard'
 
 const SIZE_CLASSES = {
   sm: 'max-w-sm',
@@ -45,7 +46,9 @@ export function Modal({
   const generatedId = useStableId('dialog-title')
   const titleId = labelledBy ?? generatedId
   const descriptionId = `${titleId}-desc`
-  useModalLayer(open, panelRef, onClose)
+  // Escape, the backdrop and × ask first while a field in the dialog holds an unsaved edit (dismissGuard.ts).
+  const dismiss = useGuardedDismiss(panelRef, onClose)
+  useModalLayer(open, panelRef, dismiss)
 
   if (!open) return null
 
@@ -53,7 +56,7 @@ export function Modal({
     <div
       className="fixed inset-0 z-[60] flex animate-fade-in items-end justify-center bg-brand/45 p-0 backdrop-blur-[2px] sm:items-center sm:px-4 sm:py-8"
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose()
+        if (e.target === e.currentTarget) dismiss()
       }}
     >
       <div
@@ -84,7 +87,7 @@ export function Modal({
         {showClose ? (
           <button
             type="button"
-            onClick={onClose}
+            onClick={dismiss}
             aria-label="Close dialog"
             className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-muted hover:text-text"
           >
@@ -169,13 +172,14 @@ export function Drawer({
 }) {
   const panelRef = useRef<HTMLDivElement>(null)
   const titleId = useStableId('drawer-title')
-  useModalLayer(open, panelRef, onClose)
+  const dismiss = useGuardedDismiss(panelRef, onClose)
+  useModalLayer(open, panelRef, dismiss)
 
   if (!open) return null
 
   return createPortal(
     <div className="fixed inset-0 z-[60] flex justify-end">
-      <div className="absolute inset-0 animate-fade-in bg-brand/40 backdrop-blur-[2px]" onMouseDown={onClose} aria-hidden="true" />
+      <div className="absolute inset-0 animate-fade-in bg-brand/40 backdrop-blur-[2px]" onMouseDown={dismiss} aria-hidden="true" />
       <div
         ref={panelRef}
         role="dialog"
@@ -193,7 +197,7 @@ export function Drawer({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={dismiss}
             aria-label="Close panel"
             className="-mr-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-muted hover:text-text"
           >

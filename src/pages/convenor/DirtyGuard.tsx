@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, type LinkProps } from 'react-router-dom'
 import { ConfirmDialog } from '../../components/ui/Modal'
+import { DismissGuardContext, type DismissGuard } from '../../components/ui/dismissGuard'
 import { API_SAVED_EVENT, isSaving } from '../../lib/api'
 import { DirtyTracker, type TrackableControl } from '../../lib/dirtyTracker'
 
@@ -45,7 +46,7 @@ function asControl(target: EventTarget | null): TrackableControl | null {
  */
 export function DirtyGuardProvider({ children }: { children: ReactNode }) {
   const trackerRef = useRef(new DirtyTracker())
-  const [pending, setPending] = useState<{ proceed?: () => void; whileSaving: boolean } | null>(null)
+  const [pending, setPending] = useState<{ proceed?: () => void; whileSaving: boolean; inDialog?: boolean } | null>(null)
 
   const beginEdit = useCallback((event: { target: EventTarget | null }) => {
     const el = asControl(event.target)
@@ -91,23 +92,37 @@ export function DirtyGuardProvider({ children }: { children: ReactNode }) {
     return false
   }, [])
 
+  // A dialog dismissed with Escape, a backdrop click or its × while a field inside it was edited: the same question.
+  // (Its own Cancel button is a deliberate choice and closes without asking.)
+  const confirmDismiss = useCallback<DismissGuard>((root, proceed) => {
+    if (!trackerRef.current.isDirtyWithin(root)) return true
+    setPending({ proceed, whileSaving: false, inDialog: true })
+    return false
+  }, [])
+
   return (
     <DirtyGuardContext.Provider value={{ beginEdit, markDirty, clearDirty, confirmLeave }}>
+     <DismissGuardContext.Provider value={confirmDismiss}>
       {children}
       <ConfirmDialog
         open={pending !== null}
         title="Discard changes?"
-        message="You have changes on this page that haven't been saved. Leave and lose them?"
+        message={pending?.inDialog
+          ? "You have changes in this dialog that haven't been saved. Close it and lose them?"
+          : "You have changes on this page that haven't been saved. Leave and lose them?"}
         confirmLabel="Discard changes"
         cancelLabel="Keep editing"
         onConfirm={() => {
-          trackerRef.current.reset()
+          // Leaving the page: nothing on it counts any more. Closing a dialog: only its own fields go (they leave the
+          // page with it), so an unsaved edit on the page behind it is still protected.
+          if (!pending?.inDialog) trackerRef.current.reset()
           const next = pending?.proceed
           setPending(null)
           next?.()
         }}
         onCancel={() => setPending(null)}
       />
+     </DismissGuardContext.Provider>
     </DirtyGuardContext.Provider>
   )
 }

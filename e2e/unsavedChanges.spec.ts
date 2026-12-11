@@ -100,3 +100,50 @@ test('closing or reloading the tab with an unsaved edit gets the browser questio
   expect(page.isClosed()).toBe(false)
   await expect(name).toHaveValue(/ unsaved$/)
 })
+
+test('a dialog with an unsaved edit asks before Escape/backdrop/× close it; untouched or saved, it just closes', async ({ page }) => {
+  // A suggestion to open (visitor, as in suggestions.spec.ts).
+  const message = `Dialog guard suggestion ${Date.now()}`
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Feedback' }).click()
+  await page.getByRole('button', { name: 'Question' }).click()
+  await page.locator('#suggestion-message').fill(message)
+  await page.getByRole('button', { name: 'Send', exact: true }).click()
+  await expect(page.getByText('Thanks — your suggestion has been sent.')).toBeVisible()
+
+  await page.goto('/super-admin/login')
+  await page.locator('#sa-email').fill(FIXTURE.adminEmail)
+  await page.locator('#sa-password').fill(FIXTURE.password)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page).toHaveURL(/\/super-admin$/)
+  await page.getByRole('tab', { name: /^Suggestions/ }).first().click()
+  const row = page.locator('tr', { hasText: message })
+  const dialog = page.getByRole('dialog', { name: 'Suggestion' })
+  const note = page.locator('#suggestion-detail-note')
+
+  // Opened and closed without an edit: no question.
+  await row.getByRole('button', { name: 'View full suggestion' }).click()
+  await expect(note).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(discardDialog(page)).toHaveCount(0)
+
+  // An unsaved note: Escape asks; "Keep editing" keeps the dialog and the text.
+  await row.getByRole('button', { name: 'View full suggestion' }).click()
+  await note.fill('Half-written internal note')
+  await page.keyboard.press('Escape')
+  await expect(discardDialog(page)).toBeVisible()
+  await expect(discardDialog(page)).toContainText('changes in this dialog')
+  await discardDialog(page).getByRole('button', { name: 'Keep editing' }).click()
+  await expect(note).toHaveValue('Half-written internal note')
+
+  // A click on the backdrop asks too; "Discard changes" closes the dialog.
+  await page.mouse.click(5, 5)
+  await expect(discardDialog(page)).toBeVisible()
+  await discardDialog(page).getByRole('button', { name: 'Discard changes' }).click()
+  await expect(dialog).toHaveCount(0)
+
+  // Nothing is left behind: switching section afterwards does not ask either.
+  await page.getByRole('tab', { name: 'Users', exact: true }).first().click()
+  await expect(discardDialog(page)).toHaveCount(0)
+})

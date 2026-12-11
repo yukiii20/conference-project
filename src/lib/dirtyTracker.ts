@@ -97,6 +97,14 @@ export class DirtyTracker<T extends TrackableControl = TrackableControl> {
     return this.changed.size > 0
   }
 
+  /** Is a field inside `root` (e.g. an open dialog) changed? Used before a dialog is dismissed. */
+  // `never`: accepts an HTMLElement (contains(Node)) as well as a test double; the controls are DOM nodes at run time.
+  isDirtyWithin(root: { contains(node: never): boolean } | null): boolean {
+    if (!root || !this.isDirty()) return false
+    for (const el of this.changed) if (root.contains(el as never)) return true
+    return false
+  }
+
   /** After a successful save, or after "Discard changes": everything on the page is the new baseline. */
   reset(): void {
     this.baselines.clear()

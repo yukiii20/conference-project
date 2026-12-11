@@ -122,3 +122,32 @@ describe('isTrackable / normalizedValue', () => {
     expect(normalizedValue(control({ tagName: 'TEXTAREA', value: 'a\r\nb' }))).toBe('a\nb')
   })
 })
+
+describe('isDirtyWithin: a dialog dismissed with Escape/backdrop/× asks only about its own fields', () => {
+  const inside = (members: TrackableControl[]) => ({ contains: (n: TrackableControl) => members.includes(n) })
+
+  it('an edit inside the dialog: asks', () => {
+    const tracker = new DirtyTracker()
+    const comment = control({ tagName: 'TEXTAREA', value: '' })
+    edit(tracker, comment, 'Half-written review comment')
+    expect(tracker.isDirtyWithin(inside([comment]))).toBe(true)
+  })
+
+  it('an edit only on the page behind it: the dialog closes without asking', () => {
+    const tracker = new DirtyTracker()
+    const pageField = control({ value: 'a' })
+    const dialogField = control({ value: '' })
+    edit(tracker, pageField, 'b')
+    tracker.begin(dialogField)
+    expect(tracker.isDirtyWithin(inside([dialogField]))).toBe(false)
+    expect(tracker.isDirty()).toBe(true) // the page itself stays protected
+  })
+
+  it('nothing changed, or no dialog element: no question', () => {
+    const tracker = new DirtyTracker()
+    const field = control({ value: 'x' })
+    tracker.begin(field)
+    expect(tracker.isDirtyWithin(inside([field]))).toBe(false)
+    expect(tracker.isDirtyWithin(null)).toBe(false)
+  })
+})
