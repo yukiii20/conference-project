@@ -134,7 +134,7 @@ final class AudienceRoutes
             );
         });
         $router->get('/:id/sessions/:sessionId/questions/moderate', Guards::auth(), static function (Req $req) {
-            $status = in_array($req->query['status'] ?? null, ['visible', 'answered', 'hidden'], true)
+            $status = in_array($req->query['status'] ?? null, ['visible', 'answered', 'hidden', 'pending'], true)
                 ? $req->query['status']
                 : null;
             return Res::json(
@@ -156,8 +156,10 @@ final class AudienceRoutes
             RateLimit::qaAsk(),
             Validate::body($askQuestion),
             static function (Req $req) {
-                $id = AudienceQuestions::ask($req->params['id'], $req->params['sessionId'], $req->user->id, $req->body);
-                return Res::json(['id' => $id, 'message' => 'Your question has been posted.'], 201);
+                $asked = AudienceQuestions::ask($req->params['id'], $req->params['sessionId'], $req->user->id, $req->body);
+                return Res::json(['id' => $asked['id'], 'message' => $asked['status'] === 'pending'
+                    ? 'Thank you. Your question will appear once a moderator approves it.'
+                    : 'Your question has been posted.'], 201);
             },
         );
         $vote = static function (Req $req, bool $value) {
@@ -197,6 +199,37 @@ final class AudienceRoutes
                 return Res::json(['message' => 'Question deleted.']);
             },
         );
+        // Moderation tools (2026-12-15): highlight, room state and pre-moderation, history, report.
+        $moderator = static function (Req $req, callable $next) {
+            Guards::authenticate($req);
+            AudienceQuestions::assertCanModerate($req->user->id, $req->params['id'], $req->params['sessionId']);
+            return $next($req);
+        };
+        $router->patch(
+            '/:id/sessions/:sessionId/questions/:questionId/highlight', $moderator,
+            Validate::body(Z::object(['highlighted' => Z::boolean()])),
+            static function (Req $req) {
+                AudienceQuestions::highlight($req->user->id, $req->params['id'], $req->params['sessionId'], $req->params['questionId'], $req->body['highlighted'], Audit::context($req));
+                return Res::json(['message' => 'Updated.']);
+            },
+        );
+        $router->put(
+            '/:id/sessions/:sessionId/qa-settings', $moderator,
+            Validate::body(Z::object(['qa_state' => Z::enum(['scheduled', 'open', 'closed'])->optional(), 'qa_premoderation' => Z::boolean()->optional()])),
+            static function (Req $req) {
+                $changes = array_filter($req->bodyArray(), static fn ($v) => !\App\Core\Json::isUndef($v));
+                $settings = \App\Modules\Live\SessionLiveSettings::update($req->user->id, $req->params['id'], $req->params['sessionId'], $changes, 'qa.room_settings', Audit::context($req));
+                return Res::json(['settings' => ['qa_state' => $settings['qa_state'], 'qa_premoderation' => $settings['qa_premoderation']]]);
+            },
+        );
+        $router->get('/:id/sessions/:sessionId/questions/history', $moderator, static fn (Req $req) =>
+            Res::json(['history' => AudienceQuestions::history($req->params['id'], $req->params['sessionId'])], 200, ['Cache-Control' => 'no-store']));
+        $router->get('/:id/sessions/:sessionId/questions/export.csv', $moderator, static fn (Req $req) =>
+            Res::send(AudienceQuestions::exportCsv($req->params['id'], $req->params['sessionId']), 200, [
+                'Content-Type' => 'text/csv; charset=utf-8',
+                'Content-Disposition' => 'attachment; filename="session-questions.csv"',
+                'Cache-Control' => 'no-store',
+            ]));
         $comment = Z::string()->nullable()->optional()->transform(static function (mixed $value): ?string {
             if (!is_string($value)) return null;
             $text = ArchiveService::plainText($value);

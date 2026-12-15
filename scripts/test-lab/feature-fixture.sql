@@ -1,6 +1,7 @@
 -- Synthetic data for the conference-feature tests (lab databases only; every account is @example.com, password the
 -- same as the e2e seed's). Two conferences around today (Asia/Kathmandu), so cross-conference rules can be tested.
 -- Fixed ids: f0000000-0000-4000-8000-0000000000NN. Loaded by scripts/test-lab/feature-api.mjs and feature-migrations.sh.
+SET time_zone = '+00:00'; -- the application stores UTC; so must the fixture
 SET @pw = (SELECT password_hash FROM users WHERE email = 'e2e-author@example.com');
 SET @today = DATE(UTC_TIMESTAMP() + INTERVAL 345 MINUTE);
 SET @convenor = (SELECT id FROM users WHERE email = 'e2e-convenor@example.com');

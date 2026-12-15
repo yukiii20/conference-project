@@ -46,6 +46,8 @@ api(){
   export EMAIL_MODE=console EMAIL_WORKER_ENABLED=false EMAIL_ALLOWED_RECIPIENTS= BREVO_API_KEY= SMTP_HOST= SMTP_USER= SMTP_PASS= MAIL_FROM=
   export SESSION_SECRET=test-lab-session-secret-0123456789abcdef0123456789 CRON_SECRET= BREVO_WEBHOOK_SECRET=
   export EMAIL_VERIFICATION_ENFORCED_FROM=2030-01-01T00:00:00Z CLIENT_ORIGIN=http://localhost:5274 CLIENT_ORIGINS= APP_URL=http://localhost:5274
+  # Own temp folder: the file rate-limit store (cms-rate-limit.json) starts empty and is not shared.
+  rm -rf "$LAB/tmp-feat"; mkdir -p "$LAB/tmp-feat"; export TMP="$(cygpath -w "$LAB/tmp-feat")" TEMP="$(cygpath -w "$LAB/tmp-feat")"
   (cd "$code" && nohup php -d memory_limit=256M -S 127.0.0.1:$PORT -t public public/index.php > "$LAB/logs/api-feat.log" 2>&1 &)
   local i; for i in $(seq 30); do [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:$PORT/api/conferences/feat-conf)" = 200 ] && { echo "API on 127.0.0.1:$PORT"; return 0; }; sleep 1; done
   echo "API did not start"; tail -20 "$LAB/logs/api-feat.log"; return 1

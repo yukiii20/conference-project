@@ -58,8 +58,13 @@ export class Client {
   del(p, h) { return this.req('DELETE', p, undefined, h) }
 }
 
+const sessions = new Map()
+// One session per account, role and conference for the whole run (sign-in is rate limited: 20 per 15 minutes).
 export async function login(email, role, conference = 'feat-conf') {
+  const key = `${email}|${role}|${conference}`
+  if (sessions.has(key)) return sessions.get(key)
   const c = new Client(email)
+  sessions.set(key, c)
   const r = await c.post('/auth/login', { email, password: PASSWORD, role, conference })
   if (r.status !== 200) throw new Error(`login ${email} as ${role}: ${r.status} ${JSON.stringify(r.json)}`)
   return c
@@ -359,7 +364,232 @@ async function certificates() {
   check('bulk guessing is rate limited (429 after 60 attempts)', limited >= 5, `${limited} limited`)
 }
 
-const sections = { attendance, certificates }
+
+// ------------------------------------------------------------------------------------------------------------
+async function qa() {
+  section = 'qa'
+  const chair = await login('e2e-chair@example.com', 'session_chair')
+  const staff = await login('e2e-staff@example.com', 'staff')
+  const a2 = await login('feat-a2@example.com', 'attendee')
+  const a3 = await login('feat-a3@example.com', 'attendee')
+  const a4 = await login('feat-a4@example.com', 'attendee')
+  const a5 = await login('feat-a5@example.com', 'attendee')
+  const x1 = await login('feat-x1@example.com', 'attendee')
+  const otherConvenor = await login('e2e-manager@example.com', 'convenor', 'feat-other')
+  const base = `/conferences/${CONF}`
+  const ask = (c, body, extra = {}) => c.post(`${base}/audience/sessions/${S1}/questions`, { body, ...extra })
+  const live = (c) => c.get(`${base}/audience/sessions/${S1}/live`)
+  const modLive = () => chair.get(`${base}/sessions/${S1}/live/moderate`)
+
+  let r = await ask(a2, 'How was the sample size chosen?')
+  check('registered attendee asks in the live session', r.status === 201 && r.json.message === 'Your question has been posted.', msg(r))
+  const q1 = r.json?.id
+  r = await ask(a2, 'How was the sample size chosen?')
+  check('the same question twice is refused (409)', r.status === 409 || r.status === 429, msg(r))
+  r = await ask(a5, 'Pending person question')
+  check('a pending registration cannot ask (403)', r.status === 403, msg(r))
+  r = await ask(a3, '<img src=x onerror=alert(1)><b>Bold</b> & "quoted" question?', { is_anonymous: true })
+  check('HTML in a question is stored as plain text', r.status === 201 && !sql(`SELECT body FROM session_questions WHERE id='${r.json.id}'`).includes('<'), msg(r))
+  const qAnon = r.json?.id
+  r = await live(a2)
+  const anon = r.json?.questions?.find((q) => q.id === qAnon)
+  check('audience sees an anonymous question without a name', r.status === 200 && anon && anon.author_name === null && !('asked_by' in anon), msg(r))
+  r = await modLive()
+  const anonMod = r.json?.questions?.find((q) => q.id === qAnon)
+  check('moderators see who asked an "anonymous" question (as the UI states)', r.status === 200 && anonMod?.is_anonymous === true && anonMod.asked_by === 'Chandra Attendee', msg(r))
+
+  // Unauthorised moderation
+  r = await a2.patch(`${base}/sessions/${S1}/questions/${q1}`, { status: 'hidden' })
+  check('an attendee cannot moderate (403)', r.status === 403, msg(r))
+  r = await staff.patch(`${base}/sessions/${S1}/questions/${q1}/highlight`, { highlighted: true })
+  check('staff without the moderation right cannot moderate (403)', r.status === 403, msg(r))
+  r = await chair.put(`${base}/sessions/${S3}/qa-settings`, { qa_state: 'open' })
+  check("a chair cannot moderate another session (403)", r.status === 403, msg(r))
+  r = await otherConvenor.patch(`/conferences/${OTHER}/sessions/${S1}/questions/${q1}`, { status: 'hidden' })
+  check("another conference's convenor cannot moderate (404/403)", r.status === 404 || r.status === 403, msg(r))
+  r = await otherConvenor.patch(`${base}/sessions/${S1}/questions/${q1}`, { status: 'hidden' })
+  check("...not even through this conference's URL (403)", r.status === 403, msg(r))
+
+  // Pre-moderation
+  r = await chair.put(`${base}/sessions/${S1}/qa-settings`, { qa_premoderation: true })
+  check('chair turns on approval before display', r.status === 200 && r.json.settings.qa_premoderation === true, msg(r))
+  r = await ask(a4, 'Will the dataset be published?')
+  check('new question waits for approval', r.status === 201 && /approves/.test(r.json.message), msg(r))
+  const q4 = r.json?.id
+  r = await live(a2)
+  check('others do not see a pending question', !r.json.questions.some((q) => q.id === q4), msg(r))
+  r = await live(a4)
+  check('the asker sees their own pending question', r.json.questions.some((q) => q.id === q4 && q.status === 'pending'), msg(r))
+  r = await a2.put(`${base}/audience/questions/${q4}/vote`)
+  check('a pending question cannot be voted on (404)', r.status === 404, msg(r))
+  r = await chair.patch(`${base}/sessions/${S1}/questions/${q4}/highlight`, { highlighted: true })
+  check('a pending question cannot be highlighted (400)', r.status === 400, msg(r))
+  r = await modLive()
+  check('moderator sees the pending count', r.json.counts.pending === 1, msg(r))
+  r = await chair.patch(`${base}/sessions/${S1}/questions/${q4}`, { status: 'visible' })
+  check('chair approves it', r.status === 200, msg(r))
+  r = await live(a2)
+  check('approved question now visible to everyone', r.json.questions.some((q) => q.id === q4 && q.status === 'visible'), msg(r))
+  await chair.put(`${base}/sessions/${S1}/qa-settings`, { qa_premoderation: false })
+
+  // Upvotes: concurrency and duplicates
+  const voters = [a2, a3, x1]
+  const burst = await Promise.all(voters.flatMap((c) => [1, 2, 3].map(() => c.put(`${base}/audience/questions/${q4}/vote`))))
+  const count = sql(`SELECT vote_count FROM session_questions WHERE id='${q4}'`), rows = sql(`SELECT COUNT(*) FROM session_question_votes WHERE question_id='${q4}'`)
+  check('9 simultaneous upvotes from 3 people: count 3, 3 rows, no lost update', burst.every((x) => x.status === 200) && count === '3' && rows === '3', `${burst.map((x) => x.status)} count=${count} rows=${rows}`)
+  r = await a4.put(`${base}/audience/questions/${q4}/vote`)
+  check('cannot upvote your own question (400)', r.status === 400, msg(r))
+  r = await a2.del(`${base}/audience/questions/${q4}/vote`)
+  check('remove your own vote', r.status === 200 && r.json.vote_count === 2, msg(r))
+  r = await chair.patch(`${base}/sessions/${S1}/questions/${q4}/highlight`, { highlighted: true })
+  check('chair highlights the question', r.status === 200, msg(r))
+  r = await live(a2)
+  check('highlighted question is listed first', r.json.questions[0]?.id === q4 && r.json.questions[0].is_highlighted === true, msg(r))
+  r = await chair.patch(`${base}/sessions/${S1}/questions/${q4}`, { status: 'answered' })
+  check('mark as answered sets the answered time', r.status === 200 && sql(`SELECT answered_at IS NOT NULL FROM session_questions WHERE id='${q4}'`) === '1', msg(r))
+
+  // Room open / close
+  r = await chair.put(`${base}/sessions/${S1}/qa-settings`, { qa_state: 'closed' })
+  check('chair closes the Q&A', r.status === 200 && r.json.settings.qa_state === 'closed', msg(r))
+  r = await ask(x1, 'Too late question?')
+  check('asking in a closed room: 403', r.status === 403 && /closed/.test(r.json?.error?.message), msg(r))
+  r = await x1.put(`${base}/audience/questions/${q1}/vote`)
+  check('voting in a closed room: 403', r.status === 403, msg(r))
+  r = await chair.put(`${base}/sessions/${S1}/qa-settings`, { qa_state: 'scheduled' })
+  r = await ask(x1, '=1+1 formula question?')
+  check('back to the schedule: open again', r.status === 201, msg(r))
+
+  // History, export, display
+  r = await chair.get(`${base}/sessions/${S1}/questions/history`)
+  check('moderation history lists approvals, highlights and answers', r.status === 200 && ['qa.question_moderated', 'qa.question_highlighted'].every((a) => r.json.history.some((h) => h.action === a)), msg(r))
+  r = await chair.get(`${base}/sessions/${S1}/questions/export.csv`)
+  const csv = r.buf?.toString('utf8') ?? ''
+  check('Q&A export: anonymous stays anonymous, formulas neutralised', r.status === 200 && csv.includes('Anonymous') && !csv.includes('Chandra') && csv.includes(`"'=1+1`), csv.slice(0, 400))
+  r = await a2.get(`${base}/sessions/${S1}/questions/export.csv`)
+  check('attendee cannot export (403)', r.status === 403, msg(r))
+  r = await chair.get(`${base}/sessions/${S1}/live/display`)
+  const disp = JSON.stringify(r.json ?? {})
+  check('projector view: approved questions only, no names at all', r.status === 200 && !/author_name|asked_by|Bikash|Chandra|Deepa/.test(disp) && r.json.questions.every((q) => q.status === 'visible'), disp.slice(0, 300))
+  r = await a2.get(`${base}/sessions/${S1}/live/display`)
+  check('attendees cannot open the projector view (403)', r.status === 403, msg(r))
+  r = await a2.get(`${base}/audience/sessions/${S4}/live`)
+  check('a session of another conference is not reachable (404)', r.status === 404, msg(r))
+}
+
+// ------------------------------------------------------------------------------------------------------------
+async function polls() {
+  section = 'polls'
+  const chair = await login('e2e-chair@example.com', 'session_chair')
+  const convenor = await login('e2e-convenor@example.com', 'convenor')
+  const people = await Promise.all(['a1', 'a2', 'a3', 'a4', 'x1'].map((k) => login(`feat-${k}@example.com`, 'attendee')))
+  const [a1, a2, a3, a4, x1] = people
+  const a5 = await login('feat-a5@example.com', 'attendee')
+  const o1 = await login('feat-o1@example.com', 'attendee', 'feat-other')
+  const base = `/conferences/${CONF}`, pbase = `${base}/sessions/${S1}/polls`
+  const body = { question: 'Which method do you use?', options: ['Survey', 'Interview', 'Experiment'], results_visibility: 'after_close' }
+
+  let r = await a2.post(pbase, body)
+  check('an attendee cannot create a poll (403)', r.status === 403, msg(r))
+  r = await chair.post(pbase, { ...body, options: ['Only one'] })
+  check('a poll needs two options (400)', r.status === 400, msg(r))
+  r = await chair.post(pbase, { ...body, options: ['Same', 'same'] })
+  check('duplicate options refused (400)', r.status === 400, msg(r))
+  r = await chair.post(pbase, { ...body, question: '<script>alert(1)</script>Which method?' })
+  check('chair creates a draft poll; HTML stripped', r.status === 201 && !sql(`SELECT question FROM session_polls WHERE id='${r.json.id}'`).includes('<'), msg(r))
+  const p1 = r.json?.id
+  r = await chair.put(`${pbase}/${p1}`, body)
+  check('a draft can be edited', r.status === 200, msg(r))
+  r = await a2.get(`${base}/audience/sessions/${S1}/live`)
+  check('audience does not see a draft', r.status === 200 && (r.json.poll === null || r.json.poll.id !== p1), msg(r))
+  r = await chair.post(`${pbase}/${p1}/open`)
+  check('chair opens voting', r.status === 200, msg(r))
+  r = await chair.put(`${pbase}/${p1}`, { ...body, options: ['Survey', 'Interview', 'Changed'] })
+  check('an opened poll cannot be edited (409)', r.status === 409, msg(r))
+  let trig = ''
+  try { sql(`UPDATE session_poll_options SET label='Tampered' WHERE poll_id='${p1}' AND position=1`) } catch (e) { trig = String(e) }
+  check('database trigger refuses to change options of an opened poll', /cannot change after the poll has been opened/.test(trig), trig)
+  r = await chair.post(pbase, { question: 'Second poll?', options: ['Yes', 'No'] })
+  const p2 = r.json?.id
+  r = await chair.post(`${pbase}/${p2}/open`)
+  check('only one open poll per session (409)', r.status === 409, msg(r))
+
+  const opts = JSON.parse(`[${sql(`SELECT GROUP_CONCAT(JSON_QUOTE(id) ORDER BY position) FROM session_poll_options WHERE poll_id='${p1}'`)}]`)
+  r = await a2.get(`${base}/audience/sessions/${S1}/live`)
+  check('audience sees the open poll without totals (results after close)', r.json.poll?.id === p1 && r.json.poll.results_visible === false && r.json.poll.options.every((o) => !('votes' in o)), msg(r))
+  r = await a2.put(`${base}/audience/polls/${p1}/vote`, { option_ids: [opts[0]] })
+  check('vote recorded with confirmation', r.status === 200 && /recorded/.test(r.json.message), msg(r))
+  r = await a2.put(`${base}/audience/polls/${p1}/vote`, { option_ids: [opts[1]] })
+  check('second vote refused when changes are not allowed (409 already_voted)', r.status === 409 && r.json?.error?.code === 'already_voted', msg(r))
+  r = await a3.put(`${base}/audience/polls/${p1}/vote`, { option_ids: [opts[0], opts[1]] })
+  check('two answers on a single-choice poll: 400', r.status === 400, msg(r))
+  const p2opt = sql(`SELECT id FROM session_poll_options WHERE poll_id='${p2}' LIMIT 1`)
+  r = await a3.put(`${base}/audience/polls/${p1}/vote`, { option_ids: [p2opt] })
+  check("an option of another poll: 400", r.status === 400, msg(r))
+  r = await a5.put(`${base}/audience/polls/${p1}/vote`, { option_ids: [opts[0]] })
+  check('pending registration cannot vote (403)', r.status === 403, msg(r))
+  r = await o1.put(`${base}/audience/polls/${p1}/vote`, { option_ids: [opts[0]] })
+  check("another conference's attendee cannot vote (403)", r.status === 403, msg(r))
+  const dup = await Promise.all(opts.flatMap((o) => [a3, a3].map((c) => c.put(`${base}/audience/polls/${p1}/vote`, { option_ids: [o] }))))
+  check('6 simultaneous votes by one person: exactly 1 ballot, 1 vote', dup.filter((x) => x.status === 200).length === 1 && sql(`SELECT COUNT(*) FROM session_poll_votes WHERE poll_id='${p1}' AND user_id='f0000000-0000-4000-8000-000000000013'`) === '1', dup.map((x) => x.status).join(','))
+  const all = await Promise.all([a1, a4, x1].map((c, i) => c.put(`${base}/audience/polls/${p1}/vote`, { option_ids: [opts[i % 3]] })))
+  check('several participants voting at once: all recorded', all.every((x) => x.status === 200), all.map((x) => x.status).join(','))
+  r = await chair.get(`${base}/sessions/${S1}/live/moderate`)
+  const modPoll = r.json?.polls?.find((p) => p.id === p1)
+  check('moderator sees live totals; totals match the ballots', modPoll && modPoll.ballots === 5 && modPoll.options.reduce((n, o) => n + o.votes, 0) === 5, JSON.stringify(modPoll))
+  check('no voter identities in any poll answer', !JSON.stringify(r.json.polls).includes('f0000000-0000-4000-8000-0000000000'), 'user ids present')
+  r = await chair.post(`${pbase}/${p1}/close`)
+  check('chair closes voting', r.status === 200, msg(r))
+  r = await a2.get(`${base}/audience/sessions/${S1}/live`)
+  check('after closing, the audience sees the totals and their own choice', r.json.poll?.id === p1 && r.json.poll.results_visible === true && r.json.poll.options.reduce((n, o) => n + o.votes, 0) === 5 && r.json.poll.my_choices[0] === opts[0], msg(r))
+  r = await a4.put(`${base}/audience/polls/${p1}/vote`, { option_ids: [opts[2]] })
+  check('vote after closing: 409 poll_closed', r.status === 409 && r.json?.error?.code === 'poll_closed', msg(r))
+  r = await chair.post(`${pbase}/${p1}/open`)
+  check('a closed poll cannot be reopened (409)', r.status === 409, msg(r))
+  try { trig = ''; sql(`UPDATE session_polls SET status='open' WHERE id='${p1}'`) } catch (e) { trig = String(e) }
+  check('database trigger refuses to reopen a closed poll', /earlier state/.test(trig), trig)
+
+  // Closing while votes are being submitted
+  await chair.del(`${pbase}/${p2}`)
+  r = await chair.post(pbase, { question: 'Race poll?', options: ['A', 'B'], allow_vote_change: true, results_visibility: 'live' })
+  const p3 = r.json?.id
+  await chair.post(`${pbase}/${p3}/open`)
+  const p3opts = sql(`SELECT id FROM session_poll_options WHERE poll_id='${p3}' ORDER BY position`).split('\n')
+  const racing = [...people.map((c, i) => c.put(`${base}/audience/polls/${p3}/vote`, { option_ids: [p3opts[i % 2]] })), chair.post(`${pbase}/${p3}/close`), ...people.map((c) => c.put(`${base}/audience/polls/${p3}/vote`, { option_ids: [p3opts[1]] }))]
+  const raced = await Promise.all(racing)
+  const late = sql(`SELECT COUNT(*) FROM session_poll_votes v JOIN session_polls p ON p.id=v.poll_id WHERE p.id='${p3}' AND v.created_at > p.closed_at`)
+  const ok3 = raced.filter((x, i) => i !== 5 && x.status === 200).length, closed3 = raced.filter((x, i) => i !== 5 && x.status === 409).length
+  check('closing during voting: no vote recorded after the close; every request answered 200 or 409', raced[5].status === 200 && late === '0' && ok3 + closed3 === 10, `ok=${ok3} closed=${closed3} late=${late} close=${raced[5].status}`)
+  const ballots3 = Number(sql(`SELECT COUNT(*) FROM session_poll_ballots WHERE poll_id='${p3}'`)), votes3 = Number(sql(`SELECT COUNT(*) FROM session_poll_votes WHERE poll_id='${p3}'`))
+  check('...and one vote per ballot on the single-choice poll (vote changes replaced, not added)', ballots3 === votes3 && ballots3 <= 5, `${ballots3} ballots ${votes3} votes`)
+
+  // Multiple choice with a limit, vote change, hidden results
+  r = await chair.post(pbase, { question: 'Pick up to two topics', options: ['AI', 'Health', 'Energy', 'Water'], allow_multiple: true, max_choices: 2, allow_vote_change: true, results_visibility: 'hidden' })
+  const p4 = r.json?.id
+  await chair.post(`${pbase}/${p4}/open`)
+  const p4opts = sql(`SELECT id FROM session_poll_options WHERE poll_id='${p4}' ORDER BY position`).split('\n')
+  r = await a2.put(`${base}/audience/polls/${p4}/vote`, { option_ids: p4opts.slice(0, 3) })
+  check('more than the allowed choices: 400', r.status === 400, msg(r))
+  r = await a2.put(`${base}/audience/polls/${p4}/vote`, { option_ids: p4opts.slice(0, 2) })
+  const r2 = await a2.put(`${base}/audience/polls/${p4}/vote`, { option_ids: [p4opts[3]] })
+  check('multiple choice, then a permitted change replaces the earlier choices', r.status === 200 && r2.status === 200 && sql(`SELECT GROUP_CONCAT(option_id) FROM session_poll_votes WHERE poll_id='${p4}' AND user_id='f0000000-0000-4000-8000-000000000012'`) === p4opts[3], msg(r2))
+  r = await a3.get(`${base}/audience/sessions/${S1}/live`)
+  check('hidden results: the audience sees no totals', r.json.poll?.id === p4 && r.json.poll.options.every((o) => !('votes' in o)), msg(r))
+  r = await chair.get(`${base}/sessions/${S1}/live/display`)
+  check('projector respects hidden results too', r.json.poll?.id === p4 && r.json.poll.options.every((o) => !('votes' in o)), msg(r))
+  r = await chair.patch(`${pbase}/${p4}/visibility`, { results_visibility: 'live' })
+  r = await chair.get(`${base}/sessions/${S1}/live/display`)
+  check('after switching to live results, the projector shows totals', r.json.poll?.options?.some((o) => o.votes === 1), msg(r))
+  r = await chair.get(`${pbase}/${p1}/export.csv`)
+  const csv = r.buf?.toString('utf8') ?? ''
+  check('poll export has totals only', r.status === 200 && csv.includes('Ballots') && !/Bikash|Asha|@example/.test(csv), csv.slice(0, 300))
+  r = await chair.del(`${pbase}/${p1}`)
+  check('an opened poll cannot be deleted (kept as a record)', r.status === 409, msg(r))
+  r = await convenor.get(`${pbase}`)
+  check('convenor sees the poll history of the session', r.status === 200 && r.json.polls.length >= 3, msg(r))
+  check('poll actions audited', Number(sql(`SELECT COUNT(*) FROM audit_logs WHERE entity_type='session_polls' AND conference_id='${CONF}'`)) >= 8)
+}
+
+const sections = { attendance, certificates, qa, polls }
 const wanted = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(sections)
 for (const name of wanted) {
   try { await sections[name]() } catch (e) { section = name; check('section ran to the end', false, e.stack) }
