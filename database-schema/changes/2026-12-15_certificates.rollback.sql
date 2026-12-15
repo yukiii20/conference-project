@@ -2,6 +2,7 @@
 -- PRECONDITION: the old unique key cannot be restored while a revoked certificate and its reissue share a key.
 -- This check lists such pairs; the rollback stops (duplicate-key error on certificates_no_duplicates_uq) if any exist,
 -- and nothing is lost. Decide with the owner what to keep before rolling back after reissues have happened.
+SET NAMES utf8mb4; -- literals in CHECK constraints and triggers must not depend on the client's character set
 SELECT conference_id, recipient_user_id, certificate_type, dedupe_key, COUNT(*) AS rows_sharing_key
 FROM certificates GROUP BY conference_id, recipient_user_id, certificate_type, dedupe_key HAVING COUNT(*) > 1;
 

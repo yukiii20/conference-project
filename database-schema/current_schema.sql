@@ -7,7 +7,7 @@
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
 /*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
 /*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
-/*!50503 SET NAMES utf8 */;
+/*!50503 SET NAMES utf8mb4 */;
 /*!40103 SET @OLD_TIME_ZONE=@@TIME_ZONE */;
 /*!40103 SET TIME_ZONE='+00:00' */;
 /*!40014 SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0 */;
@@ -116,6 +116,66 @@ CREATE TABLE `announcements` (
   CONSTRAINT `announcements_audience_chk` CHECK (((json_type(`audience`) = _utf8mb4'ARRAY') and (json_length(`audience`) > 0))),
   CONSTRAINT `announcements_schedule_chk` CHECK (((`status` <> _utf8mb4'scheduled') or (`publish_at` is not null)))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `attendance_corrections`
+--
+
+DROP TABLE IF EXISTS `attendance_corrections`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `attendance_corrections` (
+  `id` char(36) NOT NULL DEFAULT (uuid()),
+  `conference_id` char(36) NOT NULL,
+  `registration_id` char(36) NOT NULL,
+  `scope` enum('conference','session') NOT NULL,
+  `session_id` char(36) DEFAULT NULL,
+  `attendance_date` date DEFAULT NULL,
+  `action` enum('add','remove') NOT NULL,
+  `reason` varchar(500) NOT NULL,
+  `corrected_by` char(36) DEFAULT NULL,
+  `created_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`id`),
+  KEY `attendance_corrections_conf_idx` (`conference_id`,`created_at`),
+  KEY `attendance_corrections_registration_fk` (`registration_id`,`conference_id`),
+  KEY `attendance_corrections_session_fk` (`session_id`,`conference_id`),
+  KEY `attendance_corrections_actor_fk` (`corrected_by`),
+  CONSTRAINT `attendance_corrections_actor_fk` FOREIGN KEY (`corrected_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `attendance_corrections_registration_fk` FOREIGN KEY (`registration_id`, `conference_id`) REFERENCES `registrations` (`id`, `conference_id`),
+  CONSTRAINT `attendance_corrections_session_fk` FOREIGN KEY (`session_id`, `conference_id`) REFERENCES `conference_sessions` (`id`, `conference_id`) ON DELETE CASCADE,
+  CONSTRAINT `attendance_corrections_reason_chk` CHECK ((char_length(trim(`reason`)) between 3 and 500)),
+  CONSTRAINT `attendance_corrections_scope_chk` CHECK ((((`scope` = _utf8mb4'conference') and (`attendance_date` is not null) and (`session_id` is null)) or ((`scope` = _utf8mb4'session') and (`session_id` is not null) and (`attendance_date` is null))))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Audited manual attendance changes';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `attendance_ticket_events`
+--
+
+DROP TABLE IF EXISTS `attendance_ticket_events`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `attendance_ticket_events` (
+  `id` char(36) NOT NULL DEFAULT (uuid()),
+  `conference_id` char(36) NOT NULL,
+  `registration_id` char(36) NOT NULL,
+  `event` enum('revoked','reissued') NOT NULL,
+  `old_token_sha256` char(64) DEFAULT NULL,
+  `reason` varchar(500) NOT NULL,
+  `actor_user_id` char(36) DEFAULT NULL,
+  `created_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `attendance_ticket_events_old_token_uq` (`old_token_sha256`),
+  KEY `attendance_ticket_events_registration_idx` (`registration_id`,`created_at`),
+  KEY `attendance_ticket_events_conf_idx` (`conference_id`,`created_at`),
+  KEY `attendance_ticket_events_actor_fk` (`actor_user_id`),
+  KEY `attendance_ticket_events_registration_fk` (`registration_id`,`conference_id`),
+  CONSTRAINT `attendance_ticket_events_actor_fk` FOREIGN KEY (`actor_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `attendance_ticket_events_registration_fk` FOREIGN KEY (`registration_id`, `conference_id`) REFERENCES `registrations` (`id`, `conference_id`),
+  CONSTRAINT `attendance_ticket_events_reason_chk` CHECK ((char_length(trim(`reason`)) between 3 and 500)),
+  CONSTRAINT `attendance_ticket_events_token_chk` CHECK (((`event` <> _utf8mb4'reissued') or (`old_token_sha256` is not null)))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Ticket revocations and reissues; tokens only as SHA-256';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -344,18 +404,29 @@ CREATE TABLE `certificates` (
   `dedupe_key` varchar(80) GENERATED ALWAYS AS (concat(ifnull(`submission_id`,_utf8mb4'-'),_utf8mb4'|',ifnull(`session_id`,_utf8mb4'-'))) STORED,
   `created_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   `updated_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  `version` smallint NOT NULL DEFAULT '1' COMMENT '1 = first issue; a reissue is the replaced version + 1',
+  `replaces_certificate_id` char(36) DEFAULT NULL COMMENT 'The revoked certificate this one corrects',
+  `revoked_by` char(36) DEFAULT NULL,
+  `issuance_basis` enum('eligibility','manual_override') NOT NULL DEFAULT 'eligibility',
+  `eligibility_evidence` json DEFAULT NULL COMMENT 'Snapshot of the rule checks or the override reason at issue',
+  `content_sha256` char(64) DEFAULT NULL COMMENT 'SHA-256 of the stored PDF; NULL for certificates issued before 2026-12-15',
+  `active_flag` tinyint GENERATED ALWAYS AS (if((`status` = _utf8mb4'issued'),1,NULL)) VIRTUAL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `certificates_number_uq` (`certificate_number`),
   UNIQUE KEY `certificates_token_uq` (`verification_token`),
-  UNIQUE KEY `certificates_no_duplicates_uq` (`conference_id`,`recipient_user_id`,`certificate_type`,`dedupe_key`),
+  UNIQUE KEY `certificates_replaces_uq` (`replaces_certificate_id`),
+  UNIQUE KEY `certificates_one_active_uq` (`conference_id`,`recipient_user_id`,`certificate_type`,`dedupe_key`,`active_flag`),
   KEY `certificates_recipient_idx` (`recipient_user_id`),
   KEY `certificates_template_fk` (`template_id`,`conference_id`),
   KEY `certificates_submission_fk` (`submission_id`,`conference_id`),
   KEY `certificates_session_fk` (`session_id`,`conference_id`),
   KEY `certificates_issuer_fk` (`issued_by`),
+  KEY `certificates_revoked_by_fk` (`revoked_by`),
   CONSTRAINT `certificates_conf_fk` FOREIGN KEY (`conference_id`) REFERENCES `conferences` (`id`),
   CONSTRAINT `certificates_issuer_fk` FOREIGN KEY (`issued_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
   CONSTRAINT `certificates_recipient_fk` FOREIGN KEY (`recipient_user_id`) REFERENCES `users` (`id`),
+  CONSTRAINT `certificates_replaces_fk` FOREIGN KEY (`replaces_certificate_id`) REFERENCES `certificates` (`id`),
+  CONSTRAINT `certificates_revoked_by_fk` FOREIGN KEY (`revoked_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
   CONSTRAINT `certificates_session_fk` FOREIGN KEY (`session_id`, `conference_id`) REFERENCES `conference_sessions` (`id`, `conference_id`),
   CONSTRAINT `certificates_submission_fk` FOREIGN KEY (`submission_id`, `conference_id`) REFERENCES `submissions` (`id`, `conference_id`),
   CONSTRAINT `certificates_template_fk` FOREIGN KEY (`template_id`, `conference_id`) REFERENCES `certificate_templates` (`id`, `conference_id`),
@@ -431,6 +502,7 @@ CREATE TABLE `conference_attendance` (
   `method` enum('qr','manual') NOT NULL DEFAULT 'manual',
   `checked_in_by` char(36) DEFAULT NULL,
   `created_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `voided_at` datetime(3) DEFAULT NULL COMMENT 'Set by an audited correction; voided rows are not attendance',
   PRIMARY KEY (`id`),
   UNIQUE KEY `conference_attendance_once_per_day_uq` (`registration_id`,`attendance_date`),
   KEY `conference_attendance_conf_day_idx` (`conference_id`,`attendance_date`),
@@ -1619,6 +1691,9 @@ CREATE TABLE `registrations` (
   `rejection_reason` varchar(500) DEFAULT NULL,
   `rejected_at` datetime(3) DEFAULT NULL,
   `rejected_by` char(36) DEFAULT NULL,
+  `ticket_revoked_at` datetime(3) DEFAULT NULL COMMENT 'Set while the QR ticket is revoked; cleared by a reissue',
+  `ticket_revoked_reason` varchar(500) DEFAULT NULL,
+  `ticket_issued_at` datetime(3) DEFAULT NULL COMMENT 'When the current qr_token was reissued; NULL = original token',
   PRIMARY KEY (`id`),
   UNIQUE KEY `registrations_number_uq` (`registration_number`),
   UNIQUE KEY `registrations_qr_uq` (`qr_token`),
@@ -1956,6 +2031,7 @@ CREATE TABLE `session_attendance` (
   `checked_in_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   `method` enum('qr','manual','online') NOT NULL DEFAULT 'manual',
   `recorded_by` char(36) DEFAULT NULL,
+  `voided_at` datetime(3) DEFAULT NULL COMMENT 'Set by an audited correction; voided rows are not attendance',
   PRIMARY KEY (`id`),
   UNIQUE KEY `session_attendance_once_uq` (`session_id`,`user_id`),
   KEY `session_attendance_user_idx` (`user_id`),
@@ -2021,6 +2097,243 @@ DELIMITER ;
 /*!50003 SET collation_connection  = @saved_col_connection */ ;
 
 --
+-- Table structure for table `session_live_settings`
+--
+
+DROP TABLE IF EXISTS `session_live_settings`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `session_live_settings` (
+  `session_id` char(36) NOT NULL,
+  `conference_id` char(36) NOT NULL,
+  `attendance_enabled` tinyint(1) DEFAULT NULL COMMENT 'NULL = follow conference_settings.session_attendance_enabled',
+  `checkin_window_enforced` tinyint(1) NOT NULL DEFAULT '0',
+  `checkin_opens_minutes_before` smallint NOT NULL DEFAULT '30',
+  `checkin_closes_minutes_after` smallint NOT NULL DEFAULT '30',
+  `required_for_certificate` tinyint(1) NOT NULL DEFAULT '0',
+  `updated_by` char(36) DEFAULT NULL,
+  `created_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `updated_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  `qa_state` enum('scheduled','open','closed') NOT NULL DEFAULT 'scheduled',
+  `qa_premoderation` tinyint(1) NOT NULL DEFAULT '0' COMMENT 'New questions wait for approval before anyone else sees them',
+  PRIMARY KEY (`session_id`),
+  KEY `session_live_settings_conf_fk` (`session_id`,`conference_id`),
+  KEY `session_live_settings_conf_idx` (`conference_id`),
+  KEY `session_live_settings_actor_fk` (`updated_by`),
+  CONSTRAINT `session_live_settings_actor_fk` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `session_live_settings_session_fk` FOREIGN KEY (`session_id`, `conference_id`) REFERENCES `conference_sessions` (`id`, `conference_id`) ON DELETE CASCADE,
+  CONSTRAINT `session_live_settings_window_chk` CHECK (((`checkin_opens_minutes_before` between 0 and 1440) and (`checkin_closes_minutes_after` between 0 and 1440)))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Per-session attendance (and Q&A) settings';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `session_poll_ballots`
+--
+
+DROP TABLE IF EXISTS `session_poll_ballots`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `session_poll_ballots` (
+  `poll_id` char(36) NOT NULL,
+  `user_id` char(36) NOT NULL,
+  `submitted_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `updated_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`poll_id`,`user_id`),
+  KEY `session_poll_ballots_user_idx` (`user_id`),
+  CONSTRAINT `session_poll_ballots_poll_fk` FOREIGN KEY (`poll_id`) REFERENCES `session_polls` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `session_poll_ballots_user_fk` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='One ballot per person per poll';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `session_poll_options`
+--
+
+DROP TABLE IF EXISTS `session_poll_options`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `session_poll_options` (
+  `id` char(36) NOT NULL DEFAULT (uuid()),
+  `poll_id` char(36) NOT NULL,
+  `label` varchar(200) NOT NULL,
+  `position` smallint NOT NULL,
+  `created_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `session_poll_options_id_poll_uq` (`id`,`poll_id`),
+  UNIQUE KEY `session_poll_options_position_uq` (`poll_id`,`position`),
+  CONSTRAINT `session_poll_options_poll_fk` FOREIGN KEY (`poll_id`) REFERENCES `session_polls` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `session_poll_options_label_chk` CHECK ((char_length(trim(`label`)) between 1 and 200)),
+  CONSTRAINT `session_poll_options_position_chk` CHECK ((`position` between 1 and 20))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = utf8mb4 */ ;
+/*!50003 SET character_set_results = utf8mb4 */ ;
+/*!50003 SET collation_connection  = utf8mb4_0900_ai_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
+DELIMITER ;;
+/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `session_poll_options_bi` BEFORE INSERT ON `session_poll_options` FOR EACH ROW BEGIN
+  IF (SELECT status FROM session_polls WHERE id = NEW.poll_id) <> 'draft' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Answer options cannot change after the poll has been opened.';
+  END IF;
+END */;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = utf8mb4 */ ;
+/*!50003 SET character_set_results = utf8mb4 */ ;
+/*!50003 SET collation_connection  = utf8mb4_0900_ai_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
+DELIMITER ;;
+/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `session_poll_options_bu` BEFORE UPDATE ON `session_poll_options` FOR EACH ROW BEGIN
+  IF (SELECT status FROM session_polls WHERE id = OLD.poll_id) <> 'draft' OR NEW.poll_id <> OLD.poll_id THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Answer options cannot change after the poll has been opened.';
+  END IF;
+END */;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = utf8mb4 */ ;
+/*!50003 SET character_set_results = utf8mb4 */ ;
+/*!50003 SET collation_connection  = utf8mb4_0900_ai_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
+DELIMITER ;;
+/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `session_poll_options_bd` BEFORE DELETE ON `session_poll_options` FOR EACH ROW BEGIN
+  IF (SELECT status FROM session_polls WHERE id = OLD.poll_id) <> 'draft' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Answer options cannot change after the poll has been opened.';
+  END IF;
+END */;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
+
+--
+-- Table structure for table `session_poll_votes`
+--
+
+DROP TABLE IF EXISTS `session_poll_votes`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `session_poll_votes` (
+  `poll_id` char(36) NOT NULL,
+  `user_id` char(36) NOT NULL,
+  `option_id` char(36) NOT NULL,
+  `created_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`poll_id`,`user_id`,`option_id`),
+  KEY `session_poll_votes_tally_idx` (`poll_id`,`option_id`),
+  KEY `session_poll_votes_option_fk` (`option_id`,`poll_id`),
+  CONSTRAINT `session_poll_votes_ballot_fk` FOREIGN KEY (`poll_id`, `user_id`) REFERENCES `session_poll_ballots` (`poll_id`, `user_id`) ON DELETE CASCADE,
+  CONSTRAINT `session_poll_votes_option_fk` FOREIGN KEY (`option_id`, `poll_id`) REFERENCES `session_poll_options` (`id`, `poll_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Options chosen on a ballot; the option must belong to the same poll';
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = utf8mb4 */ ;
+/*!50003 SET character_set_results = utf8mb4 */ ;
+/*!50003 SET collation_connection  = utf8mb4_0900_ai_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
+DELIMITER ;;
+/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `session_poll_votes_bi` BEFORE INSERT ON `session_poll_votes` FOR EACH ROW BEGIN
+  DECLARE v_status VARCHAR(10);
+  DECLARE v_multiple TINYINT;
+  DECLARE v_max SMALLINT;
+  SELECT status, allow_multiple, max_choices INTO v_status, v_multiple, v_max FROM session_polls WHERE id = NEW.poll_id;
+  IF v_status <> 'open' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'This poll is not open for voting.';
+  END IF;
+  IF v_multiple = 0 AND EXISTS (SELECT 1 FROM session_poll_votes WHERE poll_id = NEW.poll_id AND user_id = NEW.user_id) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'This poll allows one answer only.';
+  END IF;
+  IF v_max IS NOT NULL AND (SELECT COUNT(*) FROM session_poll_votes WHERE poll_id = NEW.poll_id AND user_id = NEW.user_id) >= v_max THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Too many answers chosen for this poll.';
+  END IF;
+END */;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
+
+--
+-- Table structure for table `session_polls`
+--
+
+DROP TABLE IF EXISTS `session_polls`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `session_polls` (
+  `id` char(36) NOT NULL DEFAULT (uuid()),
+  `conference_id` char(36) NOT NULL,
+  `session_id` char(36) NOT NULL,
+  `question` varchar(300) NOT NULL,
+  `allow_multiple` tinyint(1) NOT NULL DEFAULT '0',
+  `max_choices` smallint DEFAULT NULL COMMENT 'Multiple choice only; NULL = any number of options',
+  `allow_vote_change` tinyint(1) NOT NULL DEFAULT '0',
+  `results_visibility` enum('live','after_close','hidden') NOT NULL DEFAULT 'after_close',
+  `status` enum('draft','open','closed') NOT NULL DEFAULT 'draft',
+  `opened_at` datetime(3) DEFAULT NULL,
+  `closed_at` datetime(3) DEFAULT NULL,
+  `created_by` char(36) DEFAULT NULL,
+  `created_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `updated_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `session_polls_id_conf_uq` (`id`,`conference_id`),
+  KEY `session_polls_session_idx` (`session_id`,`status`,`created_at`),
+  KEY `session_polls_session_fk` (`session_id`,`conference_id`),
+  KEY `session_polls_conf_idx` (`conference_id`),
+  KEY `session_polls_creator_fk` (`created_by`),
+  CONSTRAINT `session_polls_creator_fk` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `session_polls_session_fk` FOREIGN KEY (`session_id`, `conference_id`) REFERENCES `conference_sessions` (`id`, `conference_id`) ON DELETE CASCADE,
+  CONSTRAINT `session_polls_choices_chk` CHECK (((`max_choices` is null) or ((`allow_multiple` = 1) and (`max_choices` between 2 and 20)))),
+  CONSTRAINT `session_polls_closed_chk` CHECK (((`status` <> _utf8mb4'closed') or ((`closed_at` is not null) and (`closed_at` >= `opened_at`)))),
+  CONSTRAINT `session_polls_opened_chk` CHECK (((`status` = _utf8mb4'draft') or (`opened_at` is not null))),
+  CONSTRAINT `session_polls_question_chk` CHECK ((char_length(trim(`question`)) between 3 and 300))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Live polls in a session; draft -> open -> closed, never reopened';
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = utf8mb4 */ ;
+/*!50003 SET character_set_results = utf8mb4 */ ;
+/*!50003 SET collation_connection  = utf8mb4_0900_ai_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
+DELIMITER ;;
+/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `session_polls_bu` BEFORE UPDATE ON `session_polls` FOR EACH ROW BEGIN
+  IF OLD.status <> 'draft' AND (NEW.question <> OLD.question OR NEW.allow_multiple <> OLD.allow_multiple
+       OR NOT (NEW.max_choices <=> OLD.max_choices) OR NEW.session_id <> OLD.session_id OR NEW.conference_id <> OLD.conference_id) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'A poll cannot be edited after it has been opened.';
+  END IF;
+  IF (OLD.status = 'closed' AND NEW.status <> 'closed') OR (OLD.status = 'open' AND NEW.status = 'draft') THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'A poll cannot go back to an earlier state.';
+  END IF;
+END */;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
+
+--
 -- Table structure for table `session_question_votes`
 --
 
@@ -2053,12 +2366,14 @@ CREATE TABLE `session_questions` (
   `user_id` char(36) NOT NULL,
   `body` varchar(300) NOT NULL,
   `is_anonymous` tinyint(1) NOT NULL DEFAULT '0',
-  `status` enum('visible','answered','hidden','deleted') NOT NULL DEFAULT 'visible',
+  `status` enum('visible','answered','hidden','deleted','pending') NOT NULL DEFAULT 'visible',
   `vote_count` int NOT NULL DEFAULT '0',
   `moderated_by` char(36) DEFAULT NULL,
   `moderated_at` datetime(3) DEFAULT NULL,
   `created_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   `updated_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  `is_highlighted` tinyint(1) NOT NULL DEFAULT '0',
+  `answered_at` datetime(3) DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `session_questions_session_idx` (`session_id`,`status`,`vote_count`),
   KEY `session_questions_user_idx` (`user_id`,`session_id`,`created_at`),
@@ -2476,10 +2791,6 @@ CREATE TABLE `users` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
--- Dumping events for database 'conference_cms'
---
-
---
 -- Dumping routines for database 'conference_cms'
 --
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
@@ -2492,4 +2803,4 @@ CREATE TABLE `users` (
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-11-27 15:59:37
+-- Dump completed on 2026-12-15 18:24:21

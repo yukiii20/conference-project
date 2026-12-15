@@ -3,6 +3,7 @@
 -- Rollback: 2026-12-15_attendance.rollback.sql (drops only what this file adds).
 -- Apply only after a verified backup (DATABASE_MAINTENANCE_GUIDE.md "Applying a schema change"), then the grants in
 -- 2026-12-15_conference_features.grants.sql. Order: attendance, certificates, live_qa_polls.
+SET NAMES utf8mb4; -- literals in CHECK constraints and triggers must not depend on the client's character set
 
 -- Ticket state. qr_token stays the only scannable secret. A revoked ticket keeps its token so a scan can say
 -- "revoked" instead of "unknown"; reissuing replaces the token and clears these columns.

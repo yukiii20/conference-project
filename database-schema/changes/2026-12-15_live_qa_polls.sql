@@ -1,6 +1,7 @@
 -- 2026-12-15: live Q&A moderation and session polls (CONFERENCE_FEATURES_PROGRESS.md phases 13 and 16).
 -- Requires 2026-12-15_attendance.sql (session_live_settings). Additive only; existing questions keep their status.
 -- Rollback: 2026-12-15_live_qa_polls.rollback.sql.
+SET NAMES utf8mb4; -- literals in CHECK constraints and triggers must not depend on the client's character set
 
 -- Q&A: 'pending' (appended to the enum, so existing values keep their stored numbers; INSTANT) is used only when a
 -- session turns on moderation before display. Highlight and answered time are new, nullable/default columns.

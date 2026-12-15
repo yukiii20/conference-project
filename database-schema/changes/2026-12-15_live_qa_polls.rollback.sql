@@ -2,6 +2,7 @@
 -- Destroys every poll, option and ballot, the highlight/answered-time values and the Q&A room settings.
 -- PRECONDITION: no question may be 'pending' (the shorter enum cannot hold it). The first statement makes pending
 -- questions 'hidden' (moderators can still see them), which is the closest earlier state; it is the only data change.
+SET NAMES utf8mb4; -- literals in CHECK constraints and triggers must not depend on the client's character set
 UPDATE session_questions SET status = 'hidden' WHERE status = 'pending';
 DROP TRIGGER IF EXISTS session_poll_votes_bi;
 DROP TRIGGER IF EXISTS session_polls_bu;

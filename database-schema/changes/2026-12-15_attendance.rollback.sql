@@ -2,6 +2,7 @@
 -- session_live_settings). Destroys the data held only by the new structures: ticket history, correction records,
 -- session settings, revocation state and the voided flags. Export them first if they matter
 -- (CONFERENCE_FEATURES_ARCHITECTURE.md "Rollback"). A voided attendance row becomes ordinary attendance again.
+SET NAMES utf8mb4; -- literals in CHECK constraints and triggers must not depend on the client's character set
 DROP TABLE IF EXISTS session_live_settings;
 DROP TABLE IF EXISTS attendance_corrections;
 DROP TABLE IF EXISTS attendance_ticket_events;

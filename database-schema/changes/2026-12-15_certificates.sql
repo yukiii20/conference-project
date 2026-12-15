@@ -3,6 +3,7 @@
 -- so NO backfill is needed and no issued certificate changes: existing rows get version 1, basis 'eligibility',
 -- no evidence and no file hash (they were not recorded at the time; the verification page says so).
 -- Rollback: 2026-12-15_certificates.rollback.sql.
+SET NAMES utf8mb4; -- literals in CHECK constraints and triggers must not depend on the client's character set
 
 -- New columns: INSTANT, no table rebuild. active_flag is VIRTUAL (computed, not stored).
 ALTER TABLE certificates
