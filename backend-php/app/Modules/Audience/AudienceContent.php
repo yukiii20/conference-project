@@ -39,13 +39,13 @@ final class AudienceContent
         \App\Auth\SessionScope::assertConferenceInSession($conferenceId);
         $timezone = Db::pool()->first('SELECT timezone FROM conferences WHERE id = ? LIMIT 1', [$conferenceId])['timezone'] ?? 'Asia/Kathmandu';
         $registration = Db::pool()->first(
-            'SELECT r.id, EXISTS (SELECT 1 FROM conference_attendance ca WHERE ca.registration_id = r.id) AS checked_in
+            'SELECT r.id, EXISTS (SELECT 1 FROM conference_attendance ca WHERE ca.registration_id = r.id AND ca.voided_at IS NULL) AS checked_in
              FROM registrations r WHERE r.conference_id = ? AND r.user_id = ? AND r.status = ? LIMIT 1',
             [$conferenceId, $userId, 'confirmed'],
         );
         $minimum = Db::pool()->first('SELECT certificate_min_sessions FROM conference_settings WHERE conference_id = ? LIMIT 1', [$conferenceId])['certificate_min_sessions'] ?? null;
         $release = Db::pool()->first("SELECT opens_at, opens_at <= NOW(3) AS released FROM conference_deadlines WHERE conference_id = ? AND deadline_type = 'certificate_release' LIMIT 1", [$conferenceId]);
-        $attendanceRows = Db::query('SELECT method, COUNT(*) AS n FROM session_attendance WHERE conference_id = ? AND user_id = ? GROUP BY method', [$conferenceId, $userId]);
+        $attendanceRows = Db::query('SELECT method, COUNT(*) AS n FROM session_attendance WHERE conference_id = ? AND user_id = ? AND voided_at IS NULL GROUP BY method', [$conferenceId, $userId]);
         $certificate = Db::pool()->first(
             "SELECT c.id, c.certificate_number, c.status FROM certificates c
              JOIN conference_deadlines cd ON cd.conference_id = c.conference_id AND cd.deadline_type = 'certificate_release' AND cd.opens_at <= NOW(3)
@@ -180,7 +180,7 @@ final class AudienceContent
         $sessions = ScheduleService::getAudienceSchedule($conferenceId);
         $registration = Db::pool()->first("SELECT id FROM registrations WHERE conference_id = ? AND user_id = ? AND status = 'confirmed' LIMIT 1", [$conferenceId, $userId]);
         $stars = array_fill_keys(array_column(Db::query('SELECT session_id FROM agenda_items WHERE conference_id = ? AND user_id = ?', [$conferenceId, $userId]), 'session_id'), true);
-        $attendance = array_fill_keys(array_column(Db::query('SELECT session_id FROM session_attendance WHERE conference_id = ? AND user_id = ?', [$conferenceId, $userId]), 'session_id'), true);
+        $attendance = array_fill_keys(array_column(Db::query('SELECT session_id FROM session_attendance WHERE conference_id = ? AND user_id = ? AND voided_at IS NULL', [$conferenceId, $userId]), 'session_id'), true);
         $latest = Db::query(
             'SELECT sc.session_id, sc.created_at, sc.summary, sc.change_kinds FROM schedule_changes sc
              JOIN (SELECT session_id, MAX(id) AS id FROM schedule_changes WHERE conference_id = ? GROUP BY session_id) recent ON recent.id = sc.id',

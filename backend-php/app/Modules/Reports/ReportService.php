@@ -78,7 +78,7 @@ final class ReportService
     private static function registrations(string $id):array
     {
         $zone=self::timezone($id);$rows=Db::query("SELECT r.registration_number,u.full_name,u.email,rc.name category_name,r.status,r.amount_due,r.currency,r.registered_at,r.confirmed_at,r.cancelled_at,
-            (SELECT COUNT(*) FROM conference_attendance ca WHERE ca.registration_id=r.id) days_attended,(SELECT COUNT(*) FROM session_attendance sa WHERE sa.registration_id=r.id) sessions_attended
+            (SELECT COUNT(*) FROM conference_attendance ca WHERE ca.registration_id=r.id AND ca.voided_at IS NULL) days_attended,(SELECT COUNT(*) FROM session_attendance sa WHERE sa.registration_id=r.id AND sa.voided_at IS NULL) sessions_attended
             FROM registrations r JOIN users u ON u.id=r.user_id JOIN registration_categories rc ON rc.id=r.category_id WHERE r.conference_id=? ORDER BY r.registered_at",[$id]);
         $header=['Registration no.','Name','Email','Category','Status','Amount due','Currency','Registered','Confirmed','Cancelled','Days attended','Sessions attended'];$out=[];
         foreach($rows as $r)$out[]=[$r['registration_number'],$r['full_name'],$r['email'],$r['category_name'],$r['status'],(float)$r['amount_due'],$r['currency'],self::localDateTime($r['registered_at'],$zone),self::localDateTime($r['confirmed_at'],$zone),self::localDateTime($r['cancelled_at'],$zone),(int)$r['days_attended'],(int)$r['sessions_attended']];
@@ -87,7 +87,7 @@ final class ReportService
 
     private static function attendance(string $id):array
     {
-        $zone=self::timezone($id);$rows=Db::query('SELECT ca.attendance_date,r.registration_number,u.full_name,u.email,rc.name category_name,ca.checked_in_at,ca.checked_out_at,ca.method,staff.full_name checked_in_by FROM conference_attendance ca JOIN registrations r ON r.id=ca.registration_id JOIN users u ON u.id=ca.user_id JOIN registration_categories rc ON rc.id=r.category_id LEFT JOIN users staff ON staff.id=ca.checked_in_by WHERE ca.conference_id=? ORDER BY ca.attendance_date,ca.checked_in_at',[$id]);
+        $zone=self::timezone($id);$rows=Db::query('SELECT ca.attendance_date,r.registration_number,u.full_name,u.email,rc.name category_name,ca.checked_in_at,ca.checked_out_at,ca.method,staff.full_name checked_in_by FROM conference_attendance ca JOIN registrations r ON r.id=ca.registration_id JOIN users u ON u.id=ca.user_id JOIN registration_categories rc ON rc.id=r.category_id LEFT JOIN users staff ON staff.id=ca.checked_in_by WHERE ca.conference_id=? AND ca.voided_at IS NULL ORDER BY ca.attendance_date,ca.checked_in_at',[$id]);
         $out=[];foreach($rows as $r)$out[]=[$r['attendance_date'],$r['registration_number'],$r['full_name'],$r['email'],$r['category_name'],self::localDateTime($r['checked_in_at'],$zone),self::localDateTime($r['checked_out_at'],$zone),$r['method']==='qr'?'QR scan':'Manual',$r['checked_in_by']??''];
         return [['Date','Registration no.','Name','Email','Category','Checked in','Checked out','Method','Checked in by'],$out];
     }

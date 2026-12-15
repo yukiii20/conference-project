@@ -75,22 +75,12 @@ final class RegistrationCore
     }
 
     /** Manual daily conference check-in, ported from registration/service.ts performCheckin. */
-    public static function manualCheckin(string $actor,string $conferenceId,string $registrationId,?string $date,array $ctx): array
+    public static function manualCheckin(string $actor,string $conferenceId,string $registrationId,?string $date,array $ctx,?string $requestId=null): array
     {
-        $registration=Db::pool()->first('SELECT r.id,r.conference_id,r.status,r.user_id,u.full_name,r.registration_number FROM registrations r JOIN users u ON u.id=r.user_id WHERE r.id=? LIMIT 1',[$registrationId]);
+        $registration=Db::pool()->first('SELECT r.id,r.conference_id,r.status,r.user_id,u.full_name,r.registration_number,r.ticket_revoked_at,r.ticket_revoked_reason FROM registrations r JOIN users u ON u.id=r.user_id WHERE r.id=? LIMIT 1',[$registrationId]);
         if(!$registration)throw new NotFoundError('This registration does not exist.');
-        return Db::tx($actor,static function(Connection $c)use($actor,$conferenceId,$registration,$date,$ctx):array{
-            if($registration['conference_id']!==$conferenceId)throw new BadRequestError('This registration is for a different conference.');
-            if($registration['status']==='cancelled')throw new BadRequestError('This registration has been cancelled.');
-            if($registration['status']!=='confirmed')throw new BadRequestError('This registration is not confirmed yet.');
-            $timezone=$c->first('SELECT timezone FROM conferences WHERE id=? AND deleted_at IS NULL LIMIT 1',[$conferenceId])['timezone']??null;
-            if(!$timezone)throw new NotFoundError('This conference does not exist.');
-            $attendanceDate=$date??\App\Support\Timezone::localDateKey($timezone);
-            try{$c->run('INSERT INTO conference_attendance (conference_id,registration_id,user_id,attendance_date,method,checked_in_by) VALUES (?,?,?,?,?,?)',[$conferenceId,$registration['id'],$registration['user_id'],$attendanceDate,'manual',$actor]);}
-            catch(DbError $e){if($e->errno===1062)throw new ConflictError('Already checked in today.');throw $e;}
-            Audit::insert($c,['actorUserId'=>$actor,'conferenceId'=>$conferenceId,'action'=>'attendance.check_in','entityType'=>'conference_attendance','entityId'=>$registration['id'],'newValues'=>['attendance_date'=>$attendanceDate,'method'=>'manual'],'ipAddress'=>$ctx['ipAddress']??null,'userAgent'=>$ctx['userAgent']??null]);
-            return ['full_name'=>$registration['full_name'],'registration_number'=>$registration['registration_number']];
-        });
+        // Same rules, duplicate handling and audit entry as the QR desk check-in.
+        return RegistrationAttendanceService::performCheckin($actor,$conferenceId,$registration,'manual',$date,$ctx,$requestId);
     }
 
     /** Auto-creates a single "general" category the first time anyone looks to register. */

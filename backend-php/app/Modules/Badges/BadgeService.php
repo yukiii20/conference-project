@@ -88,7 +88,7 @@ final class BadgeService
         if ($ids === null && ($filter['checked_in_today'] ?? null) === '1') $having[]='checked_in_today=1';
         $sql = "SELECT r.id registration_id,u.full_name,u.institution affiliation,rc.name category_name,r.qr_token,r.printed_at,
             (SELECT cm.role_code FROM conference_members cm WHERE cm.conference_id=r.conference_id AND cm.user_id=r.user_id AND cm.status='active' AND cm.role_code IN ('speaker','author','reviewer','staff') ORDER BY FIELD(cm.role_code,'speaker','author','reviewer','staff') LIMIT 1) role_code,
-            EXISTS(SELECT 1 FROM conference_attendance ca WHERE ca.registration_id=r.id AND ca.attendance_date=?) checked_in_today
+            EXISTS(SELECT 1 FROM conference_attendance ca WHERE ca.registration_id=r.id AND ca.attendance_date=? AND ca.voided_at IS NULL) checked_in_today
             FROM registrations r JOIN users u ON u.id=r.user_id JOIN registration_categories rc ON rc.id=r.category_id
             WHERE " . implode(' AND ', $where) . ($having ? ' HAVING '.implode(' AND ', $having) : '') . ' ORDER BY u.full_name';
         return Db::query($sql, $params);

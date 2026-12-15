@@ -34,7 +34,7 @@ final class FeedbackService
         ['key'=>'best_session','kind'=>'session','prompt'=>'Which session did you enjoy most?','position'=>5,'is_required'=>false],
         ['key'=>'comments','kind'=>'text','prompt'=>'Any other comments or suggestions?','position'=>1000,'is_required'=>false],
     ];
-    private const ELIGIBLE="SELECT ca.user_id FROM conference_attendance ca WHERE ca.conference_id=?
+    private const ELIGIBLE="SELECT ca.user_id FROM conference_attendance ca WHERE ca.conference_id=? AND ca.voided_at IS NULL
         UNION SELECT sc.user_id FROM session_chairs sc JOIN conference_sessions s ON s.id=sc.session_id WHERE s.conference_id=? AND s.status<>'cancelled'
         UNION SELECT sa.user_id FROM submission_authors sa JOIN presentations p ON p.submission_id=sa.submission_id WHERE p.conference_id=? AND p.status<>'cancelled' AND sa.user_id IS NOT NULL
         UNION SELECT p.presenter_user_id FROM presentations p WHERE p.conference_id=? AND p.status<>'cancelled' AND p.presenter_user_id IS NOT NULL";
@@ -206,7 +206,7 @@ final class FeedbackService
             WHERE fs.is_open=TRUE AND fs.opens_at<=NOW(3) AND fs.closes_at>NOW(3) ORDER BY fs.closes_at',[$user]);
         $out=[];
         foreach($rows as $row){$eligible=Db::query("SELECT 1 FROM (
-                SELECT ca.user_id FROM conference_attendance ca WHERE ca.conference_id=?
+                SELECT ca.user_id FROM conference_attendance ca WHERE ca.conference_id=? AND ca.voided_at IS NULL
                 UNION SELECT sc.user_id FROM session_chairs sc JOIN conference_sessions s ON s.id=sc.session_id WHERE s.conference_id=? AND s.status<>'cancelled'
                 UNION SELECT sa.user_id FROM submission_authors sa JOIN presentations p ON p.submission_id=sa.submission_id WHERE p.conference_id=? AND p.status<>'cancelled' AND sa.user_id IS NOT NULL
                 UNION SELECT p.presenter_user_id FROM presentations p WHERE p.conference_id=? AND p.status<>'cancelled' AND p.presenter_user_id IS NOT NULL

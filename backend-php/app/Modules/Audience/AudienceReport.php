@@ -16,9 +16,9 @@ final class AudienceReport
         $rows = Db::query(
             "SELECT u.full_name, u.email, r.registration_number, rc.name AS category,
                 r.status AS registration_status,
-                EXISTS (SELECT 1 FROM conference_attendance ca WHERE ca.registration_id = r.id) AS checked_in,
-                (SELECT COUNT(*) FROM session_attendance sa WHERE sa.conference_id = cm.conference_id AND sa.user_id = u.id) AS sessions_attended,
-                (SELECT COUNT(*) FROM session_attendance sa WHERE sa.conference_id = cm.conference_id AND sa.user_id = u.id AND sa.method = 'online') AS sessions_online,
+                EXISTS (SELECT 1 FROM conference_attendance ca WHERE ca.registration_id = r.id AND ca.voided_at IS NULL) AS checked_in,
+                (SELECT COUNT(*) FROM session_attendance sa WHERE sa.conference_id = cm.conference_id AND sa.user_id = u.id AND sa.voided_at IS NULL) AS sessions_attended,
+                (SELECT COUNT(*) FROM session_attendance sa WHERE sa.conference_id = cm.conference_id AND sa.user_id = u.id AND sa.method = 'online' AND sa.voided_at IS NULL) AS sessions_online,
                 (SELECT COUNT(*) FROM session_questions q WHERE q.conference_id = cm.conference_id AND q.user_id = u.id AND q.status <> 'deleted') AS questions_asked,
                 EXISTS (SELECT 1 FROM conference_feedback f WHERE f.conference_id = cm.conference_id AND f.audience_user_id = u.id AND f.status <> 'deleted') AS gave_conference_feedback,
                 (SELECT COUNT(*) FROM session_ratings sr WHERE sr.conference_id = cm.conference_id AND sr.user_id = u.id AND sr.status <> 'deleted') AS sessions_rated,

@@ -45,8 +45,8 @@ final class Ticket
     public static function myTicket(string $conferenceRef, string $userId): ?array
     {
         $row = Db::pool()->first(
-            "SELECT r.id, r.registration_number, r.status, r.registered_at, r.qr_token, rc.name AS category_name,
-                    EXISTS (SELECT 1 FROM conference_attendance ca WHERE ca.registration_id = r.id) AS checked_in,
+            "SELECT r.id, r.registration_number, r.status, r.registered_at, r.qr_token, r.ticket_revoked_at, r.ticket_revoked_reason, r.ticket_issued_at, rc.name AS category_name,
+                    EXISTS (SELECT 1 FROM conference_attendance ca WHERE ca.registration_id = r.id AND ca.voided_at IS NULL) AS checked_in,
                     u.full_name, u.email, c.id AS conference_id, c.name, c.short_name, c.slug, c.start_date, c.end_date,
                     c.timezone, c.venue_name, c.address, c.city
              FROM registrations r
@@ -70,7 +70,7 @@ final class Ticket
         SessionScope::assertConferenceInSession((string) $row['conference_id']);
 
         $qrDataUrl = null;
-        if ($row['status'] === 'confirmed') {
+        if ($row['status'] === 'confirmed' && $row['ticket_revoked_at'] === null) {
             $options = new QROptions([
                 'outputInterface' => QRGdImagePNG::class,
                 'outputBase64' => false,
@@ -92,12 +92,19 @@ final class Ticket
             $qrDataUrl = 'data:image/png;base64,' . base64_encode((string) $resized);
         }
 
+        $registration = [
+            'id' => $row['id'], 'registration_number' => $row['registration_number'], 'status' => $row['status'],
+            'category_name' => $row['category_name'], 'registered_at' => self::timestamp($row['registered_at']),
+            'checked_in' => (bool) $row['checked_in'],
+        ];
+        // Only present after a revocation or reissue, so ordinary tickets keep their previous shape.
+        if ($row['ticket_revoked_at'] !== null) {
+            $registration['ticket'] = ['status' => 'revoked', 'reason' => $row['ticket_revoked_reason'], 'revoked_at' => self::timestamp($row['ticket_revoked_at'])];
+        } elseif ($row['ticket_issued_at'] !== null) {
+            $registration['ticket'] = ['status' => 'active', 'reissued_at' => self::timestamp($row['ticket_issued_at'])];
+        }
         return [
-            'registration' => [
-                'id' => $row['id'], 'registration_number' => $row['registration_number'], 'status' => $row['status'],
-                'category_name' => $row['category_name'], 'registered_at' => self::timestamp($row['registered_at']),
-                'checked_in' => (bool) $row['checked_in'],
-            ],
+            'registration' => $registration,
             'holder' => ['full_name' => $row['full_name'], 'email' => $row['email']],
             'conference' => [
                 'id' => $row['conference_id'], 'name' => $row['name'], 'short_name' => $row['short_name'],
