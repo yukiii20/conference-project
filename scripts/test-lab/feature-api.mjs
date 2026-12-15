@@ -362,10 +362,6 @@ async function certificates() {
   r = await o1.get(`${base}/certificates`)
   check("another conference's user cannot list these certificates", r.status === 403, msg(r))
 
-  // Enumeration: the public endpoint is rate limited per address (60 per 10 minutes). Run last.
-  let limited = 0
-  for (let i = 0; i < 70; i++) { const x = await anon.get(`/certificates/verify/${randomBytes(24).toString('base64url')}`); if (x.status === 429) limited++ }
-  check('bulk guessing is rate limited (429 after 60 attempts)', limited >= 5, `${limited} limited`)
 }
 
 
@@ -593,7 +589,98 @@ async function polls() {
   check('poll actions audited', Number(sql(`SELECT COUNT(*) FROM audit_logs WHERE entity_type='session_polls' AND conference_id='${CONF}'`)) >= 8)
 }
 
-const sections = { attendance, certificates, qa, polls }
+
+// ------------------------------------------------------------------------------------------------------------
+// Phase 27: the whole journey through the real endpoints, on the synthetic conference (feat-conf, free).
+async function demo() {
+  section = 'demo'
+  const { qrTextsInPdf } = await import('./pdf-qr.mjs')
+  const base = `/conferences/${CONF}`
+  const email = `demo-${randomBytes(4).toString('hex')}@example.com`
+  const step = (n, name, ok, detail) => check(`${String(n).padStart(2, '0')} ${name}`, ok, detail)
+  // Its own room and live session, so earlier sections' state (open polls, required sessions) does not matter.
+  const D1 = 'f0000000-0000-4000-8000-000000000082'
+  sql(`INSERT IGNORE INTO rooms (id, conference_id, name) VALUES ('f0000000-0000-4000-8000-000000000081', '${CONF}', 'Demo Hall');
+       INSERT IGNORE INTO conference_sessions (id, conference_id, room_id, title, session_type, starts_at, ends_at, status)
+       VALUES ('${D1}', '${CONF}', 'f0000000-0000-4000-8000-000000000081', 'Demonstration Session', 'paper', UTC_TIMESTAMP(3) - INTERVAL 15 MINUTE, UTC_TIMESTAMP(3) + INTERVAL 75 MINUTE, 'published');`)
+  // 1-2. Register (free conference: the existing workflow confirms at once).
+  const anon = new Client('demo')
+  const phone = '9800' + String(Math.floor(Math.random() * 1e6)).padStart(6, '0') // synthetic
+  let r = await anon.post('/auth/register', { full_name: 'Demo Participant', email, phone, password: PASSWORD, requested_role: 'attendee', conference_id: CONF, category_id: 'f0000000-0000-4000-8000-000000000021' })
+  const reg = sql(`SELECT CONCAT(r.id,' ',r.status,' ',u.id) FROM registrations r JOIN users u ON u.id=r.user_id WHERE u.email='${email}'`).split(' ')
+  step(1, 'participant registers', [200, 201].includes(r.status) && reg.length === 3, msg(r))
+  step(2, 'registration confirmed by the existing workflow (free conference)', reg[1] === 'confirmed', reg.join(' '))
+  const me = await login(email, 'attendee')
+  const staff = await login('e2e-staff@example.com', 'staff'), convenor = await login('e2e-convenor@example.com', 'convenor')
+  const others = await Promise.all(['a2', 'a3'].map((k) => login(`feat-${k}@example.com`, 'attendee')))
+  // 3. Digital QR ticket
+  r = await me.get(`/conferences/feat-conf/my-ticket`)
+  step(3, 'participant receives a digital QR ticket', r.status === 200 && String(r.json?.qr_data_url).startsWith('data:image/png') && r.json.holder.full_name === 'Demo Participant', msg(r))
+  const ticket = token(reg[0])
+  // 4-5. Scan, duplicate
+  r = await staff.post(`${base}/checkin`, { qr_token: `${ORIGIN}/checkin/${ticket}` })
+  step(4, 'authorised staff scans the ticket', r.status === 200, msg(r))
+  r = await staff.post(`${base}/checkin`, { qr_token: ticket })
+  step(5, 'duplicate scan prevented', r.status === 409, msg(r))
+  // 6. Session attendance
+  r = await staff.post(`${base}/sessions/${D1}/checkin`, { qr_token: ticket })
+  step(6, 'participant attends a session (session check-in)', r.status === 200, msg(r))
+  // 7-9. Question, approval, upvotes
+  await convenor.put(`${base}/sessions/${D1}/qa-settings`, { qa_premoderation: true, qa_state: 'open' })
+  r = await me.post(`${base}/audience/sessions/${D1}/questions`, { body: 'How will the results be shared with participants?' })
+  const qid = r.json?.id
+  step(7, 'participant submits a question (held for moderation)', r.status === 201 && sql(`SELECT status FROM session_questions WHERE id='${qid}'`) === 'pending', msg(r))
+  r = await convenor.patch(`${base}/sessions/${D1}/questions/${qid}`, { status: 'visible' })
+  step(8, 'moderator approves the question', r.status === 200, msg(r))
+  const ups = await Promise.all(others.map((c) => c.put(`${base}/audience/questions/${qid}/vote`)))
+  step(9, 'other participants upvote it', ups.every((x) => x.status === 200) && sql(`SELECT vote_count FROM session_questions WHERE id='${qid}'`) === '2', ups.map((x) => x.status).join(','))
+  // 10-12. Poll
+  r = await convenor.post(`${base}/sessions/${D1}/polls`, { question: 'Was this session useful?', options: ['Very', 'Somewhat', 'Not really'], results_visibility: 'live' })
+  const pid = r.json?.id
+  const popen = await convenor.post(`${base}/sessions/${D1}/polls/${pid}/open`)
+  step(10, 'moderator creates and opens a poll', r.status === 201 && popen.status === 200, msg(popen))
+  const opts = sql(`SELECT id FROM session_poll_options WHERE poll_id='${pid}' ORDER BY position`).split('\n')
+  const votes = await Promise.all([me, ...others].map((c, i) => c.put(`${base}/audience/polls/${pid}/vote`, { option_ids: [opts[i === 2 ? 1 : 0]] })))
+  step(11, 'participants submit votes', votes.every((x) => x.status === 200), votes.map((x) => x.status).join(','))
+  r = await convenor.get(`${base}/sessions/${D1}/live/display`)
+  step(12, 'live results displayed (projector view)', r.status === 200 && r.json.poll?.ballots === 3 && r.json.poll.options[0].votes === 2 && r.json.poll.options[1].votes === 1, msg(r))
+  await convenor.post(`${base}/sessions/${D1}/polls/${pid}/close`)
+  await convenor.put(`${base}/sessions/${D1}/qa-settings`, { qa_premoderation: false, qa_state: 'scheduled' })
+  // 13-15. Eligibility (the demonstration session is the required one), issue, download
+  await convenor.put(`${base}/sessions/${S3}/attendance-settings`, { required_for_certificate: false })
+  await convenor.put(`${base}/sessions/${D1}/attendance-settings`, { required_for_certificate: true })
+  r = await convenor.get(`${base}/certificates/eligibility?user_id=${reg[2]}`)
+  const eligibleNow = r.status === 200 && r.json.eligible === true
+  step(13, 'attendance eligibility evaluated (eligible)', eligibleNow, msg(r))
+  r = await convenor.post(`${base}/certificates/generate`, { certificate_type: 'participation' })
+  const cert = sql(`SELECT CONCAT(id,' ',verification_token) FROM certificates WHERE recipient_user_id='${reg[2]}' AND certificate_type='participation' AND status='issued'`).split(' ')
+  step(14, 'authorised certificate issued', r.status === 200 && cert.length === 2, msg(r))
+  await convenor.post(`${base}/certificates/release-now`)
+  r = await me.get(`${base}/certificates/${cert[0]}/download`)
+  step(15, 'participant downloads the certificate', r.status === 200 && r.buf.subarray(0, 4).toString() === '%PDF', msg(r))
+  // 16. QR verification from the PDF itself
+  const qr = (await qrTextsInPdf(r.buf)).find((t) => t.includes('/verify/'))
+  const vid = qr?.split('/verify/')[1]
+  const v = await new Client('verifier').get(`/certificates/verify/${vid}`)
+  step(16, 'certificate QR (decoded from the PDF) verifies as valid', vid === cert[1] && v.json?.status === 'valid' && v.json.certificate.recipient_name === 'Demo Participant', `${qr} ${msg(v)}`)
+  // 17-18. Revoke and verify again
+  r = await convenor.patch(`${base}/certificates/${cert[0]}/revoke`, { reason: 'Demonstration of revocation' })
+  step(17, 'authorised staff revokes the synthetic certificate', r.status === 200, msg(r))
+  r = await new Client('verifier2').get(`/certificates/verify/${vid}`)
+  step(18, 'verification now shows revoked', r.json?.status === 'revoked', msg(r))
+}
+
+// Enumeration: the public verification endpoint is rate limited per address (60 per 10 minutes). Runs last,
+// because it uses up this address's allowance.
+async function enumeration() {
+  section = 'enumeration'
+  const anon = new Client('guesser')
+  let limited = 0
+  for (let i = 0; i < 70; i++) { const x = await anon.get(`/certificates/verify/${randomBytes(24).toString('base64url')}`); if (x.status === 429) limited++ }
+  check('bulk guessing of verification IDs is rate limited (429 after 60 attempts)', limited >= 5, `${limited} limited`)
+}
+
+const sections = { attendance, certificates, qa, polls, demo, enumeration }
 const wanted = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(sections)
 for (const name of wanted) {
   try { await sections[name]() } catch (e) { section = name; check('section ran to the end', false, e.stack) }

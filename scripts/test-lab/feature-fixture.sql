@@ -69,6 +69,9 @@ INSERT INTO session_attendance (conference_id, session_id, user_id, registration
  ('f0000000-0000-4000-8000-000000000001', 'f0000000-0000-4000-8000-000000000053', 'f0000000-0000-4000-8000-000000000011', 'f0000000-0000-4000-8000-000000000031', 'qr', @staff);
 INSERT INTO certificates (id, conference_id, recipient_user_id, recipient_name, certificate_type, certificate_number, verification_token, issued_by, issued_at) VALUES
  ('f0000000-0000-4000-8000-000000000061', 'f0000000-0000-4000-8000-000000000001', @staff, 'E2E Staff', 'staff', 'FEAT-C0001', LOWER(HEX(RANDOM_BYTES(16))), @convenor, UTC_TIMESTAMP(3) - INTERVAL 2 HOUR);
-INSERT INTO conference_counters (conference_id, counter_key, current_value) VALUES ('f0000000-0000-4000-8000-000000000001', 'certificate', 1);
+INSERT INTO conference_counters (conference_id, counter_key, current_value) VALUES ('f0000000-0000-4000-8000-000000000001', 'certificate', 1), ('f0000000-0000-4000-8000-000000000001', 'registration', 7);
 INSERT INTO session_questions (id, conference_id, session_id, user_id, body, status, vote_count) VALUES
  ('f0000000-0000-4000-8000-000000000071', 'f0000000-0000-4000-8000-000000000001', 'f0000000-0000-4000-8000-000000000051', 'f0000000-0000-4000-8000-000000000012', 'A question asked before the migration?', 'visible', 0);
+-- Registration window open (needed for the end-to-end demonstration's real sign-up and registration).
+INSERT INTO conference_deadlines (conference_id, deadline_type, opens_at, closes_at) VALUES
+ ('f0000000-0000-4000-8000-000000000001', 'registration', UTC_TIMESTAMP(3) - INTERVAL 10 DAY, UTC_TIMESTAMP(3) + INTERVAL 2 DAY);
