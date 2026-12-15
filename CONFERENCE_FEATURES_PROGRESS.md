@@ -88,3 +88,72 @@ the `delete-narrow` keep-list includes those three. **Not applied anywhere opera
 session attendance and question rows): forward → rollback → **structure identical, CHECKSUM TABLE identical for all 71
 tables** → forward again (same structure as the first run). Differences forward vs. before: 160 added structure lines,
 3 removed (the enum, and the old unique key). PASS, 2026-12-15.
+
+## Phases 2–5, 7–9, 11–13, 15–17 backend (2026-12-15)
+
+| Commit | Content | Lab API tests |
+|---|---|---|
+| c0bfb9a | Attendance: ticket revoke/reissue (old token → "replaced", only its SHA-256 kept), idempotent scans (`request_id`), audited corrections (void, never delete), per-session switch + server-side window, required sessions, summary / attendee list / CSV+Excel export | 65/65 |
+| b1501e1 | Certificates: printed verification ID + local-demo band, SHA-256 of each PDF, eligibility explanation, manual override with reason, reissue (old ID → revoked + superseded), history, `/api/certificates/verify/:token` (minimal, no-store, noindex, 60/10 min), `/api/verify` rate limited | 40/40 (QR decoded from the PDF) |
+| f98b1a0 | Q&A: pre-moderation, highlight, manual open/close, history, CSV; polls: draft→open→closed, single/multiple(max), optional vote change, result visibility, aggregate export; live endpoints for audience/moderator/projector | 73/73 |
+
+Full run on a fresh lab database: **178/178** (`bash scripts/test-lab/feature-env.sh db && bash scripts/test-lab/feature-env.sh api && node scripts/test-lab/feature-api.mjs`).
+The lab application account had the live account's restricted rights (UPDATE all but audit_logs, DELETE only on the
+keep-list + the three poll tables): no privilege error in any test.
+
+Compatibility decisions: existing endpoints keep their response bodies and error bodies (the Node/PHP contract suite
+diffs them); new data is in new endpoints, or in keys that appear only in situations that could not exist before
+(revoked/reissued ticket, missing required session). Known intended contract difference: certificate PDFs now carry
+the verification line (and, on non-HTTPS lab addresses, the demonstration band), so the PDF-layout comparison of
+scenarios 140/143 against the old Node renderer will differ.
+
+## Phases 6, 14, 15, 18–22 frontend (2026-12-15) — af820ea
+
+Attendance insights (totals, categories, days, sessions + settings, attendee list with search/filters/pagination,
+CSV/Excel, corrections, ticket revoke/reissue); scanner states (revoked, old ticket, outside window, wrong conference,
+no connection), `request_id` + one retry, camera permission / HTTPS messages; revoked/reissued ticket views; QR images
+refused (410) while revoked; participant Q&A + poll card on one live endpoint; moderator page (approval queue,
+highlight, room state, pre-moderation, history, export, polls); projector page `/display/:c/:s`; verification page
+`/verify[/:token]` (manual entry, three states, local-demo warning, noindex); certificate Correct / History / manual
+exception. `src/lib/useLivePoll.ts`: bounded adaptive polling (fresh reads, paused when hidden, back-off).
+Navigation unchanged (new screens open from the existing tabs and the chair's moderation page).
+
+## Phases 23–28: verification (2026-12-15)
+
+| Item | Result |
+|---|---|
+| Feature API / security / concurrency / demo tests | 198/198 (fresh lab DB) |
+| Contract regression (changed modules, migrated DB) | 14/15 identical; 115 date-only (seed conference ended 12-14); certificate-numbering regression found and fixed (605317d) |
+| Rehearsal on a copy of live backup 20261215-171632 | PASS; charset finding fixed (5165613) |
+| Lab backup/restore incl. certificate files | PASS |
+| PHPUnit / Vitest / tsc / ESLint / audits | 93/93 · 162/162 · 0 · 0 · 0 vulnerabilities |
+| Browser tests, candidate image, phone camera, visual PDF review | **not run** (memory 0.5–0.9 GB free; `src/index.css` deleted in the working tree) |
+
+## Phase 29: documentation
+
+QR_ATTENDANCE_GUIDE.md, CERTIFICATE_VERIFICATION_GUIDE.md, LIVE_QA_AND_POLLS_GUIDE.md,
+CONFERENCE_FEATURES_ARCHITECTURE.md (incl. release plan and rollback), CONFERENCE_FEATURES_TEST_REPORT.md,
+CONFERENCE_FEATURES_SECURITY_REPORT.md. University folder (untracked, not committed, not published): Evidence Register
+E45–E49 with logs, Project Development Story addendum; Word/PDF not rebuilt.
+
+## Commits on `conference-features` (local, not pushed)
+
+c9eca10 schema + grants · c0bfb9a attendance backend · b1501e1 certificates backend · f98b1a0 Q&A + polls backend ·
+af820ea frontend · 605317d numbering fix + lab hooks · 86f53b5 demo + backup check · 5165613 schema file + rehearsal ·
+(this commit) documentation.
+
+## Phase 30: release status — candidate NOT ready for approval yet
+
+Blockers (in order):
+1. **`src/index.css` is deleted in the working tree** (2026-12-14, not by this work); `vite build` fails without it.
+   Owner decision: restore it (`git checkout -- src/index.css`) or explain the deletion.
+2. **Memory**: ≥ 4 GB free needed for the image build and browser tests (0.5–0.9 GB all day; another project's
+   Supabase stack is running).
+
+Exact next actions once both are resolved:
+1. `bash scripts/test-lab/lab.sh up`, then `LAB_SCHEMA_CHANGES="2026-12-15_attendance 2026-12-15_certificates 2026-12-15_live_qa_polls" bash scripts/test-lab/lab.sh build` and `… lab.sh e2e` (one worker); add Playwright specs for scanner (simulated camera / image upload), verification page, Q&A + poll flows.
+2. Release plan steps 1–2 (CONFERENCE_FEATURES_ARCHITECTURE.md §8): candidate images, test copy with migrations + `feature-grants`, browser suite on the candidate, physical phone scan, visual PDF check.
+3. Then ask the owner for approval of: the three migrations on the operational database, `db-hardening.ps1 -Live feature-grants -Apply`, the live update, and the push of `conference-features`.
+
+Approvals still required (nothing done without them): operational migrations; privilege change; live release;
+push to GitHub; merge into `php-backend`/`main`; setting `APP_URL` to a public HTTPS address before real certificates.
