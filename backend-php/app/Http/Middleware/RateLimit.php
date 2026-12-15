@@ -135,6 +135,24 @@ final class RateLimit
         return self::make('qa-vote', 10 * 60 * 1000, 120, 'Too many votes in a short time. Please wait a few minutes.', self::perUser(...));
     }
 
+    /** Public certificate verification: enough for a person checking a few certificates, too few to enumerate. */
+    public static function certificateVerify(): \Closure
+    {
+        return self::make('certificate-verify', 10 * 60 * 1000, 60, 'Too many verification attempts. Please try again in a few minutes.');
+    }
+
+    /** Live Q&A / poll refreshes: one person's screen polls every few seconds; far above that is abuse. */
+    public static function livePoll(): \Closure
+    {
+        return self::make('live-poll', 60 * 1000, 90, 'Too many refreshes. Please wait a moment.', self::perUser(...));
+    }
+
+    /** Poll votes per person. */
+    public static function pollVote(): \Closure
+    {
+        return self::make('poll-vote', 10 * 60 * 1000, 60, 'Too many votes in a short time. Please wait a few minutes.', self::perUser(...));
+    }
+
     public static function publicDownload(): \Closure
     {
         return self::make('public-download', 10 * 60 * 1000, 30, 'Too many downloads. Please try again in a few minutes.');

@@ -55,7 +55,7 @@ final class CertificatePdf
             $value = trim((string) ($texts[$key] ?? ''));
             return $fill($value !== '' ? $value : $defaults[$key]);
         };
-        $show = array_merge(['logo'=>true,'frame'=>true,'header'=>true,'subtitle'=>true,'intro'=>true,'seal'=>true,'number'=>true,'issued'=>true,'qr'=>true], $layout['show'] ?? []);
+        $show = array_merge(['logo'=>true,'frame'=>true,'header'=>true,'subtitle'=>true,'intro'=>true,'seal'=>true,'number'=>true,'issued'=>true,'qr'=>true,'verification'=>true], $layout['show'] ?? []);
         $colors = $layout['colors'] ?? [];
         $frame = self::hex($colors['frame'] ?? null) ? $colors['frame'] : (self::hex($primaryColor) ? $primaryColor : '#2747A0');
         $accent = self::hex($colors['accent'] ?? null) ? $colors['accent'] : '#B8913A';
@@ -145,7 +145,37 @@ final class CertificatePdf
             $pdf->Image('@'.$qr,$qrX,$qrY,$qrSize,$qrSize,'PNG');
             self::cell($pdf,'SCAN TO VERIFY',$qrX-$point(20),$qrY+$qrSize+$point(6),$qrSize+$point(40),6.5,'helvetica','',$bodyColor,'C',.8);
         }
+        // Printed verification ID and address, so the certificate can be checked without scanning (2026-12-15).
+        $base=rtrim((string)Env::get('APP_URL'),'/');
+        $pdf->SetSubject('Verification ID '.$token);
+        if($show['verification']??true){
+            $address=(preg_replace('~^https?://~','',$base)?:$base).'/verify';
+            self::cell($pdf,'Verification ID '.$token.'  ·  verify at '.$address,$footerX,$footerBottom+$point(6),$w-2*$footerX-$point(80),6.5,'helvetica','',$bodyColor,'L');
+        }
+        // A certificate made where the verification address is not a public HTTPS site cannot be checked by anyone
+        // else: say so on the page, so a demonstration copy is never mistaken for a real one.
+        if(self::isLocalBase($base)){
+            $pdf->SetFillColor(255,244,229);$pdf->Rect(0,0,$w,$point(22),'F');
+            self::cell($pdf,'LOCAL DEMONSTRATION CERTIFICATE  -  NOT PUBLICLY VERIFIABLE',0,$point(7),$w,8,'helvetica','B','#8A4B00','C',.6);
+        }
         return $pdf->Output('', 'S');
+    }
+
+    /** True for a verification address nobody else can reach (no HTTPS, or a loopback / private / .local host). */
+    public static function isLocalBase(string $base): bool
+    {
+        $parts = parse_url($base);
+        if (!is_array($parts) || ($parts['scheme'] ?? '') !== 'https' || !isset($parts['host'])) {
+            return true;
+        }
+        $host = strtolower(trim($parts['host'], '[]'));
+        if ($host === 'localhost' || str_ends_with($host, '.localhost') || str_ends_with($host, '.local') || str_ends_with($host, '.test')) {
+            return true;
+        }
+        if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
+            return filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false;
+        }
+        return false;
     }
 
     private static function cell(\TCPDF $pdf,string $text,float $x,float $y,float $width,float $size,string $font,string $style,string $color,string $align='L',float $spacing=0):void

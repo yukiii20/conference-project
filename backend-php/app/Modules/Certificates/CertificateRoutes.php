@@ -30,7 +30,7 @@ final class CertificateRoutes
         ])->default(['y'=>260,'font_size'=>48,'color'=>'#1A1A1A']);
         $texts=[];foreach(['header'=>150,'title'=>60,'subtitle'=>80,'intro'=>120,'wording'=>150,'event'=>200,'seal'=>6] as $key=>$max)$texts[$key]=Z::string()->trim()->max($max)->optional();
         $colors=[];foreach(['frame','accent','title','text','background'] as $key)$colors[$key]=$hex->optional();
-        $show=[];foreach(['logo','frame','header','subtitle','intro','seal','number','issued','qr'] as $key)$show[$key]=Z::boolean()->optional();
+        $show=[];foreach(['logo','frame','header','subtitle','intro','seal','number','issued','qr','verification'] as $key)$show[$key]=Z::boolean()->optional();
         $layout=Z::object([
             'name'=>$nameLayout,
             'texts'=>Z::object($texts)->optional(),
@@ -81,6 +81,23 @@ final class CertificateRoutes
         $r->post('/:id/certificates/release-now',$permission,static function(Req $q){$result=CertificateService::releaseNow($q->user->id,$q->params['id'],Audit::context($q));return Res::json(['message'=>'Certificates released.','released'=>$result['released']]);});
         $r->get('/:id/certificates',$permission,static fn(Req $q)=>Res::json(['certificates'=>CertificateService::listCertificates($q->params['id'])]));
         $r->patch('/:id/certificates/:certificateId/revoke',$permission,Validate::body(Z::object(['reason'=>Z::string()->trim()->min(1,'Give a reason.')->max(500)])),static function(Req $q){CertificateService::revoke($q->user->id,$q->params['id'],$q->params['certificateId'],$q->body['reason'],Audit::context($q));return Res::json(['message'=>'Certificate revoked.']);});
+        // Lifecycle (2026-12-15): manual issue with a reason, correction by reissue, history, eligibility explanation.
+        $reason=Z::string()->trim()->min(3,'Give a reason (at least 3 characters).')->max(500,'Keep the reason to 500 characters.');
+        $manual=Z::object(['user_id'=>Z::string()->uuid(),'certificate_type'=>Z::enum(self::TYPES),'reason'=>$reason,'template_id'=>Z::string()->uuid()->nullable()->optional(),'session_id'=>Z::string()->uuid()->nullable()->optional(),'submission_id'=>Z::string()->uuid()->nullable()->optional()]);
+        $r->post('/:id/certificates/manual',$permission,Validate::body($manual),static fn(Req $q)=>Res::json(CertificateIssuanceService::manual($q->user->id,$q->params['id'],$q->bodyArray(),Audit::context($q)),201));
+        $r->post('/:id/certificates/:certificateId/reissue',$permission,Validate::body(Z::object(['reason'=>$reason,'recipient_name'=>Z::string()->trim()->min(2)->max(200)->optional()])),static fn(Req $q)=>Res::json(CertificateIssuanceService::reissue($q->user->id,$q->params['id'],$q->params['certificateId'],$q->body['reason'],$q->body['recipient_name']??null,Audit::context($q)),201));
+        $r->get('/:id/certificates/:certificateId/history',$permission,static fn(Req $q)=>Res::json(CertificateIssuanceService::history($q->params['id'],$q->params['certificateId']),200,['Cache-Control'=>'no-store']));
+        $r->get('/:id/certificates/eligibility',$permission,static function(Req $q){
+            $user=$q->query['user_id']??null;
+            if(!is_string($user)||preg_match('/^[0-9a-f-]{36}$/i',$user)!==1)throw new BadRequestError('Choose a person.');
+            return Res::json(CertificateEligibility::participation(\App\Db\Db::pool(),$q->params['id'],$user),200,['Cache-Control'=>'no-store']);
+        });
+        $r->get('/:id/my-certificate-eligibility',Guards::auth(),static function(Req $q){
+            \App\Auth\SessionScope::assertConferenceInSession($q->params['id']);
+            $result=CertificateEligibility::participation(\App\Db\Db::pool(),$q->params['id'],$q->user->id);
+            unset($result['evidence']);
+            return Res::json($result,200,['Cache-Control'=>'no-store']);
+        });
         $r->get('/:id/my-certificates',Guards::auth(),static fn(Req $q)=>Res::json(['certificates'=>CertificateService::listMyCertificates($q->params['id'],$q->user->id)]));
         $r->get('/:id/certificates/:certificateId/download',Guards::auth(),static function(Req $q){
             $canManage=false;
@@ -105,7 +122,9 @@ final class CertificateRoutes
     public static function publicRouter():Router
     {
         $r=new Router();
-        $r->get('/verify/:token',static fn(Req $q)=>Res::json(['result'=>CertificateService::verify($q->params['token'])]));
+        $r->get('/verify/:token',RateLimit::certificateVerify(),static fn(Req $q)=>Res::json(['result'=>CertificateService::verify($q->params['token'])]));
+        // Privacy-minimal answer for the public verification page; never cached, never indexed.
+        $r->get('/certificates/verify/:token',RateLimit::certificateVerify(),static fn(Req $q)=>Res::json(CertificateService::verifyPublic($q->params['token']),200,['Cache-Control'=>'no-store','X-Robots-Tag'=>'noindex, nofollow']));
         $r->get('/verify/:token/pdf',RateLimit::publicDownload(),static function(Req $q){$file=CertificateIssuanceService::publicFile($q->params['token']);$bytes=\App\Storage\Storage::driver()->get('private',$file['storage_path']);if($bytes===null)$bytes=CertificateIssuanceService::regenerate((string)$file['certificate_id']);return Res::buffer($bytes,$file['filename'],'application/pdf');});
         return $r;
     }

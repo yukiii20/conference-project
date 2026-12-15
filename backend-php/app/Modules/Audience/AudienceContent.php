@@ -62,7 +62,14 @@ final class AudienceContent
         $registered = $registration !== null;
         $checkedIn = (bool) ($registration['checked_in'] ?? false);
         $enough = $minimum === null || $attended >= (int) $minimum;
-        $eligible = $registered && $checkedIn && $enough;
+        // Sessions a convenor marked as required for the certificate (none by default).
+        $missingRequired = [];
+        foreach (\App\Modules\Certificates\CertificateEligibility::participation(Db::pool(), $conferenceId, $userId)['checks'] as $check) {
+            if (str_starts_with($check['key'], 'session:') && !$check['met']) {
+                $missingRequired[] = $check['label'];
+            }
+        }
+        $eligible = $registered && $checkedIn && $enough && $missingRequired === [];
         $released = (bool) ($release['released'] ?? false);
         $releaseAt = $release === null ? null : \App\Core\Json::isoDate($release['opens_at']);
         if (!$registered) {
@@ -72,6 +79,8 @@ final class AudienceContent
         } elseif (!$enough) {
             $need = (int) $minimum - $attended;
             $message = "You have attended {$attended} of the {$minimum} sessions needed. Attend {$need} more: scan your ticket at the session door, or use Join online.";
+        } elseif ($missingRequired !== []) {
+            $message = 'You still need to attend: ' . implode('; ', $missingRequired) . '.';
         } elseif (($certificate['status'] ?? null) === 'revoked') {
             $message = 'Your certificate was withdrawn by the organisers. Contact them if you think this is a mistake.';
         } elseif ($certificate !== null) {
@@ -83,12 +92,16 @@ final class AudienceContent
             $message = 'You qualify. The organisers have not issued your certificate yet - check back soon.';
         }
 
-        return [
+        $result = [
             'registered' => $registered, 'checked_in' => $checkedIn, 'sessions_attended' => $attended,
             'sessions_by_method' => $byMethod, 'min_sessions' => $minimum === null ? null : (int) $minimum,
             'release_at' => $releaseAt, 'released' => $released, 'eligible' => $eligible,
             'certificate' => $certificate, 'message' => $message,
         ];
+        if ($missingRequired !== []) {
+            $result['missing_required_sessions'] = $missingRequired;
+        }
+        return $result;
     }
 
     private static function formatReleaseDate(string $iso, string $timezone): ?string

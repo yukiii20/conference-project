@@ -245,7 +245,121 @@ async function attendance() {
   check("another conference's convenor cannot read this dashboard (403)", r.status === 403, msg(r))
 }
 
-const sections = { attendance }
+
+// ------------------------------------------------------------------------------------------------------------
+async function certificates() {
+  section = 'certificates'
+  const { qrTextsInPdf } = await import('./pdf-qr.mjs')
+  const { createHash } = await import('node:crypto')
+  const convenor = await login('e2e-convenor@example.com', 'convenor')
+  const staff = await login('e2e-staff@example.com', 'staff')
+  const a1 = await login('feat-a1@example.com', 'attendee')
+  const a2 = await login('feat-a2@example.com', 'attendee')
+  const o1 = await login('feat-o1@example.com', 'attendee', 'feat-other')
+  const base = `/conferences/${CONF}`
+  const anon = new Client('anon')
+  const U = { a1: 'f0000000-0000-4000-8000-000000000011', a2: 'f0000000-0000-4000-8000-000000000012', o1: 'f0000000-0000-4000-8000-000000000016' }
+  // a2 is checked in today but has not attended the (now required) workshop S3; a1 attended it yesterday (fixture).
+  await staff.post(`${base}/checkin`, { qr_token: token(REG.a2) })
+  let r = await convenor.put(`${base}/sessions/${S3}/attendance-settings`, { required_for_certificate: true })
+  check('convenor marks a session as required for the certificate', r.status === 200 && r.json.settings.required_for_certificate === true, msg(r))
+  r = await convenor.get(`${base}/certificates/eligibility?user_id=${U.a2}`)
+  check('eligibility explanation names the missing required session', r.status === 200 && r.json.eligible === false && r.json.checks.some((c) => c.key === `session:${S3}` && !c.met), msg(r))
+  r = await a2.get(`${base}/my-certificate-eligibility`)
+  check('participant sees their own explanation (without stored evidence)', r.status === 200 && r.json.eligible === false && r.json.evidence === undefined, msg(r))
+  r = await a2.get(`${base}/audience/certificate-progress`)
+  check('certificate progress tells the participant which session is missing', r.status === 200 && r.json.eligible === false && /Yesterday Workshop/.test(r.json.message), msg(r))
+  r = await staff.post(`${base}/certificates/generate`, { certificate_type: 'participation' })
+  check('staff cannot issue certificates (403)', r.status === 403, msg(r))
+
+  // Simultaneous bulk generation
+  const gens = await Promise.all(Array.from({ length: 4 }, () => convenor.post(`${base}/certificates/generate`, { certificate_type: 'participation' })))
+  const issuedTotal = gens.reduce((n, g) => n + (g.json?.issued ?? 0), 0)
+  const rows = sql(`SELECT recipient_user_id, COUNT(*) FROM certificates WHERE conference_id='${CONF}' AND certificate_type='participation' GROUP BY recipient_user_id HAVING COUNT(*)>1`)
+  check('4 simultaneous generate requests: no duplicates, a1 issued once, a2 not', gens.every((g) => g.status === 200) && issuedTotal === 1 && rows === '' && sql(`SELECT COUNT(*) FROM certificates WHERE certificate_type='participation' AND recipient_user_id='${U.a2}'`) === '0', `${gens.map((g) => g.status + ':' + JSON.stringify(g.json)).join(' ')} dup=${rows}`)
+  const c1 = sql(`SELECT CONCAT(id,' ',verification_token,' ',issuance_basis,' ',version,' ',IFNULL(content_sha256,'-'),' ',file_path) FROM certificates WHERE recipient_user_id='${U.a1}' AND certificate_type='participation'`).split(' ')
+  const [c1id, c1token, c1basis, c1version, c1hash, c1path] = c1
+  check('evidence and file fingerprint stored with the certificate', c1basis === 'eligibility' && c1version === '1' && /^[0-9a-f]{64}$/.test(c1hash) && sql(`SELECT JSON_EXTRACT(eligibility_evidence,'$.checked_in_days') FROM certificates WHERE id='${c1id}'`) >= '1', c1.join(' '))
+  check('verification ID is 32 random URL-safe characters', /^[A-Za-z0-9_-]{32}$/.test(c1token), c1token)
+
+  // The PDF: hash, verification ID text, QR content
+  r = await convenor.get(`${base}/certificates/${c1id}/download`)
+  const pdf = r.buf
+  check('convenor downloads the PDF; its SHA-256 equals the recorded fingerprint', r.status === 200 && pdf.subarray(0, 4).toString() === '%PDF' && createHash('sha256').update(pdf).digest('hex') === c1hash, msg(r))
+  mkdirSync(LAB + '/feature-out', { recursive: true }); writeFileSync(LAB + '/feature-out/certificate.pdf', pdf)
+  const qrs = await qrTextsInPdf(pdf)
+  check('QR code in the generated PDF decodes to <APP_URL>/verify/<verification ID>', qrs.includes(`${ORIGIN}/verify/${c1token}`), JSON.stringify(qrs))
+  check('PDF metadata carries the verification ID', pdf.toString('latin1').includes(c1token) || /Verification ID/.test(pdf.toString('latin1')), 'not found')
+
+  // Public verification
+  r = await anon.get(`/certificates/verify/${c1token}`)
+  const body = JSON.stringify(r.json ?? {})
+  check('public verification: valid, minimal fields', r.status === 200 && r.json.status === 'valid' && r.json.certificate.recipient_name === 'Asha Attendee' && r.json.certificate.conference_name, msg(r))
+  check('no e-mail, ids, evidence or notes in the public answer', !body.includes('@') && !body.includes(c1id) && !body.includes(U.a1) && !/evidence|reason|email|phone/.test(body), body)
+  check('public verification is not cached and not indexed', r.headers.get('cache-control') === 'no-store' && /noindex/.test(r.headers.get('x-robots-tag') ?? ''), `${r.headers.get('cache-control')} ${r.headers.get('x-robots-tag')}`)
+  check('a local lab certificate is flagged as a local demonstration', r.json.local_demo === true, msg(r))
+  r = await anon.get(`/certificates/verify/${randomBytes(24).toString('base64url')}`)
+  check('forged verification ID: unrecognized', r.status === 200 && r.json.status === 'unrecognized' && !r.json.certificate, msg(r))
+  r = await anon.get(`/certificates/verify/${encodeURIComponent("x' OR '1'='1")}`)
+  check('malformed ID: unrecognized without a lookup', r.status === 200 && r.json.status === 'unrecognized', msg(r))
+  r = await anon.get(`/certificates/verify/${c1id}`)
+  check('the internal database id does not verify anything', r.status === 200 && r.json.status === 'unrecognized', msg(r))
+  r = await anon.get(`/verify/${c1token}`)
+  check('the existing /api/verify answer keeps its shape', r.status === 200 && JSON.stringify(Object.keys(r.json.result).sort()) === JSON.stringify(['certificate_number', 'certificate_type', 'conference_name', 'downloadable', 'issued_at', 'recipient_name', 'status', 'valid']), msg(r))
+
+  // Manual override
+  r = await convenor.post(`${base}/certificates/manual`, { user_id: U.a2, certificate_type: 'participation' })
+  check('manual issue without a reason: 400', r.status === 400, msg(r))
+  r = await staff.post(`${base}/certificates/manual`, { user_id: U.a2, certificate_type: 'participation', reason: 'Attended the workshop remotely' })
+  check('staff cannot issue manually (403)', r.status === 403, msg(r))
+  r = await convenor.post(`${base}/certificates/manual`, { user_id: U.o1, certificate_type: 'participation', reason: 'Not ours' })
+  check('manual issue to someone outside this conference: 404', r.status === 404, msg(r))
+  const man = await Promise.all(Array.from({ length: 5 }, () => convenor.post(`${base}/certificates/manual`, { user_id: U.a2, certificate_type: 'participation', reason: 'Attended the workshop remotely' })))
+  check('5 simultaneous manual issues for one person: 1 created, 4 refused (409)', man.filter((x) => x.status === 201).length === 1 && man.filter((x) => x.status === 409).length === 4, man.map((x) => x.status).join(','))
+  check('override stored with its reason and basis', sql(`SELECT CONCAT(issuance_basis,'|',JSON_UNQUOTE(JSON_EXTRACT(eligibility_evidence,'$.override_reason')),'|',JSON_EXTRACT(eligibility_evidence,'$.automatic_rule_met')) FROM certificates WHERE recipient_user_id='${U.a2}' AND certificate_type='participation'`) === 'manual_override|Attended the workshop remotely|false')
+
+  // Reissue (correction) and revocation
+  r = await staff.post(`${base}/certificates/${c1id}/reissue`, { reason: 'Name misspelt' })
+  check('staff cannot reissue (403)', r.status === 403, msg(r))
+  const re = await Promise.all([1, 2, 3].map(() => convenor.post(`${base}/certificates/${c1id}/reissue`, { reason: 'Name misspelt', recipient_name: 'Asha K. Attendee' })))
+  check('3 simultaneous reissues of one certificate: 1 replacement, the rest refused', re.filter((x) => x.status === 201).length === 1 && re.filter((x) => x.status === 400).length === 2, re.map((x) => x.status).join(','))
+  const newId = re.find((x) => x.status === 201)?.json?.id
+  check('exactly one valid certificate for the key; the old row kept as revoked', sql(`SELECT COUNT(*) FROM certificates WHERE recipient_user_id='${U.a1}' AND certificate_type='participation' AND status='issued'`) === '1' && sql(`SELECT status FROM certificates WHERE id='${c1id}'`) === 'revoked')
+  r = await anon.get(`/certificates/verify/${c1token}`)
+  check('the replaced certificate verifies as revoked and superseded (not as the replacement)', r.json?.status === 'revoked' && r.json.certificate.superseded === true && r.json.certificate.recipient_name === 'Asha Attendee', msg(r))
+  const newToken = sql(`SELECT verification_token FROM certificates WHERE id='${newId}'`)
+  r = await anon.get(`/certificates/verify/${newToken}`)
+  check('the replacement has a new ID, version 2 and the corrected name', newToken !== c1token && r.json?.status === 'valid' && r.json.certificate.version === 2 && r.json.certificate.recipient_name === 'Asha K. Attendee', msg(r))
+  r = await convenor.get(`${base}/certificates/${newId}/history`)
+  check('history shows both versions and the events', r.status === 200 && r.json.versions.length === 2 && r.json.events.some((e) => e.action === 'certificate.revoke'), msg(r))
+  r = await convenor.post(`${base}/certificates/generate`, { certificate_type: 'participation' })
+  check('bulk generate does not re-create revoked certificates', r.status === 200 && r.json.issued === 0, msg(r))
+  r = await convenor.patch(`${base}/certificates/${newId}/revoke`, { reason: 'Issued in error' })
+  check('convenor revokes the replacement', r.status === 200, msg(r))
+  r = await anon.get(`/certificates/verify/${newToken}`)
+  check('revoked certificate no longer verifies as valid; reason not disclosed', r.json?.status === 'revoked' && !JSON.stringify(r.json).includes('Issued in error'), msg(r))
+  check('revocation records who', sql(`SELECT revoked_by IS NOT NULL FROM certificates WHERE id='${newId}'`) === '1')
+  check('recipient notified in the app', Number(sql(`SELECT COUNT(*) FROM notifications WHERE user_id='${U.a1}' AND type='certificate'`)) >= 2)
+
+  // Downloads by people
+  await convenor.post(`${base}/certificates/release-now`)
+  const a2cert = sql(`SELECT id FROM certificates WHERE recipient_user_id='${U.a2}' AND certificate_type='participation'`)
+  r = await a2.get(`${base}/certificates/${a2cert}/download`)
+  check('recipient downloads their released certificate', r.status === 200 && r.buf.subarray(0, 4).toString() === '%PDF', msg(r))
+  r = await a1.get(`${base}/certificates/${a2cert}/download`)
+  check("another participant cannot download it (403)", r.status === 403, msg(r))
+  r = await o1.get(`${base}/certificates/${a2cert}/download`)
+  check('a user of another conference cannot download it', r.status === 403, msg(r))
+  r = await o1.get(`${base}/certificates`)
+  check("another conference's user cannot list these certificates", r.status === 403, msg(r))
+
+  // Enumeration: the public endpoint is rate limited per address (60 per 10 minutes). Run last.
+  let limited = 0
+  for (let i = 0; i < 70; i++) { const x = await anon.get(`/certificates/verify/${randomBytes(24).toString('base64url')}`); if (x.status === 429) limited++ }
+  check('bulk guessing is rate limited (429 after 60 attempts)', limited >= 5, `${limited} limited`)
+}
+
+const sections = { attendance, certificates }
 const wanted = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(sections)
 for (const name of wanted) {
   try { await sections[name]() } catch (e) { section = name; check('section ran to the end', false, e.stack) }
