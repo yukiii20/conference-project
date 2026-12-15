@@ -16,6 +16,8 @@
       scripts\db-hardening.ps1 [-Live] erase-person -Email <addr> [-Apply]   erasure on request (RETENTION_AND_ERASURE.md)
       scripts\db-hardening.ps1 [-Live] delete-narrow    [-Apply]   app account: DELETE only on the 21 tables the code deletes from
       scripts\db-hardening.ps1 [-Live] delete-restore   [-Apply]   reversal (DELETE on every table except audit_logs, as before)
+      scripts\db-hardening.ps1 [-Live] feature-grants   [-Apply]   app account: UPDATE/DELETE on the 2026-12-15 conference-feature tables (after their migrations)
+      scripts\db-hardening.ps1 [-Live] feature-revoke   [-Apply]   reversal (before rolling the migrations back)
 
   Why root@'127.0.0.1' and not just dropping root@'%': MySQL's own health check logs in as root over TCP to
   127.0.0.1, which with --skip-name-resolve matches root@'%', not root@localhost. Dropping it would make MySQL
@@ -23,7 +25,7 @@
   Run a verified backup first (backup-live.bat). DATABASE_MAINTENANCE_GUIDE.md section "Hardening and PITR".
 #>
 param(
-    [Parameter(Position = 0)][ValidateSet('status', 'binlog-on', 'binlog-off', 'monitor-account', 'monitor-remove', 'root-local', 'root-remote', 'retention-report', 'erasure-report', 'erase-person', 'delete-narrow', 'delete-restore')]
+    [Parameter(Position = 0)][ValidateSet('status', 'binlog-on', 'binlog-off', 'monitor-account', 'monitor-remove', 'root-local', 'root-remote', 'retention-report', 'erasure-report', 'erase-person', 'delete-narrow', 'delete-restore', 'feature-grants', 'feature-revoke')]
     [string]$Action = 'status',
     [switch]$Live, [switch]$Apply, [string]$Email
 )
@@ -173,7 +175,9 @@ switch ($Action) {
         $keep = @('agenda_items', 'announcements', 'auth_sessions', 'auth_tokens', 'bulk_emails', 'committee_members', 'committees',
             'conference_materials', 'conference_sessions', 'conference_speakers', 'conference_supporters', 'email_templates',
             'feedback_questions', 'platform_user_roles', 'registration_fees', 'reviewer_tracks', 'schedule_slots',
-            'session_chairs', 'session_question_votes', 'submission_authors', 'suggestions')
+            'session_chairs', 'session_question_votes', 'submission_authors', 'suggestions',
+            # 2026-12-15 conference features: draft polls and their options can be deleted; a changed vote replaces its rows.
+            'session_polls', 'session_poll_options', 'session_poll_votes')
         $app = "${Prefix}_app"
         $tables = @(Sql "SELECT table_name FROM information_schema.tables WHERE table_schema = '$Db' AND table_type = 'BASE TABLE' AND table_name <> 'audit_logs' ORDER BY 1")
         $withDelete = @(Sql "SELECT table_name FROM mysql.tables_priv WHERE Db = '$Db' AND User = '$app' AND FIND_IN_SET('Delete', Table_priv) ORDER BY 1")
@@ -191,6 +195,28 @@ switch ($Action) {
             $upd = Sql "SELECT COUNT(*) FROM mysql.tables_priv WHERE Db = '$Db' AND User = '$app' AND FIND_IN_SET('Update', Table_priv)"
             Write-Host "    '$app': DELETE on $now tables, UPDATE on $upd tables"
         }
+    }
+    { $_ -in 'feature-grants', 'feature-revoke' } {
+        # Tables added by database-schema/changes/2026-12-15_*.sql. The app account already has SELECT and INSERT on the
+        # whole database; these are the only UPDATE/DELETE rights the new code needs. Insert-only history tables
+        # (attendance_ticket_events, attendance_corrections) get neither. Nothing on audit_logs changes.
+        $app = "${Prefix}_app"
+        $update = @('registrations', 'conference_attendance', 'session_attendance', 'session_live_settings', 'certificates',
+            'session_questions', 'session_polls', 'session_poll_options', 'session_poll_ballots')
+        $delete = @('session_polls', 'session_poll_options', 'session_poll_votes')
+        $missing = @($update + $delete | Sort-Object -Unique | Where-Object { -not (Sql "SELECT 1 FROM information_schema.tables WHERE table_schema = '$Db' AND table_name = '$_'") })
+        if ($missing.Count) { Write-Host "Missing tables (apply the 2026-12-15 migrations first): $($missing -join ', ')" -ForegroundColor Red; exit 1 }
+        if ($Action -eq 'feature-grants') {
+            $sql = @($update | ForEach-Object { "GRANT UPDATE ON ``$Db``.``$_`` TO '$app'@'%';" }) + @($delete | ForEach-Object { "GRANT DELETE ON ``$Db``.``$_`` TO '$app'@'%';" })
+            Step "GRANT UPDATE on $($update -join ', '); GRANT DELETE on $($delete -join ', ') to '$app'@'%' (existing rights unchanged)"
+        } else {
+            # Only the rights on the new tables are removed; UPDATE on existing tables (registrations, attendance,
+            # certificates, session_questions) predates this work and stays.
+            $new = @('session_live_settings', 'session_polls', 'session_poll_options', 'session_poll_ballots')
+            $sql = @($new | ForEach-Object { "REVOKE UPDATE ON ``$Db``.``$_`` FROM '$app'@'%';" }) + @($delete | ForEach-Object { "REVOKE DELETE ON ``$Db``.``$_`` FROM '$app'@'%';" })
+            Step "REVOKE UPDATE on $($new -join ', '); REVOKE DELETE on $($delete -join ', ') from '$app'@'%'"
+        }
+        if ($Apply) { Invoke-SqlFile ($sql -join "`n") | Out-Null; Write-Host "    grants: $((Sql "SHOW GRANTS FOR '$app'@'%'") -join ' ; ')" }
     }
     'retention-report' {
         # Proposed periods (RETENTION_AND_ERASURE.md): email log 12 months, audit log 24 months. Nothing is deleted here.

@@ -1,0 +1,90 @@
+# Conference features progress (QR attendance, certificate verification, live Q&A and polls)
+
+Started 2026-12-15. Branch `conference-features` (local only, created from `php-backend` at fa80de4). Nothing is pushed,
+nothing is released, and no migration is applied to the operational database.
+
+## Phase 0: inspection (2026-12-15)
+
+**Release state.** `php-backend` is at fa80de4. Live (`cms-live`, 8 containers) runs `conference-cms:local`
+4f067f48b594, built 2026-12-11 15:01 UTC, the same build as `conference-cms:candidate`. So the fa80de4 candidate was
+released on 12-11 evening; `:previous` / `:pre-release-20261211` (7602f81ef3a0) is kept for rollback. The release record
+is only in the owner's uncommitted `PRODUCTION_READINESS_PROGRESS.md` edit, which this work leaves alone. This branch
+is kept apart from that release.
+
+**Working tree, not mine, left untouched:** `PRODUCTION_READINESS_PROGRESS.md` (modified), `src/index.css` (deleted
+2026-12-14; `src/main.tsx` still imports it, so `vite build` fails until it is restored), `docs/university-submission/`
+(untracked, private). None of these is staged by this work.
+
+**Environment.** 15.7 GB RAM, **0.9 GB free** at the start (another project's Supabase stack, VS Code, the live CMS).
+Docker image builds and browser runs need ≥ 4 GB (PRODUCTION_READINESS_REPORT.md part E), so they wait. The isolated
+test lab (MySQL 8.0.46 on 127.0.0.1:3399, `scripts/test-lab/lab.sh`) is used for database and API tests; it never touches
+port 3306 or the live Docker MySQL.
+
+**Stack actually in use.** The operational backend is the PHP port (`backend-php/`, custom HTTP pipeline on Laravel 12)
+behind nginx/PHP-FPM in Docker; `server/` (Node) is the old reference used by the contract suite. New work goes into
+`backend-php/app/Modules/*` and `src/`.
+
+### What already exists (extend, do not duplicate)
+
+| Area | Existing implementation |
+|---|---|
+| QR ticket | `registrations.qr_token` (48-char random secret, unique); `Audience/Ticket.php` renders the QR (chillerlan/php-qrcode) on the fly for confirmed registrations only; `/c/:slug/ticket`, portal "My ticket"; ticket email (`audience_ticket`, 3/hour limit) |
+| Eligibility | `registrations.status` pending → confirmed via the existing payment/receipt/waiver workflow (`RegistrationPayment*`, `RegistrationLifecycle*`); free conferences confirm without payment |
+| Desk check-in | `POST /conferences/:id/checkin` (qr_token), lookup by QR or ticket code, checkout, dashboard, recent; `conference_attendance` unique per registration per conference-local day; permission `attendance.record` (convenor, manager, staff) |
+| Session check-in | `POST /conferences/:id/sessions/:sid/checkin[/manual]`, `session_attendance` unique per session+user; conference-level switch `conference_settings.session_attendance_enabled`; chairs and schedule managers may record |
+| Scanner UI | `src/components/attendance/CheckInPanel.tsx` with @zxing/browser (Apache-2.0), image fallback `qrImageDecode.ts`, manual code entry |
+| Certificates | `certificates` with 32-char random `verification_token` (unique), `certificate_number`, status issued/revoked, revoke reason; templates, signatories, TCPDF renderer with "scan to verify" QR from `APP_URL`; automatic eligibility for participation (confirmed + checked in + `certificate_min_sessions`), presentation, reviewer, session chair, staff; best paper, speaker; release deadline; public `/verify/:token` |
+| Q&A | `session_questions` (visible/answered/hidden/deleted, anonymous display, vote_count) and `session_question_votes` (PK question+user); time window from session times + `qa_minutes_after_end`; 5 questions per session, 15 s spacing, rate limits; chair / `audience.moderate` moderation; `/moderate/:conf/:session` page |
+| Polls | **nothing** |
+| Real time | plain 5–10 s `setInterval` polling, paused when hidden; no Redis use for this; no WebSocket |
+| Notifications | `Notifications::notifyUser` (in-app), `EmailQueue::queue` (worker, quota, allow-list, console/SMTP/Brevo) |
+| Exports | `Support/Csv` (formula-injection escape), PhpSpreadsheet with explicit string cells |
+
+### Gaps found (what this task adds or fixes)
+
+1. Tickets cannot be revoked or reissued; a retired token cannot be recognised as revoked.
+2. No attendance corrections (the app account has no DELETE on attendance tables, by design); no per-session
+   attendance switch, no check-in time window, no mandatory sessions for certificates.
+3. Dashboard lacks not-checked-in, percentage, category breakdown, searchable/paginated list, CSV/Excel export.
+4. **Certificates cannot be reissued after revocation**: `certificates_no_duplicates_uq` also covers revoked rows.
+5. **`GET /api/verify/:token` has no rate limit** and no `noindex` / `no-store` headers (only the PDF route is limited).
+6. No manual eligibility override, no eligibility explanation, no version / replacement link, no file integrity hash;
+   local certificates are not marked as non-public.
+7. Q&A has no pre-moderation, highlight, manual open/close, moderation history or moderator export.
+8. Polls do not exist.
+9. Both live screens poll through the 20-second GET cache in `src/lib/api.ts`, so "every 5 s" shows data up to 20 s old.
+10. No projector display mode.
+
+### Decisions
+
+- Reuse permissions: scanning `attendance.record`; corrections, ticket revocation/reissue `registration.manage`
+  (convenor, manager); Q&A and poll moderation = existing Q&A rule (`audience.moderate` or the session's chair);
+  voting = `audience.ask_question` + confirmed registration. No new permission rows.
+- Corrections void rows (`voided_at`) instead of deleting them; every voiding is recorded in `attendance_corrections`.
+- Real time: bounded adaptive polling (no WebSocket, no new service). Redis not needed: the per-poll aggregate is one
+  indexed `GROUP BY` over at most a few hundred rows.
+- New tables need table-level UPDATE (and for polls DELETE) grants for the app account: prepared as a reviewed SQL
+  file, **not applied**.
+
+## Phases 1, 8, 13, 16: database design (2026-12-15)
+
+Files (database-schema/changes/, each with a `.rollback.sql`), applied in this order:
+
+| File | Adds |
+|---|---|
+| `2026-12-15_attendance.sql` | `registrations.ticket_revoked_at/_reason/ticket_issued_at`; `conference_attendance.voided_at`, `session_attendance.voided_at`; tables `attendance_ticket_events` (revocations/reissues, retired tokens only as SHA-256), `attendance_corrections` (mandatory reason, scope check), `session_live_settings` (per-session attendance switch, server-side check-in window, mandatory-for-certificate) |
+| `2026-12-15_certificates.sql` | `version`, `replaces_certificate_id` (unique, FK), `revoked_by` (FK), `issuance_basis`, `eligibility_evidence` (JSON), `content_sha256`, virtual `active_flag`; duplicate guard `certificates_no_duplicates_uq` → `certificates_one_active_uq` (one *issued* certificate per key, so revoked rows stay and a correction can be issued). No backfill: every existing certificate already has a random 32-char token |
+| `2026-12-15_live_qa_polls.sql` | `session_questions.status` + 'pending' (appended), `is_highlighted`, `answered_at`; `session_live_settings.qa_state`, `qa_premoderation`; tables `session_polls`, `session_poll_options`, `session_poll_ballots` (PK poll+user = duplicate-vote guard), `session_poll_votes` (FK option must belong to the same poll); 5 triggers (options frozen after opening, poll not editable/reopenable, votes only while open, single choice, max choices) |
+
+All column additions are `ALGORITHM=INSTANT`, index changes `INPLACE, LOCK=NONE`; the two new foreign keys are added
+in place with `foreign_key_checks=0` on all-NULL columns. Only the polls rollback needs a copy (enum shrink).
+
+Privileges: `scripts/db-hardening.ps1 [-Live] feature-grants [-Apply]` (dry run without `-Apply`) grants UPDATE on 9
+tables and DELETE on `session_polls`, `session_poll_options`, `session_poll_votes` only; `feature-revoke` reverses it;
+the `delete-narrow` keep-list includes those three. **Not applied anywhere operational.**
+
+**Migration test** (`scripts/test-lab/feature-migrations.sh`, lab MySQL 8.0.46 on :3399, scratch database
+`conference_cms_php_migr` = lab seed + `scripts/test-lab/feature-fixture.sql` with historical certificate, attendance,
+session attendance and question rows): forward → rollback → **structure identical, CHECKSUM TABLE identical for all 71
+tables** → forward again (same structure as the first run). Differences forward vs. before: 160 added structure lines,
+3 removed (the enum, and the old unique key). PASS, 2026-12-15.
