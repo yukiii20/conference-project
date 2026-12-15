@@ -1,11 +1,27 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Send, Trash2 } from 'lucide-react'
+import { Fragment, useCallback, useEffect, useState } from 'react'
+import { History, PenLine, Send, Trash2 } from 'lucide-react'
 import { api, ApiError } from '../../../lib/api'
 import { formatKathmandu } from '../../../lib/datetime'
 import { Alert, Button, ConfirmDialog, EmptyState, FormField, Input, SkeletonText, StatusChip, TableContainer } from '../../../components/ui'
 import { Icon } from '../../../components/ui/Icon'
 import { useToast } from '../../../components/ui/Toast'
 import { TYPE_LABELS, type Certificate } from './shared'
+
+type CertificateHistory = {
+  versions: {
+    id: string
+    certificate_number: string
+    version: number
+    status: 'issued' | 'revoked'
+    issued_at: string
+    revoked_at: string | null
+    revoked_reason: string | null
+    issuance_basis: 'eligibility' | 'manual_override'
+    has_hash: boolean
+    issued_by: string | null
+    revoked_by: string | null
+  }[]
+}
 
 export function IssuedListSection({ conferenceId, refreshKey }: { conferenceId: string; refreshKey: number }) {
   const [certificates, setCertificates] = useState<Certificate[]>([])
@@ -16,11 +32,45 @@ export function IssuedListSection({ conferenceId, refreshKey }: { conferenceId: 
   const [revokeReason, setRevokeReason] = useState('')
   const [revoking, setRevoking] = useState(false)
   const { showToast } = useToast()
+  const [reissueTarget, setReissueTarget] = useState<Certificate | null>(null)
+  const [reissueReason, setReissueReason] = useState('')
+  const [reissueName, setReissueName] = useState('')
+  const [reissuing, setReissuing] = useState(false)
+  const [history, setHistory] = useState<{ id: string; data: CertificateHistory } | null>(null)
+
+  async function confirmReissue() {
+    if (!reissueTarget || reissueReason.trim().length < 3) return
+    setReissuing(true)
+    try {
+      await api.post(`/conferences/${conferenceId}/certificates/${reissueTarget.id}/reissue`, {
+        reason: reissueReason.trim(),
+        ...(reissueName.trim() && reissueName.trim() !== reissueTarget.recipient_name ? { recipient_name: reissueName.trim() } : {}),
+      })
+      showToast('Corrected certificate issued. The old one now verifies as revoked.', 'success')
+      setReissueTarget(null)
+      await load()
+    } catch (err) {
+      const message = err instanceof ApiError ? err.message : 'Could not reissue this certificate.'
+      setError(message)
+      showToast(message, 'error')
+    } finally {
+      setReissuing(false)
+    }
+  }
+
+  async function toggleHistory(c: Certificate) {
+    if (history?.id === c.id) return setHistory(null)
+    try {
+      setHistory({ id: c.id, data: await api.get<CertificateHistory>(`/conferences/${conferenceId}/certificates/${c.id}/history`, undefined, { fresh: true }) })
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not load the history.')
+    }
+  }
 
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const data = await api.get<{ certificates: Certificate[] }>(`/conferences/${conferenceId}/certificates`)
+      const data = await api.get<{ certificates: Certificate[] }>(`/conferences/${conferenceId}/certificates`, undefined, { fresh: true })
       setCertificates(data.certificates)
       setError(null)
     } catch (err) {
@@ -112,7 +162,8 @@ export function IssuedListSection({ conferenceId, refreshKey }: { conferenceId: 
             </thead>
             <tbody className="divide-y divide-border">
               {certificates.map((c) => (
-                <tr key={c.id}>
+                <Fragment key={c.id}>
+                <tr>
                   <td className="px-4 py-2 font-mono text-xs">{c.certificate_number}</td>
                   <td className="px-4 py-2">{c.recipient_name}</td>
                   <td className="px-4 py-2">{TYPE_LABELS[c.certificate_type] ?? c.certificate_type}</td>
@@ -121,6 +172,25 @@ export function IssuedListSection({ conferenceId, refreshKey }: { conferenceId: 
                     <StatusChip status={c.status} />
                   </td>
                   <td className="px-4 py-2">
+                    <div className="flex flex-wrap gap-1">
+                    <Button type="button" variant="ghost" size="sm" onClick={() => toggleHistory(c)} iconLeft={<Icon icon={History} size={16} />} aria-expanded={history?.id === c.id}>
+                      History
+                    </Button>
+                    {c.status === 'issued' ? (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => {
+                          setReissueTarget(c)
+                          setReissueReason('')
+                          setReissueName(c.recipient_name)
+                        }}
+                        iconLeft={<Icon icon={PenLine} size={16} />}
+                      >
+                        Correct
+                      </Button>
+                    ) : null}
                     {c.status === 'issued' ? (
                       <Button
                         type="button"
@@ -135,14 +205,57 @@ export function IssuedListSection({ conferenceId, refreshKey }: { conferenceId: 
                         Revoke
                       </Button>
                     ) : null}
+                    </div>
                   </td>
                 </tr>
+                {history?.id === c.id ? (
+                  <tr>
+                    <td colSpan={6} className="bg-surface-muted px-4 py-3 text-xs text-text">
+                      <ol className="space-y-1">
+                        {history.data.versions.map((v) => (
+                          <li key={v.id}>
+                            <span className="font-mono">{v.certificate_number}</span> · version {v.version} · {v.status === 'issued' ? 'valid' : 'revoked'} · issued{' '}
+                            {formatKathmandu(v.issued_at)}
+                            {v.issued_by ? ` by ${v.issued_by}` : ''}
+                            {v.issuance_basis === 'manual_override' ? ' · manual exception' : ''}
+                            {v.revoked_at ? ` · revoked ${formatKathmandu(v.revoked_at)}${v.revoked_by ? ` by ${v.revoked_by}` : ''}${v.revoked_reason ? ` (${v.revoked_reason})` : ''}` : ''}
+                            {v.has_hash ? '' : ' · file fingerprint not recorded (issued before 15 Dec 2026)'}
+                          </li>
+                        ))}
+                      </ol>
+                    </td>
+                  </tr>
+                ) : null}
+                </Fragment>
               ))}
             </tbody>
           </TableContainer>
         </div>
       )}
 
+      <ConfirmDialog
+        open={reissueTarget !== null}
+        title="Correct this certificate?"
+        message={
+          <div className="space-y-3">
+            <p>
+              A corrected certificate with a new number and verification ID is issued to the same person. The current one is revoked: its QR code
+              will show "revoked, replaced".
+            </p>
+            <FormField label="Name on the corrected certificate" htmlFor="reissue-name">
+              <Input id="reissue-name" value={reissueName} onChange={(e) => setReissueName(e.target.value)} />
+            </FormField>
+            <FormField label="Reason (required, kept in the activity log)" htmlFor="reissue-reason">
+              <Input id="reissue-reason" value={reissueReason} onChange={(e) => setReissueReason(e.target.value)} placeholder="e.g. Name misspelt" autoFocus />
+            </FormField>
+          </div>
+        }
+        confirmLabel="Issue corrected certificate"
+        confirmVariant="primary"
+        busy={reissuing}
+        onConfirm={confirmReissue}
+        onCancel={() => setReissueTarget(null)}
+      />
       <ConfirmDialog
         open={revokeTarget !== null}
         title="Revoke this certificate?"

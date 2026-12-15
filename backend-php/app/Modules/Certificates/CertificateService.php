@@ -122,7 +122,7 @@ final class CertificateService
             return ['status' => 'unrecognized', 'local_demo' => $local];
         }
         $row = Db::pool()->first(
-            "SELECT c.status, c.recipient_name, c.certificate_type, c.certificate_number, c.issued_at, c.revoked_at, c.version,
+            "SELECT c.status, c.conference_id, c.recipient_name, c.certificate_type, c.certificate_number, c.issued_at, c.revoked_at, c.version,
                     c.content_sha256 IS NOT NULL AS has_hash, co.name AS conference_name, co.short_name, co.start_date, co.end_date,
                     EXISTS (SELECT 1 FROM certificates n WHERE n.replaces_certificate_id = c.id) AS superseded
              FROM certificates c JOIN conferences co ON co.id = c.conference_id WHERE c.verification_token = ? LIMIT 1",
@@ -133,9 +133,11 @@ final class CertificateService
         }
         $date = static fn (mixed $v): ?string => $v === null ? null : ($v instanceof \DateTimeInterface ? \App\Core\Json::isoDate($v) : \App\Core\Json::isoDate(new \DateTimeImmutable((string) $v, new \DateTimeZone('UTC'))));
         $day = static fn (mixed $v): string => $v instanceof \DateTimeInterface ? $v->format('Y-m-d') : substr((string) $v, 0, 10);
+        $released = Db::pool()->first("SELECT 1 AS released FROM conference_deadlines WHERE conference_id = ? AND deadline_type = 'certificate_release' AND opens_at <= NOW(3) LIMIT 1", [$row['conference_id']]) !== null;
         return [
             'status' => $row['status'] === 'issued' ? 'valid' : 'revoked',
             'local_demo' => $local,
+            'downloadable' => $row['status'] === 'issued' && $released,
             'certificate' => [
                 'certificate_number' => $row['certificate_number'],
                 'certificate_type' => $row['certificate_type'],

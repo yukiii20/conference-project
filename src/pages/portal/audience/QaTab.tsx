@@ -5,6 +5,8 @@ import { ThumbsUp } from 'lucide-react'
 import { api, ApiError } from '../../../lib/api'
 import { formatKathmandu, formatKathmanduTime } from '../../../lib/datetime'
 import { pickDefaultSession, type AudienceSession } from '../../../lib/audienceProgramme'
+import { useLivePoll } from '../../../lib/useLivePoll'
+import { PollCard, type LivePoll } from './PollCard'
 import { Alert, Badge, Button, EmptyState, ErrorState, PageHeader, Select, SkeletonText, Textarea } from '../../../components/ui'
 
 type Question = {
@@ -12,26 +14,39 @@ type Question = {
   body: string
   author_name: string | null
   is_mine: boolean
-  status: 'visible' | 'answered' | 'hidden'
+  status: 'visible' | 'answered' | 'hidden' | 'pending'
   vote_count: number
   voted_by_me: boolean
+  is_highlighted: boolean
   created_at: string
 }
 
 type QaData = {
   session: { id: string; title: string }
   window: { opens_at: string; closes_at: string; open: boolean }
+  premoderation: boolean
   my_count: number
   limit: number
   questions: Question[]
+  poll: LivePoll | null
+}
+
+type LiveData = {
+  session: { id: string; title: string }
+  room: { state: string; open: boolean; premoderation: boolean; opens_at: string; closes_at: string; before_start: boolean }
+  my_count: number
+  limit: number
+  questions: Question[]
+  poll: LivePoll | null
 }
 
 const MAX = 300
-const POLL_MS = 10_000
+const POLL_MS = 5_000
 
 /**
- * Audience Q&A for one session: ask (300 characters, optionally anonymous), upvote once, see
- * what was answered. Refreshes every 10 seconds while open. The server enforces every rule.
+ * Audience Q&A and polls for one session: ask (300 characters, name optionally hidden), upvote once, vote in the
+ * open poll, see what was answered. One small request every 5 seconds while the page is visible (backing off on
+ * errors, see useLivePoll). The server enforces every rule.
  */
 export function QaTab({ conferenceId }: { conferenceId: string | null }) {
   const ended = useConferenceEnded()
@@ -40,7 +55,6 @@ export function QaTab({ conferenceId }: { conferenceId: string | null }) {
   const [registered, setRegistered] = useState(true)
   const [listError, setListError] = useState<string | null>(null)
   const [qa, setQa] = useState<QaData | null>(null)
-  const [qaError, setQaError] = useState<string | null>(null)
   const [sort, setSort] = useState<'votes' | 'recent'>('votes')
   const [draft, setDraft] = useState('')
   const [anonymous, setAnonymous] = useState(false)
@@ -72,27 +86,26 @@ export function QaTab({ conferenceId }: { conferenceId: string | null }) {
     }
   }, [sessions, sessionId, setSearchParams])
 
-  const loadQa = useCallback(async () => {
-    if (!conferenceId || !sessionId) return
-    try {
-      setQa(await api.get<QaData>(`/conferences/${conferenceId}/audience/sessions/${sessionId}/questions`, { sort }))
-      setQaError(null)
-    } catch (err) {
-      setQaError(err instanceof ApiError ? err.message : "Can't reach the server.")
-    }
-  }, [conferenceId, sessionId, sort])
-
+  const live = useLivePoll<LiveData>(conferenceId && sessionId ? `/conferences/${conferenceId}/audience/sessions/${sessionId}/live` : null, {
+    intervalMs: POLL_MS,
+    query: { sort },
+  })
+  const loadQa = live.refresh
+  // Every successful refresh replaces the local copy (which optimistic votes change in between).
   useEffect(() => {
-    setQa(null)
-    loadQa()
-  }, [loadQa])
-
-  useEffect(() => {
-    const t = setInterval(() => {
-      if (document.visibilityState === 'visible') loadQa()
-    }, POLL_MS)
-    return () => clearInterval(t)
-  }, [loadQa])
+    if (!live.data) return setQa(null)
+    const d = live.data
+    setQa({
+      session: d.session,
+      window: { opens_at: d.room.opens_at, closes_at: d.room.closes_at, open: d.room.open },
+      premoderation: d.room.premoderation,
+      my_count: d.my_count,
+      limit: d.limit,
+      questions: d.questions,
+      poll: d.poll,
+    })
+  }, [live.data])
+  const qaError = !qa && live.error ? live.error.message : null
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -103,7 +116,7 @@ export function QaTab({ conferenceId }: { conferenceId: string | null }) {
     try {
       await api.post(`/conferences/${conferenceId}/audience/sessions/${sessionId}/questions`, { body, is_anonymous: anonymous })
       setDraft('')
-      setNotice({ text: 'Your question has been posted.', error: false })
+      setNotice({ text: qa?.premoderation ? 'Thank you. Your question will appear once a moderator approves it.' : 'Your question has been posted.', error: false })
       await loadQa()
     } catch (err) {
       setNotice({ text: err instanceof ApiError ? err.message : "Can't reach the server.", error: true })
@@ -202,14 +215,16 @@ export function QaTab({ conferenceId }: { conferenceId: string | null }) {
                     disabled={reachedLimit || posting}
                   />
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <label className="flex min-h-10 items-center gap-2 text-sm text-text">
+                    <label className="flex min-h-10 items-center gap-2 text-sm text-text" title="Your name is hidden from other participants and the screen. The moderators can still see who asked.">
                       <input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} />
-                      Ask anonymously
+                      Hide my name from other participants
                     </label>
                     <span className={`text-xs ${draft.length >= MAX ? 'text-danger' : 'text-text-muted'}`} aria-live="polite">
                       {draft.length}/{MAX} · {qa.my_count} of {qa.limit} asked
                     </span>
                   </div>
+                  {anonymous ? <p className="text-xs text-text-muted">The moderators can still see who asked.</p> : null}
+                  {qa.premoderation ? <p className="text-xs text-text-muted">Questions appear after a moderator approves them.</p> : null}
                   <Button type="submit" className="w-full sm:w-auto" disabled={!draft.trim() || reachedLimit} loading={posting}>
                     Post question
                   </Button>
@@ -220,6 +235,13 @@ export function QaTab({ conferenceId }: { conferenceId: string | null }) {
                   {notice.text}
                 </p>
               ) : null}
+
+              {live.error && qa ? (
+                <p className="mt-2 text-xs text-text-muted" role="status">
+                  Connection problem: showing the last update. Retrying{live.failures > 1 ? ' less often' : ''}…
+                </p>
+              ) : null}
+              {qa.poll ? <PollCard conferenceId={conferenceId} poll={qa.poll} canVote={registered && !ended} onVoted={loadQa} /> : null}
 
               <div className="mt-5 flex items-center justify-between gap-2">
                 <h2 className="font-display text-base font-semibold text-text">Questions ({qa.questions.length})</h2>
@@ -233,11 +255,11 @@ export function QaTab({ conferenceId }: { conferenceId: string | null }) {
               ) : (
                 <ul className="mt-2 space-y-2">
                   {qa.questions.map((q) => (
-                    <li key={q.id} className="flex gap-3 rounded-xl border border-border bg-surface p-3">
+                    <li key={q.id} className={`flex gap-3 rounded-xl border bg-surface p-3 ${q.is_highlighted ? 'border-button' : 'border-border'}`}>
                       <button
                         type="button"
                         onClick={() => toggleVote(q)}
-                        disabled={q.is_mine || !qa.window.open || ended || !registered || q.status === 'hidden'}
+                        disabled={q.is_mine || !qa.window.open || ended || !registered || q.status === 'hidden' || q.status === 'pending'}
                         aria-pressed={q.voted_by_me}
                         aria-label={q.voted_by_me ? 'Remove your vote' : 'Vote for this question'}
                         className={`flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-lg border text-xs font-semibold disabled:opacity-60 ${
@@ -254,6 +276,8 @@ export function QaTab({ conferenceId }: { conferenceId: string | null }) {
                           {q.is_mine ? <Badge>You</Badge> : null}
                           {q.status === 'answered' ? <Badge tone="success">Answered</Badge> : null}
                           {q.status === 'hidden' ? <Badge tone="warning">Hidden by the moderators</Badge> : null}
+                          {q.status === 'pending' ? <Badge tone="warning">Waiting for approval</Badge> : null}
+                          {q.is_highlighted ? <Badge tone="info">Highlighted</Badge> : null}
                         </p>
                       </div>
                     </li>

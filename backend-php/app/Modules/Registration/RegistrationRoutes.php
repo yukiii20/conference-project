@@ -56,6 +56,8 @@ final class RegistrationRoutes
                 WHERE r.conference_id=? AND r.user_id=? AND r.status<>'cancelled' ORDER BY r.registered_at DESC LIMIT 1",
                 [$req->params['id'],$req->user->id])[0]??null;
             if($registration)$registration['has_receipt']=(int)$registration['has_receipt'];
+            // Only present while the ticket is revoked, so every other answer keeps its previous shape.
+            if($registration){$revoked=Db::pool()->first('SELECT ticket_revoked_reason FROM registrations WHERE id=? AND ticket_revoked_at IS NOT NULL',[$registration['id']]);if($revoked!==null){$registration['ticket_revoked']=true;$registration['ticket_revoked_reason']=$revoked['ticket_revoked_reason'];}}
             return Res::json(['registration'=>$registration]);
         });
         return $router;

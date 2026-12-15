@@ -37,6 +37,9 @@ const TeamPage = lazy(() =>
 const QaModeratePage = lazy(() =>
   import("./pages/QaModeratePage").then((m) => ({ default: m.QaModeratePage })),
 );
+const LiveDisplayPage = lazy(() =>
+  import("./pages/LiveDisplayPage").then((m) => ({ default: m.LiveDisplayPage })),
+);
 // The Audience QR ticket: tiny and standalone so it opens fast on a phone at the desk.
 const TicketPage = lazy(() =>
   import("./pages/TicketPage").then((m) => ({ default: m.TicketPage })),
@@ -161,6 +164,16 @@ export default function App() {
                   </ProtectedRoute>
                 }
               />
+              <Route
+                path="/display/:conferenceId/:sessionId"
+                element={
+                  <ProtectedRoute kind="authenticated">
+                    <Suspense fallback={<PageLoading />}>
+                      <LiveDisplayPage />
+                    </Suspense>
+                  </ProtectedRoute>
+                }
+              />
               <Route path="/c/:slug/login" element={<ConferenceLoginPage />} />
               <Route
                 path="/c/:slug/signup"
@@ -264,6 +277,7 @@ export default function App() {
                 path="/verify/:token"
                 element={<VerifyCertificatePage />}
               />
+              <Route path="/verify" element={<VerifyCertificatePage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </Suspense>

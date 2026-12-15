@@ -89,20 +89,27 @@ final class RegistrationLifecycleService
         if(!is_finite($exp)||floor($exp)!==$exp||!is_string($signature)||(int)$exp*1000<\App\Support\Crypto::nowMs())throw new NotFoundError('This link has expired.');
         $expected=rtrim(strtr(base64_encode(hash_hmac('sha256',"ticket-qr:$registrationId:".(string)(int)$exp,(string)Env::get('SESSION_SECRET'),true)),'+/','-_'),'=');
         if(!hash_equals($expected,$signature))throw new NotFoundError('Not found.');
-        $token=Db::pool()->first("SELECT qr_token FROM registrations WHERE id=? AND conference_id=? AND status='confirmed' LIMIT 1",[$registrationId,$conferenceId])['qr_token']??null;
+        $row=Db::pool()->first("SELECT qr_token,ticket_revoked_at FROM registrations WHERE id=? AND conference_id=? AND status='confirmed' LIMIT 1",[$registrationId,$conferenceId]);
+        $token=$row['qr_token']??null;
         if(!$token)throw new NotFoundError('This ticket is not confirmed.');
+        // A revoked ticket has no QR image (the e-mailed link stops working too).
+        if($row['ticket_revoked_at']!==null)throw new \App\Core\AppError(410,'This ticket has been revoked. Ask the registration desk.',null,'ticket_revoked');
         return self::ticketQr($token);
     }
 
     public static function ownerQr(string $conferenceId, string $userId): string
     {
-        $token = Db::pool()->first(
-            "SELECT qr_token FROM registrations WHERE conference_id = ? AND user_id = ? AND status = 'confirmed'
+        $row = Db::pool()->first(
+            "SELECT qr_token, ticket_revoked_at FROM registrations WHERE conference_id = ? AND user_id = ? AND status = 'confirmed'
              ORDER BY registered_at DESC LIMIT 1",
             [$conferenceId, $userId],
-        )['qr_token'] ?? null;
+        );
+        $token = $row['qr_token'] ?? null;
         if (!$token) {
             throw new NotFoundError('Your QR ticket is available once your registration is confirmed.');
+        }
+        if ($row['ticket_revoked_at'] !== null) {
+            throw new \App\Core\AppError(410, 'Your ticket has been revoked. Please contact the registration desk.', null, 'ticket_revoked');
         }
         return self::ticketQr($token);
     }

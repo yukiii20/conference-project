@@ -19,6 +19,8 @@ type Ticket = {
     category_name: string
     registered_at: string
     checked_in: boolean
+    /** Only after the organisers revoked or reissued this ticket. */
+    ticket?: { status: 'revoked'; reason: string | null; revoked_at: string } | { status: 'active'; reissued_at: string }
   }
   holder: { full_name: string; email: string }
   conference: {
@@ -262,14 +264,19 @@ export function TicketPage() {
         ) : (
           <div
             className="mx-auto mt-4 flex h-72 w-72 max-w-full items-center justify-center rounded-xl border border-dashed border-border px-6 text-sm text-text-muted"
-            data-testid="ticket-qr-pending"
+            data-testid={ticket.registration.ticket?.status === 'revoked' ? 'ticket-qr-revoked' : 'ticket-qr-pending'}
           >
-            Your QR code appears here once the organisers confirm your registration.
+            {ticket.registration.ticket?.status === 'revoked'
+              ? `This ticket has been revoked${ticket.registration.ticket.reason ? `: ${ticket.registration.ticket.reason}` : ''}. Please contact the registration desk; they can issue a new one.`
+              : 'Your QR code appears here once the organisers confirm your registration.'}
           </div>
         )}
         <p className="mt-4 font-display text-xl font-semibold text-text">{ticket.holder.full_name}</p>
         <p className="mt-1 font-mono text-lg tracking-wide text-text">{ticket.registration.registration_number}</p>
         <p className="mt-1 text-sm text-text-muted">{ticket.registration.category_name}</p>
+        {ticket.registration.ticket?.status === 'active' ? (
+          <p className="mt-1 text-xs text-text-muted">New ticket issued {formatKathmandu(ticket.registration.ticket.reissued_at)}: older printouts or screenshots no longer work.</p>
+        ) : null}
         <p className={`mt-3 inline-block rounded-full px-3 py-1 text-xs font-medium ${status.tone}`}>
           {ticket.registration.checked_in ? 'Checked in' : status.label}
         </p>

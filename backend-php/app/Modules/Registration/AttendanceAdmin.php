@@ -141,7 +141,7 @@ final class AttendanceAdmin
         return ['sql' => implode(' AND ', $where), 'params' => $params];
     }
 
-    private const LIST_COLUMNS = "r.id, r.registration_number, u.full_name, u.email, rc.name AS category_name,
+    private const LIST_COLUMNS = "r.id, r.user_id, r.registration_number, u.full_name, u.email, rc.name AS category_name,
         r.ticket_revoked_at IS NOT NULL AS ticket_revoked,
         (SELECT MIN(ca.checked_in_at) FROM conference_attendance ca WHERE ca.registration_id = r.id AND ca.voided_at IS NULL) AS first_checked_in_at,
         (SELECT COUNT(*) FROM conference_attendance ca WHERE ca.registration_id = r.id AND ca.voided_at IS NULL) AS days_attended,
@@ -162,7 +162,7 @@ final class AttendanceAdmin
         return [
             'total' => $total, 'page' => $page, 'page_size' => $pageSize,
             'attendees' => array_map(static fn (array $r): array => [
-                'registration_id' => $r['id'], 'registration_number' => $r['registration_number'], 'full_name' => $r['full_name'],
+                'registration_id' => $r['id'], 'user_id' => $r['user_id'], 'registration_number' => $r['registration_number'], 'full_name' => $r['full_name'],
                 'email' => $r['email'], 'category_name' => $r['category_name'], 'ticket_revoked' => (bool) $r['ticket_revoked'],
                 'first_checked_in_at' => $r['first_checked_in_at'], 'days_attended' => (int) $r['days_attended'],
                 'sessions_attended' => (int) $r['sessions_attended'],

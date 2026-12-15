@@ -88,13 +88,46 @@ function canCheckIn(result: CheckinLookupResult): boolean {
   return result.status === 'confirmed' && !result.already_checked_in_today
 }
 
-/** Maps a session check-in failure (ConflictError 409 = already checked in, BadRequestError 400 = not confirmed/cancelled, NotFoundError 404 = unknown) to the right tone/icon, reusing the server's own message text. */
-function sessionErrorBanner(err: unknown): { tone: StatusTone; icon: LucideIcon; title: string; message: string } {
-  const message = err instanceof ApiError ? err.message : 'Could not check this person in.'
-  if (err instanceof ApiError && err.status === 409) {
-    return { tone: 'warning', icon: AlertTriangle, title: 'Already checked in', message }
+type Banner = { tone: StatusTone; icon: LucideIcon; title: string; message: string }
+
+/**
+ * Maps a scan or check-in failure to a clear banner, reusing the server's own message text: revoked or replaced
+ * ticket (410 + code), outside the session's check-in time, already checked in (409), wrong conference, no
+ * permission, no connection (status 0: nothing was recorded), or simply not found.
+ */
+export function describeScanError(err: unknown, fallbackTitle = 'Not checked in'): Banner {
+  if (!(err instanceof ApiError)) return { tone: 'danger', icon: XCircle, title: fallbackTitle, message: 'Could not check this person in.' }
+  const message = err.message
+  if (err.code === 'ticket_revoked') return { tone: 'danger', icon: XCircle, title: 'Ticket revoked', message }
+  if (err.code === 'ticket_replaced') return { tone: 'warning', icon: AlertTriangle, title: 'Old ticket', message }
+  if (err.code === 'outside_window') return { tone: 'warning', icon: Clock, title: 'Outside check-in time', message }
+  if (err.status === 0) return { tone: 'danger', icon: XCircle, title: 'No connection', message: `${message} Nothing was recorded.` }
+  if (err.status === 409) return { tone: 'warning', icon: AlertTriangle, title: 'Already checked in', message }
+  if (err.status === 403) return { tone: 'danger', icon: XCircle, title: 'Not allowed', message }
+  if (err.status === 400 && /different conference|not confirmed for this conference/i.test(message)) return { tone: 'danger', icon: XCircle, title: 'Wrong conference', message }
+  if (err.status === 404) return { tone: 'danger', icon: XCircle, title: 'Not found', message }
+  return { tone: 'danger', icon: XCircle, title: fallbackTitle, message }
+}
+
+const sessionErrorBanner = (err: unknown): Banner => describeScanError(err)
+
+/** One id per scan attempt: a retry after a lost answer is recognised by the server instead of being a duplicate. */
+function newRequestId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID()
+  const bytes = new Uint8Array(16)
+  crypto.getRandomValues(bytes)
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+/** POSTs a check-in; on a network failure (nothing reached the server, or the answer was lost) retries once with the same id. */
+async function postCheckIn<T>(path: string, body: Record<string, unknown>): Promise<T> {
+  const payload = { ...body, request_id: newRequestId() }
+  try {
+    return await api.post<T>(path, payload)
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 0) return await api.post<T>(path, payload)
+    throw err
   }
-  return { tone: 'danger', icon: XCircle, title: 'Not checked in', message }
 }
 
 /** "Print badge" link shown under the result for any confirmed registration — not just a just-checked-in one, since the desk may want to (re)print without re-checking someone in. Session-scoped check-in has no conference-level registration badge, so the caller never passes this for that scope. */
@@ -122,7 +155,7 @@ function ResultPanel({
 }: {
   result: CheckinLookupResult | null
   justCheckedIn: boolean
-  notFound: string | null
+  notFound: Banner | null
   busy: boolean
   conferenceId: string
   showPrintBadge: boolean
@@ -131,7 +164,7 @@ function ResultPanel({
 }) {
   if (notFound) {
     return (
-      <StatusBanner tone="danger" icon={XCircle} title="Not found" message={notFound} />
+      <StatusBanner tone={notFound.tone} icon={notFound.icon} title={notFound.title} message={notFound.message} />
     )
   }
   if (!result) return null
@@ -252,7 +285,9 @@ export function CheckInPanel({
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<CheckinLookupResult | null>(null)
   const [justCheckedIn, setJustCheckedIn] = useState(false)
-  const [notFound, setNotFound] = useState<string | null>(null)
+  const [notFound, setNotFoundBanner] = useState<Banner | null>(null)
+  const setNotFound = (value: string | Banner | null) =>
+    setNotFoundBanner(typeof value === 'string' ? { tone: 'danger', icon: XCircle, title: 'Not found', message: value } : value)
   // Session-scoped check-in (the session chair's "mark attendees into this
   // session" panel) can't use the conference-wide lookup/verify flow below —
   // a chair has permission to check people into their own session, but not
@@ -278,18 +313,18 @@ export function CheckInPanel({
 
   async function lookupByQrToken(token: string): Promise<CheckinLookupResult | null> {
     try {
-      return await api.get<CheckinLookupResult>(endpoints.lookup, { qr_token: token })
+      return await api.get<CheckinLookupResult>(endpoints.lookup, { qr_token: token }, { fresh: true })
     } catch (err) {
-      setNotFound(err instanceof ApiError ? err.message : 'Could not look this up.')
+      setNotFound(describeScanError(err, 'Not found'))
       return null
     }
   }
 
   async function lookupByCode(code: string): Promise<CheckinLookupResult | null> {
     try {
-      return await api.get<CheckinLookupResult>(endpoints.lookup, { code })
+      return await api.get<CheckinLookupResult>(endpoints.lookup, { code }, { fresh: true })
     } catch (err) {
-      setNotFound(err instanceof ApiError ? err.message : 'Could not look this up.')
+      setNotFound(describeScanError(err, 'Not found'))
       return null
     }
   }
@@ -299,7 +334,7 @@ export function CheckInPanel({
     setBusy(true)
     setSimpleResult(null)
     try {
-      const res = await api.post<{ full_name: string }>(endpoints.checkinQr, { qr_token: token })
+      const res = await postCheckIn<{ full_name: string }>(endpoints.checkinQr, { qr_token: token })
       setSimpleResult({ tone: 'success', icon: CheckCircle2, title: 'Checked in', message: `Checked in: ${res.full_name}` })
       onCheckedIn?.()
     } catch (err) {
@@ -313,7 +348,7 @@ export function CheckInPanel({
     setBusy(true)
     setSimpleResult(null)
     try {
-      const res = await api.post<{ full_name: string }>(endpoints.checkinManual, { registration_id: registrationId })
+      const res = await postCheckIn<{ full_name: string }>(endpoints.checkinManual, { registration_id: registrationId })
       setSimpleResult({ tone: 'success', icon: CheckCircle2, title: 'Checked in', message: `Checked in: ${res.full_name}` })
       onCheckedIn?.()
     } catch (err) {
@@ -339,15 +374,16 @@ export function CheckInPanel({
         return
       }
       try {
-        await api.post(endpoints.checkinQr, { qr_token: token })
+        await postCheckIn(endpoints.checkinQr, { qr_token: token })
         setResult(found)
         setJustCheckedIn(true)
         onCheckedIn?.()
-      } catch {
+      } catch (err) {
         // Race (someone else checked them in between the lookup and this
         // call, or their status changed) — fall back to showing the truth.
         const fresh = await lookupByQrToken(token)
         if (fresh) setResult(fresh)
+        else if (err instanceof ApiError && err.status === 0) setNotFound(describeScanError(err))
       }
     } finally {
       setBusy(false)
@@ -358,7 +394,7 @@ export function CheckInPanel({
     if (!result) return
     setBusy(true)
     try {
-      await api.post(endpoints.checkinManual, { registration_id: result.id })
+      await postCheckIn(endpoints.checkinManual, { registration_id: result.id })
       setJustCheckedIn(true)
       onCheckedIn?.()
     } catch (err) {
@@ -367,7 +403,7 @@ export function CheckInPanel({
       // (e.g. someone else just checked this person in).
       const fresh = result.registration_number ? await lookupByCode(result.registration_number) : null
       if (fresh) setResult(fresh)
-      else setNotFound(err instanceof ApiError ? err.message : 'Could not check this person in.')
+      else setNotFound(describeScanError(err))
     } finally {
       setBusy(false)
     }
@@ -519,16 +555,31 @@ function ScanTab({ onDecoded, busy }: { onDecoded: (token: string) => void; busy
         },
       )
       controlsRef.current = controls
-    } catch {
+    } catch (err) {
       setCameraOn(false)
-      setCameraMessage('Camera not available — use Upload QR image or Enter ticket code.')
+      const name = err instanceof Error ? err.name : ''
+      setCameraMessage(
+        name === 'NotAllowedError' || name === 'SecurityError'
+          ? 'Camera permission was refused. Allow the camera for this site in the browser settings, or use Upload QR image or Enter ticket code.'
+          : name === 'NotFoundError' || name === 'OverconstrainedError'
+            ? 'No camera was found on this device — use Upload QR image or Enter ticket code.'
+            : name === 'NotReadableError'
+              ? 'The camera is being used by another app. Close it and try again, or use Enter ticket code.'
+              : 'Camera not available — use Upload QR image or Enter ticket code.',
+      )
     }
   }
 
   useEffect(() => () => stopCamera(), [])
 
   if (!cameraSupported) {
-    return <Alert variant="info">Camera not available — use Upload QR image or Enter ticket code.</Alert>
+    return (
+      <Alert variant="info">
+        {typeof window !== 'undefined' && !window.isSecureContext
+          ? 'The camera only works on an HTTPS address or on localhost. Use Upload QR image or Enter ticket code.'
+          : 'Camera not available — use Upload QR image or Enter ticket code.'}
+      </Alert>
+    )
   }
 
   return (

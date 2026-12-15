@@ -40,6 +40,9 @@ type MyRegistration = {
   receipt_uploaded_at?: string | null
   rejection_reason?: string | null
   rejected_at?: string | null
+  /** Present only while the organisers have revoked the QR ticket (then no QR is shown). */
+  ticket_revoked?: boolean
+  ticket_revoked_reason?: string | null
 }
 type MyCertificate = {
   id: string
@@ -312,7 +315,12 @@ export function RegistrationPanel({
             </button>
           ) : null}
 
-          {registration.status === 'confirmed' || registration.status === 'waitlisted' ? (
+          {registration.ticket_revoked ? (
+            <p className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="status">
+              Your ticket has been revoked{registration.ticket_revoked_reason ? `: ${registration.ticket_revoked_reason}` : ''}. Please contact the
+              registration desk; they can issue a new one.
+            </p>
+          ) : registration.status === 'confirmed' || registration.status === 'waitlisted' ? (
             <div className="mt-4 flex flex-wrap items-center gap-4">
               {registration.status === 'confirmed' ? (
               <img

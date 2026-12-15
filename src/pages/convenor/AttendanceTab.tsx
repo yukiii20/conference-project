@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { Plus, Save } from 'lucide-react'
 import { api, ApiError } from '../../lib/api'
 import { registrationCategorySchema } from '../../lib/validation'
-import { AttendanceDashboard } from '../../components/attendance/AttendanceDashboard'
+import { AttendanceInsights } from '../../components/attendance/AttendanceInsights'
 import { RegistrationsList } from '../../components/attendance/RegistrationsList'
 import { PrintBadgesPanel } from '../../components/attendance/PrintBadgesPanel'
 import { FeesSection } from '../../components/attendance/FeesSection'
@@ -198,8 +198,8 @@ export function AttendanceTab({ conferenceId }: { conferenceId: string }) {
   const initialStatus = searchParams.get('status') ?? ''
   return (
     <div className="mt-6">
-      <PageHeader title="Attendance" subtitle="Registration categories and prices, registrations and payments, and event check-in." />
-      <AttendanceDashboard conferenceId={conferenceId} refreshKey={refreshKey} />
+      <PageHeader title="Attendance" subtitle="Who is here, session attendance, corrections and exports; registration categories and prices, registrations and payments, and event check-in." />
+      <AttendanceInsights conferenceId={conferenceId} refreshKey={refreshKey} />
       <div className="mt-10 max-w-5xl">
         <CategoriesSection conferenceId={conferenceId} onChanged={() => setRefreshKey((k) => k + 1)} />
         <PaymentSettingsSection conferenceId={conferenceId} />
