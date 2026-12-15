@@ -73,7 +73,10 @@ seed_db(){ # verify|test
   (cd "$CODE/server" && npx tsx tests/e2eSeed.lab.ts) || return 1
   "$MYSQL_BIN/mysqldump.exe" --no-defaults -uroot --skip-password -h127.0.0.1 -P$DBPORT --triggers --routines --hex-blob --set-gtid-purged=OFF "$DB_NAME" > "$LAB/$1.sql"
 }
-restore_db(){ root_sql "conference_cms_php_$1" < "$LAB/$1.sql"; }
+restore_db(){ root_sql "conference_cms_php_$1" < "$LAB/$1.sql"
+  # Optional: reviewed schema changes to apply after each restore, e.g. LAB_SCHEMA_CHANGES="2026-12-15_attendance 2026-12-15_certificates 2026-12-15_live_qa_polls"
+  [ -n "${LAB_SCHEMA_CHANGES:-}" ] && { root_sql "conference_cms_php_$1" < "$ROOT/scripts/test-lab/feature-drop-new.sql" || return 1; }
+  local c; for c in ${LAB_SCHEMA_CHANGES:-}; do root_sql "conference_cms_php_$1" < "$ROOT/database-schema/changes/$c.sql" >/dev/null || return 1; done; }
 
 up(){
   if [ ! -d "$LAB/mysql/mysql" ]; then

@@ -96,15 +96,16 @@ final class CertificateIssuanceService
     {
         $event=$conn->first('SELECT id,name,code,primary_color,logo_path FROM conferences WHERE id=? AND deleted_at IS NULL LIMIT 1',[$conference]);
         if($event===null)throw new NotFoundError('This conference does not exist.');
-        // Automatic issue never re-creates a certificate the organisers revoked (the behaviour of the old unique key);
-        // a correction goes through reissue(), an exception through manual().
-        if(($meta['basis']??'eligibility')==='eligibility'&&($meta['replaces']??null)===null
-            &&$conn->first("SELECT 1 AS present FROM certificates WHERE conference_id=? AND recipient_user_id=? AND certificate_type=? AND dedupe_key=CONCAT(IFNULL(?,'-'),'|',IFNULL(?,'-')) LIMIT 1",[$conference,$recipient,$type,$submission,$session])!==null)return false;
         $conn->run("INSERT INTO conference_counters(conference_id,counter_key,current_value) VALUES(?,'certificate',0) ON DUPLICATE KEY UPDATE conference_id=conference_id",[$conference]);
         $counter=$conn->first("SELECT current_value FROM conference_counters WHERE conference_id=? AND counter_key='certificate' FOR UPDATE",[$conference]);
         $next=(int)($counter['current_value']??0)+1;
         $conn->run("UPDATE conference_counters SET current_value=? WHERE conference_id=? AND counter_key='certificate'",[$next,$conference]);
         $number=(string)$event['code'].'-C'.str_pad((string)$next,4,'0',STR_PAD_LEFT);
+        // Automatic issue never re-creates a certificate the organisers revoked (the behaviour of the old unique key).
+        // Checked after taking a number, exactly as the old duplicate-key failure did, so numbering is unchanged.
+        // A correction goes through reissue(), an exception through manual().
+        if(($meta['basis']??'eligibility')==='eligibility'&&($meta['replaces']??null)===null
+            &&$conn->first("SELECT 1 AS present FROM certificates WHERE conference_id=? AND recipient_user_id=? AND certificate_type=? AND dedupe_key=CONCAT(IFNULL(?,'-'),'|',IFNULL(?,'-')) LIMIT 1",[$conference,$recipient,$type,$submission,$session])!==null)return false;
         $id=Crypto::uuid();$token=Crypto::generateUrlSafeToken(32);
         $evidence=$meta['evidence']??($type==='participation'?CertificateEligibility::participation($conn,$conference,$recipient)['evidence']:array_filter(['rule'=>$type,'submission_id'=>$submission,'session_id'=>$session]));
         $evidence['evaluated_at']=gmdate('Y-m-d\TH:i:s\Z');

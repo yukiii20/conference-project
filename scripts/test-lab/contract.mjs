@@ -12,6 +12,10 @@ const root = (input) => {
   if (r.status) throw new Error(String(r.stderr))
 }
 const dump = fs.readFileSync(`${LAB}/test.sql`)
+// Optional reviewed schema changes applied after every restore (same variable as lab.sh restore_db).
+const changes = (process.env.LAB_SCHEMA_CHANGES ?? '').split(/\s+/).filter(Boolean)
+  .map((c) => fs.readFileSync(new URL(`../../database-schema/changes/${c}.sql`, import.meta.url)))
+if (changes.length) changes.unshift(fs.readFileSync(new URL('./feature-drop-new.sql', import.meta.url)))
 const run = (cmd, args, env = {}) => spawnSync(cmd, args, { cwd: B, encoding: 'utf8', env: { ...process.env, ...env } })
 const errors = []
 const seed = (script, ...args) => {
@@ -103,7 +107,7 @@ for (const f of fs.readdirSync(DIR).filter((x) => x.endsWith('.mjs') && (want.le
   const pad = src.match(/\/verify\/\$RUN(x+)/)?.[1].length
   let best = null
   for (const steps of tries) {
-    root(dump); errors.length = 0
+    root(dump); for (const c of changes) root(c); errors.length = 0
     let stamp = 'k' + Date.now().toString(36).slice(-4) + (n++ % 36).toString(36)
     if (pad) stamp = stamp.padEnd(32 - pad - 3, 'q')
     const c = { stamp, M: `${stamp}0`, P: [`zn${stamp}0`, `zp${stamp}0`] }
