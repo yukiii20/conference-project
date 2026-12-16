@@ -27,8 +27,12 @@ db(){
 # The application account gets the live account's shape of rights on $DB (and nothing elsewhere).
 grants(){
   root_sql -e "CREATE USER IF NOT EXISTS '$APP'@'localhost' IDENTIFIED BY '$PW'; ALTER USER '$APP'@'localhost' IDENTIFIED BY '$PW';"
-  # Same shape as the live application account (scripts/db-hardening.ps1): SELECT + INSERT on the database, UPDATE on
-  # every table but audit_logs, DELETE only on the delete-narrow keep-list (which includes the three poll tables).
+  # Exactly the live application account after `db-hardening.ps1 feature-grants` (2026-12-16): SELECT + INSERT on the
+  # database; UPDATE on every pre-existing table but audit_logs plus only the feature tables feature-grants lists;
+  # DELETE only on the delete-narrow keep-list (which includes the three poll tables). Insert-only history tables
+  # (ticket events, corrections) and session_poll_votes / session_poll_options get no UPDATE, as on live.
+  local new_tables=" attendance_ticket_events attendance_corrections session_live_settings session_polls session_poll_options session_poll_ballots session_poll_votes "
+  local feature_update="session_live_settings session_polls session_poll_ballots"
   local keep="agenda_items announcements auth_sessions auth_tokens bulk_emails committee_members committees conference_materials
     conference_sessions conference_speakers conference_supporters email_templates feedback_questions platform_user_roles
     registration_fees reviewer_tracks schedule_slots session_chairs session_question_votes submission_authors suggestions
@@ -36,7 +40,9 @@ grants(){
   { echo "REVOKE ALL PRIVILEGES, GRANT OPTION FROM '$APP'@'localhost';"
     echo "GRANT SELECT, INSERT ON \`$DB\`.* TO '$APP'@'localhost';"
     for t in $(root_sql -N -e "SELECT table_name FROM information_schema.tables WHERE table_schema='$DB' AND table_type='BASE TABLE' AND table_name<>'audit_logs'" | tr -d '\r'); do
+      case "$new_tables" in *" $t "*) continue;; esac
       echo "GRANT UPDATE ON \`$DB\`.\`$t\` TO '$APP'@'localhost';"; done
+    for t in $feature_update; do echo "GRANT UPDATE ON \`$DB\`.\`$t\` TO '$APP'@'localhost';"; done
     for t in $keep; do echo "GRANT DELETE ON \`$DB\`.\`$t\` TO '$APP'@'localhost';"; done; } > "$LAB/feature-grants.sql"
   root_sql < "$LAB/feature-grants.sql"
   root_sql -N -e "SELECT CONCAT('app account: UPDATE on ',SUM(FIND_IN_SET('Update',Table_priv)>0),' tables, DELETE on ',SUM(FIND_IN_SET('Delete',Table_priv)>0)) FROM mysql.tables_priv WHERE Db='$DB' AND User='$APP'"

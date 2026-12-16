@@ -201,8 +201,10 @@ switch ($Action) {
         # whole database; these are the only UPDATE/DELETE rights the new code needs. Insert-only history tables
         # (attendance_ticket_events, attendance_corrections) get neither. Nothing on audit_logs changes.
         $app = "${Prefix}_app"
+        # session_poll_options has no UPDATE: options are only inserted, or deleted and re-inserted while the poll is a draft
+        # (2026-12-16 review of every UPDATE/DELETE statement in backend-php/app).
         $update = @('registrations', 'conference_attendance', 'session_attendance', 'session_live_settings', 'certificates',
-            'session_questions', 'session_polls', 'session_poll_options', 'session_poll_ballots')
+            'session_questions', 'session_polls', 'session_poll_ballots')
         $delete = @('session_polls', 'session_poll_options', 'session_poll_votes')
         $missing = @($update + $delete | Sort-Object -Unique | Where-Object { -not (Sql "SELECT 1 FROM information_schema.tables WHERE table_schema = '$Db' AND table_name = '$_'") })
         if ($missing.Count) { Write-Host "Missing tables (apply the 2026-12-15 migrations first): $($missing -join ', ')" -ForegroundColor Red; exit 1 }
@@ -212,7 +214,7 @@ switch ($Action) {
         } else {
             # Only the rights on the new tables are removed; UPDATE on existing tables (registrations, attendance,
             # certificates, session_questions) predates this work and stays.
-            $new = @('session_live_settings', 'session_polls', 'session_poll_options', 'session_poll_ballots')
+            $new = @('session_live_settings', 'session_polls', 'session_poll_ballots')
             $sql = @($new | ForEach-Object { "REVOKE UPDATE ON ``$Db``.``$_`` FROM '$app'@'%';" }) + @($delete | ForEach-Object { "REVOKE DELETE ON ``$Db``.``$_`` FROM '$app'@'%';" })
             Step "REVOKE UPDATE on $($new -join ', '); REVOKE DELETE on $($delete -join ', ') from '$app'@'%'"
         }

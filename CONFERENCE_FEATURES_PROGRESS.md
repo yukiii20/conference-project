@@ -227,3 +227,18 @@ Run (lab, migrated schema, current code): `LAB_SCHEMA_CHANGES="2026-12-15_attend
 133 11/11, 138 11/11, 140 2/2, 141 10/10, 142 8/8, 143 6/6, 144 18/18, 146 22/22, 149 19/19). Genuine unexpected
 differences: none. Intentional new PHP functionality: new endpoints/keys only (see Phase 2–5 notes); the PDF layout
 difference (verification line) does not show in 140/143, which compare status/headers.
+
+## Checkpoint 3 (2026-12-16): least-privilege feature grants verified
+
+Review of every UPDATE/DELETE statement in `backend-php/app` on the feature tables: `session_poll_options` is never
+updated (options are inserted, or deleted and re-inserted while the poll is a draft). **Removed UPDATE on
+`session_poll_options` from `db-hardening.ps1 feature-grants` / `feature-revoke`** (not applied anywhere).
+Proposed live grants now: UPDATE on session_live_settings, session_polls, session_poll_ballots (plus existing tables,
+already held); DELETE on session_polls, session_poll_options, session_poll_votes. No UPDATE/DELETE on
+attendance_ticket_events, attendance_corrections (insert-only history); none on audit_logs.
+
+The lab account previously had UPDATE on every table (broader than live will be). `feature-env.sh grants` now gives
+exactly the post-`feature-grants` live shape: UPDATE on 73 tables (70 pre-existing + 3), DELETE on 24.
+Run: `bash scripts/test-lab/feature-env.sh db && bash scripts/test-lab/feature-env.sh api` (do not pipe `api` through
+`tail`: the background PHP keeps the pipe open) then `node scripts/test-lab/feature-api.mjs` → **198/198** (81 s),
+0 privilege errors (1142/1143) in the API log.
