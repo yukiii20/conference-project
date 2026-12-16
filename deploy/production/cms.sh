@@ -177,7 +177,7 @@ SQL
 
   grants)
     P="$ROOT/database-schema/app-privileges.txt"; [ -f "$P" ] || die "$P missing"
-    noupd=" $(grep '^no-update:' "$P" | cut -d: -f2) "; del=" $(grep '^delete:' "$P" | cut -d: -f2) "
+    noupd=" $(tr -d '\r' < "$P" | grep '^no-update:' | cut -d: -f2) "; del=" $(tr -d '\r' < "$P" | grep '^delete:' | cut -d: -f2) "
     sqlf=(); while read -r t; do
       have="$(root_sql -e "SELECT Table_priv FROM mysql.tables_priv WHERE Db='$DB' AND User='$DBUSER' AND Host='%' AND Table_name='$t'")"
       want_u=1; case "$noupd" in *" $t "*) want_u=0;; esac; want_d=0; case "$del" in *" $t "*) want_d=1;; esac

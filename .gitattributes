@@ -3,3 +3,7 @@
 Dockerfile text eol=lf
 .dockerignore text eol=lf
 backend-php/docker/* text eol=lf
+# Read by scripts/db-changes.sh and deploy/production/cms.sh (2026-12-16).
+database-schema/changes/MANIFEST text eol=lf
+database-schema/changes/STATES text eol=lf
+database-schema/app-privileges.txt text eol=lf

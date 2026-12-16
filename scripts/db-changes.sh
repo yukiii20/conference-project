@@ -43,6 +43,9 @@ CMD="${1:-status}"; ARG="${2:-}"; BACKUP=""
 for ((i=1; i<=$#; i++)); do [ "${!i}" = "--backup" ] && { j=$((i+1)); BACKUP="${!j:-}"; }; done
 
 [ -f "$MANIFEST" ] && [ -f "$STATES" ] || die "MANIFEST/STATES missing (scripts/test-lab/schema-manifest.sh writes them)"
+# Read without carriage returns, whatever line endings the checkout has.
+TMPD="$(mktemp -d)"; trap 'rm -rf "$TMPD"' EXIT
+tr -d '\r' < "$MANIFEST" > "$TMPD/manifest"; tr -d '\r' < "$STATES" > "$TMPD/states"; MANIFEST="$TMPD/manifest"; STATES="$TMPD/states"
 mapfile -t IDS < <(grep -vE '^\s*(#|$)' "$MANIFEST" | awk '{print $1}')
 sha_of() { tr -d '\r' < "$1" | sha256sum | awk '{print $1}'; }
 manifest_sha() { awk -v id="$1" -v col="$2" '$1==id{print $col}' "$MANIFEST"; }   # col 2 forward, 3 rollback
@@ -124,7 +127,7 @@ approved() { [ "$KIND" = --lab ] && return 0
   [ "${CMS_CHANGE_APPROVED:-}" = "$1" ] || die "not approved: set CMS_CHANGE_APPROVED=$1 only after the owner approved exactly this change"; }
 
 run_file() { # file -> runs it with a 10 s lock-wait limit; stderr in $ERR
-  ERR="$(mktemp)"; { echo "SET SESSION lock_wait_timeout = 10;"; tr -d '\r' < "$1"; } | sql >/dev/null 2>"$ERR"; }
+  ERR="$TMPD/err"; { echo "SET SESSION lock_wait_timeout = 10;"; tr -d '\r' < "$1"; } | sql >/dev/null 2>"$ERR"; }
 
 case "$CMD" in
   snapshot) snapshot ;;
