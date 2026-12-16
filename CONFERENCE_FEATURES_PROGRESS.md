@@ -336,3 +336,17 @@ Frontend defects fixed (not yet compiled: tsc/ESLint/Vitest/build are in the fin
 - Server side for production: `cms.sh up/update` refuse a placeholder/local/IP SITE (logic tested on 7 values).
 Reviewed and fine: PollCard busy guard, ask-question guard, moderator action guards, camera error messages
 (permission refused, no camera, camera busy, not HTTPS), one decode per camera start.
+
+## Checkpoint 8 (end of session 2026-12-16 evening): preparation complete; final test stage next
+
+Done this session (commits 17c559c … this one): monitoring labels + alert; schema-change tracking table, manifest,
+runner, docs; Linux `cms.sh` extensions and two server-config defects fixed (DELETE everywhere in `migrate`;
+monitoring falling back to the app account); SITE guard; backend review (comment fix); frontend fixes (4); UAT 31
+scenarios; browser spec + cross-browser selection; documentation (architecture §8 release plan rewritten, §10
+diagrams + role matrix; security threat review with exact feature-grants SQL; database report §13; deployment
+guide §9; guides: scanner answers, phone test, PDF checklist, freshness); FINAL_CONFERENCE_FEATURES_TEST_PLAN.md;
+university addenda + E53–E55 (untracked, unpublished, no Word/PDF rebuild).
+
+Exact next action: when ≥ 4 GB is free, start FINAL_CONFERENCE_FEATURES_TEST_PLAN.md at step 1 and record each step
+here. Blockers: memory only (0.6–1.1 GB free all day). Nothing operational was changed: no migration, no grant, no
+container change, no e-mail; read-only schema status of the live copy only.

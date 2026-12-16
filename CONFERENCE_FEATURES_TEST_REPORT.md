@@ -303,3 +303,17 @@ Run: 2026-12-15T12:37:59.077Z
 | Query plans at 1k / 10k participants (12-15) | recorded | CONFERENCE_FEATURES_DATABASE_REPORT.md §3 |
 | Frontend tsc / ESLint / Vitest / build, candidate image, image scan, browser suite (Chromium/Firefox/WebKit), PITR drill, Redis integration, live-backup rehearsal of the final files | **not run** | free memory 0.6–1.1 GB on 12-16 (≥ 4 GB needed) |
 | Physical phone-camera scan | **not run** (needs the owner and a phone) | instructions: QR_ATTENDANCE_GUIDE.md and the 12-16 final report |
+
+## Addendum 2026-12-16 (evening): implemented vs. verified
+
+| Item | Implemented | Verified | How / where still to verify |
+|---|---|---|---|
+| Schema-change tracking and runner | yes | lab: runner 18/18, manifest round trip, migration round trip (71 tables identical); live: read-only status 2 of 7 | container apply on the test copy (plan 13b) |
+| Least-privilege definition (`app-privileges.txt`, `cms.sh grants`) | yes | consistency check PASS; lab 198/198 under the same rights | `cms.sh grants` on Linux |
+| Monitoring labels + `LiveFeatureServerErrors` | yes | nginx map test 14/14, promtool 15 rules | new gateway image (plan 7, 14) |
+| Monitoring accounts required on the server | yes | `docker compose config` resolves restricted accounts; missing password refuses | Linux rehearsal |
+| `cms.sh` stop/restart/health/email/grants/monitor-accounts/schema/schedule; SITE guard | yes | `bash -n`; SITE guard logic on 7 values | Linux rehearsal (plan, "Linux checks") |
+| Frontend fixes (live polling stale answer/resume, camera start race, upvote race, moderator unsaved-changes) | yes | **not compiled, not run** | plan 2–5, 14–17, 20 |
+| Browser spec `conferenceFeatures.spec.ts`; Firefox/WebKit selection | yes | **not run** | plan 14–16 |
+| UAT scenarios (31 new) | yes | tracker regenerated, result fields empty | testers |
+| Documentation, diagrams, role matrix, checklists | yes | reviewed against code (several claims corrected: session check-in also `schedule.manage`; no nginx rate limit; Secure cookie = production mode; e-mail duplicate rule) | owner review |

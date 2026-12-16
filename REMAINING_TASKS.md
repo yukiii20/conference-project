@@ -143,3 +143,10 @@ live-backup rehearsal of the final four files; browser suite (one worker, three 
 
 Your tasks: phone-camera scan; approvals for the four migrations, `db-hardening.ps1 -Live feature-grants -Apply`,
 the live update, pushing the branch and merging.
+
+## 12. Conference features (2026-12-16 evening): development and preparation done; one final test stage left
+
+Everything that can be done without heavy resources is done and committed locally (CONFERENCE_FEATURES_PROGRESS.md,
+checkpoints 5–8). What is left is exactly FINAL_CONFERENCE_FEATURES_TEST_PLAN.md (23 steps, with ≥ 4 GB free memory),
+then the approvals listed there. Owner tasks inside the plan: phone-camera test (step 20), visual and PDF
+inspection (17–18), UAT with testers, final acceptance (23).
