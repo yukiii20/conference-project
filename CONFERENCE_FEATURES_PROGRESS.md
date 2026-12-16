@@ -242,3 +242,35 @@ exactly the post-`feature-grants` live shape: UPDATE on 73 tables (70 pre-existi
 Run: `bash scripts/test-lab/feature-env.sh db && bash scripts/test-lab/feature-env.sh api` (do not pipe `api` through
 `tail`: the background PHP keeps the pipe open) then `node scripts/test-lab/feature-api.mjs` → **198/198** (81 s),
 0 privilege errors (1142/1143) in the API log.
+
+## Checkpoint 4 (2026-12-16, end of session): status and exact next actions
+
+Commits today (local, not pushed): 26cfa79 optimisation batch · a20e721 contract fixture (15/15) · 4f09dba least-privilege
+grants (198/198) · 2dab633 CONFERENCE_FEATURES_DATABASE_REPORT.md · 667722d architecture/test/security/remaining tasks ·
+(this commit) progress.
+
+Branch integration (Phase 20, read-only git): `php-backend` = fa80de4 = merge base; `conference-features` is 15 commits
+ahead with nothing missing (fast-forward, `git merge-tree`: no conflicts). No lockfile, Dockerfile, compose, deploy,
+monitoring or `scalable.ps1` change, so patched dependencies, accessibility fixes, hardening, backups and
+monitoring from `php-backend` are carried unchanged. Not merged.
+
+University folder (untracked, not published): Evidence Register E50–E52 + logs added.
+
+| Task | Status |
+|---|---|
+| Indexes, plans, query rewrites, normalisation/constraints, concurrency, privileges, migration + rollback, contract compatibility, database documentation | completed and verified |
+| Redis integration (`tests/cache/redis-integration.php`), PITR drill (`feature-pitr.sh`), live-backup rehearsal of the final 4 files | implemented, not run (memory) |
+| Frontend tsc/ESLint/Vitest/build, candidate images + scan, browser suite, visual PDF check | not started (memory) |
+| Phone-camera scan | needs the owner |
+| Migrations, feature grants, live update, push, merge | awaiting operational approval |
+
+Blocker: free RAM 0.6–1.1 GB all session (Chrome ≈ 2 GB, Word, Photos open); ≥ 4 GB needed.
+
+Exact next commands once ≥ 4 GB is free, one at a time:
+1. `npx tsc -b && npm run lint && npm test && npm run build` (repository root).
+2. `bash scripts/test-lab/feature-pitr.sh`
+3. `bash scripts/test-lab/feature-rehearsal.sh <latest live backup .sql.gz>` (copy only, network-less container).
+4. `docker build -t conference-cms:candidate .` and `docker build --target gateway -t conference-cms-gateway:candidate .`;
+   record `docker image inspect` ids + `git rev-parse HEAD`; run the image vulnerability scan; inside the candidate with a
+   throw-away Redis: `php tests/cache/redis-integration.php up` / `down`.
+5. `bash scripts/test-lab/lab.sh up`, then `LAB_SCHEMA_CHANGES="2026-12-15_attendance 2026-12-15_certificates 2026-12-15_live_qa_polls 2026-12-15_feature_indexes" bash scripts/test-lab/lab.sh build` and `… lab.sh e2e` (one worker; Chromium, then Firefox, then WebKit).
