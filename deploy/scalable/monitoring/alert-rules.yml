@@ -67,6 +67,13 @@ groups:
         for: 10m
         labels: { severity: warning }
         annotations: { summary: "Frequent row-lock waits" }
+      - alert: LiveFeatureServerErrors
+        # Server errors (5xx) on QR check-in, voting, live views or certificate verification (2026-12-16). 409 (already
+        # checked in / already voted) and 4xx are normal answers and do not count.
+        expr: sum(rate(cms_http_response_count_total{area=~"/api/conferences/:id/(checkin|sessions/:id/checkin|polls/:id/vote|questions/:id/vote|audience/live|sessions/:id/live|certificates/generate)|/api/certificates/verify",status=~"5.."}[5m])) > 0.02
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "Server errors on check-in, voting, live views or certificate verification" }
       - alert: RedisDown
         expr: redis_up == 0
         for: 1m

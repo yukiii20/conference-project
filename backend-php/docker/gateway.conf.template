@@ -8,8 +8,21 @@ upstream php {
 # Development only: SHOW_REPLICA=1 adds a header naming the copy that answered.
 map "${SHOW_REPLICA}" $served_by { "1" $upstream_addr; default ""; }
 
-# Addresses can contain invitation, reset and calendar tokens: only the first part is logged.
-map $uri $area { "~^(/(api|files)/[a-z-]+)" $1; default "page"; }
+# Addresses can contain invitation, reset and calendar tokens: only the first part is logged. The conference-feature
+# endpoints (2026-12-16) get fixed names with every id and token replaced by ":id", so scan, vote, live-view and
+# verification errors and latency are visible per feature (low cardinality, no personal data). The first match wins.
+map $uri $area {
+    "~^/api/conferences/[^/]+/checkin(/manual)?$" "/api/conferences/:id/checkin";
+    "~^/api/conferences/[^/]+/sessions/[^/]+/checkin(/manual)?$" "/api/conferences/:id/sessions/:id/checkin";
+    "~^/api/conferences/[^/]+/audience/polls/[^/]+/vote$" "/api/conferences/:id/polls/:id/vote";
+    "~^/api/conferences/[^/]+/audience/questions/[^/]+/vote$" "/api/conferences/:id/questions/:id/vote";
+    "~^/api/conferences/[^/]+/audience/sessions/[^/]+/(live|questions)$" "/api/conferences/:id/audience/live";
+    "~^/api/conferences/[^/]+/sessions/[^/]+/live/(display|moderate)$" "/api/conferences/:id/sessions/:id/live";
+    "~^/api/conferences/[^/]+/certificates/generate$" "/api/conferences/:id/certificates/generate";
+    "~^/api/certificates/verify/" "/api/certificates/verify";
+    "~^(/(api|files)/[a-z-]+)" $1;
+    default "page";
+}
 log_format timing escape=json '$remote_addr - - [$time_local] "$request_method $area HTTP/1.1" $status $body_bytes_sent rt=$request_time';
 
 server {

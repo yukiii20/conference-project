@@ -274,3 +274,22 @@ Exact next commands once ≥ 4 GB is free, one at a time:
    record `docker image inspect` ids + `git rev-parse HEAD`; run the image vulnerability scan; inside the candidate with a
    throw-away Redis: `php tests/cache/redis-integration.php up` / `down`.
 5. `bash scripts/test-lab/lab.sh up`, then `LAB_SCHEMA_CHANGES="2026-12-15_attendance 2026-12-15_certificates 2026-12-15_live_qa_polls 2026-12-15_feature_indexes" bash scripts/test-lab/lab.sh build` and `… lab.sh e2e` (one worker; Chromium, then Firefox, then WebKit).
+
+---
+
+# Session 2026-12-16 (evening): remaining development and production preparation; heavy tests deferred
+
+Heavy tests are collected in FINAL_CONFERENCE_FEATURES_TEST_PLAN.md and run once at the end.
+
+## Checkpoint 5: feature monitoring (Phase 15)
+
+- `backend-php/docker/gateway.conf.template`: the `$area` log label (already reduced to the first path segment, so
+  tokens never reach metrics) now gives 8 fixed names for feature endpoints (check-in, session check-in, vote,
+  question upvote, audience live view, moderator/projector view, certificate generation, certificate verification);
+  every id and token becomes ":id". Low cardinality, no personal data.
+- `deploy/scalable/monitoring/alert-rules.yml`: `LiveFeatureServerErrors` (5xx on those endpoints > 0.02/s for 5 min;
+  409/4xx are normal answers). Lock waits (`DatabaseLockWaits`), Redis (`RedisDown`), error rate and latency alerts
+  already existed and cover the rest.
+- Verified (light, throw-away containers from existing images, `--network none`): nginx loads the map and returns the
+  expected label for 14 sample paths (`/api/certificates/verify/<token>` → `/api/certificates/verify`);
+  `promtool check rules` → SUCCESS, 15 rules. Takes effect only with a new gateway image (final stage).
