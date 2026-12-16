@@ -21,7 +21,9 @@ use App\Validation\Z;
 /**
  * Live session views (2026-12-15): one small JSON answer per refresh for the audience, the moderator and the
  * projector, so clients poll a single endpoint (bounded, adaptive, paused when hidden: src/lib/useLivePoll.ts).
- * MySQL is the only source; nothing is cached between requests.
+ * MySQL is the only record. Values shared by everyone in a session (poll totals, the approved question list) are
+ * kept for 2 s in App\Support\LiveCache (questions: cleared after every committed question change or upvote; poll
+ * totals: cleared when the poll opens, closes or changes, not per vote). Per-person data is never cached.
  */
 final class LiveRoutes
 {

@@ -48,6 +48,16 @@ URL="https://$(val SITE)$(val PORT_SUFFIX)"
 BUILD=(--build); [ -n "${CMS_NO_BUILD:-}" ] && BUILD=(--no-build)
 # CMS_CURL_OPTS=-k only for a rehearsal with Caddy's local certificate.
 CURL=(curl ${CMS_CURL_OPTS:-})
+# Certificates, invitations and password-reset links carry APP_URL (= https://SITE) permanently: a placeholder, local or
+# private SITE would put a non-public address into every certificate's QR code. Rehearsals set CMS_REHEARSAL=1.
+public_site() {
+  [ -n "${CMS_REHEARSAL:-}" ] && return 0
+  case "$(val SITE)" in
+    ''|localhost|*.localhost|*.local|*.test|*.invalid|*.example|example.*|*.example.org|*.example.com|*[!a-zA-Z0-9.-]*) die "SITE=$(val SITE) is not a public domain (production.env)";;
+    *[a-zA-Z]*) ;;
+    *) die "SITE=$(val SITE) looks like an IP address: certificates need the public domain (production.env)";;
+  esac
+}
 root_sql() { "${DC[@]}" exec -T mysql sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -uroot -N -B "$@"' sh "$@"; }
 rand() { head -c 48 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c "${1:-40}"; }
 
@@ -75,6 +85,7 @@ SQL
     echo "written: $f (the same accounts as the operational copy; new passwords)" ;;
 
   up)
+    public_site
     "${DC[@]}" up -d "${BUILD[@]}" --wait
     root_sql -e "SET PERSIST binlog_expire_logs_seconds = 1209600" && echo "binary log kept 14 days"
     "${CURL[@]}" -fsS "$URL/api/health" && echo ;;
@@ -150,6 +161,7 @@ SQL
     echo "row counts printed by backup-live.bat's restore check with: cms.sh status, then sign in." ;;
 
   update)
+    public_site
     "$0" backup
     for i in conference-cms conference-cms-gateway; do docker image inspect "$i:local" >/dev/null 2>&1 && docker tag "$i:local" "$i:previous"; done
     "${DC[@]}" build && "${DC[@]}" up -d --wait && "$0" status ;;
