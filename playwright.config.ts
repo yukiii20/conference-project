@@ -32,6 +32,17 @@ function chromiumExecutablePathOverride(): string | undefined {
   return undefined
 }
 
+// Browsers to run: Chromium by default (unchanged). E2E_BROWSERS=firefox or E2E_BROWSERS=webkit (or a comma list) for
+// the final cross-browser pass; run them one at a time (FINAL_CONFERENCE_FEATURES_TEST_PLAN.md). Needs
+// `npx playwright install firefox webkit` once.
+const BROWSERS = {
+  chromium: { ...devices['Desktop Chrome'], launchOptions: { executablePath: chromiumExecutablePathOverride() } },
+  firefox: { ...devices['Desktop Firefox'] },
+  webkit: { ...devices['Desktop Safari'] },
+} as const
+type BrowserName = keyof typeof BROWSERS
+const selected = (process.env.E2E_BROWSERS ?? 'chromium').split(',').map((b) => b.trim()).filter((b): b is BrowserName => b in BROWSERS)
+
 export default defineConfig({
   testDir: './e2e',
   // Absolute, so configs in other folders that spread this one keep the guard.
@@ -48,14 +59,6 @@ export default defineConfig({
     baseURL: E2E_BASE_URL,
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
-    launchOptions: {
-      executablePath: chromiumExecutablePathOverride(),
-    },
   },
-  projects: [
-    {
-      name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
-    },
-  ],
+  projects: (selected.length ? selected : (['chromium'] as BrowserName[])).map((name) => ({ name, use: BROWSERS[name] })),
 })
