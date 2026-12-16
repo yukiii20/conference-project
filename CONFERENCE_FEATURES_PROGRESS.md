@@ -313,3 +313,26 @@ Heavy tests are collected in FINAL_CONFERENCE_FEATURES_TEST_PLAN.md and run once
   missing password stops the configuration).
 - `cms.sh` new commands: stop, restart, health, email, grants, monitor-accounts, schema, schedule (cron + logrotate).
   `bash -n` clean; **not run on Linux** (final test plan).
+
+## Checkpoint 7: backend and frontend code review (Phases 4–8, 12)
+
+Backend (inspection; 198 API tests already cover behaviour): votes scoped to conference (poll) and poll (options),
+duplicates removed, poll row FOR SHARE vs. close FOR UPDATE; moderator rule checks the session belongs to the
+conference; every list query bounded (LIMIT / page size) except the pre-existing moderator list (contract parity,
+≤ 5 questions per person per session); no logging in the new modules; no interpolated SQL except fixed fragments,
+integer casts and placeholder lists. Certificate links come only from APP_URL (no hard-coded host); a non-HTTPS,
+local or private APP_URL adds the demonstration band. Hard-coded localhost: only env defaults and messages.
+Fixed: LiveRoutes comment ("nothing is cached") now matches LiveCache.
+
+Frontend defects fixed (not yet compiled: tsc/ESLint/Vitest/build are in the final test plan):
+- `src/lib/useLivePoll.ts`: (1) switching session while a request was in flight blocked the new session's first
+  request and showed the old session's answer for up to one interval → generations, stale answers ignored;
+  (2) after 401/403/404, `refresh()` fetched once but polling never resumed → restartable schedule; loading reset.
+- `src/components/attendance/CheckInPanel.tsx`: leaving the tab or pressing "Stop camera" while the camera was still
+  starting left the camera running unseen → `activeRef`; a camera that arrives after a stop is switched off at once.
+- `src/pages/portal/audience/QaTab.tsx`: one upvote request per question at a time (double tap raced PUT vs DELETE).
+- `src/pages/QaModeratePage.tsx`: unsaved-changes protection (DirtyGuardProvider, as in the organiser portal) for
+  poll drafts; "Back to my sessions" is a GuardedLink.
+- Server side for production: `cms.sh up/update` refuse a placeholder/local/IP SITE (logic tested on 7 values).
+Reviewed and fine: PollCard busy guard, ask-question guard, moderator action guards, camera error messages
+(permission refused, no camera, camera busy, not HTTPS), one decode per camera start.

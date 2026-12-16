@@ -36,7 +36,8 @@ export function isPermanent(err: ApiError): boolean {
  * - always bypasses the 20-second GET cache (fresh: true), so a 5-second interval really means 5 seconds;
  * - one request at a time (a slow answer never stacks up requests);
  * - paused while the tab is hidden, refreshed at once when it becomes visible again;
- * - exponential back-off after failures (capped), stops on 401/403/404.
+ * - exponential back-off after failures (capped), stops on 401/403/404; refresh() starts it again;
+ * - an answer that arrives after the path changed (another session) or after unmount is ignored.
  */
 export function useLivePoll<T>(path: string | null, { intervalMs, maxIntervalMs = 60_000, enabled = true, query }: LivePollOptions): LivePollState<T> {
   const [data, setData] = useState<T | null>(null)
@@ -44,43 +45,57 @@ export function useLivePoll<T>(path: string | null, { intervalMs, maxIntervalMs 
   const [failures, setFailures] = useState(0)
   const [loading, setLoading] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const inFlight = useRef(false)
+  /** Generation of the request in flight (null: none). A new path or query starts a new generation. */
+  const inFlight = useRef<number | null>(null)
+  const generation = useRef(0)
   const failuresRef = useRef(0)
   const stopped = useRef(false)
+  /** Starts the timer chain again if it ended (after a permanent error). */
+  const restart = useRef<(() => void) | null>(null)
   const queryKey = JSON.stringify(query ?? {})
 
   const fetchOnce = useCallback(async () => {
-    if (!path || inFlight.current) return
-    inFlight.current = true
+    const gen = generation.current
+    if (!path || inFlight.current === gen) return
+    inFlight.current = gen
     setLoading(true)
     try {
       const next = await api.get<T>(path, JSON.parse(queryKey) as Record<string, string | undefined>, { fresh: true })
+      if (gen !== generation.current) return
       setData(next)
       setError(null)
       failuresRef.current = 0
       setFailures(0)
     } catch (err) {
+      if (gen !== generation.current) return
       const apiErr = err instanceof ApiError ? err : new ApiError(0, "Can't reach the server.")
       setError(apiErr)
       failuresRef.current += 1
       setFailures(failuresRef.current)
       if (isPermanent(apiErr)) stopped.current = true
     } finally {
-      inFlight.current = false
-      setLoading(false)
+      if (inFlight.current === gen) {
+        inFlight.current = null
+        setLoading(false)
+      }
     }
   }, [path, queryKey])
 
   useEffect(() => {
+    generation.current += 1
     stopped.current = false
     failuresRef.current = 0
     setData(null)
     setError(null)
     setFailures(0)
+    setLoading(false)
     if (!path || !enabled) return
     let cancelled = false
+    let running = false
     const schedule = () => {
+      running = false
       if (cancelled || stopped.current) return
+      running = true
       timer.current = setTimeout(async () => {
         if (document.visibilityState === 'visible') await fetchOnce()
         schedule()
@@ -89,10 +104,15 @@ export function useLivePoll<T>(path: string | null, { intervalMs, maxIntervalMs 
     const onVisible = () => {
       if (document.visibilityState === 'visible' && !stopped.current) void fetchOnce()
     }
+    restart.current = () => {
+      if (!running && !cancelled) schedule()
+    }
     void fetchOnce().then(schedule)
     document.addEventListener('visibilitychange', onVisible)
     return () => {
       cancelled = true
+      generation.current += 1
+      restart.current = null
       if (timer.current) clearTimeout(timer.current)
       document.removeEventListener('visibilitychange', onVisible)
     }
@@ -101,6 +121,7 @@ export function useLivePoll<T>(path: string | null, { intervalMs, maxIntervalMs 
   const refresh = useCallback(async () => {
     stopped.current = false
     await fetchOnce()
+    restart.current?.()
   }, [fetchOnce])
 
   return { data, error, failures, loading, refresh }

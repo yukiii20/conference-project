@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { Check, EyeOff, MonitorPlay, RotateCcw, Star, Trash2, X } from 'lucide-react'
 import { API_BASE, api, ApiError } from '../lib/api'
 import { formatKathmanduTime } from '../lib/datetime'
 import { useLivePoll } from '../lib/useLivePoll'
 import { Badge, ConfirmDialog, EmptyState, ErrorState, Select, SkeletonText } from '../components/ui'
 import { PollManager, type ModeratorPoll } from '../components/live/PollManager'
+import { DirtyGuardProvider, GuardedLink, useDirtyGuard } from './convenor/DirtyGuard'
 
 type Status = 'pending' | 'visible' | 'answered' | 'hidden'
 type Question = {
@@ -44,6 +45,16 @@ const ACTIONS: Record<string, string> = {
  * every 5 seconds while visible. Chairs of this session, convenors and managers only (checked by the server).
  */
 export function QaModeratePage() {
+  // A poll being written is not lost by leaving or closing the page by mistake (same guard as the organiser portal).
+  return (
+    <DirtyGuardProvider>
+      <QaModeratePageInner />
+    </DirtyGuardProvider>
+  )
+}
+
+function QaModeratePageInner() {
+  const { beginEdit, markDirty } = useDirtyGuard()
   const { conferenceId = '', sessionId = '' } = useParams()
   const [sort, setSort] = useState<'votes' | 'recent'>('votes')
   const [filter, setFilter] = useState<Filter>('open')
@@ -89,7 +100,14 @@ export function QaModeratePage() {
   const tabs: Filter[] = data?.room.premoderation || counts.pending > 0 ? ['pending', 'open', 'answered', 'hidden', 'all'] : ['open', 'answered', 'hidden', 'all']
 
   return (
-    <div className="min-h-dvh bg-page-bg px-4 py-4">
+    <div
+      className="min-h-dvh bg-page-bg px-4 py-4"
+      onFocusCapture={beginEdit}
+      onPointerDownCapture={beginEdit}
+      onKeyDownCapture={beginEdit}
+      onChangeCapture={markDirty}
+      onInputCapture={markDirty}
+    >
       <main className="mx-auto w-full max-w-xl">
         {live.error && !data ? (
           live.error.status === 401 ? (
@@ -232,9 +250,9 @@ export function QaModeratePage() {
             </section>
 
             <p className="mt-6 text-center text-xs text-text-muted">
-              <Link to="/portal/session-chair" className="underline">
+              <GuardedLink to="/portal/session-chair" className="underline">
                 Back to my sessions
-              </Link>
+              </GuardedLink>
             </p>
           </>
         )}

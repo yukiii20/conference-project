@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useConferenceEnded } from '../../../lib/conferenceEndedContext'
 import { useSearchParams } from 'react-router-dom'
 import { ThumbsUp } from 'lucide-react'
@@ -125,7 +125,11 @@ export function QaTab({ conferenceId }: { conferenceId: string | null }) {
     }
   }
 
+  // One vote request per question at a time: a quick double tap would otherwise race a PUT against a DELETE.
+  const voting = useRef(new Set<string>())
   async function toggleVote(q: Question) {
+    if (voting.current.has(q.id)) return
+    voting.current.add(q.id)
     setQa((d) =>
       d
         ? { ...d, questions: d.questions.map((x) => (x.id === q.id ? { ...x, voted_by_me: !q.voted_by_me, vote_count: x.vote_count + (q.voted_by_me ? -1 : 1) } : x)) }
@@ -138,6 +142,8 @@ export function QaTab({ conferenceId }: { conferenceId: string | null }) {
     } catch (err) {
       setNotice({ text: err instanceof ApiError ? err.message : 'Could not record your vote.', error: true })
       loadQa()
+    } finally {
+      voting.current.delete(q.id)
     }
   }
 
