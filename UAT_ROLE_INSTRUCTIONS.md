@@ -53,9 +53,39 @@ Account: no account (or a new @example.com address). Start at: http://localhost:
 - **Actual result:** ____________________
 - **Pass / Fail / Blocked:** ______  **Usability (1–5):** ___  **Comments:** ____________  **Bug ID:** ____
 
+### K-4 — Issue, verify, revoke and correct certificates
+
+- **Role:** (visitor)
+- **Preconditions:** Needs the conference-features candidate and its schema changes on the UAT copy (not deployed yet); Q-2/Q-3 done
+- **Starting page:** http://localhost:8090/c/uat-2027
+- **Do:** Scan the certificate's QR code, or open /verify and type the ID
+- **Expected:** "Valid", holder name, conference and dates; no e-mail address
+- **Actual result:** ____________________
+- **Pass / Fail / Blocked:** ______  **Usability (1–5):** ___  **Comments:** ____________  **Bug ID:** ____
+
+### K-7 — Issue, verify, revoke and correct certificates
+
+- **Role:** (visitor)
+- **Preconditions:** Needs the conference-features candidate and its schema changes on the UAT copy (not deployed yet); Q-2/Q-3 done
+- **Starting page:** http://localhost:8090/c/uat-2027
+- **Do:** Type a made-up verification ID several times
+- **Expected:** "Not recognised"; after many tries the page asks you to wait
+- **Actual result:** ____________________
+- **Pass / Fail / Blocked:** ______  **Usability (1–5):** ___  **Comments:** ____________  **Bug ID:** ____
+
 ## Super Admin
 
 Account: uat-superadmin@example.com. Start at: http://localhost:8090/super-admin/login
+
+### O-7 — Run live polls and the projector view
+
+- **Role:** Super Admin
+- **Preconditions:** Needs the conference-features candidate and its schema changes on the UAT copy (not deployed yet); L-1 done
+- **Starting page:** http://localhost:8090/super-admin/login
+- **Do:** View the conference as convenor and try to approve a question or open a poll
+- **Expected:** Refused: the admin view is read-only
+- **Actual result:** ____________________
+- **Pass / Fail / Blocked:** ______  **Usability (1–5):** ___  **Comments:** ____________  **Bug ID:** ____
 
 ### A-1 — Administer the platform and close the conference
 
@@ -235,6 +265,96 @@ Account: uat-convenor@example.com (role Convenor). Start at: http://localhost:80
 - **Actual result:** ____________________
 - **Pass / Fail / Blocked:** ______  **Usability (1–5):** ___  **Comments:** ____________  **Bug ID:** ____
 
+### Q-4 — Record attendance with QR tickets and correct it
+
+- **Role:** Convenor
+- **Preconditions:** Needs the conference-features candidate and its schema changes on the UAT copy (not deployed yet); P-2/P-4 done (paid registrations with tickets)
+- **Starting page:** http://localhost:8090/c/uat-2027/login
+- **Do:** Attendance → Author 1 → Revoke ticket (give a reason); then Staff scans Author 1's old ticket
+- **Expected:** The scan says the ticket is revoked; nobody is checked in
+- **Actual result:** ____________________
+- **Pass / Fail / Blocked:** ______  **Usability (1–5):** ___  **Comments:** ____________  **Bug ID:** ____
+
+### Q-5 — Record attendance with QR tickets and correct it
+
+- **Role:** Convenor
+- **Preconditions:** Needs the conference-features candidate and its schema changes on the UAT copy (not deployed yet); P-2/P-4 done (paid registrations with tickets)
+- **Starting page:** http://localhost:8090/c/uat-2027/login
+- **Do:** Reissue Author 1's ticket; Staff scans the old ticket, then the new one
+- **Expected:** Old ticket: "replaced by a newer ticket"; new ticket: checked in
+- **Actual result:** ____________________
+- **Pass / Fail / Blocked:** ______  **Usability (1–5):** ___  **Comments:** ____________  **Bug ID:** ____
+
+### Q-8 — Record attendance with QR tickets and correct it
+
+- **Role:** Convenor
+- **Preconditions:** Needs the conference-features candidate and its schema changes on the UAT copy (not deployed yet); P-2/P-4 done (paid registrations with tickets)
+- **Starting page:** http://localhost:8090/c/uat-2027/login
+- **Do:** Attendance → Corrections: remove one check-in and add one, each with a reason
+- **Expected:** Totals change at once; each correction is listed with who, when and why; nothing is deleted
+- **Actual result:** ____________________
+- **Pass / Fail / Blocked:** ______  **Usability (1–5):** ___  **Comments:** ____________  **Bug ID:** ____
+
+### Q-9 — Record attendance with QR tickets and correct it
+
+- **Role:** Convenor
+- **Preconditions:** Needs the conference-features candidate and its schema changes on the UAT copy (not deployed yet); P-2/P-4 done (paid registrations with tickets)
+- **Starting page:** http://localhost:8090/c/uat-2027/login
+- **Do:** Attendance → export CSV and Excel
+- **Expected:** Both open; counts match the dashboard; cells that start with = are shown as text
+- **Actual result:** ____________________
+- **Pass / Fail / Blocked:** ______  **Usability (1–5):** ___  **Comments:** ____________  **Bug ID:** ____
+
+### K-1 — Issue, verify, revoke and correct certificates
+
+- **Role:** Convenor
+- **Preconditions:** Needs the conference-features candidate and its schema changes on the UAT copy (not deployed yet); Q-2/Q-3 done
+- **Starting page:** http://localhost:8090/c/uat-2027/login
+- **Do:** Certificates → eligibility of Attendee 2
+- **Expected:** An explanation: confirmed registration, days checked in, sessions attended, required sessions
+- **Actual result:** ____________________
+- **Pass / Fail / Blocked:** ______  **Usability (1–5):** ___  **Comments:** ____________  **Bug ID:** ____
+
+### K-2 — Issue, verify, revoke and correct certificates
+
+- **Role:** Convenor
+- **Preconditions:** Needs the conference-features candidate and its schema changes on the UAT copy (not deployed yet); Q-2/Q-3 done
+- **Starting page:** http://localhost:8090/c/uat-2027/login
+- **Do:** Issue participation certificates
+- **Expected:** Issued only to eligible people; skipped people are counted
+- **Actual result:** ____________________
+- **Pass / Fail / Blocked:** ______  **Usability (1–5):** ___  **Comments:** ____________  **Bug ID:** ____
+
+### K-5 — Issue, verify, revoke and correct certificates
+
+- **Role:** Convenor
+- **Preconditions:** Needs the conference-features candidate and its schema changes on the UAT copy (not deployed yet); Q-2/Q-3 done
+- **Starting page:** http://localhost:8090/c/uat-2027/login
+- **Do:** Revoke Author 1's certificate with a reason; then the visitor verifies again
+- **Expected:** "Revoked" with the date; the reason is not shown publicly
+- **Actual result:** ____________________
+- **Pass / Fail / Blocked:** ______  **Usability (1–5):** ___  **Comments:** ____________  **Bug ID:** ____
+
+### K-6 — Issue, verify, revoke and correct certificates
+
+- **Role:** Convenor
+- **Preconditions:** Needs the conference-features candidate and its schema changes on the UAT copy (not deployed yet); Q-2/Q-3 done
+- **Starting page:** http://localhost:8090/c/uat-2027/login
+- **Do:** Correct (reissue) a certificate with a reason; open its History
+- **Expected:** Old ID now revoked and superseded; new ID valid; history shows both versions
+- **Actual result:** ____________________
+- **Pass / Fail / Blocked:** ______  **Usability (1–5):** ___  **Comments:** ____________  **Bug ID:** ____
+
+### K-8 — Issue, verify, revoke and correct certificates
+
+- **Role:** Convenor
+- **Preconditions:** Needs the conference-features candidate and its schema changes on the UAT copy (not deployed yet); Q-2/Q-3 done
+- **Starting page:** http://localhost:8090/c/uat-2027/login
+- **Do:** Manual exception: issue a certificate to a person who is not eligible, with a reason
+- **Expected:** Issued; history shows it was manual and why
+- **Actual result:** ____________________
+- **Pass / Fail / Blocked:** ______  **Usability (1–5):** ___  **Comments:** ____________  **Bug ID:** ____
+
 ### N-2 — Inform participants and review communication
 
 - **Role:** Convenor
@@ -383,6 +503,26 @@ Account: uat-author1@ / uat-author2@example.com (role Author). Start at: http://
 - **Actual result:** ____________________
 - **Pass / Fail / Blocked:** ______  **Usability (1–5):** ___  **Comments:** ____________  **Bug ID:** ____
 
+### K-3 — Issue, verify, revoke and correct certificates
+
+- **Role:** Author 1
+- **Preconditions:** Needs the conference-features candidate and its schema changes on the UAT copy (not deployed yet); Q-2/Q-3 done
+- **Starting page:** http://localhost:8090/c/uat-2027/login
+- **Do:** My certificates → download the PDF
+- **Expected:** Verification ID and QR code printed; on the UAT copy a "demonstration" band (not a public address)
+- **Actual result:** ____________________
+- **Pass / Fail / Blocked:** ______  **Usability (1–5):** ___  **Comments:** ____________  **Bug ID:** ____
+
+### L-7 — Moderate live questions in a session
+
+- **Role:** Author 1
+- **Preconditions:** Needs the conference-features candidate and its schema changes on the UAT copy (not deployed yet); a session running now, chaired by uat-chair
+- **Starting page:** http://localhost:8090/c/uat-2027/login
+- **Do:** Open the moderation page of a session you do not chair
+- **Expected:** Refused
+- **Actual result:** ____________________
+- **Pass / Fail / Blocked:** ______  **Usability (1–5):** ___  **Comments:** ____________  **Bug ID:** ____
+
 ## Reviewer
 
 Account: uat-reviewer1@ / uat-reviewer2@example.com (role Reviewer). Start at: http://localhost:8090/c/uat-2027/login
@@ -461,6 +601,116 @@ Account: uat-chair@example.com (role Session chair). Start at: http://localhost:
 - **Actual result:** ____________________
 - **Pass / Fail / Blocked:** ______  **Usability (1–5):** ___  **Comments:** ____________  **Bug ID:** ____
 
+### Q-7 — Record attendance with QR tickets and correct it
+
+- **Role:** Session chair
+- **Preconditions:** Needs the conference-features candidate and its schema changes on the UAT copy (not deployed yet); P-2/P-4 done (paid registrations with tickets)
+- **Starting page:** http://localhost:8090/c/uat-2027/login
+- **Do:** Your session → session check-in for Attendee 1; if the check-in window is enforced, try outside it
+- **Expected:** Recorded once; outside the window the server refuses with the opening times
+- **Actual result:** ____________________
+- **Pass / Fail / Blocked:** ______  **Usability (1–5):** ___  **Comments:** ____________  **Bug ID:** ____
+
+### L-1 — Moderate live questions in a session
+
+- **Role:** Session chair
+- **Preconditions:** Needs the conference-features candidate and its schema changes on the UAT copy (not deployed yet); a session running now, chaired by uat-chair
+- **Starting page:** http://localhost:8090/c/uat-2027/login
+- **Do:** Moderate your session: switch on pre-moderation, open Q&A
+- **Expected:** The room shows "open"
+- **Actual result:** ____________________
+- **Pass / Fail / Blocked:** ______  **Usability (1–5):** ___  **Comments:** ____________  **Bug ID:** ____
+
+### L-3 — Moderate live questions in a session
+
+- **Role:** Session chair
+- **Preconditions:** Needs the conference-features candidate and its schema changes on the UAT copy (not deployed yet); a session running now, chaired by uat-chair
+- **Starting page:** http://localhost:8090/c/uat-2027/login
+- **Do:** Approve and highlight the question
+- **Expected:** Shown to the audience within about 5 seconds, highlighted on top, without the name (anonymous)
+- **Actual result:** ____________________
+- **Pass / Fail / Blocked:** ______  **Usability (1–5):** ___  **Comments:** ____________  **Bug ID:** ____
+
+### L-5 — Moderate live questions in a session
+
+- **Role:** Session chair
+- **Preconditions:** Needs the conference-features candidate and its schema changes on the UAT copy (not deployed yet); a session running now, chaired by uat-chair
+- **Starting page:** http://localhost:8090/c/uat-2027/login
+- **Do:** Mark it answered; close Q&A
+- **Expected:** New questions are refused with a clear message
+- **Actual result:** ____________________
+- **Pass / Fail / Blocked:** ______  **Usability (1–5):** ___  **Comments:** ____________  **Bug ID:** ____
+
+### L-6 — Moderate live questions in a session
+
+- **Role:** Session chair
+- **Preconditions:** Needs the conference-features candidate and its schema changes on the UAT copy (not deployed yet); a session running now, chaired by uat-chair
+- **Starting page:** http://localhost:8090/c/uat-2027/login
+- **Do:** History and CSV export
+- **Expected:** Who approved, hid, answered; anonymous questions stay anonymous in the export
+- **Actual result:** ____________________
+- **Pass / Fail / Blocked:** ______  **Usability (1–5):** ___  **Comments:** ____________  **Bug ID:** ____
+
+### O-1 — Run live polls and the projector view
+
+- **Role:** Session chair
+- **Preconditions:** Needs the conference-features candidate and its schema changes on the UAT copy (not deployed yet); L-1 done
+- **Starting page:** http://localhost:8090/c/uat-2027/login
+- **Do:** Create a single-choice poll (results after closing); edit the draft
+- **Expected:** Draft saved and editable; leaving with unsaved text asks first
+- **Actual result:** ____________________
+- **Pass / Fail / Blocked:** ______  **Usability (1–5):** ___  **Comments:** ____________  **Bug ID:** ____
+
+### O-2 — Run live polls and the projector view
+
+- **Role:** Session chair, Attendee 1, Attendee 2
+- **Preconditions:** Needs the conference-features candidate and its schema changes on the UAT copy (not deployed yet); L-1 done
+- **Starting page:** http://localhost:8090/c/uat-2027/login
+- **Do:** Open the poll; both attendees vote; Attendee 1 votes again
+- **Expected:** One vote each; the second vote is refused ("already voted")
+- **Actual result:** ____________________
+- **Pass / Fail / Blocked:** ______  **Usability (1–5):** ___  **Comments:** ____________  **Bug ID:** ____
+
+### O-3 — Run live polls and the projector view
+
+- **Role:** Session chair, Attendee 1
+- **Preconditions:** Needs the conference-features candidate and its schema changes on the UAT copy (not deployed yet); L-1 done
+- **Starting page:** http://localhost:8090/c/uat-2027/login
+- **Do:** Multiple-choice poll with at most 2 answers; choose 3
+- **Expected:** Refused: at most 2
+- **Actual result:** ____________________
+- **Pass / Fail / Blocked:** ______  **Usability (1–5):** ___  **Comments:** ____________  **Bug ID:** ____
+
+### O-4 — Run live polls and the projector view
+
+- **Role:** Session chair
+- **Preconditions:** Needs the conference-features candidate and its schema changes on the UAT copy (not deployed yet); L-1 done
+- **Starting page:** http://localhost:8090/c/uat-2027/login
+- **Do:** Projector view on a second screen with live results
+- **Expected:** Totals update within a few seconds; no names anywhere
+- **Actual result:** ____________________
+- **Pass / Fail / Blocked:** ______  **Usability (1–5):** ___  **Comments:** ____________  **Bug ID:** ____
+
+### O-5 — Run live polls and the projector view
+
+- **Role:** Session chair, Attendee 2
+- **Preconditions:** Needs the conference-features candidate and its schema changes on the UAT copy (not deployed yet); L-1 done
+- **Starting page:** http://localhost:8090/c/uat-2027/login
+- **Do:** Set results to hidden; look at the attendee view
+- **Expected:** No totals shown until the setting changes
+- **Actual result:** ____________________
+- **Pass / Fail / Blocked:** ______  **Usability (1–5):** ___  **Comments:** ____________  **Bug ID:** ____
+
+### O-6 — Run live polls and the projector view
+
+- **Role:** Session chair, Attendee 1
+- **Preconditions:** Needs the conference-features candidate and its schema changes on the UAT copy (not deployed yet); L-1 done
+- **Starting page:** http://localhost:8090/c/uat-2027/login
+- **Do:** Close the poll; try to vote afterwards
+- **Expected:** Refused ("voting has closed"); final totals equal the votes cast
+- **Actual result:** ____________________
+- **Pass / Fail / Blocked:** ______  **Usability (1–5):** ___  **Comments:** ____________  **Bug ID:** ____
+
 ## Staff
 
 Account: uat-staff@example.com (role Staff). Start at: http://localhost:8090/c/uat-2027/login
@@ -492,6 +742,36 @@ Account: uat-staff@example.com (role Staff). Start at: http://localhost:8090/c/u
 - **Starting page:** http://localhost:8090/c/uat-2027/login
 - **Do:** Try to open Papers or Reports
 - **Expected:** Not available to staff
+- **Actual result:** ____________________
+- **Pass / Fail / Blocked:** ______  **Usability (1–5):** ___  **Comments:** ____________  **Bug ID:** ____
+
+### Q-2 — Record attendance with QR tickets and correct it
+
+- **Role:** Staff
+- **Preconditions:** Needs the conference-features candidate and its schema changes on the UAT copy (not deployed yet); P-2/P-4 done (paid registrations with tickets)
+- **Starting page:** http://localhost:8090/c/uat-2027/login
+- **Do:** Check-in desk → Scan: scan Attendee 1's ticket (phone camera on an HTTPS address, or Upload QR image)
+- **Expected:** "Checked in" with name and category; scanning again says it is a repeat for today, and no second record appears
+- **Actual result:** ____________________
+- **Pass / Fail / Blocked:** ______  **Usability (1–5):** ___  **Comments:** ____________  **Bug ID:** ____
+
+### Q-3 — Record attendance with QR tickets and correct it
+
+- **Role:** Staff
+- **Preconditions:** Needs the conference-features candidate and its schema changes on the UAT copy (not deployed yet); P-2/P-4 done (paid registrations with tickets)
+- **Starting page:** http://localhost:8090/c/uat-2027/login
+- **Do:** Check-in desk → Enter ticket code for Author 1
+- **Expected:** Same result as Q-2
+- **Actual result:** ____________________
+- **Pass / Fail / Blocked:** ______  **Usability (1–5):** ___  **Comments:** ____________  **Bug ID:** ____
+
+### Q-6 — Record attendance with QR tickets and correct it
+
+- **Role:** Staff
+- **Preconditions:** Needs the conference-features candidate and its schema changes on the UAT copy (not deployed yet); P-2/P-4 done (paid registrations with tickets)
+- **Starting page:** http://localhost:8090/c/uat-2027/login
+- **Do:** Scan a QR code that is not a ticket (e.g. any website QR)
+- **Expected:** A clear "not a ticket for this conference" message; nothing recorded
 - **Actual result:** ____________________
 - **Pass / Fail / Blocked:** ______  **Usability (1–5):** ___  **Comments:** ____________  **Bug ID:** ____
 
@@ -536,6 +816,76 @@ Account: uat-attendee1@ / uat-attendee2@example.com (role Attendee). Start at: h
 - **Starting page:** http://localhost:8090/c/uat-2027/login
 - **Do:** My certificates
 - **Expected:** No participation certificate
+- **Actual result:** ____________________
+- **Pass / Fail / Blocked:** ______  **Usability (1–5):** ___  **Comments:** ____________  **Bug ID:** ____
+
+### Q-1 — Record attendance with QR tickets and correct it
+
+- **Role:** Attendee 1
+- **Preconditions:** Needs the conference-features candidate and its schema changes on the UAT copy (not deployed yet); P-2/P-4 done (paid registrations with tickets)
+- **Starting page:** http://localhost:8090/c/uat-2027/login
+- **Do:** Portal → My ticket
+- **Expected:** A QR ticket and a ticket code are shown; "Email me my ticket" is offered
+- **Actual result:** ____________________
+- **Pass / Fail / Blocked:** ______  **Usability (1–5):** ___  **Comments:** ____________  **Bug ID:** ____
+
+### L-2 — Moderate live questions in a session
+
+- **Role:** Attendee 1
+- **Preconditions:** Needs the conference-features candidate and its schema changes on the UAT copy (not deployed yet); a session running now, chaired by uat-chair
+- **Starting page:** http://localhost:8090/c/uat-2027/login
+- **Do:** Programme → your live session → ask a question, anonymously
+- **Expected:** "Will appear once a moderator approves it"
+- **Actual result:** ____________________
+- **Pass / Fail / Blocked:** ______  **Usability (1–5):** ___  **Comments:** ____________  **Bug ID:** ____
+
+### L-4 — Moderate live questions in a session
+
+- **Role:** Attendee 2
+- **Preconditions:** Needs the conference-features candidate and its schema changes on the UAT copy (not deployed yet); a session running now, chaired by uat-chair
+- **Starting page:** http://localhost:8090/c/uat-2027/login
+- **Do:** Upvote the question; tap again quickly
+- **Expected:** Count goes up once; tapping again removes your vote; you cannot upvote your own question
+- **Actual result:** ____________________
+- **Pass / Fail / Blocked:** ______  **Usability (1–5):** ___  **Comments:** ____________  **Bug ID:** ____
+
+### O-2 — Run live polls and the projector view
+
+- **Role:** Session chair, Attendee 1, Attendee 2
+- **Preconditions:** Needs the conference-features candidate and its schema changes on the UAT copy (not deployed yet); L-1 done
+- **Starting page:** http://localhost:8090/c/uat-2027/login
+- **Do:** Open the poll; both attendees vote; Attendee 1 votes again
+- **Expected:** One vote each; the second vote is refused ("already voted")
+- **Actual result:** ____________________
+- **Pass / Fail / Blocked:** ______  **Usability (1–5):** ___  **Comments:** ____________  **Bug ID:** ____
+
+### O-3 — Run live polls and the projector view
+
+- **Role:** Session chair, Attendee 1
+- **Preconditions:** Needs the conference-features candidate and its schema changes on the UAT copy (not deployed yet); L-1 done
+- **Starting page:** http://localhost:8090/c/uat-2027/login
+- **Do:** Multiple-choice poll with at most 2 answers; choose 3
+- **Expected:** Refused: at most 2
+- **Actual result:** ____________________
+- **Pass / Fail / Blocked:** ______  **Usability (1–5):** ___  **Comments:** ____________  **Bug ID:** ____
+
+### O-5 — Run live polls and the projector view
+
+- **Role:** Session chair, Attendee 2
+- **Preconditions:** Needs the conference-features candidate and its schema changes on the UAT copy (not deployed yet); L-1 done
+- **Starting page:** http://localhost:8090/c/uat-2027/login
+- **Do:** Set results to hidden; look at the attendee view
+- **Expected:** No totals shown until the setting changes
+- **Actual result:** ____________________
+- **Pass / Fail / Blocked:** ______  **Usability (1–5):** ___  **Comments:** ____________  **Bug ID:** ____
+
+### O-6 — Run live polls and the projector view
+
+- **Role:** Session chair, Attendee 1
+- **Preconditions:** Needs the conference-features candidate and its schema changes on the UAT copy (not deployed yet); L-1 done
+- **Starting page:** http://localhost:8090/c/uat-2027/login
+- **Do:** Close the poll; try to vote afterwards
+- **Expected:** Refused ("voting has closed"); final totals equal the votes cast
 - **Actual result:** ____________________
 - **Pass / Fail / Blocked:** ______  **Usability (1–5):** ___  **Comments:** ____________  **Bug ID:** ____
 

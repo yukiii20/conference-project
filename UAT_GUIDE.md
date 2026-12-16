@@ -143,6 +143,53 @@ Run them in order; later steps use what earlier steps created. Each line says wh
 | T-3 | (visitor) | Open the verification link or code printed on a certificate | "Valid", with the holder's name |
 | T-4 | Attendee 1 (part-paid, not checked in) | My certificates | No participation certificate |
 
+### QR attendance (new features)
+| ID | Who | Do | Expected |
+|---|---|---|---|
+| Q-1 | Attendee 1 | Portal → My ticket | A QR ticket and a ticket code are shown; "Email me my ticket" is offered |
+| Q-2 | Staff | Check-in desk → Scan: scan Attendee 1's ticket (phone camera on an HTTPS address, or **Upload QR image**) | "Checked in" with name and category; scanning again says it is a repeat for today, and no second record appears |
+| Q-3 | Staff | Check-in desk → **Enter ticket code** for Author 1 | Same result as Q-2 |
+| Q-4 | Convenor | Attendance → Author 1 → **Revoke ticket** (give a reason); then Staff scans Author 1's old ticket | The scan says the ticket is revoked; nobody is checked in |
+| Q-5 | Convenor | Reissue Author 1's ticket; Staff scans the old ticket, then the new one | Old ticket: "replaced by a newer ticket"; new ticket: checked in |
+| Q-6 | Staff | Scan a QR code that is not a ticket (e.g. any website QR) | A clear "not a ticket for this conference" message; nothing recorded |
+| Q-7 | Session chair | Your session → session check-in for Attendee 1; if the check-in window is enforced, try outside it | Recorded once; outside the window the server refuses with the opening times |
+| Q-8 | Convenor | Attendance → **Corrections**: remove one check-in and add one, each with a reason | Totals change at once; each correction is listed with who, when and why; nothing is deleted |
+| Q-9 | Convenor | Attendance → export CSV and Excel | Both open; counts match the dashboard; cells that start with = are shown as text |
+
+### Certificate verification and corrections (new features)
+| ID | Who | Do | Expected |
+|---|---|---|---|
+| K-1 | Convenor | Certificates → eligibility of Attendee 2 | An explanation: confirmed registration, days checked in, sessions attended, required sessions |
+| K-2 | Convenor | Issue participation certificates | Issued only to eligible people; skipped people are counted |
+| K-3 | Author 1 | My certificates → download the PDF | Verification ID and QR code printed; on the UAT copy a "demonstration" band (not a public address) |
+| K-4 | (visitor) | Scan the certificate's QR code, or open /verify and type the ID | "Valid", holder name, conference and dates; no e-mail address |
+| K-5 | Convenor | Revoke Author 1's certificate with a reason; then the visitor verifies again | "Revoked" with the date; the reason is not shown publicly |
+| K-6 | Convenor | **Correct** (reissue) a certificate with a reason; open its **History** | Old ID now revoked and superseded; new ID valid; history shows both versions |
+| K-7 | (visitor) | Type a made-up verification ID several times | "Not recognised"; after many tries the page asks you to wait |
+| K-8 | Convenor | **Manual exception**: issue a certificate to a person who is not eligible, with a reason | Issued; history shows it was manual and why |
+
+### Live Q&A (new features)
+| ID | Who | Do | Expected |
+|---|---|---|---|
+| L-1 | Session chair | Moderate your session: switch on pre-moderation, open Q&A | The room shows "open" |
+| L-2 | Attendee 1 | Programme → your live session → ask a question, anonymously | "Will appear once a moderator approves it" |
+| L-3 | Session chair | Approve and highlight the question | Shown to the audience within about 5 seconds, highlighted on top, without the name (anonymous) |
+| L-4 | Attendee 2 | Upvote the question; tap again quickly | Count goes up once; tapping again removes your vote; you cannot upvote your own question |
+| L-5 | Session chair | Mark it answered; close Q&A | New questions are refused with a clear message |
+| L-6 | Session chair | History and CSV export | Who approved, hid, answered; anonymous questions stay anonymous in the export |
+| L-7 | Author 1 | Open the moderation page of a session you do not chair | Refused |
+
+### Live polls and projector (new features)
+| ID | Who | Do | Expected |
+|---|---|---|---|
+| O-1 | Session chair | Create a single-choice poll (results after closing); edit the draft | Draft saved and editable; leaving with unsaved text asks first |
+| O-2 | Session chair, Attendee 1, Attendee 2 | Open the poll; both attendees vote; Attendee 1 votes again | One vote each; the second vote is refused ("already voted") |
+| O-3 | Session chair, Attendee 1 | Multiple-choice poll with at most 2 answers; choose 3 | Refused: at most 2 |
+| O-4 | Session chair | **Projector** view on a second screen with live results | Totals update within a few seconds; no names anywhere |
+| O-5 | Session chair, Attendee 2 | Set results to hidden; look at the attendee view | No totals shown until the setting changes |
+| O-6 | Session chair, Attendee 1 | Close the poll; try to vote afterwards | Refused ("voting has closed"); final totals equal the votes cast |
+| O-7 | Super Admin | View the conference as convenor and try to approve a question or open a poll | Refused: the admin view is read-only |
+
 ### Notifications and communication
 | ID | Who | Do | Expected |
 |---|---|---|---|

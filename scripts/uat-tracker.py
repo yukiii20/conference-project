@@ -40,6 +40,10 @@ SECTIONS = {
     "Scheduling (programme)": ("Build and publish the programme", "D-3 done (an accepted paper)"),
     "Event day: check-in": ("Check people in on the event day", "P-2 and P-4 done (a paid registration with a ticket)"),
     "Certificates": ("Issue and verify certificates", "C-1 done (Author 1 checked in); Reviewer 1 completed a review"),
+    "QR attendance (new features)": ("Record attendance with QR tickets and correct it", "Needs the conference-features candidate and its schema changes on the UAT copy (not deployed yet); P-2/P-4 done (paid registrations with tickets)"),
+    "Certificate verification and corrections (new features)": ("Issue, verify, revoke and correct certificates", "Needs the conference-features candidate and its schema changes on the UAT copy (not deployed yet); Q-2/Q-3 done"),
+    "Live Q&A (new features)": ("Moderate live questions in a session", "Needs the conference-features candidate and its schema changes on the UAT copy (not deployed yet); a session running now, chaired by uat-chair"),
+    "Live polls and projector (new features)": ("Run live polls and the projector view", "Needs the conference-features candidate and its schema changes on the UAT copy (not deployed yet); L-1 done"),
     "Notifications and communication": ("Inform participants and review communication", "Earlier scenarios done (they produce notifications)"),
     "Platform administration and the end of the conference": ("Administer the platform and close the conference", "All other scenarios done before A-4 (archive)"),
 }
