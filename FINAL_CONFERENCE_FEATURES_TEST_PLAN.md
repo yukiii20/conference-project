@@ -1,0 +1,87 @@
+# Final test plan: conference features (one organised verification stage)
+
+Prepared 2026-12-16. **Nothing in this plan has been run yet** unless the "already verified" table says so. Run the
+steps in order, one at a time (heavy steps never in parallel). Record every result in CONFERENCE_FEATURES_PROGRESS.md
+(command, result, time) and commit after each group. A failure stops the plan at that step: investigate and fix,
+then rerun only the failed step and the steps that depend on it. Do not weaken assertions or raise timeouts to pass.
+
+Fixed limits for the whole stage: low-memory guard on (below); Playwright `--workers=1`; at most **250** simulated
+users; no 500-user run; synthetic data only (`@example.com`); never the operational database except the read-only
+`status` and the approved release; port 3306 (Windows MySQL), XAMPP and SewaSathi are never touched; no e-mail
+leaves the computer (console / catcher modes only).
+
+## Already verified (reuse; do not repeat unless the code they cover changes)
+
+| Evidence | Result | Date |
+|---|---|---|
+| Feature API, security, concurrency, demonstration suite (exact live privileges) | 198/198 | 12-16 |
+| Node/PHP contract, 15 changed-module scenarios | 15/15 identical | 12-16 |
+| PHPUnit | 101/101 | 12-16 |
+| Migration round trip (5 changes), manifest round trip, runner test, privilege-definition check | PASS, PASS, 18/18, PASS | 12-16 |
+| Data-preserving rollback | 14/14 | 12-16 |
+| 250 concurrent users (lab php -S) | 7/7 checks, 0 deadlocks | 12-15 |
+| EXPLAIN ANALYZE at 1k/10k participants | recorded (DATABASE report §3) | 12-15 |
+| nginx id-free metric labels; promtool | 14/14 paths; 15 rules OK | 12-16 |
+| Read-only schema status of the operational database | 2 of 7 | 12-16 |
+
+Code changed after some of that evidence (12-16 evening): `src/lib/useLivePoll.ts`, `CheckInPanel.tsx`, `QaTab.tsx`,
+`QaModeratePage.tsx`, `LiveRoutes.php` (comment only), `deploy/production/*`, `scripts/db-changes.sh`,
+`playwright.config.ts`, `e2e/conferenceFeatures.spec.ts`, `scripts/test-lab/lab.sh`. Steps 2–5 and 14–17 cover them.
+
+## Memory guard (before every heavy step)
+
+```bash
+free=$(powershell -NoProfile -c "[int]((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1024)"); echo "free MB: $free"
+[ "$free" -ge 4000 ] || echo "STOP: under 4 GB free; close browsers/Office (not VS Code, not the live CMS) and retry"
+```
+
+Light steps (1, 6, 11, 22) need ≥ 1.2 GB; everything else ≥ 4 GB. Stop the lab MySQL between groups when it is not
+needed (`bash scripts/test-lab/lab.sh down`).
+
+## Sequence
+
+| # | Step | Command (repository root, Git Bash unless noted) | Expected | Resources |
+|---|---|---|---|---|
+| 1 | Memory and disk | guard above; `df -h /c` | ≥ 4 GB RAM free, ≥ 20 GB disk | none |
+| 2 | Frontend type check | `npx tsc -b` | 0 errors | ~1 GB, 1–2 min |
+| 3 | Frontend lint | `npm run lint` | 0 errors, 0 warnings | ~1 GB |
+| 4 | Frontend unit tests | `npm test` | all pass (162 + any new) | ~1 GB |
+| 5 | Production frontend build | `npm run build` | build succeeds; `src/index.css` used; no size jump > 10 % per chunk vs. the 12-09 build | ~1.5 GB |
+| 6 | PHP regression | `cd backend-php && php vendor/bin/phpunit` | 101/101 (or more) | light |
+| 7 | Candidate images | `docker build -t conference-cms:candidate .` and `docker build --target gateway -t conference-cms-gateway:candidate .`; record `docker image inspect --format '{{.Id}}'` for both and `git rev-parse HEAD` | both build; ids recorded; `:local` untouched | ~3 GB, 10–20 min |
+| 8 | Dependency and image scans | `cd backend-php && composer audit`; `npm audit --omit=dev`; `docker run --rm -v //var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest image --severity HIGH,CRITICAL --ignore-unfixed conference-cms:candidate` (and the gateway image) | 0 advisories; 0 fixable HIGH/CRITICAL | ~1 GB, network |
+| 9 | Redis integration (LiveCache) | `docker network create cms-lc-$$ --internal`; `docker run -d --rm --name lab-redis --network cms-lc-$$ redis:7-alpine`; `docker run --rm --network cms-lc-$$ -e REDIS_HOST=lab-redis -v "$(cygpath -w "$PWD/backend-php/tests/cache"):/var/www/html/tests/cache:ro" --entrypoint php conference-cms:candidate tests/cache/redis-integration.php up` (tests are not in the image: mounted read-only; the image has pcntl and redis), then stop `lab-redis` and run `… redis-integration.php down`; remove the network | every line PASS (miss/hit, expiry, forget, lock released, stampede: 1 of 20 computes; Redis down → computed, no error) | ~300 MB |
+| 10 | Rehearsal of the final schema changes on a copy of a live backup | newest verified live backup (do not create a new one for this): `bash scripts/test-lab/feature-rehearsal.sh "<backup>/database.sql.gz"` | existing rows unchanged (row hashes), new tables empty, schema == current_schema.sql, CHECK TABLE all OK, rollback byte-identical, re-apply identical, backup round trip identical; durations recorded | ~1 GB container, network-less |
+| 11 | Database permissions | `bash scripts/test-lab/app-privileges-check.sh`; on the test copy after step 13's migration: `powershell -File scripts\db-hardening.ps1 feature-grants -Apply` then `… status` | PASS; UPDATE 73 / DELETE 24; no privilege error in step 14 | light |
+| 12 | Backup and restore with the new tables | first fill the lab feature database: `bash scripts/test-lab/feature-env.sh db && bash scripts/test-lab/feature-env.sh api` (do not pipe `api`), `node scripts/test-lab/feature-api.mjs` (198 expected again), `bash scripts/test-lab/feature-env.sh stop`; then `bash scripts/test-lab/feature-backup.sh` | database and certificate files restored; SHA-256 of every certificate equals `content_sha256` | ~1 GB |
+| 13 | Point-in-time recovery drill | `bash scripts/test-lab/feature-pitr.sh` (source: the lab database filled in step 12) | every table's checksum after restore + binlog replay equals the state just before the accident; triggers, FKs, indexes present | 600 MB container |
+| 13b | Test copy migrated with the runner | test copy (`cms-scalable`) backup, then 5 × `CMS_CHANGE_APPROVED=<id> bash scripts/db-changes.sh --container <test-copy mysql> <db> apply next --backup <folder>`, `adopt`, `verify` | each "applied … structure verified"; verify OK; durations recorded | test copy running |
+| 14 | Chromium browser suite | `LAB_SCHEMA_CHANGES="2026-12-16_schema_changes 2026-12-15_attendance 2026-12-15_certificates 2026-12-15_live_qa_polls 2026-12-15_feature_indexes" bash scripts/test-lab/lab.sh build && … lab.sh e2e` | every spec PASS incl. `conferenceFeatures`, `checkinMethods`, `unsavedChanges`, `responsive` | ~3 GB, ~1 h |
+| 15 | Firefox | once: `npx playwright install firefox`; `E2E_BROWSERS=firefox LAB_SCHEMA_CHANGES="…" bash scripts/test-lab/lab.sh e2e` | same as 14 (own progress file `e2e-passed-firefox.txt`) | ~3 GB |
+| 16 | WebKit | `npx playwright install webkit`; `E2E_BROWSERS=webkit … lab.sh e2e` | same as 14 | ~3 GB |
+| 17 | Responsive and visual inspection | candidate on the test copy; widths 360, 768, 1280 px: My ticket, Check-in desk (3 tabs), Attendance insights, Corrections, Certificates (History, Correct), /verify (3 states), Q&A tab, moderation page, projector at 1920×1080 | colours, fonts, sidebar and navigation unchanged; no horizontal scroll; focus visible; text readable on the projector from 5 m | manual |
+| 18 | Certificate PDF inspection | CERTIFICATE_VERIFICATION_GUIDE.md "PDF inspection checklist" | all 7 points | manual |
+| 19 | Simulated QR scanner | `checkinMethods` spec (upload of the ticket PNG, code entry, verify-only) + `conferenceFeatures` (unknown code) in 14–16; plus the API suite's revoked/replaced/outside-window cases (already 198/198) | pass | in 14 |
+| 20 | Physical phone camera | QR_ATTENDANCE_GUIDE.md "Physical phone-camera test" (adb reverse or local-CA HTTPS; never a public tunnel) | 8 checklist points; result recorded in UAT_TRACKER.xlsx C-2 / Q-2 by the person who did it | owner + phone |
+| 21 | Full conference lifecycle regression | `main`, `portal`, `convenorPortal`, `submissions`, `registration`, `programme`, `notifications` specs in 14; contract suite: `LAB_SCHEMA_CHANGES="…" bash scripts/test-lab/lab.sh contract` (all scenarios; the 15 changed ones are already verified) | all PASS / identical (known intentional difference: certificate PDF layout) | ~2 GB, ~1 h |
+| 22 | Isolated branch integration | `git worktree add ../cms-integration php-backend`; `cd ../cms-integration && git merge --no-ff --no-commit conference-features` (worktree only; expected: fast-forward, no conflicts); `npm ci && npm run build`; `cd backend-php && composer install && php vendor/bin/phpunit`; then `git merge --abort` / `git worktree remove ../cms-integration` | builds and tests pass in the combined state; nothing merged in the real branches | ~2 GB |
+| 23 | Final release acceptance review | owner reads: this plan's results, CONFERENCE_FEATURES_PROGRESS.md, UAT results (filled in by testers), the release plan (ARCHITECTURE §8) and rollback (§9) | written approval for each item in "Approvals" below | owner |
+
+Extra database check during step 10 or 13b: `EXPLAIN ANALYZE` of the moderation-history query
+(`AudienceQuestions::history`) on the 10k scale database (`node scripts/test-lab/feature-scale.mjs` already creates
+it). Expected plan: from session questions to `audit_logs_entity_idx`, with no full scan of `audit_logs`.
+
+Linux checks (on a Linux machine or VM, rehearsal only, `CMS_REHEARSAL=1`): `cms.sh health`, `cms.sh email`,
+`cms.sh grants` (dry run, then `--apply` on the rehearsal database), `cms.sh monitor-accounts`, `cms.sh schema
+status|precheck`, `cms.sh schedule` (inspect /etc/cron.d/conference-cms). Until this runs, every new `cms.sh` command
+counts as **prepared, not verified**.
+
+## Approvals (nothing is done without them)
+
+1. Push `conference-features`; merge into `php-backend` (and later `main`).
+2. Fresh operational backup + isolated restore check.
+3. The five schema changes on the operational database (`scripts/db-changes.sh … apply next`, one approval each).
+4. `scripts\db-hardening.ps1 -Live feature-grants -Apply`.
+5. The live application update with the verified candidate image.
+6. Public deployment (domain, server, Brevo domain authentication) and setting `APP_URL` to the public HTTPS address
+   before real certificates are issued.

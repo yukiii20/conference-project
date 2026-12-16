@@ -95,24 +95,27 @@ build(){ (cd "$ROOT" && npx vite build --outDir "$(cygpath -m "$LAB/dist")" --em
 e2e(){
   up || return 1; [ -d "$LAB/dist" ] || build; use verify
   export EMAIL_MODE=smtp SMTP_HOST=127.0.0.1 SMTP_PORT=1027 SMTP_SECURE=false SMTP_REQUIRE_TLS=false MAIL_FROM='Conference CMS <cms@example.com>' EMAIL_ALLOWED_RECIPIENTS=@example.com,@test.local
-  export STORAGE_DIR="$(cygpath -m "$LAB/storage-e2e")"; mkdir -p "$STORAGE_DIR" "$LAB/mail"; touch "$LAB/e2e-passed.txt"
+  export STORAGE_DIR="$(cygpath -m "$LAB/storage-e2e")"; mkdir -p "$STORAGE_DIR" "$LAB/mail"
+  # One progress file per browser (E2E_BROWSERS=firefox / webkit; default chromium keeps the original file name).
+  local tag=""; [ -n "${E2E_BROWSERS:-}" ] && [ "${E2E_BROWSERS}" != chromium ] && tag="-${E2E_BROWSERS//,/-}"
+  local passed="$LAB/e2e-passed$tag.txt" results="$LAB/e2e-results$tag.txt"; touch "$passed"
   local spec name specs=("$@"); [ ${#specs[@]} = 0 ] && specs=($(cd "$ROOT/e2e" && ls *.spec.ts))
   for spec in "${specs[@]}"; do
-    name="${spec%.spec.ts}"; grep -qx "$name" "$LAB/e2e-passed.txt" && continue
+    name="${spec%.spec.ts}"; grep -qx "$name" "$passed" && continue
     for p in 4300 5273 1027; do stop_port $p; done
     restore_db verify; rm -rf "$LAB/mail/$name"
     (cd "$CODE/backend-php" && php scripts/dev/smtp-sink.php --port=1027 --dir="$(cygpath -m "$LAB/mail/$name")" > "$LAB/logs/sink.log" 2>&1 &)
     (cd "$CODE/backend-php" && php "${PHPINI[@]}" -S 127.0.0.1:4300 -t public public/index.php > "$LAB/logs/api-e2e.log" 2>&1 &)
     (cd "$ROOT" && VITE_API_PROXY_TARGET=http://127.0.0.1:4300 npx vite preview --outDir "$(cygpath -m "$LAB/dist")" --port 5273 --strictPort --host localhost > "$LAB/logs/preview.log" 2>&1 &)
     wait_http http://localhost:5273/api/conferences/e2e-conf || return 1
-    (cd "$ROOT" && npx playwright test --workers=1 --reporter=list --output "$(cygpath -m "$LAB/pw/$name")" "\b$name\.spec\.ts") > "$LAB/logs/e2e-$name.log" 2>&1
+    (cd "$ROOT" && npx playwright test --workers=1 --reporter=list --output "$(cygpath -m "$LAB/pw$tag/$name")" "\b$name\.spec\.ts") > "$LAB/logs/e2e$tag-$name.log" 2>&1
     local rc=$?
     # Send whatever the tests queued to the catcher, so the messages themselves can be checked.
     (cd "$CODE/backend-php" && for i in 1 2 3 4 5 6 7 8; do EMAIL_WORKER_ENABLED=true EMAIL_WORKER_NOT_BEFORE=2020-01-01T00:00:00Z php artisan emails:work --once; done) > "$LAB/logs/worker-$name.log" 2>&1
     root_sql -N "$DB_NAME" -e "SELECT template_key,status,COUNT(*) FROM email_logs GROUP BY 1,2" > "$LAB/mail/$name.summary.txt"
-    local s; s=$(grep -E '^ +[0-9]+ (passed|failed|flaky|did not run|skipped)' "$LAB/logs/e2e-$name.log" | tr -s ' \n' ' ')
-    [ $rc = 0 ] && echo "$name" >> "$LAB/e2e-passed.txt"
-    echo "$([ $rc = 0 ] && echo PASS || echo FAIL) $name:$s emails:$(ls "$LAB/mail/$name" 2>/dev/null | wc -l)" | tee -a "$LAB/e2e-results.txt"
+    local s; s=$(grep -E '^ +[0-9]+ (passed|failed|flaky|did not run|skipped)' "$LAB/logs/e2e$tag-$name.log" | tr -s ' \n' ' ')
+    [ $rc = 0 ] && echo "$name" >> "$passed"
+    echo "$([ $rc = 0 ] && echo PASS || echo FAIL) ${E2E_BROWSERS:-chromium} $name:$s emails:$(ls "$LAB/mail/$name" 2>/dev/null | wc -l)" | tee -a "$results"
   done
   for p in 4300 5273 1027; do stop_port $p; done
 }
