@@ -33,6 +33,9 @@ const liveSession = () => root(`SET @s=UUID(), @r=UUID();
   INSERT INTO rooms (id,conference_id,name) VALUES (@r,${e2eConf},'Contract Hall');
   INSERT INTO conference_sessions (id,conference_id,room_id,title,starts_at,ends_at,status) VALUES (@s,${e2eConf},@r,'Contract session',UTC_TIMESTAMP(3),DATE_ADD(UTC_TIMESTAMP(3), INTERVAL 1 HOUR),'published');
   INSERT INTO session_chairs (session_id,user_id) VALUES (@s,${user('e2e-chair@example.com')});`)
+// The seeded e2e-conf has fixed dates (2026-12-11..14); scenarios that post as a participant need it running today.
+// Yesterday..tomorrow (UTC dates) contains "today" in every conference time zone, whatever the current date.
+const ongoingE2eConf = () => root(`UPDATE conferences SET start_date=DATE_SUB(UTC_DATE(), INTERVAL 1 DAY), end_date=DATE_ADD(UTC_DATE(), INTERVAL 1 DAY) WHERE slug='e2e-conf';`)
 const preview = ({ P }) => seed('seed-certificate-preview-contract.php', ...P)
 const readCert = ({ P }) => seed('seed-certificate-read-contract.php', ...P)
 const speaker = ({ P }) => each(P, `INSERT INTO conference_speakers (conference_id,user_id,full_name) VALUES ($CONF,${user('e2e-chair@example.com')},'E2E Chair');`)
@@ -65,7 +68,7 @@ const recipes = {
   '107-': [liveSession],
   '110-': [S('seed-audience-abstracts-contract.php')],
   '112-': [() => seed('seed-audience-certificate-progress.php', 'cert29zq')],
-  '115-': [liveSession, () => seed('seed-audience-questions-read.php')],
+  '115-': [ongoingE2eConf, liveSession, () => seed('seed-audience-questions-read.php')],
   '116-': [S('seed-audience-questions-contract.php')],
   '117-': [M('seed-archive-contract.mjs'), (c) => ['zn', 'zp'].forEach((b) => {
     const key = `conference-reports/${b}${c.M}.pdf`

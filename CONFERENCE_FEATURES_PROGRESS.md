@@ -213,3 +213,17 @@ Schema counts (information_schema; before = lab `conference_cms_php_verify` buil
 All tables InnoDB, utf8mb4 / utf8mb4_0900_ai_ci, no column with another collation.
 
 Next: commit; then Phase 15 fixture fix (contract scenario 115), database report, Redis/PITR when memory allows.
+
+## Checkpoint 2 (2026-12-16): Phase 15 compatibility fixed — 15/15 identical
+
+Cause of the 12-15 "14/15": scenario 115 step 17 expects 403; Node answered **409 `conference_ended`**
+(`server/src/middleware/conferenceEnded.ts`) because the lab seed's e2e-conf runs 2026-12-11..14. A **test fixture
+problem**, not an application difference (no business rule changed). Fix: `scripts/test-lab/contract.mjs` recipe
+`'115-'` first sets e2e-conf to yesterday..tomorrow (UTC dates, so "today" is inside in every time zone).
+
+Run (lab, migrated schema, current code): `LAB_SCHEMA_CHANGES="2026-12-15_attendance 2026-12-15_certificates
+2026-12-15_live_qa_polls 2026-12-15_feature_indexes" bash scripts/test-lab/lab.sh contract 115 116 119 121 130 132 133
+138 140 141 142 143 144 146 149` → **15/15 PASS** (115 20/20, 116 27/27, 119 22/22, 121 34/34, 130 8/8, 132 20/20,
+133 11/11, 138 11/11, 140 2/2, 141 10/10, 142 8/8, 143 6/6, 144 18/18, 146 22/22, 149 19/19). Genuine unexpected
+differences: none. Intentional new PHP functionality: new endpoints/keys only (see Phase 2–5 notes); the PDF layout
+difference (verification line) does not show in 140/143, which compare status/headers.
