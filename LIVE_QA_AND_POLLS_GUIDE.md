@@ -45,3 +45,14 @@ Opened polls are kept as a record of the session.
 
 - No e-mail is sent for questions, votes, polls or Q&A opening: everything is visible live on the page.
 - Rate limits protect the server: about 90 refreshes a minute per person, 60 votes and 20 questions per 10 minutes.
+
+## How fresh the screens are (2026-12-16)
+
+Screens refresh themselves about every 5 s (projector 4 s) while visible, pause in hidden tabs, refresh immediately
+when shown again, and slow down after network failures, up to 1 minute. Switching session never shows the previous
+session's data (fixed 2026-12-16). The server keeps the shared question list and poll totals for at most 2 s
+(Redis). A screen is therefore at most about 7 s behind. Final poll totals are exact from the first refresh after
+closing. MySQL holds every question, vote and ballot; Redis only holds short-lived copies, and without Redis
+everything still works.
+
+Unsaved poll drafts on the moderation page are protected: leaving the page asks first.

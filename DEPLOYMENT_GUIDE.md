@@ -122,3 +122,42 @@ Load test, restore test, monitoring alerts (poll `/api/health`), and a rollback 
 Back up the live copy (`backup-live.bat`), restore that database on the server (`deploy/restore.md`), copy the files,
 stop the email worker here **before** starting it there (only one place may send), then resend invitations from the
 server so their links use the public address.
+
+## 9. Conference features and the Linux server (2026-12-16; prepared, not run on Linux)
+
+The server runbook is PUBLIC_DEPLOYMENT_PLAN.md with `deploy/production/cms.sh`. New since 2026-12-11:
+
+| Task | Linux (server) | Windows (this computer, existing) |
+|---|---|---|
+| start / stop / restart | `cms.sh up` / `cms.sh stop` / `cms.sh restart [service]` | `start-scalable.bat`, `scripts\scalable.ps1 -Live …` |
+| health (exit code for cron) | `cms.sh health` | `scripts\scalable.ps1 -Live status` |
+| logs | `cms.sh logs [service]` | `docker compose … logs` |
+| backup / verify a backup | `cms.sh backup` / `cms.sh verify [dir]` | `backup-live.bat` |
+| restore onto a new server | `cms.sh migrate DIR` (once) | DISASTER_RECOVERY.md |
+| e-mail queue (read only) | `cms.sh email` | Grafana e-mail panels |
+| update / roll back the application | `cms.sh update` / `cms.sh rollback` | `scripts\scalable.ps1 -Live update / rollback` |
+| schema changes | `CMS_CHANGE_APPROVED=<id> cms.sh schema apply next` (status, precheck, verify, rollback last) | `bash scripts/db-changes.sh --container cms-live-mysql-1 conference_cms_local …` |
+| application account rights | `cms.sh grants [--apply]` (database-schema/app-privileges.txt) | `scripts\db-hardening.ps1 -Live delete-narrow / feature-grants` |
+| monitoring accounts | `cms.sh monitor-accounts` (required by compose.production.yaml) | `scripts\db-hardening.ps1 -Live monitor-account` |
+| scheduled jobs | `cms.sh schedule` → /etc/cron.d/conference-cms (backup 02:30, verify Sunday 04:00, health every 5 min, disk hourly) + logrotate | Windows Task Scheduler (existing) |
+
+Windows-only pieces that have no server role: `.bat` launchers, Task Scheduler entries, Docker Desktop and WSL,
+XAMPP (unrelated, never used by the CMS), `%LOCALAPPDATA%` backup folders (server: `/var/backups/conference-cms`
+plus encrypted off-site copies with restic). The Windows scripts stay as they are.
+
+Fixed on 2026-12-16 before any server use:
+- `cms.sh migrate` granted UPDATE and DELETE on every table, which would have undone the 2026-12-11 DELETE
+  narrowing. It now applies `cms.sh grants --apply`.
+- the server template had no restricted monitoring accounts, so the exporter and Grafana would have used the
+  application account. They are now required.
+- `cms.sh up/update` refuse a placeholder, local or IP `SITE`, because APP_URL = `https://SITE` is printed into
+  certificates.
+
+HTTPS: Caddy obtains and renews the Let's Encrypt certificate itself (ports 80 and 443 open, DNS A/AAAA record for
+SITE). Nothing to schedule; check expiry with `curl -vI https://SITE 2>&1 | grep expire`. The session cookie is HttpOnly,
+SameSite=Lax and Secure in production mode (`NODE_ENV=production` on the server), `TRUST_PROXY=1` behind Caddy, and `CLIENT_ORIGIN = APP_URL` (CORS and origin check). Camera scanning works on
+the HTTPS address. E-mail on the server: PUBLIC_DEPLOYMENT_PLAN.md §8–9 (verified sender domain with SPF, DKIM and
+DMARC, Brevo IP allow-list = the server's fixed address, delivery webhook on HTTPS); queue protections unchanged
+(daily limit; each message is claimed by one worker and a send with an uncertain outcome is never retried
+automatically, EMAIL_SYSTEM_GUIDE.md; per-action limits such as 3 ticket e-mails per hour; `EMAIL_WORKER_NOT_BEFORE`
+holds old mail after a migration).

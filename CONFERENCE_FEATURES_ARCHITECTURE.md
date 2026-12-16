@@ -147,20 +147,34 @@ lab backup/restore (`scripts/test-lab/feature-backup.sh`) and the operational-ba
 
 ## 8. Release plan (needs the owner's approval; nothing below has been done)
 
-Preconditions: ≥ 4 GB free memory; `src/index.css` present (restored 2026-12-15); the uncommitted `PRODUCTION_READINESS_PROGRESS.md` edit committed or kept by the owner.
-1. Build candidate images from `conference-features`: `docker build -t conference-cms:candidate .` and
-   `docker build --target gateway -t conference-cms-gateway:candidate .` (never retag `:local` before release).
-2. Test copy (`cms-scalable`): `powershell -File scripts\scalable.ps1 backup`; apply the four change files in order as
-   root inside its MySQL container; `scripts\db-hardening.ps1 feature-grants -Apply`; run the browser suite with the
-   candidate (`LAB_COMPOSE_EXTRA=… LAB_RUN_TAG=candidate bash scripts/test-lab/lab.sh e2e-docker`) and a manual
-   phone-camera scan; restore the UAT baseline afterwards.
-3. Live, in a quiet window (not near 13:00): `backup-live.bat` (verified, records the binary-log position); re-run
-   `feature-rehearsal.sh` on that backup; apply the four files in order as root
-   (`docker exec -i cms-live-mysql-1 sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -uroot conference_cms_local' < file`);
+Rewritten 2026-12-16 around `scripts/db-changes.sh` (DATABASE_MIGRATIONS.md). Only after every mandatory step of
+FINAL_CONFERENCE_FEATURES_TEST_PLAN.md has passed and the owner has approved the release.
+
+1. **Candidate:** fresh images from the final `conference-features` commit (`docker build -t conference-cms:candidate .`,
+   `docker build --target gateway -t conference-cms-gateway:candidate .`); record image ids and `git rev-parse HEAD`.
+   Never retag `:local` before step 6.
+2. **Test copy (cms-scalable):** `powershell -File scripts\scalable.ps1 backup`; then, one call per change:
+   `bash scripts/db-changes.sh --container <test-copy mysql> <db> apply next --backup <folder>` with
+   `CMS_CHANGE_APPROVED=<id>`, five times (tracker, attendance, certificates, live_qa_polls, feature_indexes), then
+   `adopt` and `verify`; `scripts\db-hardening.ps1 feature-grants -Apply`; browser suite on the candidate; phone scan.
+3. **Fresh live backup:** `backup-live.bat` (verified; records the binary-log position). Keep it (KEEP marker).
+4. **Isolated restore of that backup** + rehearsal of all five changes on it:
+   `bash scripts/test-lab/feature-rehearsal.sh <backup>\database.sql.gz` (network-less container).
+5. **Existing images preserved:** `docker tag conference-cms:local conference-cms:pre-features-<date>` (and gateway).
+6. **Live, in a quiet window:** `db-changes.sh --container cms-live-mysql-1 conference_cms_local precheck --backup <3>`;
+   then `apply next` × 5, each with `CMS_CHANGE_APPROVED=<id>`; `adopt` (records 12-07 and 12-08); `verify`;
    `scripts\db-hardening.ps1 -Live feature-grants -Apply`; `powershell -File scripts\scalable.ps1 -Live update`.
-4. Checks: health, 8/8 containers, 401/403 guards, worker and scheduler, a check-in on a test registration, the
-   public verify page, a poll on a test session; `APP_URL` must be the public HTTPS address before certificates are
-   issued for real (otherwise they carry the demonstration band).
+   The old application works on the new schema (additive), so the order "schema first, then application" is safe.
+7. **Post-release checks:** 8/8 containers healthy; `/api/health`; 401/403 guards; worker and scheduler logs; a
+   check-in, a poll and a public verification on synthetic test data; `db-changes.sh … status` = 7 of 7;
+   `db-hardening.ps1 -Live status` (UPDATE on 73 tables, DELETE on 24); Grafana up, `LiveFeatureServerErrors` silent;
+   the next scheduled backup succeeds and `restore` check passes.
+8. **Downtime / locking (measured in the lab and in the 12-15 rehearsal):** columns INSTANT, indexes INPLACE /
+   LOCK=NONE, each change a few seconds on the 4.5 MB operational database; each DDL waits at most 10 s for locks
+   (`lock_wait_timeout`). The application restart in step 6 is the existing rolling update (two replicas). Zero
+   downtime is **not** promised: it has not been measured on the live copy.
+9. **Stop conditions → rollback (§9):** any failed or partial change (`status` not "7 of 7"), a CHECK TABLE error,
+   health failing after the update, error-rate alert, or a wrong result in the post-release checks.
 
 ## 9. Rollback
 
@@ -175,3 +189,108 @@ Preconditions: ≥ 4 GB free memory; `src/index.css` present (restored 2026-12-1
   random tokens (old QR stays unusable); voided check-ins and replaced certificates leave the live tables but stay in
   the archive; pending questions become hidden. Lab test 2026-12-16: 14/14 PASS. Nothing is deleted silently.
 - **Last resort:** restore the pre-release backup (`DISASTER_RECOVERY.md`).
+
+
+## 10. Diagrams (2026-12-16)
+
+### Hosted production architecture (prepared, not deployed)
+
+```mermaid
+flowchart LR
+  U[Browsers and phones] -->|HTTPS 443| C[Caddy: TLS, Let's Encrypt, auto-renewal]
+  C --> G[nginx gateway: static frontend, proxy, id-free access log]
+  G --> A1[PHP-FPM app 1]
+  G --> A2[PHP-FPM app 2]
+  A1 & A2 --> M[(MySQL 8: binlog 14 days)]
+  A1 & A2 --> R[(Redis: sessions limits + LiveCache, no persistence)]
+  A1 & A2 --> S[(S3-compatible storage: certificates, uploads)]
+  W[Email worker] --> M
+  W -->|HTTPS| B[Brevo]
+  SC[Scheduler] --> M
+  P[Prometheus + exporters, Grafana: restricted accounts] -.-> M & R & G
+  K[cms.sh backup: cron 02:30] --> M & S
+  K -->|restic, encrypted| O[(Off-site backup)]
+```
+
+Only Caddy publishes ports; MySQL, Redis and storage sit on the private network.
+
+### Attendance (QR check-in)
+
+```mermaid
+sequenceDiagram
+  participant St as Staff phone
+  participant API as PHP
+  participant DB as MySQL
+  St->>API: POST /checkin {qr_token, request_id}
+  API->>DB: tx: registration FOR UPDATE (conference, confirmed, revoked?, replaced token hash?)
+  API->>DB: INSERT conference_attendance (unique per registration per local day) + audit
+  DB-->>API: committed (or duplicate = already checked in)
+  API-->>St: Checked in / Already / Revoked / Old ticket / Outside time
+  Note over API: retry with the same request_id is recognised, never counted twice
+```
+
+### Certificate verification
+
+```mermaid
+sequenceDiagram
+  participant V as Visitor
+  participant API as PHP
+  participant DB as MySQL
+  V->>API: GET /api/certificates/verify/{ID} (60 per 10 min per address)
+  API->>API: ID format check (no query for junk)
+  API->>DB: SELECT by verification_token (unique)
+  API-->>V: valid / revoked (+date, superseded) / unrecognized; no-store, noindex; no e-mail, no reason
+```
+
+### Q&A
+
+```mermaid
+sequenceDiagram
+  participant P as Participant
+  participant API as PHP
+  participant DB as MySQL
+  participant R as Redis
+  participant M as Moderator
+  P->>API: POST question (plain text, 5 per session, 15 s spacing)
+  API->>DB: INSERT status pending|visible
+  API->>R: forget questions list (after commit)
+  M->>API: approve / highlight / answer (chair or audience.moderate)
+  API->>DB: UPDATE + audit; trigger: deleted stays deleted
+  P->>API: GET live (every 5 s, fresh)
+  API->>R: shared approved list (2 s) else MySQL
+  API->>DB: own questions + own votes (never cached)
+```
+
+### Poll voting
+
+```mermaid
+sequenceDiagram
+  participant P as Participant
+  participant API as PHP
+  participant DB as MySQL
+  P->>API: PUT vote {option_ids} (confirmed registration, 60 per 10 min)
+  API->>DB: tx: poll FOR SHARE (open? same conference?) ; options belong to poll?
+  API->>DB: INSERT ballot (PK poll+user) ; INSERT votes (triggers: open, single/max, choices counter)
+  DB-->>API: committed, or duplicate ballot = already voted (409) unless vote change allowed
+  Note over API,DB: close takes the poll row FOR UPDATE, so no vote lands after closing
+```
+
+### Role-permission matrix (new modules)
+
+From `database-schema/reference/role_permissions.csv` and the route guards. Platform administrators pass every
+conference check; the admin "view as" mode is read-only for every change (kernel guard).
+
+| Action | Permission / rule | Convenor | Manager | Staff | Session chair | Attendee | Visitor |
+|---|---|:-:|:-:|:-:|:-:|:-:|:-:|
+| See own QR ticket | confirmed registration | | | | | ✓ | |
+| Scan / desk check-in | `attendance.record` | ✓ | ✓ | ✓ | | | |
+| Session check-in | `attendance.record` or `schedule.manage`, or chair of that session | ✓ | ✓ | ✓ | own session | | |
+| Session attendance settings | `schedule.manage` | ✓ | ✓ | | | | |
+| Corrections, revoke / reissue ticket | `registration.manage` | ✓ | ✓ | | | | |
+| Attendance dashboard / export | `attendance.record` / `report.view` | ✓ | ✓ | dashboard | | | |
+| Issue, revoke, correct certificates; manual exception | `certificate.manage` | ✓ | ✓ | | | | |
+| Download own certificate | recipient, after release | | | | | ✓ (own) | |
+| Verify a certificate | public, rate limited | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Ask a question, upvote, vote in polls | `audience.ask_question` + confirmed registration | | | | | ✓ | |
+| See approved questions / poll (per visibility) | `audience.view_content` | | | | | ✓ | |
+| Moderate Q&A, run polls, projector view | `audience.moderate`, or chair of that session | ✓ | ✓ | | own session | | |

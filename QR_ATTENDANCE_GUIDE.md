@@ -64,3 +64,41 @@ In the list, **Correct / ticket** on a person:
   revocation). The participant is notified in the app.
 - Every action needs a reason; it is recorded with your name in "Recent corrections" and the activity log.
   Only convenors and managers can do this; staff can scan but not correct.
+
+## What each scanner answer means (for desk staff)
+
+| Banner | Meaning | What to do |
+|---|---|---|
+| **Checked in** (green) | recorded for today (or this session) | let the person in |
+| **Already checked in** (amber) | this person was already recorded today / in this session; nothing new was stored | let them in; no action |
+| **Ticket revoked** (red) | an organiser revoked this ticket (the message gives the reason) | send the person to the registration desk |
+| **Old ticket** (amber) | a newer ticket replaced this one (lost phone, shared screenshot) | ask for the current ticket in "My ticket" |
+| **Outside check-in time** (amber) | the session's check-in window (server clock) is closed or not open yet | follow the organiser's rule; an organiser can add attendance later as a correction |
+| **Wrong conference** (red) | the ticket belongs to another conference or is not confirmed here | send to the registration desk |
+| **Not allowed** (red) | your account may not record attendance here | ask a convenor for the staff role or the session chair |
+| **Not found** (red) | the code is not a ticket (any other QR code, a typo) | try **Enter ticket code** or search by name |
+| **No connection** (red) | the answer did not arrive; **nothing was recorded** | scan again: the retry is recognised, so it never counts twice |
+| camera messages | permission refused / no camera / camera busy / not HTTPS | use **Upload QR image** or **Enter ticket code** |
+
+## Physical phone-camera test (owner; not yet done)
+
+Browsers allow the camera only in a **secure context**: an `https://` address with a trusted certificate, or
+`http://localhost`. Do **not** expose this computer's CMS through a public tunnel. Choose one:
+
+- **Android + USB (simplest, nothing exposed):** enable USB debugging, connect the phone, run
+  `adb reverse tcp:8090 tcp:8090` (the UAT test copy) and open `http://localhost:8090` in Chrome on the phone. For the
+  phone this is localhost, so the camera is allowed.
+- **Any phone on the same Wi-Fi with HTTPS:** the Caddy rehearsal (PUBLIC_DEPLOYMENT_PLAN.md) with its local
+  certificate authority. Install Caddy's root certificate on the phone, use the test copy only, and remove the
+  certificate afterwards.
+- **After the public deployment:** the real `https://` address, which needs no extra step.
+
+Checklist (UAT copy with the feature candidate, synthetic accounts only):
+1. Staff signed in on the phone → Check-in desk → **Start camera** → the browser asks for the camera → allow.
+2. Show Attendee 1's ticket on another screen: **Checked in** within about 2 s. Scan again: **Already checked in**.
+3. Printed ticket on paper (A4 and a small badge), in dim light and at an angle: still decodes.
+4. Revoke the ticket on a computer, then scan: **Ticket revoked**. Reissue, scan the old one: **Old ticket**; the new one: checked in.
+5. Deny the camera permission (browser site settings), reload: the permission message appears and **Enter ticket code** works.
+6. Switch to aeroplane mode, scan: **No connection**, nothing recorded; reconnect and scan: checked in once.
+7. Leave the scanner page while the camera is starting: the camera light goes off (fixed 2026-12-16).
+8. Record phone model, browser and result in UAT_TRACKER.xlsx (C-2, Q-2). Do not write a result before doing it.

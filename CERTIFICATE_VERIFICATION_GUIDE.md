@@ -51,3 +51,27 @@ or the revocation reason. It is not indexed by search engines and not cached. Ea
 Certificates issued before 15 December 2026 keep their number, verification ID and file; they are not regenerated or
 invalidated. They show "version 1" and have no recorded file fingerprint. On 15 December 2026 the operational
 database had no issued certificates, so nothing needed a backfill.
+
+## Public address (before real certificates)
+
+Each PDF prints the verification link `APP_URL/verify/<ID>` and its QR code **permanently** (the file is stored
+once, with its SHA-256). On a non-HTTPS, `localhost`, `.local`/`.test` or private address the PDF also carries a
+"demonstration" band. So:
+- issue real certificates only after `APP_URL` is the public HTTPS address (on the server `APP_URL = https://SITE`;
+  `cms.sh up/update` refuse a placeholder, local or IP SITE);
+- the current operational copy keeps its local `APP_URL`, and nothing changes it;
+- certificates are **not** regenerated automatically. A certificate issued on the local copy that must become public
+  is corrected (reissued) on the server, which gives a new ID and keeps the history.
+
+## PDF inspection checklist (final test stage; not yet done)
+
+For one participation, one presentation and one reviewer certificate, plus one corrected (version 2) certificate:
+1. Opens in two PDF readers (browser and Acrobat or another); A4 landscape; nothing cut off at the edges.
+2. Name (also long names and names with accents), conference name, dates, type and signatories are correct; the
+   background and logo are sharp.
+3. The verification ID is printed in full and matches the History entry; the QR code decodes (phone camera) to
+   `<APP_URL>/verify/<ID>`.
+4. On the local or UAT copy the demonstration band is present; on the HTTPS server it is absent.
+5. The corrected certificate has a new number and ID; the old ID verifies as "revoked, replaced".
+6. The SHA-256 shown in History equals `sha256sum` of the downloaded file.
+7. Printing at 100 % on A4 keeps the QR scannable.

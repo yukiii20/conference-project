@@ -57,3 +57,32 @@ test. Test names refer to `CONFERENCE_FEATURES_TEST_REPORT.md`.
 - Public verification returns only the fields listed in CONFERENCE_FEATURES_DATABASE_REPORT.md §8 (no e-mail, user id
   or revocation reason). Monitoring accounts cannot read any new table.
 - Rollback after release cannot silently delete records: the guard requires a verified archive first.
+
+## Security hardening review, 2026-12-16 (inspection; behaviour already covered by the 198 API tests)
+
+| Threat | Protection (where) | Status |
+|---|---|---|
+| SQL injection | every value bound (`?`); interpolation only of fixed fragments, PHP integer casts and placeholder lists (reviewed in all new modules) | reviewed |
+| XSS | questions, poll text and reasons stored as plain text (`ArchiveService::plainText`), rendered by React as text; CSV/Excel formula escaping | tested + reviewed |
+| CSRF | kernel origin check plus Fetch-Metadata `cross-site` refusal for every non-GET request, before any router; SameSite=Lax HttpOnly session cookie | reviewed (Kernel::dispatch) |
+| Admin view-as writes | kernel refuses every non-GET with `x-admin-view-as` | reviewed; UAT O-7 |
+| Broken access / cross-conference | composite FKs `(x, conference_id)`; every service query filters conference and session; vote: poll ∈ conference, options ∈ poll; moderator rule checks session ∈ conference | tested + reviewed |
+| Unauthorised attendance recording | `attendance.record`, `schedule.manage` or chair of that session; corrections `registration.manage` | tested |
+| QR token guessing | 48-character random token; old tokens kept only as SHA-256; scanning is staff-only (no public oracle) | reviewed |
+| Ticket replay | once-per-day / once-per-session unique keys; `request_id` idempotency; revoked/replaced tokens refused | tested |
+| Certificate enumeration | 192-bit IDs; format check before any query; 60 per 10 min per address; no-store, noindex | tested (429 after 60) |
+| Unauthorised certificate issuance | `certificate.manage`; DB triggers (no un-revoke, IDs immutable, replacement must match a revoked one) | tested + DB rules |
+| Poll manipulation / duplicate voting | ballot PK; vote PK; triggers (open only, single/max, frozen options, no reopen); poll row lock against close | tested under 250 users |
+| Hidden results | visibility applied per request after reading (cache holds totals only, never sent when hidden) | reviewed + tested |
+| Unauthorised moderation | chair of that session or `audience.moderate`; tested refusal | tested |
+| Excessive requests | live views 90/min per person, votes 60/10 min, verification 60/10 min, ticket e-mail 3/h (application limits, shared through Redis; nginx itself has no rate limit) | tested |
+| Sensitive data exposure | public verification fields listed (DATABASE report §8); metrics labels id-free (nginx map, tested); no logging in the new modules; database errors generic to clients | reviewed + map test |
+| Privilege creep | app rights = database-schema/app-privileges.txt (= db-hardening.ps1, lab); `feature-grants` adds UPDATE on 3 tables and DELETE on 3 only; `cms.sh migrate` no longer grants DELETE everywhere; monitoring never falls back to the app account on the server | fixed + checked |
+
+`feature-grants` (exact SQL it would run on the live copy; **not applied**):
+`GRANT UPDATE ON conference_cms_local.{registrations, conference_attendance, session_attendance, session_live_settings,
+certificates, session_questions, session_polls, session_poll_ballots} TO 'cms_local_app'@'%';` (the first five and
+session_questions are already held, so they are no-ops) and
+`GRANT DELETE ON conference_cms_local.{session_polls, session_poll_options, session_poll_votes} TO 'cms_local_app'@'%';`.
+After it: UPDATE on 73 of 79 tables (none on audit_logs, attendance_ticket_events, attendance_corrections,
+session_poll_options, session_poll_votes, schema_changes), DELETE on 24.

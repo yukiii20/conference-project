@@ -363,3 +363,21 @@ dump automatically: `deploy/backup.sh`, `deploy/production/cms.sh` and `scripts/
   disappearance of row lookups ("covering index").
 - Dashboard by category and the attendance export still read every participant of the conference (accepted, bounded,
   organiser-only).
+
+
+## 13. Update 2026-12-16 (evening): schema-change tracking
+
+A fifth reviewed change, `2026-12-16_schema_changes.sql` (applied after the 12-07/12-08 changes and before the
+feature changes), adds the table `schema_changes`, which records the applied changes for `scripts/db-changes.sh`
+(DATABASE_MIGRATIONS.md). Final target counts (lab, information_schema):
+
+| | tables | columns | PK | FK | UNIQUE | CHECK | indexes | triggers |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Operational today | 71 | 783 | 71 | 148 | 67 | 89 | 292 | 14 |
+| After all five changes | **79** | **862** | **79** | **164** | **71** | **103** | **318** | **24** |
+
+`current_schema.sql` was regenerated (the only difference is this table). ERD: `schema_changes` has no relationships
+(administrative metadata). The application account gets no UPDATE or DELETE on it. Lab: round trip with the
+tracker, 71 tables identical after rollback; runner test 18/18. The final verification still to run is listed in
+FINAL_CONFERENCE_FEATURES_TEST_PLAN.md: rehearsal on a live-backup copy, Linux `cms.sh schema`, the PITR drill, and
+an EXPLAIN of the moderation-history query at scale.
