@@ -44,3 +44,16 @@ test. Test names refer to `CONFERENCE_FEATURES_TEST_REPORT.md`.
 - Rate limits are per address; many addresses could still guess slowly; at 2^192 possible IDs this is not practical.
 - No independent penetration test; browser-level checks (CSP, camera behaviour on devices) not re-run (see test report).
 - Certificates issued while `APP_URL` is not public HTTPS carry a demonstration band and cannot be verified by others.
+
+## Addendum 2026-12-16
+
+- Least privilege tightened: `feature-grants` no longer grants UPDATE on `session_poll_options` (no code path updates
+  it). Verified by running the whole feature suite (198/198) with the exact proposed live rights; no privilege error.
+- New database-level rules (defence in depth): revoked certificates cannot become valid again, certificate numbers and
+  verification IDs are immutable, replacements must correct a revoked certificate of the same person/purpose,
+  deleted questions cannot be restored or moved (triggers).
+- LiveCache keys contain only conference/session/poll ids; cached values contain no tokens, e-mail addresses or voter
+  identities; result visibility is applied after reading from the cache, so hidden poll results are never sent.
+- Public verification returns only the fields listed in CONFERENCE_FEATURES_DATABASE_REPORT.md §8 (no e-mail, user id
+  or revocation reason). Monitoring accounts cannot read any new table.
+- Rollback after release cannot silently delete records: the guard requires a verified archive first.

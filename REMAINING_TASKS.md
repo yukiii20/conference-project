@@ -129,3 +129,17 @@ DELETE narrowed, monitoring accounts); UAT environment restored (baseline 202612
 **Not done: the release** — blocked by memory (PRODUCTION_READINESS_REPORT.md part F has the exact next step).
 Yours: real UAT (UAT_TEAM_HANDOVER.md), encrypted external drive (DISASTER_RECOVERY.md), Word/PDF conversion, public
 deployment, GitHub settings, retiring the old Node site.
+
+## 11. Conference features (2026-12-16): database work done; release blocked by memory
+
+Done and committed locally on `conference-features` (not pushed): indexes, query rewrites, deadlock fix, lifecycle
+triggers, data-preserving rollback, LiveCache, least-privilege grants, contract 15/15, feature API 198/198, PHPUnit
+101/101 (CONFERENCE_FEATURES_DATABASE_REPORT.md, CONFERENCE_FEATURES_PROGRESS.md).
+
+Waiting for ≥ 4 GB free memory (close Chrome, Word, Photos while testing): frontend tsc/lint/Vitest/build; candidate
+images + vulnerability scan; Redis integration test; PITR drill (`bash scripts/test-lab/feature-pitr.sh`);
+live-backup rehearsal of the final four files; browser suite (one worker, three browsers); integration check against
+`php-backend` in a separate worktree.
+
+Your tasks: phone-camera scan; approvals for the four migrations, `db-hardening.ps1 -Live feature-grants -Apply`,
+the live update, pushing the branch and merging.

@@ -289,3 +289,17 @@ Run: 2026-12-15T12:37:59.077Z
 **enumeration** (1/1)
 
 - PASS bulk guessing of verification IDs is rate limited (429 after 60 attempts)
+
+## Addendum 2026-12-16 (after the database optimisation)
+
+| Suite | Result | Notes |
+|---|---|---|
+| Feature API / security / concurrency / demo (`node scripts/test-lab/feature-api.mjs`) | **198/198** | fresh lab DB with all 4 change files; application account with **exactly** the post-`feature-grants` live rights (UPDATE 73 tables, DELETE 24); 0 privilege errors |
+| Node/PHP contract, changed modules (15 scenarios) | **15/15 identical** | scenario 115 fixed (fixture: e2e-conf's seeded end date 12-14 → 409 `conference_ended`; now runs around today) |
+| PHPUnit | **101/101** | includes LiveCacheTest (8 new tests) |
+| Migration round trip (4 files) | PASS | 71 tables identical structure + checksums after rollback |
+| Data-preserving rollback | 14/14 PASS | `scripts/test-lab/feature-rollback-test.sh` |
+| 250 concurrent users (12-15 19:22) | 7/7 checks | 0 deadlocks; latency not representative (4 × `php -S`) |
+| Query plans at 1k / 10k participants (12-15) | recorded | CONFERENCE_FEATURES_DATABASE_REPORT.md §3 |
+| Frontend tsc / ESLint / Vitest / build, candidate image, image scan, browser suite (Chromium/Firefox/WebKit), PITR drill, Redis integration, live-backup rehearsal of the final files | **not run** | free memory 0.6–1.1 GB on 12-16 (≥ 4 GB needed) |
+| Physical phone-camera scan | **not run** (needs the owner and a phone) | instructions: QR_ATTENDANCE_GUIDE.md and the 12-16 final report |

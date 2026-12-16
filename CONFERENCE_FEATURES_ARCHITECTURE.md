@@ -19,7 +19,8 @@ React frontend (`src/`). Nothing here is released or applied to the operational 
 
 ## 2. Database changes (`database-schema/changes/2026-12-15_*.sql`, each with a rollback)
 
-Order: `attendance` → `certificates` → `live_qa_polls` (rollback in reverse). All column additions are
+Order: `attendance` → `certificates` → `live_qa_polls` → `feature_indexes` (rollback in reverse; `2026-12-15_archive.sql`
+first if feature data exists). Details, counts and measurements: CONFERENCE_FEATURES_DATABASE_REPORT.md. All column additions are
 `ALGORITHM=INSTANT`; index changes `INPLACE, LOCK=NONE`; each file starts with `SET NAMES utf8mb4`.
 `database-schema/current_schema.sql` is the expected result.
 
@@ -33,15 +34,17 @@ Order: `attendance` → `certificates` → `live_qa_polls` (rollback in reverse)
 | `certificates` | + `version`, `replaces_certificate_id` (UNIQUE, FK), `revoked_by` (FK), `issuance_basis`, `eligibility_evidence` (JSON), `content_sha256`, virtual `active_flag`; UNIQUE `certificates_no_duplicates_uq` → `certificates_one_active_uq` (one *issued* certificate per conference + person + type + paper/session) | corrections by reissue; revoked rows are kept |
 | `session_questions` | `status` + 'pending'; + `is_highlighted`, `answered_at` | pre-moderation, highlight |
 | `session_polls`, `session_poll_options`, `session_poll_ballots`, `session_poll_votes` (new) | ballot PK (poll, user) = one ballot per person; vote FK (option, poll) → option of the same poll | polls |
-| 5 triggers | options frozen once opened; poll not editable after opening and never back to an earlier state; votes only while open; single choice; max choices | rules independent of application code |
+| `session_poll_ballots.choices` | number of options on the ballot, kept by vote triggers | vote rules read only locked rows (no gap-lock deadlocks) |
+| 10 triggers | options frozen once opened; poll not editable after opening and never back to an earlier state; votes only while open; single choice; max choices; `choices` counter (2); a revoked certificate never valid again, numbers/IDs immutable, a replacement corrects a revoked certificate of the same key (2); a deleted question stays deleted and never moves (1) | rules independent of application code |
+| `feature_indexes` | attendance indexes extended with `voided_at` (covering); redundant poll / ticket-event indexes merged into FK indexes | measured at 10,000 participants |
 
 **Backfill:** none. Every existing certificate already has a unique random 32-character `verification_token`
 (192 bits); existing rows get version 1, basis `eligibility`, no evidence, no file hash. No historical row changes.
 
 **Privileges** (app account: SELECT/INSERT on the database, UPDATE per table, DELETE on a narrow keep-list):
 `scripts\db-hardening.ps1 [-Live] feature-grants [-Apply]` adds UPDATE on `registrations, conference_attendance,
-session_attendance, session_live_settings, certificates, session_questions, session_polls, session_poll_options,
-session_poll_ballots` and DELETE only on `session_polls` (drafts), `session_poll_options` (draft edits),
+session_attendance, session_live_settings, certificates, session_questions, session_polls, session_poll_ballots`
+(not `session_poll_options`: never updated, removed 2026-12-16) and DELETE only on `session_polls` (drafts), `session_poll_options` (draft edits),
 `session_poll_votes` (permitted vote changes). `feature-revoke` reverses it. History tables are insert-only.
 
 ## 3. API (all under `/api/conferences/:id` unless shown; JSON; cookies + origin check as before)
@@ -127,8 +130,11 @@ this poll only → INSERT ballot + votes (triggers re-check) → totals by `GROU
 hidden and refreshed when it returns; exponential back-off after failures (capped), stops on 401/403/404.
 Intervals: audience and moderator 5 s, projector 4 s, attendance totals 30 s. Each answer is one small JSON
 document; no PHP-FPM worker is held open (no long polling, no WebSocket). Server limits: live views 90/min per
-person, votes 60/10 min per person. Redis is not used: a poll's totals are one indexed `GROUP BY` over at most a few
-hundred rows, and MySQL stays the only source. 250 people refreshing every 5 s ≈ 50 small requests per second.
+person, votes 60/10 min per person. 250 people refreshing every 5 s ≈ 50 small requests per second.
+Server side (2026-12-15 evening): `App\Support\LiveCache` keeps the values shared by everyone in Redis for a short
+time (poll totals and approved questions 2 s, attendance summary 15 s), cleared after the committing transaction;
+fail-open (no Redis = computed from MySQL), SET NX rebuild lock. MySQL stays the only record. Worst-case age of a
+live view = interval + 2 s.
 
 ## 7. Backup, restore and point-in-time recovery
 
@@ -136,21 +142,20 @@ The live backup (`scripts\scalable.ps1`, daily task) dumps the whole database wi
 whole storage volume, so the new tables, triggers and certificate PDFs are included with no change; retention is
 unchanged. The binary log (ROW, 14 days) records every table's changes; trigger effects are logged as rows. Tested:
 lab backup/restore (`scripts/test-lab/feature-backup.sh`) and the operational-backup rehearsal
-(`scripts/test-lab/feature-rehearsal.sh`) — see the test report. A point-in-time replay was not repeated for these
-tables (the lab runs without a binary log; the earlier drill covers the mechanism).
+(`scripts/test-lab/feature-rehearsal.sh`) — see the test report. A point-in-time drill for these tables is prepared
+(`scripts/test-lab/feature-pitr.sh`: throw-away mysql:8.0 container with a ROW binary log) but **not run yet** (memory).
 
 ## 8. Release plan (needs the owner's approval; nothing below has been done)
 
-Preconditions: ≥ 4 GB free memory; `src/index.css` restored (deleted in the working tree on 2026-12-14; `vite build`
-needs it); the uncommitted `PRODUCTION_READINESS_PROGRESS.md` edit committed or kept by the owner.
+Preconditions: ≥ 4 GB free memory; `src/index.css` present (restored 2026-12-15); the uncommitted `PRODUCTION_READINESS_PROGRESS.md` edit committed or kept by the owner.
 1. Build candidate images from `conference-features`: `docker build -t conference-cms:candidate .` and
    `docker build --target gateway -t conference-cms-gateway:candidate .` (never retag `:local` before release).
-2. Test copy (`cms-scalable`): `powershell -File scripts\scalable.ps1 backup`; apply the three change files in order as
+2. Test copy (`cms-scalable`): `powershell -File scripts\scalable.ps1 backup`; apply the four change files in order as
    root inside its MySQL container; `scripts\db-hardening.ps1 feature-grants -Apply`; run the browser suite with the
    candidate (`LAB_COMPOSE_EXTRA=… LAB_RUN_TAG=candidate bash scripts/test-lab/lab.sh e2e-docker`) and a manual
    phone-camera scan; restore the UAT baseline afterwards.
 3. Live, in a quiet window (not near 13:00): `backup-live.bat` (verified, records the binary-log position); re-run
-   `feature-rehearsal.sh` on that backup; apply the three files in order as root
+   `feature-rehearsal.sh` on that backup; apply the four files in order as root
    (`docker exec -i cms-live-mysql-1 sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -uroot conference_cms_local' < file`);
    `scripts\db-hardening.ps1 -Live feature-grants -Apply`; `powershell -File scripts\scalable.ps1 -Live update`.
 4. Checks: health, 8/8 containers, 401/403 guards, worker and scheduler, a check-in on a test registration, the
@@ -162,8 +167,11 @@ needs it); the uncommitted `PRODUCTION_READINESS_PROGRESS.md` edit committed or 
 - **Application only** (keeps feature data): `powershell -File scripts\scalable.ps1 -Live rollback`. The previous
   version runs on the new schema (additive), but it does not know voided attendance, revoked tickets or the new
   duplicate guard, so roll back the schema too if those features were used.
-- **Schema** (after an export of the feature tables if their data matters): `scripts\db-hardening.ps1 -Live
-  feature-revoke -Apply`, then the rollback files in reverse order. The certificates rollback stops harmlessly if a
-  revoked certificate and its reissue share a key (it lists them first); the polls rollback turns pending questions
-  into hidden ones. Both were rehearsed on a backup copy (byte-identical schema, identical data).
+- **Schema, before any feature data exists:** `scripts\db-hardening.ps1 -Live feature-revoke -Apply`, then the four
+  rollback files in reverse order (indexes → live_qa_polls → certificates → attendance); the guards pass.
+- **Schema, after users created attendance, certificates, questions or votes (data-preserving):** run
+  `2026-12-15_archive.sql` first (copies every feature row into `conference_feature_archive` with a row-count
+  manifest); each rollback's guard refuses without it or if data changed after archiving. Revoked tickets get fresh
+  random tokens (old QR stays unusable); voided check-ins and replaced certificates leave the live tables but stay in
+  the archive; pending questions become hidden. Lab test 2026-12-16: 14/14 PASS. Nothing is deleted silently.
 - **Last resort:** restore the pre-release backup (`DISASTER_RECOVERY.md`).
