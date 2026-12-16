@@ -98,7 +98,7 @@ final class RegistrationAttendanceRoutes
             'checkin_closes_minutes_after'=>Z::number()->int()->min(0)->max(1440)->optional(),
             'required_for_certificate'=>Z::boolean()->optional(),
         ]);
-        $r->put('/:id/sessions/:sessionId/attendance-settings',Guards::permission('schedule.manage'),Validate::body($sessionSettings),static fn(Req $q)=>Res::json(['settings'=>SessionLiveSettings::update($q->user->id,$q->params['id'],$q->params['sessionId'],self::present($q->bodyArray()),'session.attendance_settings',Audit::context($q))]));
+        $r->put('/:id/sessions/:sessionId/attendance-settings',Guards::permission('schedule.manage'),Validate::body($sessionSettings),static function(Req $q){$settings=SessionLiveSettings::update($q->user->id,$q->params['id'],$q->params['sessionId'],self::present($q->bodyArray()),'session.attendance_settings',Audit::context($q));AttendanceAdmin::forgetSummary($q->params['id']);return Res::json(['settings'=>$settings]);});
 
         // Ticket revocation and controlled reissue.
         $manage=Guards::permission('registration.manage');

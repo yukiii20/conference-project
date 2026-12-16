@@ -11,7 +11,7 @@ DB="${1:-conference_cms_php_verify}"
 case "$DB" in conference_cms_php_*) ;; *) echo "refusing: only conference_cms_php_* lab databases"; exit 2;; esac
 sql(){ "$MYSQL_BIN/mysql.exe" --no-defaults -uroot --skip-password -h127.0.0.1 -P3399 --default-character-set=utf8mb4 "$@" | tr -d '\r'; }
 OUT="$LAB/feature-migrations"; mkdir -p "$OUT"
-CHANGES=(2026-12-15_attendance 2026-12-15_certificates 2026-12-15_live_qa_polls)
+CHANGES=(2026-12-15_attendance 2026-12-15_certificates 2026-12-15_live_qa_polls 2026-12-15_feature_indexes)
 
 structure(){ # tables, columns, indexes, constraints and triggers, in a stable order
   sql -N "$DB" -e "

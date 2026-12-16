@@ -140,7 +140,9 @@ final class CertificateIssuanceService
         if(!in_array($type,self::AUTOMATIC,true))throw new BadRequestError('Choose a valid certificate type.');
         return Db::tx($actor,static function(Connection $conn)use($actor,$conference,$type,$templateId,$context):array{
             $template=self::template($conn,$conference,$type,$templateId);$recipients=self::eligible($conn,$conference,$type);$issued=0;$skipped=0;
-            foreach($recipients as $r){if(self::issue($conn,$actor,$conference,(string)$r['user_id'],(string)$r['full_name'],$type,$template,$r['submission_id']??null,$r['session_id']??null,$context)!==false)$issued++;else $skipped++;}
+            // Evidence for all recipients in a few grouped queries, not several queries per person.
+            $evidence=$type==='participation'?CertificateEligibility::participationEvidenceMap($conn,$conference):[];
+            foreach($recipients as $r){if(self::issue($conn,$actor,$conference,(string)$r['user_id'],(string)$r['full_name'],$type,$template,$r['submission_id']??null,$r['session_id']??null,$context,isset($evidence[$r['user_id']])?['evidence'=>$evidence[$r['user_id']]]:[])!==false)$issued++;else $skipped++;}
             return ['issued'=>$issued,'skipped'=>$skipped];
         });
     }
@@ -197,7 +199,7 @@ final class CertificateIssuanceService
     public static function reissue(string $actor,string $conference,string $id,string $reason,?string $recipientName,array $context=[]):array
     {
         return Db::tx($actor,static function(Connection $conn)use($actor,$conference,$id,$reason,$recipientName,$context):array{
-            $old=$conn->first('SELECT c.*,u.full_name AS current_name FROM certificates c JOIN users u ON u.id=c.recipient_user_id WHERE c.id=? AND c.conference_id=? LIMIT 1 FOR UPDATE',[$id,$conference]);
+            $old=$conn->first('SELECT c.recipient_user_id,c.certificate_type,c.template_id,c.submission_id,c.session_id,c.status,c.version,c.issuance_basis,c.eligibility_evidence,u.full_name AS current_name FROM certificates c JOIN users u ON u.id=c.recipient_user_id WHERE c.id=? AND c.conference_id=? LIMIT 1 FOR UPDATE',[$id,$conference]);
             if($old===null)throw new NotFoundError('This certificate does not exist.');
             if($old['status']!=='issued')throw new BadRequestError('Only a valid certificate can be reissued.');
             $conn->run("UPDATE certificates SET status='revoked',revoked_at=NOW(3),revoked_by=?,revoked_reason=? WHERE id=?",[$actor,'Replaced by a corrected certificate: '.$reason,$id]);

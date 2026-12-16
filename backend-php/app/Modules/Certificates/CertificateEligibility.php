@@ -73,6 +73,45 @@ final class CertificateEligibility
         ];
     }
 
+    /** participation()['evidence'] for every confirmed registrant of the conference, in four grouped queries. */
+    public static function participationEvidenceMap(Connection $conn, string $conferenceId): array
+    {
+        $min = $conn->first('SELECT certificate_min_sessions FROM conference_settings WHERE conference_id = ? LIMIT 1', [$conferenceId])['certificate_min_sessions'] ?? null;
+        $days = $conn->query(
+            "SELECT r.user_id, COUNT(ca.id) AS days FROM registrations r
+             LEFT JOIN conference_attendance ca ON ca.registration_id = r.id AND ca.voided_at IS NULL
+             WHERE r.conference_id = ? AND r.status = 'confirmed' GROUP BY r.user_id",
+            [$conferenceId],
+        );
+        $sessions = array_column($conn->query(
+            'SELECT user_id, COUNT(*) AS n FROM session_attendance WHERE conference_id = ? AND voided_at IS NULL GROUP BY user_id', [$conferenceId],
+        ), 'n', 'user_id');
+        $required = array_column($conn->query(
+            "SELECT l.session_id FROM session_live_settings l JOIN conference_sessions s ON s.id = l.session_id
+             WHERE l.conference_id = ? AND l.required_for_certificate = 1 AND s.status <> 'cancelled' ORDER BY s.starts_at",
+            [$conferenceId],
+        ), 'session_id');
+        $attendedRequired = [];
+        if ($required !== []) {
+            foreach ($conn->query(
+                'SELECT user_id, session_id FROM session_attendance WHERE session_id IN (' . implode(',', array_fill(0, count($required), '?')) . ') AND voided_at IS NULL',
+                $required,
+            ) as $row) {
+                $attendedRequired[$row['user_id']][$row['session_id']] = true;
+            }
+        }
+        $map = [];
+        foreach ($days as $row) {
+            $user = (string) $row['user_id'];
+            $map[$user] = [
+                'rule' => 'participation', 'confirmed' => true, 'checked_in_days' => (int) $row['days'],
+                'sessions_attended' => (int) ($sessions[$user] ?? 0), 'min_sessions' => $min === null ? null : (int) $min,
+                'required_sessions' => array_map(static fn (string $id): array => ['id' => $id, 'attended' => isset($attendedRequired[$user][$id])], $required),
+            ];
+        }
+        return $map;
+    }
+
     /** A recipient for a manual override must belong to this conference (registration or membership). */
     public static function assertBelongsToConference(Connection $conn, string $conferenceId, string $userId): array
     {

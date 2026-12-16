@@ -71,7 +71,7 @@ final class AttendanceTickets
     /** Revokes the current ticket. The token is kept so a scan says "revoked"; a reissue replaces it. */
     public static function revoke(string $actor, string $conferenceId, string $registrationId, string $reason, array $ctx): array
     {
-        return Db::tx($actor, static function (Connection $conn) use ($actor, $conferenceId, $registrationId, $reason, $ctx): array {
+        $result = Db::txRetry($actor, static function (Connection $conn) use ($actor, $conferenceId, $registrationId, $reason, $ctx): array {
             $row = self::lockRegistration($conn, $conferenceId, $registrationId);
             if ($row['ticket_revoked_at'] !== null) {
                 throw new AppError(409, 'This ticket is already revoked.', null, 'ticket_revoked');
@@ -92,6 +92,8 @@ final class AttendanceTickets
             ]);
             return ['message' => 'Ticket revoked.'];
         });
+        AttendanceAdmin::forgetSummary($conferenceId);
+        return $result;
     }
 
     /**
@@ -100,7 +102,7 @@ final class AttendanceTickets
      */
     public static function reissue(string $actor, string $conferenceId, string $registrationId, string $reason, array $ctx): array
     {
-        return Db::tx($actor, static function (Connection $conn) use ($actor, $conferenceId, $registrationId, $reason, $ctx): array {
+        $result = Db::txRetry($actor, static function (Connection $conn) use ($actor, $conferenceId, $registrationId, $reason, $ctx): array {
             $row = self::lockRegistration($conn, $conferenceId, $registrationId);
             if ($row['status'] !== 'confirmed') {
                 throw new BadRequestError('Only a confirmed registration has a ticket to reissue.');
@@ -125,6 +127,8 @@ final class AttendanceTickets
             ]);
             return ['message' => 'A new ticket was issued. Older copies no longer work.'];
         });
+        AttendanceAdmin::forgetSummary($conferenceId);
+        return $result;
     }
 
     /** Revocation / reissue history of one registration (never the tokens). */

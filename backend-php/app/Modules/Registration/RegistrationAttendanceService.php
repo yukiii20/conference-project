@@ -43,7 +43,7 @@ final class RegistrationAttendanceService
                 throw new NotFoundError('This registration does not exist.');
             }
         }
-        return Db::tx($actor, static function (Connection $conn) use ($actor, $conference, $session, $method, $registration, $context, $requestId): array {
+        return Db::txRetry($actor, static function (Connection $conn) use ($actor, $conference, $session, $method, $registration, $context, $requestId): array {
             $settings = $conn->first('SELECT session_attendance_enabled FROM conference_settings WHERE conference_id = ? LIMIT 1', [$conference]);
             $sessionRow = $conn->first(
                 'SELECT s.id, s.status, s.starts_at, s.ends_at, l.attendance_enabled, l.checkin_window_enforced,
@@ -211,7 +211,7 @@ final class RegistrationAttendanceService
     /** Daily conference check-in shared by the QR scan and the manual desk check-in. */
     public static function performCheckin(string $actor,string $conferenceId,array $registration,string $method,?string $date,array $ctx,?string $requestId=null): array
     {
-        return Db::tx($actor,static function(Connection $conn)use($actor,$conferenceId,$registration,$method,$date,$ctx,$requestId):array{
+        return Db::txRetry($actor,static function(Connection $conn)use($actor,$conferenceId,$registration,$method,$date,$ctx,$requestId):array{
             if($registration['conference_id']!==$conferenceId)throw new BadRequestError('This registration is for a different conference.');
             if($registration['status']==='cancelled')throw new BadRequestError('This registration has been cancelled.');
             if($registration['status']!=='confirmed')throw new BadRequestError('This registration is not confirmed yet.');
@@ -248,7 +248,7 @@ final class RegistrationAttendanceService
 
     public static function checkout(string $actor,string $conferenceId,string $registrationId,array $ctx): void
     {
-        Db::tx($actor,static function(Connection $conn)use($actor,$conferenceId,$registrationId,$ctx):void{
+        Db::txRetry($actor,static function(Connection $conn)use($actor,$conferenceId,$registrationId,$ctx):void{
             $timezone=$conn->first('SELECT timezone FROM conferences WHERE id=? AND deleted_at IS NULL LIMIT 1',[$conferenceId])['timezone']??null;
             if(!$timezone)throw new NotFoundError('This conference does not exist.');
             $today=Timezone::localDateKey($timezone);

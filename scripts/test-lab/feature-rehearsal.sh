@@ -13,7 +13,7 @@ export MSYS_NO_PATHCONV=1
 export PATH="$PATH:/c/Program Files/Docker/Docker/resources/bin"
 GZ=$1
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-CHANGES=(2026-12-15_attendance 2026-12-15_certificates 2026-12-15_live_qa_polls)
+CHANGES=(2026-12-15_attendance 2026-12-15_certificates 2026-12-15_live_qa_polls 2026-12-15_feature_indexes)
 C=db-feature-rehearsal; DB=conference_cms_local
 W=$(mktemp -d)
 trap 'docker rm -f $C >/dev/null 2>&1 || true; rm -rf "$W"' EXIT

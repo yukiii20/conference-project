@@ -82,6 +82,30 @@ final class Db
         }
     }
 
+    /**
+     * tx() that re-runs the whole transaction after a deadlock (1213) or a lock-wait timeout (1205), at most
+     * $attempts times with a short random pause. MySQL rolls the victim back completely, so re-running is safe
+     * ONLY for callbacks whose effects are all inside the database (no files, no e-mail, no external calls).
+     *
+     * @template T
+     * @param callable(Connection): T $fn
+     * @return T
+     */
+    public static function txRetry(?string $userId, callable $fn, int $attempts = 3): mixed
+    {
+        for ($attempt = 1; ; $attempt++) {
+            try {
+                return self::tx($userId, $fn);
+            } catch (\App\Core\DbError $e) {
+                if ($attempt >= $attempts || !in_array($e->errno, [1213, 1205], true)) {
+                    throw $e;
+                }
+                \App\Support\Log::warn(sprintf('Transaction retried after MySQL error %d (attempt %d).', $e->errno, $attempt));
+                usleep(random_int(5_000, 25_000) * $attempt);
+            }
+        }
+    }
+
     /** A fresh dedicated connection (email worker claims, jobs). */
     public static function connection(): Connection
     {

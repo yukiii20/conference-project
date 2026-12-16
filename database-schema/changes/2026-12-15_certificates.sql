@@ -36,4 +36,26 @@ ALTER TABLE certificates
   ALGORITHM=INPLACE, LOCK=NONE;
 SET SESSION foreign_key_checks = 1;
 
+-- Lifecycle rules in the database (the application already follows them; these stop any other path):
+-- a replacement corrects a REVOKED certificate of the same person, conference and purpose; a revoked certificate
+-- never becomes valid again; certificate numbers and verification IDs never change.
+DELIMITER ;;
+CREATE TRIGGER certificates_lifecycle_bi BEFORE INSERT ON certificates FOR EACH ROW BEGIN
+  IF NEW.replaces_certificate_id IS NOT NULL AND NOT EXISTS (
+       SELECT 1 FROM certificates o WHERE o.id = NEW.replaces_certificate_id AND o.status = 'revoked'
+         AND o.conference_id = NEW.conference_id AND o.recipient_user_id = NEW.recipient_user_id
+         AND o.certificate_type = NEW.certificate_type AND o.submission_id <=> NEW.submission_id AND o.session_id <=> NEW.session_id) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'A replacement must correct a revoked certificate of the same person, conference and purpose.';
+  END IF;
+END;;
+CREATE TRIGGER certificates_lifecycle_bu BEFORE UPDATE ON certificates FOR EACH ROW BEGIN
+  IF OLD.status = 'revoked' AND NEW.status <> 'revoked' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'A revoked certificate cannot become valid again; issue a corrected one.';
+  END IF;
+  IF NEW.verification_token <> OLD.verification_token OR NEW.certificate_number <> OLD.certificate_number THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Certificate numbers and verification IDs never change.';
+  END IF;
+END;;
+DELIMITER ;
+
 ANALYZE TABLE certificates;

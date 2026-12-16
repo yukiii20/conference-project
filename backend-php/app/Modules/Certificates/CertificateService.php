@@ -86,7 +86,7 @@ final class CertificateService
 
     public static function revoke(string $actor,string $conference,string $id,string $reason,array $context=[]): void
     {
-        Db::tx($actor,static function(Connection $c)use($actor,$conference,$id,$reason,$context):void{
+        Db::txRetry($actor,static function(Connection $c)use($actor,$conference,$id,$reason,$context):void{
             $row=$c->first('SELECT id,status,recipient_user_id FROM certificates WHERE id=? AND conference_id=? LIMIT 1 FOR UPDATE',[$id,$conference]);
             if(!$row)throw new NotFoundError('This certificate does not exist.');
             if($row['status']==='revoked')throw new \App\Core\BadRequestError('This certificate is already revoked.');

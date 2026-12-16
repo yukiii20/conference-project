@@ -57,7 +57,7 @@ final class SessionLiveSettings
     /** Writes the given keys (others keep their value), audited with old and new values. */
     public static function update(string $actor, string $conferenceId, string $sessionId, array $changes, string $action, array $ctx): array
     {
-        return Db::tx($actor, static function (Connection $conn) use ($actor, $conferenceId, $sessionId, $changes, $action, $ctx): array {
+        return Db::txRetry($actor, static function (Connection $conn) use ($actor, $conferenceId, $sessionId, $changes, $action, $ctx): array {
             $conn->first('SELECT id FROM conference_sessions WHERE id = ? AND conference_id = ? LIMIT 1 FOR UPDATE', [$sessionId, $conferenceId]);
             $old = self::get($conn, $conferenceId, $sessionId);
             $new = array_merge($old, array_intersect_key($changes, self::DEFAULTS));

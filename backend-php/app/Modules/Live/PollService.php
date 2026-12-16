@@ -16,6 +16,7 @@ use App\Db\Db;
 use App\Support\Audit;
 use App\Support\Crypto;
 use App\Support\Csv;
+use App\Support\LiveCache;
 
 /**
  * Session polls: draft -> open -> closed (never reopened, options frozen once opened; database triggers enforce
@@ -25,7 +26,7 @@ use App\Support\Csv;
  */
 final class PollService
 {
-    private const COLUMNS = 'p.id, p.session_id, p.question, p.allow_multiple, p.max_choices, p.allow_vote_change, p.results_visibility, p.status, p.opened_at, p.closed_at, p.created_at';
+    private const COLUMNS = 'p.id, p.conference_id, p.session_id, p.question, p.allow_multiple, p.max_choices, p.allow_vote_change, p.results_visibility, p.status, p.opened_at, p.closed_at, p.created_at';
 
     private static function load(Connection $conn, string $conferenceId, string $sessionId, string $pollId, string $lock = ''): array
     {
@@ -54,7 +55,7 @@ final class PollService
     public static function create(string $actor, string $conferenceId, string $sessionId, array $in, array $ctx): array
     {
         self::validate($in);
-        return Db::tx($actor, static function (Connection $conn) use ($actor, $conferenceId, $sessionId, $in, $ctx): array {
+        return Db::txRetry($actor, static function (Connection $conn) use ($actor, $conferenceId, $sessionId, $in, $ctx): array {
             $id = Crypto::uuid();
             $conn->run(
                 'INSERT INTO session_polls (id, conference_id, session_id, question, allow_multiple, max_choices, allow_vote_change, results_visibility, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
@@ -70,7 +71,7 @@ final class PollService
     public static function update(string $actor, string $conferenceId, string $sessionId, string $pollId, array $in, array $ctx): void
     {
         self::validate($in);
-        Db::tx($actor, static function (Connection $conn) use ($actor, $conferenceId, $sessionId, $pollId, $in, $ctx): void {
+        Db::txRetry($actor, static function (Connection $conn) use ($actor, $conferenceId, $sessionId, $pollId, $in, $ctx): void {
             $poll = self::load($conn, $conferenceId, $sessionId, $pollId, ' FOR UPDATE');
             if ($poll['status'] !== 'draft') {
                 throw new ConflictError('A poll cannot be edited after it has been opened.');
@@ -83,6 +84,7 @@ final class PollService
             self::writeOptions($conn, $pollId, $in['options']);
             Audit::insert($conn, ['actorUserId' => $actor, 'conferenceId' => $conferenceId, 'action' => 'poll.update', 'entityType' => 'session_polls', 'entityId' => $pollId, 'newValues' => ['question' => $in['question'], 'options' => count($in['options'])]] + $ctx);
         });
+        LiveCache::forget(LiveCache::pollKey($conferenceId, $pollId));
     }
 
     private static function writeOptions(Connection $conn, string $pollId, array $options): void
@@ -94,7 +96,7 @@ final class PollService
 
     public static function deleteDraft(string $actor, string $conferenceId, string $sessionId, string $pollId, array $ctx): void
     {
-        Db::tx($actor, static function (Connection $conn) use ($actor, $conferenceId, $sessionId, $pollId, $ctx): void {
+        Db::txRetry($actor, static function (Connection $conn) use ($actor, $conferenceId, $sessionId, $pollId, $ctx): void {
             $poll = self::load($conn, $conferenceId, $sessionId, $pollId, ' FOR UPDATE');
             if ($poll['status'] !== 'draft') {
                 throw new ConflictError('Opened polls are kept as a record; close it instead.');
@@ -102,12 +104,13 @@ final class PollService
             $conn->run('DELETE FROM session_polls WHERE id = ?', [$pollId]);
             Audit::insert($conn, ['actorUserId' => $actor, 'conferenceId' => $conferenceId, 'action' => 'poll.delete_draft', 'entityType' => 'session_polls', 'entityId' => $pollId, 'oldValues' => ['question' => $poll['question']]] + $ctx);
         });
+        LiveCache::forget(LiveCache::pollKey($conferenceId, $pollId));
     }
 
     /** One open poll per session at a time keeps the audience screen unambiguous. */
     public static function open(string $actor, string $conferenceId, string $sessionId, string $pollId, array $ctx): void
     {
-        Db::tx($actor, static function (Connection $conn) use ($actor, $conferenceId, $sessionId, $pollId, $ctx): void {
+        Db::txRetry($actor, static function (Connection $conn) use ($actor, $conferenceId, $sessionId, $pollId, $ctx): void {
             $session = $conn->first('SELECT status FROM conference_sessions WHERE id = ? AND conference_id = ? LIMIT 1 FOR UPDATE', [$sessionId, $conferenceId]);
             if ($session === null) {
                 throw new NotFoundError('This session does not exist.');
@@ -128,11 +131,12 @@ final class PollService
             $conn->run("UPDATE session_polls SET status = 'open', opened_at = NOW(3) WHERE id = ?", [$pollId]);
             Audit::insert($conn, ['actorUserId' => $actor, 'conferenceId' => $conferenceId, 'action' => 'poll.open', 'entityType' => 'session_polls', 'entityId' => $pollId] + $ctx);
         });
+        LiveCache::forget(LiveCache::pollKey($conferenceId, $pollId));
     }
 
     public static function close(string $actor, string $conferenceId, string $sessionId, string $pollId, array $ctx): void
     {
-        Db::tx($actor, static function (Connection $conn) use ($actor, $conferenceId, $sessionId, $pollId, $ctx): void {
+        Db::txRetry($actor, static function (Connection $conn) use ($actor, $conferenceId, $sessionId, $pollId, $ctx): void {
             $poll = self::load($conn, $conferenceId, $sessionId, $pollId, ' FOR UPDATE');
             if ($poll['status'] !== 'open') {
                 throw new ConflictError($poll['status'] === 'draft' ? 'This poll has not been opened.' : 'This poll is already closed.');
@@ -141,16 +145,19 @@ final class PollService
             $ballots = (int) ($conn->first('SELECT COUNT(*) n FROM session_poll_ballots WHERE poll_id = ?', [$pollId])['n'] ?? 0);
             Audit::insert($conn, ['actorUserId' => $actor, 'conferenceId' => $conferenceId, 'action' => 'poll.close', 'entityType' => 'session_polls', 'entityId' => $pollId, 'newValues' => ['ballots' => $ballots]] + $ctx);
         });
+        // Final results are exact from the first read after closing.
+        LiveCache::forget(LiveCache::pollKey($conferenceId, $pollId));
     }
 
     public static function setVisibility(string $actor, string $conferenceId, string $sessionId, string $pollId, string $visibility, array $ctx): void
     {
-        Db::tx($actor, static function (Connection $conn) use ($actor, $conferenceId, $sessionId, $pollId, $visibility, $ctx): void {
+        Db::txRetry($actor, static function (Connection $conn) use ($actor, $conferenceId, $sessionId, $pollId, $visibility, $ctx): void {
             $poll = self::load($conn, $conferenceId, $sessionId, $pollId, ' FOR UPDATE');
             if ($poll['results_visibility'] === $visibility) return;
             $conn->run('UPDATE session_polls SET results_visibility = ? WHERE id = ?', [$visibility, $pollId]);
             Audit::insert($conn, ['actorUserId' => $actor, 'conferenceId' => $conferenceId, 'action' => 'poll.visibility', 'entityType' => 'session_polls', 'entityId' => $pollId, 'oldValues' => ['results_visibility' => $poll['results_visibility']], 'newValues' => ['results_visibility' => $visibility]] + $ctx);
         });
+        LiveCache::forget(LiveCache::pollKey($conferenceId, $pollId));
     }
 
     /**
@@ -161,7 +168,7 @@ final class PollService
     public static function vote(string $userId, string $conferenceId, string $pollId, array $optionIds): array
     {
         $optionIds = array_values(array_unique($optionIds));
-        Db::tx($userId, static function (Connection $conn) use ($userId, $conferenceId, $pollId, $optionIds): void {
+        Db::txRetry($userId, static function (Connection $conn) use ($userId, $conferenceId, $pollId, $optionIds): void {
             $poll = $conn->first(
                 'SELECT p.id, p.status, p.allow_multiple, p.max_choices, p.allow_vote_change, s.status AS session_status
                  FROM session_polls p JOIN conference_sessions s ON s.id = p.session_id
@@ -188,26 +195,37 @@ final class PollService
             if ($valid !== count($optionIds)) {
                 throw new BadRequestError('Choose answers from this poll.');
             }
-            $ballot = $conn->first('SELECT poll_id FROM session_poll_ballots WHERE poll_id = ? AND user_id = ? LIMIT 1 FOR UPDATE', [$pollId, $userId]);
-            if ($ballot !== null) {
-                if (!$poll['allow_vote_change']) {
-                    throw new AppError(409, 'You have already voted in this poll.', null, 'already_voted');
-                }
-                $conn->run('DELETE FROM session_poll_votes WHERE poll_id = ? AND user_id = ?', [$pollId, $userId]);
-                $conn->run('UPDATE session_poll_ballots SET updated_at = NOW(3) WHERE poll_id = ? AND user_id = ?', [$pollId, $userId]);
-            } else {
-                try {
-                    $conn->run('INSERT INTO session_poll_ballots (poll_id, user_id) VALUES (?, ?)', [$pollId, $userId]);
-                } catch (DbError $e) {
-                    if ($e->errno === 1062) {
-                        throw new AppError(409, 'You have already voted in this poll.', null, 'already_voted');
-                    }
+            // No locking read of a ballot that may not exist yet (that takes a gap lock, and two neighbouring voters'
+            // gap locks deadlock on insert). The ballot's primary key decides "first vote" by itself.
+            $first = true;
+            try {
+                $conn->run('INSERT INTO session_poll_ballots (poll_id, user_id) VALUES (?, ?)', [$pollId, $userId]);
+            } catch (DbError $e) {
+                if ($e->errno !== 1062) {
                     throw $e;
                 }
+                $first = false;
             }
-            foreach ($optionIds as $optionId) {
+            if ($first) {
+                foreach ($optionIds as $optionId) {
+                    $conn->run('INSERT INTO session_poll_votes (poll_id, user_id, option_id) VALUES (?, ?, ?)', [$pollId, $userId, $optionId]);
+                }
+                return;
+            }
+            if (!$poll['allow_vote_change']) {
+                throw new AppError(409, 'You have already voted in this poll.', null, 'already_voted');
+            }
+            // A permitted change: the ballot row exists, so this lock is a plain record lock that serialises only this
+            // person's changes. Only options that differ are touched, each by its exact key (no range, no gap lock).
+            $conn->first('SELECT poll_id FROM session_poll_ballots WHERE poll_id = ? AND user_id = ? FOR UPDATE', [$pollId, $userId]);
+            $old = array_column($conn->query('SELECT option_id FROM session_poll_votes WHERE poll_id = ? AND user_id = ?', [$pollId, $userId]), 'option_id');
+            foreach (array_diff($old, $optionIds) as $optionId) {
+                $conn->run('DELETE FROM session_poll_votes WHERE poll_id = ? AND user_id = ? AND option_id = ?', [$pollId, $userId, $optionId]);
+            }
+            foreach (array_diff($optionIds, $old) as $optionId) {
                 $conn->run('INSERT INTO session_poll_votes (poll_id, user_id, option_id) VALUES (?, ?, ?)', [$pollId, $userId, $optionId]);
             }
+            $conn->run('UPDATE session_poll_ballots SET updated_at = NOW(3) WHERE poll_id = ? AND user_id = ?', [$pollId, $userId]);
         });
         return ['message' => 'Your vote has been recorded.', 'my_choices' => $optionIds];
     }
@@ -237,7 +255,8 @@ final class PollService
             'opened_at' => $poll['opened_at'] === null ? null : Json::isoDate(self::utc($poll['opened_at'])),
             'closed_at' => $poll['closed_at'] === null ? null : Json::isoDate(self::utc($poll['closed_at'])),
         ];
-        $results = self::results($conn, (string) $poll['id']);
+        // Totals are shared by everyone watching: cached for 2 s (cleared when the poll opens, closes or changes).
+        $results = LiveCache::remember(LiveCache::pollKey((string) $poll['conference_id'], (string) $poll['id']), 2000, static fn () => self::results($conn, (string) $poll['id']));
         $visible = $mode === 'moderator'
             || $poll['results_visibility'] === 'live'
             || ($poll['results_visibility'] === 'after_close' && $poll['status'] === 'closed');

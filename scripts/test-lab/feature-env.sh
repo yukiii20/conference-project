@@ -9,7 +9,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 LAB="${CMS_TEST_LAB:-$(cygpath -u "$LOCALAPPDATA")/ConferenceCMS/test-lab}"
 MYSQL_BIN="${MYSQL_BIN:-/c/Program Files/MySQL/MySQL Server 8.0/bin}"
-DB=conference_cms_php_feat; APP=cms_php_feat; PORT=${FEATURE_PORT:-4310}
+DB=${FEATURE_DB:-conference_cms_php_feat}; APP=cms_php_feat; PORT=${FEATURE_PORT:-4310}; WORKERS=${FEATURE_WORKERS:-1}
 PW="$(cat "$LAB/db-password.txt")"
 root_sql(){ "$MYSQL_BIN/mysql.exe" --no-defaults -uroot --skip-password -h127.0.0.1 -P3399 --default-character-set=utf8mb4 "$@" 2>&1 | grep -v "Using a password" || true; }
 stop_port(){ local id; for id in $(netstat -ano | awk -v p=":$1\$" '$2 ~ p && /LISTENING/{print $5}' | sort -u); do taskkill //F //T //PID "$id" >/dev/null 2>&1; done; }
@@ -20,7 +20,13 @@ db(){
     GRANT ALL PRIVILEGES ON $DB.* TO 'cms_php_verify'@'localhost';"
   root_sql "$DB" < "$LAB/verify.sql"
   root_sql "$DB" < "$ROOT/scripts/test-lab/feature-fixture.sql"
-  for c in attendance certificates live_qa_polls; do root_sql "$DB" < "$ROOT/database-schema/changes/2026-12-15_$c.sql" >/dev/null; done
+  for c in attendance certificates live_qa_polls feature_indexes; do root_sql "$DB" < "$ROOT/database-schema/changes/2026-12-15_$c.sql" >/dev/null; done
+  grants
+}
+
+# The application account gets the live account's shape of rights on $DB (and nothing elsewhere).
+grants(){
+  root_sql -e "CREATE USER IF NOT EXISTS '$APP'@'localhost' IDENTIFIED BY '$PW'; ALTER USER '$APP'@'localhost' IDENTIFIED BY '$PW';"
   # Same shape as the live application account (scripts/db-hardening.ps1): SELECT + INSERT on the database, UPDATE on
   # every table but audit_logs, DELETE only on the delete-narrow keep-list (which includes the three poll tables).
   local keep="agenda_items announcements auth_sessions auth_tokens bulk_emails committee_members committees conference_materials
@@ -39,18 +45,21 @@ db(){
 
 api(){
   bash "$ROOT/scripts/test-lab/lab.sh" sync >/dev/null
-  stop_port "$PORT"
+  local w; for ((w=0; w<WORKERS; w++)); do stop_port $((PORT+w)); done
   local code="$LAB/cms/backend-php"; mkdir -p "$LAB/storage-feat" "$LAB/logs"
   export DB_NAME=$DB DB_DATABASE=$DB DB_USER=$APP DB_USERNAME=$APP DB_PASSWORD="$PW" DB_HOST=127.0.0.1 DB_PORT=3399 DB_SSL=false
-  export NODE_ENV=development APP_ENV=testing CMS_TEST_SERVER=1 STORAGE_DRIVER=local STORAGE_DIR="$(cygpath -m "$LAB/storage-feat")" RATE_LIMIT_STORE=file TRUST_PROXY=
+  export NODE_ENV=${FEATURE_NODE_ENV:-development} APP_ENV=testing CMS_TEST_SERVER=1 STORAGE_DRIVER=local STORAGE_DIR="$(cygpath -m "$LAB/storage-feat")" RATE_LIMIT_STORE=file TRUST_PROXY=
   export EMAIL_MODE=console EMAIL_WORKER_ENABLED=false EMAIL_ALLOWED_RECIPIENTS= BREVO_API_KEY= SMTP_HOST= SMTP_USER= SMTP_PASS= MAIL_FROM=
   export SESSION_SECRET=test-lab-session-secret-0123456789abcdef0123456789 CRON_SECRET= BREVO_WEBHOOK_SECRET=
   export EMAIL_VERIFICATION_ENFORCED_FROM=2030-01-01T00:00:00Z CLIENT_ORIGIN=http://localhost:5274 CLIENT_ORIGINS= APP_URL=http://localhost:5274
   # Own temp folder: the file rate-limit store (cms-rate-limit.json) starts empty and is not shared.
   rm -rf "$LAB/tmp-feat"; mkdir -p "$LAB/tmp-feat"; export TMP="$(cygpath -w "$LAB/tmp-feat")" TEMP="$(cygpath -w "$LAB/tmp-feat")"
-  (cd "$code" && nohup php -d memory_limit=256M -S 127.0.0.1:$PORT -t public public/index.php > "$LAB/logs/api-feat.log" 2>&1 &)
-  local i; for i in $(seq 30); do [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:$PORT/api/conferences/feat-conf)" = 200 ] && { echo "API on 127.0.0.1:$PORT"; return 0; }; sleep 1; done
-  echo "API did not start"; tail -20 "$LAB/logs/api-feat.log"; return 1
+  # FEATURE_WORKERS processes on consecutive ports (a stand-in for a PHP-FPM pool; the load test spreads requests).
+  for ((w=0; w<WORKERS; w++)); do
+    (cd "$code" && nohup php -d zend_extension=opcache -d opcache.enable_cli=1 -d memory_limit=256M -S 127.0.0.1:$((PORT+w)) -t public public/index.php > "$LAB/logs/api-feat-$w.log" 2>&1 &)
+  done
+  local i; for i in $(seq 30); do [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:$((PORT+WORKERS-1))/api/conferences/feat-conf)" = 200 ] && { echo "API on 127.0.0.1:$PORT..$((PORT+WORKERS-1)) ($DB)"; return 0; }; sleep 1; done
+  echo "API did not start"; tail -20 "$LAB/logs/api-feat-0.log"; return 1
 }
 
-case "${1:-}" in db) db;; api) api;; stop) stop_port "$PORT";; *) sed -n '2,7p' "$0";; esac
+case "${1:-}" in db) db;; grants) grants;; api) api;; stop) for ((w=0; w<${FEATURE_WORKERS:-4}; w++)); do stop_port $((PORT+w)); done;; *) sed -n '2,7p' "$0";; esac

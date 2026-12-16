@@ -157,3 +157,59 @@ Exact next actions once both are resolved:
 
 Approvals still required (nothing done without them): operational migrations; privilege change; live release;
 push to GitHub; merge into `php-backend`/`main`; setting `APP_URL` to a public HTTPS address before real certificates.
+
+---
+
+# Session 2026-12-16: database optimisation and final verification (resumed)
+
+## Checkpoint recovered (2026-12-16, start of session)
+
+The 2026-12-15 session stopped at about 19:25 (+0545) **without committing or recording** its database-optimisation
+work. Last commit: 769790a. Reconstructed from file times, the lab output folder
+(`%LOCALAPPDATA%\ConferenceCMS\test-lab`) and the diff:
+
+| Work (uncommitted on 12-15, 18:38–19:25) | Evidence found | Status |
+|---|---|---|
+| `2026-12-15_feature_indexes.sql` (+rollback): attendance indexes extended with `voided_at`; old ones dropped | `feature-scale/{baseline,before,after,final}-{1k,10k}.md` (EXPLAIN ANALYZE at 10k participants) | implemented, measured |
+| Schema edits: ticket-event / session-settings / poll indexes merged into FK indexes; `session_poll_votes_tally_idx` dropped (`no-tally.sql` experiment: no slower); `session_poll_ballots.choices` counter + vote triggers without range reads (deadlock fix); `session_questions_bu`, `certificates_lifecycle_bi/bu` triggers | `load-250.json` (19:22): 7/7 checks, **0 deadlocks**, 82 row-lock waits (107 ms total) | implemented, verified under load |
+| Data-preserving rollbacks + `2026-12-15_archive.sql` (archive before rollback, guard procedure) | `archive-manifest.txt` (18:54); `feature-rollback-test.sh` written; no saved PASS output | implemented, **result unrecorded** |
+| Forward/rollback round trip with the 4th file | `feature-migrations/` 18:51: checksums of 71 tables identical, structure identical, forward repeatable | verified for the 18:51 files; **`live_qa_polls.sql` changed again at 19:09** → rerun needed |
+| Query rewrites: attendee list deferred join (252→36 ms), certificate evidence in 4 grouped queries (no N+1), `SELECT c.*` removed, audience Q&A split into shared + own | 198/198 feature API run at 19:25 (after every code edit) | verified |
+| `Db::txRetry` (1213/1205, 3 attempts) on DB-only transactions | reviewed 12-16: no file/mail/external call inside any retried callback | verified (review + load) |
+| `LiveCache` (Redis, 2 s live / 15 s dashboard, SET NX stampede lock, fail-open) + unit test + `tests/cache/redis-integration.php` | PHPUnit 12-16: **101/101** | unit-verified; Redis integration **not run** |
+| `feature-pitr.sh` (PITR drill in a throw-away container) | written 19:23, no output | **not run / unrecorded** |
+| `feature-load.mjs`, `feature-scale.mjs`, `feature-scale-data.sql` | synthetic only (checked 12-16: generated accounts `@example.com`, lab database `conference_cms_php_scale` on :3399; no operational target) | created by the 12-15 session |
+
+Environment 12-16 start: **0.64 GB free RAM** of 15.69 GB (Chrome ≈ 2 GB, Word, Photos, VS Code open; vmmemWSL 1.2 GB
+for the live CMS containers). Disk 57.9 GB free. Live CMS: 8 containers healthy on :8080 (untouched). Windows MySQL
+on :3306 untouched. Heavy work (image build, browsers, PITR container) waits for ≥ 4 GB.
+
+Next action: rerun `feature-migrations.sh` and `feature-rollback-test.sh` on the lab MySQL (small: 96 MB buffer pool).
+
+## Checkpoint 1 (2026-12-16): the 12-15 optimisation work re-verified and committed
+
+| Check (lab MySQL 8.0.46 :3399, 96 MB buffer pool) | Command | Result |
+|---|---|---|
+| Forward → rollback → forward, 4 change files, scratch DB = lab seed + feature-fixture.sql | `bash scripts/test-lab/feature-migrations.sh conference_cms_php_migr` (16.8 s) | **PASS**: structure identical, CHECKSUM identical for 71 tables, second forward identical; 166 added / 8 removed structure lines |
+| Data-preserving rollback on the 198/198 dataset | `bash scripts/test-lab/feature-rollback-test.sh` (6.3 s) | **14/14 PASS** (saved: test-lab/rollback-test-20261216.txt) |
+| PHPUnit (incl. new LiveCacheTest) | `php vendor/bin/phpunit` in backend-php | **101/101** (381 assertions) |
+| PHP syntax of every changed file | `php -l` | clean |
+
+Note: the first `feature-migrations.sh` call refused (scratch DB already migrated) after overwriting
+`feature-migrations/before.structure`; the 12-15 18:51 copies were replaced by today's PASS run.
+
+`database-schema/current_schema.sql` regenerated from the forward-migrated scratch database (`mysqldump --no-data
+--triggers --routines`, AUTO_INCREMENT stripped, definers normalised to root@localhost, header database
+`conference_cms`): the diff against the 12-15 file is exactly the uncommitted changes (merged/extended indexes,
+`session_poll_ballots.choices` + check, 5 new trigger bodies).
+
+Schema counts (information_schema; before = lab `conference_cms_php_verify` built from the pre-feature canonical schema):
+
+| | tables | columns | PK | FK | UNIQUE | CHECK | indexes | triggers |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| before | 71 | 783 | 71 | 148 | 67 | 89 | 292 | 14 |
+| after the 4 changes | 78 | 855 | 78 | 164 | 71 | 101 | 317 | 24 |
+
+All tables InnoDB, utf8mb4 / utf8mb4_0900_ai_ci, no column with another collation.
+
+Next: commit; then Phase 15 fixture fix (contract scenario 115), database report, Redis/PITR when memory allows.

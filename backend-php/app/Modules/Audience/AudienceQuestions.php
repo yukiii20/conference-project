@@ -14,6 +14,7 @@ use App\Db\Db;
 use App\Modules\Auth\AuthService;
 use App\Support\Audit;
 use App\Support\Csv;
+use App\Support\LiveCache;
 
 /**
  * Session Q&A. Questions are plain text (stored as typed, rendered as text by the client; never HTML).
@@ -108,7 +109,7 @@ final class AudienceQuestions
             throw new NotFoundError('This question does not exist.');
         }
         if ($question['status'] === $status) return;
-        Db::tx($actorUserId, static function (\App\Db\Connection $conn) use ($actorUserId, $conferenceId, $sessionId, $questionId, $status, $question, $ctx): void {
+        Db::txRetry($actorUserId, static function (\App\Db\Connection $conn) use ($actorUserId, $conferenceId, $sessionId, $questionId, $status, $question, $ctx): void {
             $conn->run(
                 'UPDATE session_questions SET status = ?, moderated_by = ?, moderated_at = NOW(3), answered_at = IF(? = \'answered\', NOW(3), answered_at) WHERE id = ?',
                 [$status, $actorUserId, $status, $questionId],
@@ -125,11 +126,12 @@ final class AudienceQuestions
                 'userAgent' => $ctx['userAgent'] ?? null,
             ]);
         });
+        LiveCache::forget(...LiveCache::questionKeys($conferenceId, $sessionId));
     }
 
     public static function highlight(string $actorUserId, string $conferenceId, string $sessionId, string $questionId, bool $on, array $ctx = []): void
     {
-        Db::tx($actorUserId, static function (\App\Db\Connection $conn) use ($actorUserId, $conferenceId, $sessionId, $questionId, $on, $ctx): void {
+        Db::txRetry($actorUserId, static function (\App\Db\Connection $conn) use ($actorUserId, $conferenceId, $sessionId, $questionId, $on, $ctx): void {
             $question = $conn->first('SELECT id, status, is_highlighted FROM session_questions WHERE id = ? AND conference_id = ? AND session_id = ? LIMIT 1 FOR UPDATE', [$questionId, $conferenceId, $sessionId]);
             if ($question === null || $question['status'] === 'deleted') {
                 throw new NotFoundError('This question does not exist.');
@@ -145,6 +147,7 @@ final class AudienceQuestions
                 'ipAddress' => $ctx['ipAddress'] ?? null, 'userAgent' => $ctx['userAgent'] ?? null,
             ]);
         });
+        LiveCache::forget(...LiveCache::questionKeys($conferenceId, $sessionId));
     }
 
     public static function setVote(string $conferenceId, string $questionId, string $userId, bool $vote): array
@@ -162,7 +165,7 @@ final class AudienceQuestions
         }
         self::assertRoomOpen($conferenceId, self::session($conferenceId, (string) $question['session_id']));
 
-        return Db::tx($userId, static function (\App\Db\Connection $conn) use ($questionId, $userId, $vote): array {
+        $result = Db::txRetry($userId, static function (\App\Db\Connection $conn) use ($questionId, $userId, $vote): array {
             $conn->first('SELECT id FROM session_questions WHERE id = ? FOR UPDATE', [$questionId]);
             if ($vote) {
                 $changed = $conn->run('INSERT IGNORE INTO session_question_votes (question_id, user_id) VALUES (?, ?)', [$questionId, $userId])->affectedRows > 0;
@@ -174,6 +177,9 @@ final class AudienceQuestions
             $count = $conn->first('SELECT vote_count FROM session_questions WHERE id = ?', [$questionId]);
             return ['vote_count' => (int) ($count['vote_count'] ?? 0)];
         });
+        // Votes clear the shared list too, so a voter never sees their own vote missing on the next refresh.
+        LiveCache::forget(...LiveCache::questionKeys($conferenceId, (string) $question['session_id']));
+        return $result;
     }
 
     /** @return array{id:string,status:string} */
@@ -190,7 +196,7 @@ final class AudienceQuestions
         }
         $status = $room['premoderation'] ? 'pending' : 'visible';
 
-        $id = (string) Db::tx($userId, static function (\App\Db\Connection $conn) use ($conferenceId, $sessionId, $userId, $input, $now, $status): string {
+        $id = (string) Db::txRetry($userId, static function (\App\Db\Connection $conn) use ($conferenceId, $sessionId, $userId, $input, $now, $status): string {
             $conn->first('SELECT id FROM users WHERE id = ? FOR UPDATE', [$userId]);
             $count = $conn->first('SELECT COUNT(*) AS n FROM session_questions WHERE session_id = ? AND user_id = ?', [$sessionId, $userId]);
             if ((int) ($count['n'] ?? 0) >= 5) {
@@ -215,6 +221,7 @@ final class AudienceQuestions
             );
             return $id;
         });
+        LiveCache::forget(...LiveCache::questionKeys($conferenceId, $sessionId));
         return ['id' => $id, 'status' => $status];
     }
 
@@ -301,45 +308,81 @@ final class AudienceQuestions
      * Questions for the live views (2026-12-15). $mode: 'audience' (approved + the viewer's own), 'moderator'
      * (everything but deleted, with the asker's name even when anonymous is chosen: moderators are told this),
      * 'display' (approved only, never any name: a projector is public).
+     * The approved list is the same for everyone in the session, so it comes from LiveCache (2 s, cleared after
+     * every question change and vote); the viewer's own questions and votes always come from MySQL.
      */
     public static function live(string $conferenceId, string $sessionId, string $userId, string $mode, string $sort): array
     {
-        $where = match ($mode) {
-            'moderator' => "q.status <> 'deleted'",
-            'display' => "q.status IN ('visible', 'answered')",
-            default => "(q.status IN ('visible', 'answered') OR (q.status IN ('hidden', 'pending') AND q.user_id = ?))",
-        };
-        $params = [$userId, $conferenceId, $sessionId];
-        if ($mode === 'audience') $params[] = $userId;
-        $ordering = $sort === 'recent' ? 'q.created_at DESC' : 'q.is_highlighted DESC, q.vote_count DESC, q.created_at ASC';
-        $rows = Db::query(
-            "SELECT q.id, q.body, q.is_anonymous, q.user_id, q.status, q.vote_count, q.is_highlighted, q.created_at, q.answered_at, u.full_name,
-                    EXISTS (SELECT 1 FROM session_question_votes v WHERE v.question_id = q.id AND v.user_id = ?) AS voted_by_me
+        $sort = $sort === 'recent' ? 'recent' : 'votes';
+        if ($mode === 'moderator') {
+            $rows = Db::query(
+                "SELECT q.id, q.body, q.is_anonymous, q.status, q.vote_count, q.is_highlighted, q.created_at, q.answered_at, u.full_name
+                 FROM session_questions q JOIN users u ON u.id = q.user_id
+                 WHERE q.conference_id = ? AND q.session_id = ? AND q.status <> 'deleted'
+                 ORDER BY " . self::ordering($sort) . ' LIMIT 300',
+                [$conferenceId, $sessionId],
+            );
+            return array_map(static fn (array $r): array => self::format($r) + ['is_anonymous' => (bool) $r['is_anonymous'], 'asked_by' => $r['full_name']], $rows);
+        }
+        $shared = LiveCache::remember(LiveCache::questionsKey($conferenceId, $sessionId, $sort), 2000, static fn (): array => array_map(
+            self::format(...),
+            Db::query(
+                "SELECT q.id, q.body, q.is_anonymous, q.status, q.vote_count, q.is_highlighted, q.created_at, q.answered_at, u.full_name
+                 FROM session_questions q JOIN users u ON u.id = q.user_id
+                 WHERE q.conference_id = ? AND q.session_id = ? AND q.status IN ('visible', 'answered')
+                 ORDER BY " . self::ordering($sort) . ' LIMIT 300',
+                [$conferenceId, $sessionId],
+            ),
+        ));
+        if ($mode === 'display') {
+            return array_map(static function (array $q): array { unset($q['author_name']); return $q; }, $shared);
+        }
+        // The viewer's own questions (index user_id, session_id) and votes (index user_id): small, never cached.
+        $own = Db::query(
+            "SELECT q.id, q.body, q.is_anonymous, q.status, q.vote_count, q.is_highlighted, q.created_at, q.answered_at, u.full_name
              FROM session_questions q JOIN users u ON u.id = q.user_id
-             WHERE q.conference_id = ? AND q.session_id = ? AND {$where}
-             ORDER BY {$ordering} LIMIT 300",
-            $params,
+             WHERE q.user_id = ? AND q.session_id = ? AND q.conference_id = ? AND q.status <> 'deleted'",
+            [$userId, $sessionId, $conferenceId],
         );
-        return array_map(static function (array $row) use ($userId, $mode): array {
-            $out = [
-                'id' => $row['id'], 'body' => $row['body'], 'status' => $row['status'], 'vote_count' => (int) $row['vote_count'],
-                'is_highlighted' => (bool) $row['is_highlighted'],
-                'created_at' => Json::isoDate(self::date($row['created_at'])),
-                'answered_at' => $row['answered_at'] === null ? null : Json::isoDate(self::date($row['answered_at'])),
-            ];
-            if ($mode === 'display') {
-                return $out;
+        $mine = array_fill_keys(array_column($own, 'id'), true);
+        $voted = array_fill_keys(array_column(Db::query(
+            'SELECT v.question_id FROM session_question_votes v JOIN session_questions q ON q.id = v.question_id WHERE v.user_id = ? AND q.session_id = ?',
+            [$userId, $sessionId],
+        ), 'question_id'), true);
+        $list = [];
+        foreach ($shared as $q) {
+            $list[] = $q + ['is_mine' => isset($mine[$q['id']]), 'voted_by_me' => isset($voted[$q['id']])];
+        }
+        $extra = false;
+        foreach ($own as $r) {
+            if (in_array($r['status'], ['hidden', 'pending'], true)) {
+                $list[] = json_decode(\App\Core\Json::encode(self::format($r)), true) + ['is_mine' => true, 'voted_by_me' => false];
+                $extra = true;
             }
-            $out['author_name'] = (bool) $row['is_anonymous'] ? null : $row['full_name'];
-            if ($mode === 'moderator') {
-                $out['is_anonymous'] = (bool) $row['is_anonymous'];
-                $out['asked_by'] = $row['full_name'];
-            } else {
-                $out['is_mine'] = (string) $row['user_id'] === $userId;
-                $out['voted_by_me'] = (bool) $row['voted_by_me'];
-            }
-            return $out;
-        }, $rows);
+        }
+        if ($extra) {
+            usort($list, $sort === 'recent'
+                ? static fn (array $a, array $b): int => strcmp($b['created_at'], $a['created_at'])
+                : static fn (array $a, array $b): int => [$b['is_highlighted'], $b['vote_count'], $a['created_at']] <=> [$a['is_highlighted'], $a['vote_count'], $b['created_at']]);
+        }
+        return $list;
+    }
+
+    private static function ordering(string $sort): string
+    {
+        return $sort === 'recent' ? 'q.created_at DESC' : 'q.is_highlighted DESC, q.vote_count DESC, q.created_at ASC';
+    }
+
+    /** One question as the live views send it (no user id; the name only when the asker did not hide it). */
+    private static function format(array $row): array
+    {
+        return [
+            'id' => $row['id'], 'body' => $row['body'], 'status' => $row['status'], 'vote_count' => (int) $row['vote_count'],
+            'is_highlighted' => (bool) $row['is_highlighted'],
+            'created_at' => Json::isoDate(self::date($row['created_at'])),
+            'answered_at' => $row['answered_at'] === null ? null : Json::isoDate(self::date($row['answered_at'])),
+            'author_name' => (bool) $row['is_anonymous'] ? null : $row['full_name'],
+        ];
     }
 
     /** Moderation history of one session: who approved, hid, answered, highlighted or deleted what. */
