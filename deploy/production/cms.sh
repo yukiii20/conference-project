@@ -15,6 +15,18 @@
 #   cms.sh update             backup, keeps the running images as :previous, builds the current code, restarts
 #   cms.sh rollback           returns to the :previous images (data is not changed by an update or a rollback)
 #   cms.sh logs [SERVICE]     the last 200 lines
+# Added 2026-12-16 (NOT yet run on a Linux server; FINAL_CONFERENCE_FEATURES_TEST_PLAN.md):
+#   cms.sh stop | restart [SERVICE]   stops (data kept) / restarts the stack or one service
+#   cms.sh health             exit 0 only if every container runs (and is healthy where it has a check) and
+#                             /api/health answers; for cron and uptime checks
+#   cms.sh email              e-mail queue: counts by status, oldest waiting, failures in 24 h, worker hold (read only)
+#   cms.sh grants [--apply]   the application account's least-privilege rights (database-schema/app-privileges.txt);
+#                             without --apply it only lists what would change
+#   cms.sh monitor-accounts   creates the restricted monitoring accounts (server status only / email-panel columns)
+#   cms.sh schema ARGS        reviewed schema changes via scripts/db-changes.sh (status | precheck | apply next |
+#                             rollback last | adopt | verify); apply/rollback need CMS_CHANGE_APPROVED=<change id> and
+#                             use the newest backup in $BACKUP_DIR (SCHEMA_BACKUP=DIR to choose another)
+#   cms.sh schedule           writes /etc/cron.d/conference-cms (daily backup, weekly restore check, health every 5 min)
 set -euo pipefail
 
 ROOT="${CMS_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"   # CMS_ROOT: only for a rehearsal on Windows
@@ -42,7 +54,7 @@ rand() { head -c 48 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c "${1:-4
 case "${1:-status}" in
   secrets)
     chmod 600 "$ENV_FILE"
-    for k in SESSION_SECRET DB_PASSWORD MYSQL_ROOT_PASSWORD REDIS_PASSWORD S3_SECRET BREVO_WEBHOOK_SECRET; do
+    for k in SESSION_SECRET DB_PASSWORD MYSQL_ROOT_PASSWORD REDIS_PASSWORD S3_SECRET BREVO_WEBHOOK_SECRET DB_MONITOR_PASSWORD DB_GRAFANA_PASSWORD; do
       if [ -z "$(val "$k")" ]; then sed -i "s|^$k=\$|$k=$(rand 40)|" "$ENV_FILE"; echo "generated $k"; else echo "kept $k"; fi
     done ;;
 
@@ -124,9 +136,11 @@ SQL
     [ "$(root_sql -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$DB'")" = 1 ] || die "the server database is not empty: migrate runs once, on a fresh server only"
     "${DC[@]}" stop https gateway app worker scheduler
     gunzip -c "$dir/database.sql.gz" | "${DC[@]}" exec -T mysql sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -uroot "$0"' "$DB" || die "database restore failed"
-    # The application account's rights exactly as on this computer: UPDATE and DELETE on every table except the
-    # append-only audit log (checked 2026-12-11 on the live copy: 70 of 71 tables).
-    root_sql -e "SELECT CONCAT('GRANT UPDATE, DELETE ON \`$DB\`.\`', table_name, '\` TO ''$DBUSER''@''%'';') FROM information_schema.tables WHERE table_schema='$DB' AND table_name <> 'audit_logs'" | root_sql
+    # The application account's rights as on this computer AFTER the 2026-12-11 hardening (DELETE only on the keep-list)
+    # and, once the 2026-12-15 changes exist, the feature grants: one definition, database-schema/app-privileges.txt.
+    # (Until 2026-12-16 this step granted UPDATE and DELETE on every table, which would have undone delete-narrow.)
+    "$0" grants --apply
+    "$0" monitor-accounts
     docker run --rm --network none -v "${PROJECT}_storage-data:/data" -v "$dir:/in:ro" --user root conference-cms:local \
       sh -c 'tar --xattrs --xattrs-include="user.*" -xzf /in/files.tar.gz -C /data && chown -R www-data:www-data /data' || die "file restore failed"
     # Old queued email (links to localhost) is never sent from the server.
@@ -144,6 +158,82 @@ SQL
     for i in conference-cms conference-cms-gateway; do docker image inspect "$i:previous" >/dev/null || die "no :previous image"; docker tag "$i:previous" "$i:local"; done
     "${DC[@]}" up -d --no-build --force-recreate --wait && "$0" status ;;
 
+  stop) "${DC[@]}" stop ;;
+  restart) "${DC[@]}" restart ${2:-}; "$0" status ;;
+
+  health)
+    bad=0
+    while IFS=$'\t' read -r name state health; do
+      case "$state/$health" in running/healthy|running/) ;; *) echo "NOT OK: $name ($state${health:+, $health})"; bad=1;; esac
+    done < <("${DC[@]}" ps -a --format '{{.Name}}\t{{.State}}\t{{.Health}}' | grep -v -- '-mail-catcher-')
+    "${CURL[@]}" -fsS --max-time 5 "$URL/api/health" >/dev/null || { echo "NOT OK: $URL/api/health"; bad=1; }
+    [ $bad = 0 ] && echo "OK: every container runs, $URL/api/health answers"; exit $bad ;;
+
+  email)
+    root_sql -e "SELECT CONCAT(status, ': ', COUNT(*)) FROM \`$DB\`.email_logs GROUP BY status ORDER BY status"
+    root_sql -e "SELECT CONCAT('oldest waiting: ', IFNULL(MIN(queued_at), '-'), ' UTC; failed in the last 24 h: ', SUM(status = 'failed' AND queued_at > UTC_TIMESTAMP() - INTERVAL 1 DAY)) FROM \`$DB\`.email_logs WHERE status IN ('queued', 'sending', 'failed')"
+    echo "EMAIL_MODE=$(val EMAIL_MODE) EMAIL_WORKER_ENABLED=$(val EMAIL_WORKER_ENABLED) EMAIL_WORKER_NOT_BEFORE=$(val EMAIL_WORKER_NOT_BEFORE) EMAIL_DAILY_LIMIT=$(val EMAIL_DAILY_LIMIT)"
+    echo "(read only: nothing is sent or re-queued here; addresses and contents are not shown)" ;;
+
+  grants)
+    P="$ROOT/database-schema/app-privileges.txt"; [ -f "$P" ] || die "$P missing"
+    noupd=" $(grep '^no-update:' "$P" | cut -d: -f2) "; del=" $(grep '^delete:' "$P" | cut -d: -f2) "
+    sqlf=(); while read -r t; do
+      have="$(root_sql -e "SELECT Table_priv FROM mysql.tables_priv WHERE Db='$DB' AND User='$DBUSER' AND Host='%' AND Table_name='$t'")"
+      want_u=1; case "$noupd" in *" $t "*) want_u=0;; esac; want_d=0; case "$del" in *" $t "*) want_d=1;; esac
+      has_u=0; case ",$have," in *,Update,*) has_u=1;; esac; has_d=0; case ",$have," in *,Delete,*) has_d=1;; esac
+      [ $want_u = 1 ] && [ $has_u = 0 ] && sqlf+=("GRANT UPDATE ON \`$DB\`.\`$t\` TO '$DBUSER'@'%';")
+      [ $want_u = 0 ] && [ $has_u = 1 ] && sqlf+=("REVOKE UPDATE ON \`$DB\`.\`$t\` FROM '$DBUSER'@'%';")
+      [ $want_d = 1 ] && [ $has_d = 0 ] && sqlf+=("GRANT DELETE ON \`$DB\`.\`$t\` TO '$DBUSER'@'%';")
+      [ $want_d = 0 ] && [ $has_d = 1 ] && sqlf+=("REVOKE DELETE ON \`$DB\`.\`$t\` FROM '$DBUSER'@'%';")
+    done < <(root_sql -e "SELECT table_name FROM information_schema.tables WHERE table_schema='$DB' AND table_type='BASE TABLE' ORDER BY 1")
+    # Database-wide rights must stay SELECT and INSERT only.
+    dbwide="$(root_sql -e "SELECT CONCAT(Update_priv, Delete_priv, Drop_priv, Alter_priv) FROM mysql.db WHERE Db='$DB' AND User='$DBUSER'")"
+    case "$dbwide" in NNNN|'') ;; *) sqlf+=("REVOKE UPDATE, DELETE, DROP, ALTER ON \`$DB\`.* FROM '$DBUSER'@'%';");; esac
+    if [ ${#sqlf[@]} = 0 ]; then echo "application account '$DBUSER': rights already exactly as database-schema/app-privileges.txt"
+    else printf '  %s\n' "${sqlf[@]}"
+      if [ "${2:-}" = --apply ]; then printf '%s\n' "${sqlf[@]}" | root_sql && echo "applied ${#sqlf[@]} change(s)"; else echo "(dry run: add --apply)"; fi; fi
+    root_sql -e "SELECT CONCAT('now: UPDATE on ', SUM(FIND_IN_SET('Update', Table_priv) > 0), ' tables, DELETE on ', SUM(FIND_IN_SET('Delete', Table_priv) > 0)) FROM mysql.tables_priv WHERE Db='$DB' AND User='$DBUSER'" ;;
+
+  monitor-accounts)
+    # The same two accounts as scripts/db-hardening.ps1 monitor-account; the passwords come from production.env
+    # (cms.sh secrets). Without them the exporter and Grafana would not start (compose.production.yaml requires them).
+    mu="$(val DB_MONITOR_USER)"; mp="$(val DB_MONITOR_PASSWORD)"; gu="$(val DB_GRAFANA_USER)"; gp="$(val DB_GRAFANA_PASSWORD)"
+    [ -n "$mu" ] && [ -n "$mp" ] && [ -n "$gu" ] && [ -n "$gp" ] || die "DB_MONITOR_USER/_PASSWORD and DB_GRAFANA_USER/_PASSWORD must be set (cms.sh secrets)"
+    root_sql -e "CREATE USER IF NOT EXISTS '$mu'@'%' IDENTIFIED BY '$mp' WITH MAX_USER_CONNECTIONS 3; GRANT PROCESS, REPLICATION CLIENT ON *.* TO '$mu'@'%';
+      CREATE USER IF NOT EXISTS '$gu'@'%' IDENTIFIED BY '$gp' WITH MAX_USER_CONNECTIONS 3;
+      GRANT SELECT (status, error_message, attempts, queued_at, sent_at) ON \`$DB\`.email_logs TO '$gu'@'%';
+      GRANT SELECT (setting_key, setting_value, updated_at) ON \`$DB\`.platform_settings TO '$gu'@'%';"
+    root_sql -e "SHOW GRANTS FOR '$mu'@'%'; SHOW GRANTS FOR '$gu'@'%'" ;;
+
+  schema)
+    shift; c="$("${DC[@]}" ps -q mysql)"; [ -n "$c" ] || die "MySQL is not running"
+    b=(); case "${1:-status}" in apply|rollback|precheck) b=(--backup "${SCHEMA_BACKUP:-$(ls -1d "$BACKUP_DIR"/[0-9]*-[0-9]* 2>/dev/null | sort | tail -n1)}");; esac
+    bash "$ROOT/scripts/db-changes.sh" --container "$c" "$DB" "${@:-status}" "${b[@]}" ;;
+
+  schedule)
+    me="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"; f=/etc/cron.d/conference-cms; hc="$(val HEALTHCHECK_URL)"
+    cat > "$f" <<CRON
+# Conference CMS (written by cms.sh schedule). Server time zone: $(date +%Z). Logs: /var/log/conference-cms-*.log
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+30 2 * * * root $me backup >> /var/log/conference-cms-backup.log 2>&1
+0 4 * * 0 root $me verify >> /var/log/conference-cms-verify.log 2>&1
+*/5 * * * * root $me health >> /var/log/conference-cms-health.log 2>&1 || { [ -n "$hc" ] && curl -fsS -m 10 "$hc/fail" >/dev/null; }
+15 * * * * root [ "\$(df --output=pcent / | tail -1 | tr -dc 0-9)" -lt 80 ] || { [ -n "$hc" ] && curl -fsS -m 10 "$hc/fail" >/dev/null; }
+CRON
+    chmod 644 "$f"
+    cat > /etc/logrotate.d/conference-cms <<'ROT'
+/var/log/conference-cms-*.log {
+  weekly
+  rotate 8
+  compress
+  missingok
+  notifempty
+}
+ROT
+    echo "written: $f and /etc/logrotate.d/conference-cms"; cat "$f" ;;
+
   logs) "${DC[@]}" logs --tail 200 --timestamps ${2:-} ;;
-  *) sed -n '2,20p' "$0"; exit 2 ;;
+  *) sed -n '2,29p' "$0"; exit 2 ;;
 esac

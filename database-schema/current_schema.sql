@@ -2058,6 +2058,27 @@ CREATE TABLE `schedule_slots` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `schema_changes`
+--
+
+DROP TABLE IF EXISTS `schema_changes`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `schema_changes` (
+  `change_id` varchar(100) NOT NULL COMMENT 'File name without .sql, e.g. 2026-12-15_attendance',
+  `file_sha256` char(64) NOT NULL COMMENT 'SHA-256 of the change file with carriage returns removed',
+  `status` enum('applying','applied','failed','rolling_back','rolled_back') NOT NULL,
+  `started_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `finished_at` datetime(3) DEFAULT NULL,
+  `applied_by` varchar(288) NOT NULL COMMENT 'MySQL account that ran it',
+  `detail` varchar(500) DEFAULT NULL COMMENT 'Error, or how an earlier change was recognised (adopted)',
+  PRIMARY KEY (`change_id`),
+  CONSTRAINT `schema_changes_id_chk` CHECK (regexp_like(`change_id`,_utf8mb4'^[0-9]{4}-[0-9]{2}-[0-9]{2}_[a-z0-9_]+$')),
+  CONSTRAINT `schema_changes_sha_chk` CHECK (regexp_like(`file_sha256`,_utf8mb4'^[0-9a-f]{64}$'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Reviewed schema changes applied to this database (scripts/db-changes.sh)';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
 -- Table structure for table `session_attendance`
 --
 
@@ -2901,4 +2922,4 @@ CREATE TABLE `users` (
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-16 20:21:28
+-- Dump completed on 2026-12-16 21:07:22

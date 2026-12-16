@@ -59,6 +59,16 @@ services:
 
   # The test copy's email catcher never runs on the server (live.yaml already gives it the test-only profile).
 
+  # Monitoring (profile "monitoring") uses only its restricted accounts on the server: compose.yaml falls back to the
+  # application account when these are unset, which is acceptable on a test copy but not here (2026-12-16).
+  mysql-exporter:
+    command: ["--mysqld.address=mysql:3306", "--mysqld.username=${DB_MONITOR_USER:?set DB_MONITOR_USER (cms.sh monitor-accounts)}", "--no-collect.slave_status"]
+    environment: { MYSQLD_EXPORTER_PASSWORD: "${DB_MONITOR_PASSWORD:?run cms.sh secrets}" }
+  grafana:
+    environment:
+      DB_USER: ${DB_GRAFANA_USER:?set DB_GRAFANA_USER (cms.sh monitor-accounts)}
+      DB_PASSWORD: ${DB_GRAFANA_PASSWORD:?run cms.sh secrets}
+
 volumes:
   caddy-data: {}
   caddy-config: {}

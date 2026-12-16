@@ -1,0 +1,8 @@
+# Rights of the application account (<db>_app), the same shape as the operational database after
+# scripts/db-hardening.ps1 delete-narrow (2026-12-11) and feature-grants (prepared 2026-12-15/16, not applied).
+# Read by deploy/production/cms.sh grants; scripts/test-lab/app-privileges-check.sh compares it with db-hardening.ps1.
+#   SELECT, INSERT: the whole database.
+#   UPDATE: every table EXCEPT the no-update list (append-only or never-updated tables).
+#   DELETE: ONLY the delete list (everything else changes by status and is never deleted by the application).
+no-update: audit_logs attendance_ticket_events attendance_corrections session_poll_options session_poll_votes schema_changes
+delete: agenda_items announcements auth_sessions auth_tokens bulk_emails committee_members committees conference_materials conference_sessions conference_speakers conference_supporters email_templates feedback_questions platform_user_roles registration_fees reviewer_tracks schedule_slots session_chairs session_question_votes submission_authors suggestions session_polls session_poll_options session_poll_votes
