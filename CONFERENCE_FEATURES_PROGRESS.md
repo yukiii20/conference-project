@@ -406,3 +406,18 @@ profile has been stopped for 13 days (not started: memory, and it needs the owne
 updated (files changed 12-19; 199 API checks in step 12; reused 12-19 evidence).
 Nothing operational changed; nothing pushed or merged; no e-mail.
 **Exact next action:** memory guard ≥ 4000 MB, then plan step 2 (`npx tsc -b`), and continue in order (step 6 done).
+
+## Checkpoint 12 (2026-12-19, later): remaining review findings resolved; development frozen
+
+Memory 2.1–2.4 GB free (light work only). Details: FINAL_ENGINEERING_REVIEW.md addendum A-1…A-6.
+- Pagination (B-2): older lists are not affected (validator caps page at 2^53−1, offsets stay int); regression test
+  `backend-php/tests/Unit/PaginationBoundsTest.php`; PHPUnit **104/104**.
+- Images: 7 pinned in compose.yaml, storage in compose.production.yaml (live keeps its reference until the approved
+  release), Trivy in CI and the plan; 8/9 tags verified = digest; `docker compose config` valid; live set unchanged.
+- AGENTS.md: PHP backend described as active; all instructions kept; paths and commands verified to exist.
+- Monitoring: stopped by design (on demand; Restart CMS stops it; 2026-12-06 13:42, clean exits). Profile `alerts`
+  (528 MB limits, no Grafana) prepared; `cms.sh monitor` (safe METRICS_LOG order) and GRAFANA_PASSWORD in `secrets`
+  fixed two new server-side gaps (A-5, A-6). Nothing started.
+- Test plan: Trivy pin, step 18b (alerts profile on the test copy), Linux `cms.sh monitor` checks, reused evidence.
+Nothing operational changed; nothing pushed or merged; no e-mail.
+**Exact next action:** memory guard ≥ 4000 MB, then FINAL_CONFERENCE_FEATURES_TEST_PLAN.md step 2 (`npx tsc -b`).

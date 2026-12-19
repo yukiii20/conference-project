@@ -24,6 +24,9 @@ leaves the computer (console / catcher modes only).
 | nginx id-free metric labels; promtool | 14/14 paths; 15 rules OK | 12-16 |
 | Read-only schema status of the operational database | 2 of 7 | 12-16 |
 | PHPUnit (after the 12-19 review fixes) | 101/101, 381 assertions | 12-19 |
+| PHPUnit with `PaginationBoundsTest` (pagination regression, 3 tests) | 104/104, 403 assertions | 12-19 (later) |
+| Pinned images: tag → digest checked on the registry; every pinned reference present locally; `docker compose config` (test copy, operational set, production, both monitoring profiles) | 8/9 tags = digest (socket proxy: digest only); 9/9 local; valid; operational set unchanged | 12-19 |
+| `bash -n` cms.sh after `monitor`; alert-list parsing (firing, pending, none) | OK | 12-19 |
 | Privilege-definition check (`app-privileges-check.sh`) | PASS | 12-19 |
 | MANIFEST checksums recomputed; target schema counts recomputed from `current_schema.sql` | 7/7 OK; 79 / 862 / 164 FK / 103 CHECK / 318 indexes / 24 triggers | 12-19 |
 | `bash -n` scripts/db-changes.sh, deploy/production/cms.sh | OK | 12-19 |
@@ -35,6 +38,10 @@ Code changed after some of that evidence (12-16 evening): `src/lib/useLivePoll.t
 Changed again by the final engineering review (12-19, FINAL_ENGINEERING_REVIEW.md §13): `AttendanceAdmin.php`
 (page cap), `src/lib/useLivePoll.ts` (one timer chain), `CheckInPanel.tsx` (latest camera start only),
 `scripts/test-lab/feature-api.mjs` (+1 case). Steps 2–5, 7 (new image), 12 (199 API checks) and 14–17 cover them.
+Then (12-19, remaining findings): `deploy/scalable/compose.yaml` (7 pinned images, profile `alerts`),
+`deploy/production/compose.production.yaml` (storage pin), `deploy/production/cms.sh` (`monitor`, GRAFANA_PASSWORD in
+`secrets`), `production.env.example`, `.github/workflows/ci.yml` (Trivy pin), `backend-php/tests/Unit/PaginationBoundsTest.php`,
+`AGENTS.md`. Steps 6 (done, 104/104), 7–8, 18b and the Linux checks cover them.
 
 ## Memory guard (before every heavy step)
 
@@ -57,7 +64,7 @@ needed (`bash scripts/test-lab/lab.sh down`).
 | 5 | Production frontend build | `npm run build` | build succeeds; `src/index.css` used; no size jump > 10 % per chunk vs. the 12-09 build | ~1.5 GB |
 | 6 | PHP regression | `cd backend-php && php vendor/bin/phpunit` | 101/101 (or more) | light |
 | 7 | Candidate images | `docker build -t conference-cms:candidate .` and `docker build --target gateway -t conference-cms-gateway:candidate .`; record `docker image inspect --format '{{.Id}}'` for both and `git rev-parse HEAD` | both build; ids recorded; `:local` untouched | ~3 GB, 10–20 min |
-| 8 | Dependency and image scans | `cd backend-php && composer audit`; `npm audit --omit=dev`; `docker run --rm -v //var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest image --severity HIGH,CRITICAL --ignore-unfixed conference-cms:candidate` (and the gateway image) | 0 advisories; 0 fixable HIGH/CRITICAL | ~1 GB, network |
+| 8 | Dependency and image scans | `cd backend-php && composer audit`; `npm audit --omit=dev`; `docker run --rm -v //var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 image --severity HIGH,CRITICAL --ignore-unfixed conference-cms:candidate` (and the gateway image) | 0 advisories; 0 fixable HIGH/CRITICAL | ~1 GB, network |
 | 9 | Redis integration (LiveCache) | `docker network create cms-lc-$$ --internal`; `docker run -d --rm --name lab-redis --network cms-lc-$$ redis:7-alpine`; `docker run --rm --network cms-lc-$$ -e REDIS_HOST=lab-redis -v "$(cygpath -w "$PWD/backend-php/tests/cache"):/var/www/html/tests/cache:ro" --entrypoint php conference-cms:candidate tests/cache/redis-integration.php up` (tests are not in the image: mounted read-only; the image has pcntl and redis), then stop `lab-redis` and run `… redis-integration.php down`; remove the network | every line PASS (miss/hit, expiry, forget, lock released, stampede: 1 of 20 computes; Redis down → computed, no error) | ~300 MB |
 | 10 | Rehearsal of the final schema changes on a copy of a live backup | newest verified live backup (do not create a new one for this): `bash scripts/test-lab/feature-rehearsal.sh "<backup>/database.sql.gz"` | existing rows unchanged (row hashes), new tables empty, schema == current_schema.sql, CHECK TABLE all OK, rollback byte-identical, re-apply identical, backup round trip identical; durations recorded | ~1 GB container, network-less |
 | 11 | Database permissions | `bash scripts/test-lab/app-privileges-check.sh`; on the test copy after step 13's migration: `powershell -File scripts\db-hardening.ps1 feature-grants -Apply` then `… status` | PASS; UPDATE 73 / DELETE 24; no privilege error in step 14 | light |
@@ -69,6 +76,7 @@ needed (`bash scripts/test-lab/lab.sh down`).
 | 16 | WebKit | `npx playwright install webkit`; `E2E_BROWSERS=webkit … lab.sh e2e` | same as 14 | ~3 GB |
 | 17 | Responsive and visual inspection | candidate on the test copy; widths 360, 768, 1280 px: My ticket, Check-in desk (3 tabs), Attendance insights, Corrections, Certificates (History, Correct), /verify (3 states), Q&A tab, moderation page, projector at 1920×1080 | colours, fonts, sidebar and navigation unchanged; no horizontal scroll; focus visible; text readable on the projector from 5 m | manual |
 | 18 | Certificate PDF inspection | CERTIFICATE_VERIFICATION_GUIDE.md "PDF inspection checklist" | all 7 points | manual |
+| 18b | Monitoring profile `alerts` on the **test copy** (never live without approval) | `docker compose -p cms-scalable … --profile alerts up -d` the way `cms.sh monitor alerts` orders it (log-exporter first, then METRICS_LOG, then the rest); `docker stats --no-stream`; Prometheus targets and rules; then remove the profile and clear METRICS_LOG | targets up, 15 rules loaded, measured memory recorded next to the 528 MB limit sum; gateway healthy throughout | ~600 MB |
 | 19 | Simulated QR scanner | `checkinMethods` spec (upload of the ticket PNG, code entry, verify-only) + `conferenceFeatures` (unknown code) in 14–16; plus the API suite's revoked/replaced/outside-window cases (already 198/198) | pass | in 14 |
 | 20 | Physical phone camera | QR_ATTENDANCE_GUIDE.md "Physical phone-camera test" (adb reverse or local-CA HTTPS; never a public tunnel) | 8 checklist points; result recorded in UAT_TRACKER.xlsx C-2 / Q-2 by the person who did it | owner + phone |
 | 21 | Full conference lifecycle regression | `main`, `portal`, `convenorPortal`, `submissions`, `registration`, `programme`, `notifications` specs in 14; contract suite: `LAB_SCHEMA_CHANGES="…" bash scripts/test-lab/lab.sh contract` (all scenarios; the 15 changed ones are already verified) | all PASS / identical (known intentional difference: certificate PDF layout) | ~2 GB, ~1 h |
@@ -80,7 +88,7 @@ Extra database check during step 10 or 13b: `EXPLAIN ANALYZE` of the moderation-
 it). Expected plan: from session questions to `audit_logs_entity_idx`, with no full scan of `audit_logs`.
 
 Linux checks (on a Linux machine or VM, rehearsal only, `CMS_REHEARSAL=1`): `cms.sh health`, `cms.sh email`,
-`cms.sh grants` (dry run, then `--apply` on the rehearsal database), `cms.sh monitor-accounts`, `cms.sh schema
+`cms.sh grants` (dry run, then `--apply` on the rehearsal database), `cms.sh monitor-accounts`, `cms.sh monitor alerts` → `monitor status` → `monitor full` → `monitor off` (gateway stays healthy at every step; `cms.sh health` OK after `off`), `cms.sh schema
 status|precheck`, `cms.sh schedule` (inspect /etc/cron.d/conference-cms). Until this runs, every new `cms.sh` command
 counts as **prepared, not verified**.
 

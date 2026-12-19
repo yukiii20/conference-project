@@ -80,3 +80,85 @@ the application account). Verified on live by SQL (6/6 panel queries, private co
 status, no database access) and end to end on the test copy (Grafana data source healthy as the restricted account;
 Prometheus targets up; 14 rules ok; RedisDown fired on an induced outage and cleared). Not started on live today
 (≈ 1 GB memory); first "Open Grafana" will use the restricted accounts.
+
+## 7. Review 2026-12-19: why it is stopped, a lighter option, production, pinned images
+
+### Why Prometheus, Grafana and the exporters are stopped on the operational copy
+
+They are **not failing**. On the operational copy monitoring is on demand by design (the header above): "Open Grafana"
+starts it, and "Restart CMS" (`restart-live.bat` = `scalable.ps1 -Live restart`) stops the `monitoring` profile and
+starts the CMS without it. The containers show exactly that: all seven started at 2026-12-06 13:42:04 UTC and stopped
+14 s later, cleanly (exit 0, or 143/137 for terminate/kill after the grace period; not OOM-killed). Monitoring has not
+been started since, because the computer usually has 1–2.5 GB of free memory, and the full profile is about 1 GB.
+Consequence: the 15 alert rules are not evaluated on the operational copy. `/api/health`, the backup check
+(`status-live.bat`) and the e-mail queue status (section 3) still cover the essentials. **Starting it on live needs the
+owner's decision** (memory). Nothing was started on 2026-12-19.
+
+### Resource-efficient option: profile `alerts` (prepared 2026-12-19)
+
+`deploy/scalable/compose.yaml` now has two monitoring profiles:
+
+| Profile | Services | Memory limits (sum) | What you get |
+|---|---|---|---|
+| `monitoring` (unchanged) | log-exporter 64, redis-exporter 48, mysql-exporter 48, docker-api 48, container-stats 64, Prometheus 256, Grafana 320 MB | 848 MB | dashboards + every alert rule |
+| `alerts` (new) | the same collectors + Prometheus, **no Grafana** | 528 MB | every alert rule evaluated (`cms.sh monitor status` lists the firing ones) |
+
+Every collector stays in `alerts`, because each one feeds at least one rule: web (ServerErrors, SlowResponses,
+LiveFeatureServerErrors), php (AppCopiesDown/Missing, PhpQueueing), mysql, redis, containers (ContainerMemoryHigh).
+Only the viewer (Grafana) is dropped. The figures are **limits, not measurements**. Actual use is measured the first
+time the profile runs (FINAL_CONFERENCE_FEATURES_TEST_PLAN.md, step 18b). The Windows script still offers only the
+full profile (`-Monitoring`). `scalable.ps1` was not changed, because the operational start and the automatic start
+at sign-in depend on it.
+
+### Enabling monitoring on the public server (prepared, not yet run on Linux)
+
+```bash
+deploy/production/cms.sh secrets            # also fills GRAFANA_PASSWORD now (an empty one left Grafana's default)
+deploy/production/cms.sh monitor-accounts   # restricted exporter / Grafana accounts (required)
+deploy/production/cms.sh monitor alerts     # collectors + Prometheus (or: monitor full = + Grafana)
+deploy/production/cms.sh monitor status     # alerts firing or pending now
+deploy/production/cms.sh monitor off        # removes the monitoring containers; history volume kept
+```
+
+`cms.sh monitor` keeps the order that the gateway needs. It starts the log exporter **before** writing `METRICS_LOG` to
+production.env, and clears `METRICS_LOG` **before** removing the exporter. nginx looks the exporter up when it starts,
+so a wrong order stops the gateway (this happened on the test copy on 2026-12-11). Before this change nothing on the
+server set `METRICS_LOG` at all: with the monitoring profile started by hand, the four web alerts would never have
+fired. `off` removes the containers rather than stopping them, so `cms.sh health` does not report stopped ones.
+Grafana listens on the server's 127.0.0.1 only. Open it through an SSH tunnel (`ssh -L 3001:127.0.0.1:3001 <server>`),
+never through a public port. No notification channel is configured (section 2). The primary alerting on the server
+stays the external uptime check and the backup heartbeat (PUBLIC_DEPLOYMENT_PLAN.md section 11).
+
+### Pinned images (2026-12-19)
+
+The eight images that used `:latest` are pinned to the exact builds already on this computer, the ones tested here.
+Each tag was checked against the registry (same digest), except where noted:
+
+| Service | Pinned reference | Version check |
+|---|---|---|
+| mail-catcher (test copy only) | `axllent/mailpit:v1.34.1@sha256:1c0beb8d…` | tag = digest |
+| log-exporter | `…/prometheus-nginxlog-exporter/exporter:v1.9.2@sha256:62987d85…` | tag = digest (build of 2021-11-26; upstream inactive) |
+| redis-exporter | `oliver006/redis_exporter:v1.99.0@sha256:2c0cdc24…` | tag = digest |
+| mysql-exporter | `prom/mysqld-exporter:v0.21.0@sha256:afad0c59…` | tag = digest |
+| docker-api | `tecnativa/docker-socket-proxy@sha256:be1ac64f…` | **no version tag** for this build (master, 2026-11-17, HAProxy 3.4.7): digest only |
+| prometheus | `prom/prometheus:v3.16.0@sha256:e0498764…` | tag = digest |
+| grafana | `grafana/grafana:13.3.2@sha256:81556409…` | tag = digest |
+| storage | `versity/versitygw:v1.11.0@sha256:8319a530…` | tag = digest; **pinned in compose.production.yaml only** (see below) |
+| CI image scan | `aquasec/trivy:0.77.0@sha256:6c905f47…` (`.github/workflows/ci.yml`) | tag = digest |
+
+The full digests are in the compose files. On 2026-12-19 the registry's `:latest` had already moved for
+docker-socket-proxy, versitygw and mailpit: an unpinned rebuild would have run untested code.
+
+**Live containers are unchanged.** The operational copy reads `deploy/scalable/compose.yaml` from the working tree, and
+a changed image reference makes `docker compose up` recreate that container. So `storage` (the only pinned service the
+operational copy runs) keeps `versity/versitygw:latest` in compose.yaml. Its pin lives in
+`deploy/production/compose.production.yaml`, which only the server reads. Verified with `docker compose config`: the
+operational service set still resolves to the images it runs now. **At the approved release**, replace storage's
+`image:` in compose.yaml with the pinned reference in the comment above it. The next `-Live start` then recreates the
+storage container from byte-identical image content (data volume kept; a few seconds without file access). The
+monitoring services are not running on live; their next start (owner's decision) recreates them from the pinned,
+identical images.
+
+Not pinned (deliberately floating within a major/minor line, for security patches): `mysql:8.0`, `redis:7-alpine`,
+`caddy:2-alpine`, and the Dockerfile bases `node:22-alpine`, `nginxinc/nginx-unprivileged:1.31-alpine`,
+`php:8.3-fpm-bookworm`. Record their digests at each release (FINAL_CONFERENCE_FEATURES_TEST_PLAN.md step 7).

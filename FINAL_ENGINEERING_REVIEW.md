@@ -67,7 +67,7 @@ FINAL_SECURITY_REPORT.md), the 368-route contract inventory and PHPUnit, plus th
 | # | Severity | Finding | Status |
 |---|---|---|---|
 | B-1 | Low | `AttendanceAdmin` (attendees, session attendance, corrections lists): `?page=99999999999999999999` made `OFFSET` the float `2.3058430092137E+20` → SQL syntax error → HTTP 500. Not injectable (always numeric), but a staff-reachable crash. | **Fixed** (page ≤ 100,000); API case added |
-| B-2 | Low (pending verification) | The same unbounded `(page-1)*n` pattern exists in older admin-only code (`ActivityLogService`, `AdminUserRoutes`, `AdminAuditLog`, `EmailLogService`, `RegistrationDirectory`, `SuggestionService`). There the value is a bound parameter. Whether MySQL rejects the float there was not tested, so nothing was changed (no speculative edits). | Open: check in the lab after release |
+| B-2 | Low (pending verification) | The same unbounded `(page-1)*n` pattern exists in older admin-only code (`ActivityLogService`, `AdminUserRoutes`, `AdminAuditLog`, `EmailLogService`, `RegistrationDirectory`, `SuggestionService`). There the value is a bound parameter. Whether MySQL rejects the float there was not tested, so nothing was changed (no speculative edits). | **Resolved, not a defect** (addendum A-1): the route validator refuses pages above 2^53−1, so the offset stays an int; regression tests added |
 | B-3 | Low | `AudienceQuestions::moderate` reads the question outside its transaction. Two moderators acting at once give a last-writer-wins status and an audit `old_values` that may be stale. Highlight, polls and tickets lock correctly. | Open (accepted) |
 | B-4 | Informational | A *retired* token from another conference is answered "replaced" (410) before the conference comparison. It reveals only that a 48-character random token once existed, and only to signed-in staff. | Accepted |
 | B-5 | Informational | Attendance summary cache (15 s): corrections clear today's key only, so another day's summary can be up to 15 s old. | Accepted |
@@ -97,7 +97,7 @@ Colours, branding, page structure and navigation were not changed.
 | S-1 | Informational | Repository-wide sweeps found no SQL built from request values (the only interpolated `ORDER BY` uses fixed strings), no shell execution, no `unserialize`/`eval` of input (the one `eval` is a fixed Redis Lua script), and no outbound HTTP except the e-mail provider and S3 driver (fixed hosts from configuration, so no SSRF surface). Storage keys reject `..`, absolute paths and backslashes. No log line contains tokens, passwords or cookies. |
 | S-2 | Informational | Secrets: tracked env templates hold placeholders only. A pattern scan of the **whole history** (Brevo, AWS, GitHub keys, private keys) found nothing. The earlier history clean-up is documented in GIT_HISTORY_AUDIT.md. |
 | S-3 | Informational | Containers: published ports are bound to 127.0.0.1/::1 only. `no-new-privileges` is set, there are internal networks, and the socket proxy is read-only. Production template: Caddy only on 80/443, other ports reset. |
-| S-4 | Low | 8 monitoring/support images in the compose files use `:latest`, so builds are not reproducible. Pin versions or digests before public deployment. |
+| S-4 | Low | 8 monitoring/support images in the compose files use `:latest`, so builds are not reproducible. Pin versions or digests before public deployment. **Resolved** (addendum A-2). |
 | S-5 | Informational | Redis outage: rate limits fall back to per-replica APCu counting (an effective limit × number of replicas), logged as an error. LiveCache falls back to MySQL. Both are by design. Plan step 9 verifies this. |
 | S-6 | — | Automated scans passing would not prove the system secure. Dependency audit and Trivy (plan step 8) have not been run in this review. |
 
@@ -120,7 +120,7 @@ was resent.** Brevo IP authorisation and the public sender domain are deployment
 
 | # | Severity | Finding |
 |---|---|---|
-| O-1 | Medium | The operational copy's monitoring profile (Prometheus, Grafana, exporters) has been **stopped for 13 days**. Alert rules (15, promtool OK) therefore do not fire on the operational CMS. The application itself is healthy (`/api/health` ok). Decision for the owner: start the profile when memory allows, or accept it until hosting. |
+| O-1 | Medium | The operational copy's monitoring profile (Prometheus, Grafana, exporters) has been **stopped for 13 days**. Alert rules (15, promtool OK) therefore do not fire on the operational CMS. The application itself is healthy (`/api/health` ok). Decision for the owner: start the profile when memory allows, or accept it until hosting. **Re-examined** (addendum A-4): stopped by design (on demand, Restart CMS stops it), not a failure; a 528 MB `alerts` profile prepared. |
 | O-2 | Informational | Existing `:candidate` images (ffac9c868e81 / ec627d28a1fa) predate all 12-15…12-19 commits and must not be reused. `:local`, `:previous` and `:pre-release-20261211` are kept for rollback. |
 | O-3 | Informational | `bash -n` OK for `scripts/db-changes.sh` and `deploy/production/cms.sh`. The new `cms.sh` commands remain **prepared, not verified** (no Linux run). WSL `Ubuntu` exists (stopped) as a possible isolated rehearsal host. |
 | O-4 | Informational | CI (`.github/workflows/ci.yml`): frontend lint/types/tests/build, Node reference, PHPUnit + PHP lint + route inventory + advisories, production image start, fixable-vulnerability scan, compose validation. It runs only after a push (not approved yet). |
@@ -248,4 +248,28 @@ database from `database-schema/current_schema.sql` (it already holds all 79 targ
 accounts, `lab.sh` tests, feature branches and pull requests. `conference-features` is local, so team members see the
 new features only after the approved push and merge. **T-1 (Low):** `AGENTS.md` still names the Node API as the active
 backend and the PHP port as incomplete. It is the owner's instruction file and was not edited. Update it when you
-decide, so new team members and agents are not misled.
+decide, so new team members and agents are not misled. **Resolved** at the owner's request (addendum A-3).
+
+## Addendum (2026-12-19, later): remaining findings resolved
+
+Requested by the owner before the final test stage. Memory 2.1–2.4 GB free throughout: light work only. No live
+container, database, grant or e-mail was touched. Nothing was pushed or merged.
+
+| # | Finding | Result |
+|---|---|---|
+| A-1 | B-2 pagination in older admin pages | **Not a defect.** All six older paged lists (activity log, admin users, admin audit log, e-mail log, registration directory, suggestions) take `page` through `Z::coerceNumber()->int()->min(1)` (or `JsNumber` plus an overflow guard). Tested: `9007199254740992` and `99999999999999999999` are refused (400), and the largest accepted page (2^53−1) gives an int offset for every page size (at most 4.5×10^17 with their page sizes of 20–50, far below `PHP_INT_MAX` 9.2×10^18), bound as an int. `AttendanceAdmin` was the only list that parsed `page` itself (fixed in bb73eff). The only other request-supplied `limit` (public announcements) accepts finite whole numbers only and caps them at 20. Regression: `backend-php/tests/Unit/PaginationBoundsTest.php` (3 tests, 22 assertions: validator bounds, int offsets for each list's real page size read by reflection, the AttendanceAdmin cap). |
+| A-2 | S-4 `:latest` images | **Pinned** to the exact local builds: 7 in `deploy/scalable/compose.yaml`, storage in `deploy/production/compose.production.yaml`, Trivy in CI and the test plan. 8 of 9 version tags were checked against the registry (same digest); the socket proxy has no version tag for its build (digest only). The registry's `:latest` had already moved for 3 of them. Live is unchanged: the operational copy's service set still resolves to the images it runs now (storage stays `:latest` in compose.yaml until the approved release; reason and step in MONITORING_AND_ALERTING.md §7). |
+| A-3 | T-1 `AGENTS.md` | Rewritten facts: PHP backend active (368/368 parity), Node `server/` as the contract reference, Docker architecture, PHP repository map, PHP equivalents for every rule (`Db::tx`, `Timezone.php`, `Routes.php`, `Kernel.php`, `RateLimit`, scheduler and worker containers, `TickRoutes.php`), `db-changes.sh`, lab and PHPUnit commands. **Every existing instruction is kept.** The migration guardrails remain in force for their test database. The rule "never push the migration branch" now reads "never push a branch without the owner's explicit approval" (php-backend was published with approval). Every path and command named was checked to exist. |
+| A-4 | O-1 monitoring stopped | **Cause:** on-demand by design. On 2026-12-06 13:42:04 all seven started and stopped 14 s later, cleanly (exit 0/143/137, not OOM): `Restart CMS` stops the profile. Not restarted since because of memory (~1 GB). **Prepared:** profile `alerts` = every collector + Prometheus, no Grafana (limit sum 528 MB instead of 848 MB; each collector feeds at least one of the 15 rules). Not started anywhere (approval and memory). |
+| A-5 | **New, Medium (fixed):** on the server nothing set `METRICS_LOG` | With monitoring started by hand, the four web alerts (ServerErrors, SlowResponses, their High variants, LiveFeatureServerErrors) would never fire. Setting it by hand without the exporter running stops the gateway. **Fix:** `cms.sh monitor alerts|full|off|status` does both steps in the safe order. `off` removes the containers so `cms.sh health` stays correct. `production.env.example` documents it. |
+| A-6 | **New, Medium (fixed):** empty Grafana admin password on the server | `production.env.example` had `GRAFANA_PASSWORD=` and `cms.sh secrets` did not fill it (Windows does), so Grafana would have kept its default admin password (loopback only, but still). **Fix:** `cms.sh secrets` fills it, and `cms.sh monitor full` refuses an empty one. |
+
+Verification (all light): PHPUnit **104/104** (403 assertions); `php -l`; `bash -n` cms.sh; the alert-list parser tested
+on firing, pending and empty answers; `wget` present in the pinned Prometheus image (`--network none`); `docker compose
+config` valid for the test copy, the operational set, production and both monitoring profiles (placeholder env file,
+deleted afterwards). Not verified: `cms.sh monitor` on Linux and the `alerts` profile running (test plan step 18b and
+the Linux checks).
+
+Open findings after this addendum: B-3 (Low, accepted), B-4…B-6 (Informational), O-1/A-4 (owner's decision: monitoring
+on the operational copy), and the verification of the whole test plan. **Development is frozen** pending the final test
+stage.

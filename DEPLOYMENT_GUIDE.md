@@ -139,6 +139,7 @@ The server runbook is PUBLIC_DEPLOYMENT_PLAN.md with `deploy/production/cms.sh`.
 | schema changes | `CMS_CHANGE_APPROVED=<id> cms.sh schema apply next` (status, precheck, verify, rollback last) | `bash scripts/db-changes.sh --container cms-live-mysql-1 conference_cms_local …` |
 | application account rights | `cms.sh grants [--apply]` (database-schema/app-privileges.txt) | `scripts\db-hardening.ps1 -Live delete-narrow / feature-grants` |
 | monitoring accounts | `cms.sh monitor-accounts` (required by compose.production.yaml) | `scripts\db-hardening.ps1 -Live monitor-account` |
+| optional monitoring (2026-12-19) | `cms.sh monitor alerts` (528 MB, no Grafana) / `monitor full` / `monitor status` / `monitor off` (MONITORING_AND_ALERTING.md §7) | "Open Grafana" (`-Live start -Monitoring`); "Restart CMS" stops it |
 | scheduled jobs | `cms.sh schedule` → /etc/cron.d/conference-cms (backup 02:30, verify Sunday 04:00, health every 5 min, disk hourly) + logrotate | Windows Task Scheduler (existing) |
 
 Windows-only pieces that have no server role: `.bat` launchers, Task Scheduler entries, Docker Desktop and WSL,
@@ -152,6 +153,12 @@ Fixed on 2026-12-16 before any server use:
   application account. They are now required.
 - `cms.sh up/update` refuse a placeholder, local or IP `SITE`, because APP_URL = `https://SITE` is printed into
   certificates.
+
+Fixed on 2026-12-19 (FINAL_ENGINEERING_REVIEW.md addendum A-5, A-6):
+- nothing on the server set `METRICS_LOG`, so with monitoring the web alerts would never fire, and setting it by hand
+  without the log exporter stops the gateway. `cms.sh monitor` now does both in the safe order.
+- `GRAFANA_PASSWORD` stayed empty on the server (Grafana's default admin password). `cms.sh secrets` fills it now.
+- monitoring images and the storage image are pinned to tested digests (`compose.production.yaml`, `compose.yaml`).
 
 HTTPS: Caddy obtains and renews the Let's Encrypt certificate itself (ports 80 and 443 open, DNS A/AAAA record for
 SITE). Nothing to schedule; check expiry with `curl -vI https://SITE 2>&1 | grep expire`. The session cookie is HttpOnly,
