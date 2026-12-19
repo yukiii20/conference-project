@@ -378,3 +378,31 @@ build, container, database, grant or e-mail action was run. Nothing operational 
 
 **Exact next action:** free memory (close Chrome windows / other apps; not VS Code, not the live CMS), rerun the guard
 in the plan's "Memory guard" section, and start at **step 2** (`npx tsc -b`) when it prints ≥ 4000.
+
+## Checkpoint 10 (2026-12-19): final engineering review in progress (FINAL_ENGINEERING_REVIEW.md)
+
+Memory 2.0–2.1 GB free: light work only (no build, browser or container work). Reviewed so far: Live (LiveRoutes,
+PollService), AudienceQuestions, AttendanceTickets, RegistrationAttendanceService, AttendanceAdmin (parts), certificate
+routes, RateLimit, Db::txRetry callbacks (database-only effects), useLivePoll, CheckInPanel camera code; security greps
+(SQL interpolation, XSS sinks, shell, SSRF, unsafe storage keys, secrets in tracked files and full history: none);
+schema counts recomputed from current_schema.sql (79/862/164 FK/103 CHECK/318 indexes/24 triggers: all equal the
+targets); MANIFEST checksums 7/7 OK; `bash -n` db-changes.sh, cms.sh OK.
+
+Fixes (uncompiled: tsc/Vitest are plan steps 2–4):
+1. AttendanceAdmin: a huge `page` made OFFSET a float (`2.3E+20`), an SQL syntax error and a 500; page capped at
+   100000 (`php -l` OK).
+2. useLivePoll: refresh() while the first request was in flight started a second timer chain (double polling for the
+   page's lifetime; reachable from moderator actions after a sort change and AttendanceInsights' refreshKey).
+3. CheckInPanel: Stop then Start while the first camera was still starting left the first camera stream running;
+   an attempt number lets only the latest start keep its camera.
+Next: PHPUnit (light), privilege-definition check (light), remaining review sweeps, FINAL_ENGINEERING_REVIEW.md.
+
+## Checkpoint 11 (2026-12-19): final engineering review complete; feature freeze
+
+FINAL_ENGINEERING_REVIEW.md written (20 sections, every finding classified). Fixes committed in bb73eff (B-1 page cap,
+F-1 camera, F-2 polling). Light tests run: PHPUnit 101/101, app-privileges-check PASS, MANIFEST 7/7, schema counts =
+targets, bash -n ×2, secret scans (tracked + full history) clean. New operational finding O-1: the live monitoring
+profile has been stopped for 13 days (not started: memory, and it needs the owner's decision). FINAL_CONFERENCE_FEATURES_TEST_PLAN.md
+updated (files changed 12-19; 199 API checks in step 12; reused 12-19 evidence).
+Nothing operational changed; nothing pushed or merged; no e-mail.
+**Exact next action:** memory guard ≥ 4000 MB, then plan step 2 (`npx tsc -b`), and continue in order (step 6 done).

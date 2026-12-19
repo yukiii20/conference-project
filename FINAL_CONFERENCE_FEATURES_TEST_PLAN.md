@@ -23,10 +23,18 @@ leaves the computer (console / catcher modes only).
 | EXPLAIN ANALYZE at 1k/10k participants | recorded (DATABASE report §3) | 12-15 |
 | nginx id-free metric labels; promtool | 14/14 paths; 15 rules OK | 12-16 |
 | Read-only schema status of the operational database | 2 of 7 | 12-16 |
+| PHPUnit (after the 12-19 review fixes) | 101/101, 381 assertions | 12-19 |
+| Privilege-definition check (`app-privileges-check.sh`) | PASS | 12-19 |
+| MANIFEST checksums recomputed; target schema counts recomputed from `current_schema.sql` | 7/7 OK; 79 / 862 / 164 FK / 103 CHECK / 318 indexes / 24 triggers | 12-19 |
+| `bash -n` scripts/db-changes.sh, deploy/production/cms.sh | OK | 12-19 |
 
 Code changed after some of that evidence (12-16 evening): `src/lib/useLivePoll.ts`, `CheckInPanel.tsx`, `QaTab.tsx`,
 `QaModeratePage.tsx`, `LiveRoutes.php` (comment only), `deploy/production/*`, `scripts/db-changes.sh`,
 `playwright.config.ts`, `e2e/conferenceFeatures.spec.ts`, `scripts/test-lab/lab.sh`. Steps 2–5 and 14–17 cover them.
+
+Changed again by the final engineering review (12-19, FINAL_ENGINEERING_REVIEW.md §13): `AttendanceAdmin.php`
+(page cap), `src/lib/useLivePoll.ts` (one timer chain), `CheckInPanel.tsx` (latest camera start only),
+`scripts/test-lab/feature-api.mjs` (+1 case). Steps 2–5, 7 (new image), 12 (199 API checks) and 14–17 cover them.
 
 ## Memory guard (before every heavy step)
 
@@ -53,7 +61,7 @@ needed (`bash scripts/test-lab/lab.sh down`).
 | 9 | Redis integration (LiveCache) | `docker network create cms-lc-$$ --internal`; `docker run -d --rm --name lab-redis --network cms-lc-$$ redis:7-alpine`; `docker run --rm --network cms-lc-$$ -e REDIS_HOST=lab-redis -v "$(cygpath -w "$PWD/backend-php/tests/cache"):/var/www/html/tests/cache:ro" --entrypoint php conference-cms:candidate tests/cache/redis-integration.php up` (tests are not in the image: mounted read-only; the image has pcntl and redis), then stop `lab-redis` and run `… redis-integration.php down`; remove the network | every line PASS (miss/hit, expiry, forget, lock released, stampede: 1 of 20 computes; Redis down → computed, no error) | ~300 MB |
 | 10 | Rehearsal of the final schema changes on a copy of a live backup | newest verified live backup (do not create a new one for this): `bash scripts/test-lab/feature-rehearsal.sh "<backup>/database.sql.gz"` | existing rows unchanged (row hashes), new tables empty, schema == current_schema.sql, CHECK TABLE all OK, rollback byte-identical, re-apply identical, backup round trip identical; durations recorded | ~1 GB container, network-less |
 | 11 | Database permissions | `bash scripts/test-lab/app-privileges-check.sh`; on the test copy after step 13's migration: `powershell -File scripts\db-hardening.ps1 feature-grants -Apply` then `… status` | PASS; UPDATE 73 / DELETE 24; no privilege error in step 14 | light |
-| 12 | Backup and restore with the new tables | first fill the lab feature database: `bash scripts/test-lab/feature-env.sh db && bash scripts/test-lab/feature-env.sh api` (do not pipe `api`), `node scripts/test-lab/feature-api.mjs` (198 expected again), `bash scripts/test-lab/feature-env.sh stop`; then `bash scripts/test-lab/feature-backup.sh` | database and certificate files restored; SHA-256 of every certificate equals `content_sha256` | ~1 GB |
+| 12 | Backup and restore with the new tables | first fill the lab feature database: `bash scripts/test-lab/feature-env.sh db && bash scripts/test-lab/feature-env.sh api` (do not pipe `api`), `node scripts/test-lab/feature-api.mjs` (**199** expected: 198 + the 12-19 huge-page case), `bash scripts/test-lab/feature-env.sh stop`; then `bash scripts/test-lab/feature-backup.sh` | database and certificate files restored; SHA-256 of every certificate equals `content_sha256` | ~1 GB |
 | 13 | Point-in-time recovery drill | `bash scripts/test-lab/feature-pitr.sh` (source: the lab database filled in step 12) | every table's checksum after restore + binlog replay equals the state just before the accident; triggers, FKs, indexes present | 600 MB container |
 | 13b | Test copy migrated with the runner | test copy (`cms-scalable`) backup, then 5 × `CMS_CHANGE_APPROVED=<id> bash scripts/db-changes.sh --container <test-copy mysql> <db> apply next --backup <folder>`, `adopt`, `verify` | each "applied … structure verified"; verify OK; durations recorded | test copy running |
 | 14 | Chromium browser suite | `LAB_SCHEMA_CHANGES="2026-12-16_schema_changes 2026-12-15_attendance 2026-12-15_certificates 2026-12-15_live_qa_polls 2026-12-15_feature_indexes" bash scripts/test-lab/lab.sh build && … lab.sh e2e` | every spec PASS incl. `conferenceFeatures`, `checkinMethods`, `unsavedChanges`, `responsive` | ~3 GB, ~1 h |
