@@ -350,3 +350,31 @@ university addenda + E53–E55 (untracked, unpublished, no Word/PDF rebuild).
 Exact next action: when ≥ 4 GB is free, start FINAL_CONFERENCE_FEATURES_TEST_PLAN.md at step 1 and record each step
 here. Blockers: memory only (0.6–1.1 GB free all day). Nothing operational was changed: no migration, no grant, no
 container change, no e-mail; read-only schema status of the live copy only.
+
+---
+
+# Session 2026-12-19: final verification stage (FINAL_CONFERENCE_FEATURES_TEST_PLAN.md)
+
+## Checkpoint 9: state recovered; step 1 (memory guard) BLOCKED
+
+**Recovered state (read-only checks).** Branch `conference-features` at 5d78b11, 26 commits ahead of `php-backend`
+(fa80de4); nothing pushed. The 2026-12-16 evening session made **11** commits, 5ee11fe … 5d78b11; checkpoint 8 listed
+only the 10 from 17c559c on. The unrecorded one is **5ee11fe** "Progress: 2026-12-16 checkpoint, branch integration
+check, exact next commands" (20:46). Working tree: only the owner's `PRODUCTION_READINESS_PROGRESS.md` (modified,
++26 lines, untouched) and `docs/university-submission/` (untracked, private, untouched). `src/index.css` is tracked,
+present, and identical to HEAD (restored 12-15), so step 5 is no longer blocked by it.
+
+**Environment (2026-12-19).** RAM 15.7 GB, free **0.24–1.34 GB** over four readings (available ≈ 1.05–1.22 GB);
+top users: WSL/Docker VM 1.3 GB, VS Code ≈ 1.9 GB, Chrome ≈ 1.6 GB, Malwarebytes, Defender. Disk C: 62 GB free.
+Operational CMS: 8 `cms-live` containers up/healthy, `/api/health` ok (database ok, storage s3), ~250 MB total container
+memory. No Supabase container is running and its ports are not listening (isolated). Port 3306 is Windows MySQL
+(not touched). WSL `Ubuntu` exists (stopped): a possible isolated Linux rehearsal target for step "Linux checks".
+Existing images: `conference-cms:candidate` ffac9c868e81 / gateway ec627d28a1fa are **7 days old and predate the
+12-15/12-16 commits**, so they must not be reused (step 7 builds fresh ones). `:local` 4f067f48b594, `:previous` /
+`:pre-release-20261211` 7602f81ef3a0 are kept.
+
+**Result:** plan step 1 **BLOCKED** (needs ≥ 4000 MB free; light steps need ≥ 1200 MB and are borderline). No test,
+build, container, database, grant or e-mail action was run. Nothing operational changed.
+
+**Exact next action:** free memory (close Chrome windows / other apps; not VS Code, not the live CMS), rerun the guard
+in the plan's "Memory guard" section, and start at **step 2** (`npx tsc -b`) when it prints ≥ 4000.
