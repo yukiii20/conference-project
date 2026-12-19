@@ -529,6 +529,9 @@ function ScanTab({ onDecoded, busy }: { onDecoded: (token: string) => void; busy
   // True from "Start camera" until it is stopped (button, decode, leaving the tab). Starting takes a moment: if it was
   // stopped meanwhile, the camera that arrives afterwards is switched off at once instead of staying on unseen.
   const activeRef = useRef(false)
+  // Number of the latest start: after Stop, Start again, the first start's camera may still arrive; only the latest
+  // start may keep its camera (an earlier one would otherwise stay on with nothing left to stop it).
+  const startRef = useRef(0)
 
   useEffect(() => {
     setCameraSupported(typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia)
@@ -545,6 +548,7 @@ function ScanTab({ onDecoded, busy }: { onDecoded: (token: string) => void; busy
     setCameraMessage(null)
     scannedRef.current = false
     activeRef.current = true
+    const attempt = ++startRef.current
     try {
       if (!readerRef.current) readerRef.current = new BrowserQRCodeReader()
       setCameraOn(true)
@@ -559,12 +563,13 @@ function ScanTab({ onDecoded, busy }: { onDecoded: (token: string) => void; busy
           }
         },
       )
-      if (!activeRef.current) {
+      if (!activeRef.current || attempt !== startRef.current) {
         controls.stop()
         return
       }
       controlsRef.current = controls
     } catch (err) {
+      if (attempt !== startRef.current) return
       activeRef.current = false
       setCameraOn(false)
       const name = err instanceof Error ? err.name : ''

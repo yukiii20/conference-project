@@ -238,6 +238,9 @@ async function attendance() {
   check('filter by session', r.status === 200 && r.json.total === 3, msg(r))
   r = await staff.get(`${base}/attendance/attendees?page_size=100000`)
   check('page size capped at 100', r.status === 200 && r.json.page_size === 100, msg(r))
+  // 2026-12-19: a huge page number made OFFSET a float (2.3E+20) → SQL error → 500. Now capped: an empty page.
+  r = await staff.get(`${base}/attendance/attendees?page=99999999999999999999`)
+  check('huge page number: empty page, not a server error', r.status === 200 && r.json.attendees.length === 0 && r.json.page === 100000, msg(r))
   r = await staff.get(`${base}/attendance/export.csv`)
   check('staff cannot export personal data (403)', r.status === 403, msg(r))
   r = await convenor.get(`${base}/attendance/export.csv`)

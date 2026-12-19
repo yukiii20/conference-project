@@ -107,6 +107,9 @@ export function useLivePoll<T>(path: string | null, { intervalMs, maxIntervalMs 
     restart.current = () => {
       if (!running && !cancelled) schedule()
     }
+    // The first request counts as a running chain: a refresh() while it is in flight (a moderator action, a sort
+    // change, a parent's refreshKey) must not start a second timer chain, which would double the polling rate.
+    running = true
     void fetchOnce().then(schedule)
     document.addEventListener('visibilitychange', onVisible)
     return () => {

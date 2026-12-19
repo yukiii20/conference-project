@@ -29,6 +29,13 @@ final class AttendanceAdmin
 {
     public const PAGE_MAX = 100;
     private const EXPORT_MAX = 20000;
+    /** Highest page number accepted: keeps OFFSET an integer (a huge page made it a float, an SQL error, a 500). */
+    private const PAGE_LIMIT = 100000;
+
+    private static function page(array $q): int
+    {
+        return min(self::PAGE_LIMIT, max(1, (int) ($q['page'] ?? 1)));
+    }
 
     private static function timezone(string $conferenceId): string
     {
@@ -169,7 +176,7 @@ final class AttendanceAdmin
         self::timezone($conferenceId);
         $f = self::filters($conferenceId, $q);
         $pageSize = max(1, min(self::PAGE_MAX, (int) ($q['page_size'] ?? 25)));
-        $page = max(1, (int) ($q['page'] ?? 1));
+        $page = self::page($q);
         $from = 'FROM registrations r JOIN users u ON u.id = r.user_id JOIN registration_categories rc ON rc.id = r.category_id';
         $total = (int) (Db::pool()->first("SELECT COUNT(*) n {$from} WHERE {$f['sql']}", $f['params'])['n'] ?? 0);
         // Deferred join: sort and page over ids only, then compute the per-person figures for this page alone
@@ -252,7 +259,7 @@ final class AttendanceAdmin
             throw new NotFoundError('This session does not exist.');
         }
         $pageSize = max(1, min(self::PAGE_MAX, (int) ($q['page_size'] ?? 50)));
-        $page = max(1, (int) ($q['page'] ?? 1));
+        $page = self::page($q);
         $total = (int) (Db::pool()->first('SELECT COUNT(*) n FROM session_attendance WHERE session_id = ? AND voided_at IS NULL', [$sessionId])['n'] ?? 0);
         $rows = Db::query(
             "SELECT sa.registration_id, r.registration_number, u.full_name, sa.method, sa.checked_in_at, staff.full_name AS recorded_by
@@ -346,7 +353,7 @@ final class AttendanceAdmin
     public static function corrections(string $conferenceId, array $q): array
     {
         $pageSize = max(1, min(self::PAGE_MAX, (int) ($q['page_size'] ?? 25)));
-        $page = max(1, (int) ($q['page'] ?? 1));
+        $page = self::page($q);
         $total = (int) (Db::pool()->first('SELECT COUNT(*) n FROM attendance_corrections WHERE conference_id = ?', [$conferenceId])['n'] ?? 0);
         $rows = Db::query(
             "SELECT c.id, c.scope, c.action, c.attendance_date, c.reason, c.created_at, s.title AS session_title,
