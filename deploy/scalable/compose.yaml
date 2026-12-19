@@ -159,6 +159,10 @@ services:
     logging: *logging
 
   storage:
+    # Not pinned here on purpose: the operational copy reads this file, and a new image reference would make the next
+    # "start" (also the automatic one at sign-in) recreate its storage container. Pinned for the public server in
+    # deploy/production/compose.production.yaml; pin it here as part of the approved release (MONITORING_AND_ALERTING.md
+    # "Pinned images"): versity/versitygw:v1.11.0@sha256:8319a530d08d537426e2f855bae5280709795dc73a3f0c347973ef915d6343c5
     image: versity/versitygw:latest
     restart: unless-stopped
     command: ["posix", "/data"]
@@ -169,7 +173,7 @@ services:
     logging: *logging
 
   mail-catcher:
-    image: axllent/mailpit:latest
+    image: axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
     restart: unless-stopped
     environment: { MP_MAX_MESSAGES: "2000" }
     ports: ["127.0.0.1:${MAIL_PORT:-8026}:8025"]
@@ -178,9 +182,11 @@ services:
     logging: *logging
 
   # Optional: scalable.ps1 start -Monitoring   (Grafana on http://localhost:3000)
+  # Profiles: "monitoring" = collectors + Prometheus + Grafana (memory limits 848 MB in total); "alerts" = the same
+  # collectors + Prometheus, every alert rule evaluated, no Grafana (528 MB). Server: deploy/production/cms.sh monitor.
   log-exporter:
-    profiles: [monitoring]
-    image: ghcr.io/martin-helmich/prometheus-nginxlog-exporter/exporter:latest
+    profiles: [monitoring, alerts]
+    image: ghcr.io/martin-helmich/prometheus-nginxlog-exporter/exporter:v1.9.2@sha256:62987d855bb07edc5d126b926751c733e6683a6a6d2844026d3af332bac654be
     command: ["-config-file", "/config.yml"]
     volumes: ["./monitoring/log-exporter.yml:/config.yml:ro"]
     networks: [private]
@@ -189,8 +195,8 @@ services:
     logging: *logging
 
   redis-exporter:
-    profiles: [monitoring]
-    image: oliver006/redis_exporter:latest
+    profiles: [monitoring, alerts]
+    image: oliver006/redis_exporter:v1.99.0@sha256:2c0cdc2452096b5af460d870e72fa6ee2ebb971780f443a616885685d2c0ebad
     environment: { REDIS_ADDR: "redis://redis:6379", REDIS_PASSWORD: "${REDIS_PASSWORD}" }
     networks: [private]
     restart: unless-stopped
@@ -198,8 +204,8 @@ services:
     logging: *logging
 
   mysql-exporter:
-    profiles: [monitoring]
-    image: prom/mysqld-exporter:latest
+    profiles: [monitoring, alerts]
+    image: prom/mysqld-exporter:v0.21.0@sha256:afad0c59a154fea24ca5ea0e6f95f2b0b168601b111266963dc8a347715b5318
     # DB_MONITOR_USER: an account that can read server status but no application data (PROCESS, REPLICATION CLIENT;
     # DATABASE_SECURITY_REPORT.md). Without it the exporter falls back to the application account, as before.
     command: ["--mysqld.address=mysql:3306", "--mysqld.username=${DB_MONITOR_USER:-${DB_USER:-cms_scale_app}}", "--no-collect.slave_status"]
@@ -212,8 +218,8 @@ services:
   # Read-only view of the Docker API: listing containers and reading their figures. Nothing can be started,
   # changed or deleted through it.
   docker-api:
-    profiles: [monitoring]
-    image: tecnativa/docker-socket-proxy:latest
+    profiles: [monitoring, alerts]
+    image: tecnativa/docker-socket-proxy@sha256:be1ac64f33bd82043beb504822a17ba6b71668ea1ad7cf51a9a01d27bb7ab047   # master build 2026-11-17, HAProxy 3.4.7 (no version tag)
     environment: { CONTAINERS: "1", POST: "0" }
     volumes: ["/var/run/docker.sock:/var/run/docker.sock:ro"]
     # Its own network: container details include the other containers' passwords.
@@ -223,7 +229,7 @@ services:
     logging: *logging
 
   container-stats:
-    profiles: [monitoring]
+    profiles: [monitoring, alerts]
     image: conference-cms:local
     user: www-data
     command: ["php", "-S", "0.0.0.0:9417", "/stats/docker-stats.php"]
@@ -235,8 +241,8 @@ services:
     logging: *logging
 
   prometheus:
-    profiles: [monitoring]
-    image: prom/prometheus:latest
+    profiles: [monitoring, alerts]
+    image: prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06
     command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=7d", "--storage.tsdb.retention.size=1GB"]
     volumes: ["./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro", "./monitoring/alert-rules.yml:/etc/prometheus/alert-rules.yml:ro", "prometheus-data:/prometheus"]
     networks: [private]
@@ -246,7 +252,7 @@ services:
 
   grafana:
     profiles: [monitoring]
-    image: grafana/grafana:latest
+    image: grafana/grafana:13.3.2@sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f11962eefa6149a2d815101
     environment:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD}
       GF_ANALYTICS_REPORTING_ENABLED: "false"

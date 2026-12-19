@@ -27,6 +27,10 @@
 #                             rollback last | adopt | verify); apply/rollback need CMS_CHANGE_APPROVED=<change id> and
 #                             use the newest backup in $BACKUP_DIR (SCHEMA_BACKUP=DIR to choose another)
 #   cms.sh schedule           writes /etc/cron.d/conference-cms (daily backup, weekly restore check, health every 5 min)
+# Added 2026-12-19 (NOT yet run on a Linux server):
+#   cms.sh monitor alerts|full|off|status   optional monitoring (MONITORING_AND_ALERTING.md section 7): alerts = collectors
+#                             + Prometheus, every rule evaluated (528 MB limit); full = + Grafana on 127.0.0.1 (848 MB);
+#                             off = removed again (history kept); status = the alerts firing now
 set -euo pipefail
 
 ROOT="${CMS_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"   # CMS_ROOT: only for a rehearsal on Windows
@@ -64,7 +68,7 @@ rand() { head -c 48 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c "${1:-4
 case "${1:-status}" in
   secrets)
     chmod 600 "$ENV_FILE"
-    for k in SESSION_SECRET DB_PASSWORD MYSQL_ROOT_PASSWORD REDIS_PASSWORD S3_SECRET BREVO_WEBHOOK_SECRET DB_MONITOR_PASSWORD DB_GRAFANA_PASSWORD; do
+    for k in SESSION_SECRET DB_PASSWORD MYSQL_ROOT_PASSWORD REDIS_PASSWORD S3_SECRET BREVO_WEBHOOK_SECRET DB_MONITOR_PASSWORD DB_GRAFANA_PASSWORD GRAFANA_PASSWORD; do
       if [ -z "$(val "$k")" ]; then sed -i "s|^$k=\$|$k=$(rand 40)|" "$ENV_FILE"; echo "generated $k"; else echo "kept $k"; fi
     done ;;
 
@@ -246,6 +250,42 @@ CRON
 ROT
     echo "written: $f and /etc/logrotate.d/conference-cms"; cat "$f" ;;
 
+  monitor)
+    # Order matters (as in scripts/scalable.ps1 -Monitoring): nginx looks up log-exporter when it starts, so the exporter
+    # runs BEFORE METRICS_LOG is set, and METRICS_LOG is cleared BEFORE the exporter goes; otherwise the gateway cannot
+    # start (seen on the test copy 2026-12-11). Without METRICS_LOG the web alerts (server errors, slow responses, feature
+    # endpoints) never fire. "off" removes the containers, so "cms.sh health" does not report stopped ones.
+    mons=(log-exporter redis-exporter mysql-exporter docker-api container-stats prometheus grafana)
+    logline='access_log syslog:server=log-exporter:5531,tag=nginx timing;'
+    setkv() { if grep -qE "^$1=" "$ENV_FILE"; then sed -i "s|^$1=.*|$1=$2|" "$ENV_FILE"; else printf '%s=%s\n' "$1" "$2" >> "$ENV_FILE"; fi; }
+    case "${2:-status}" in
+      alerts|full)
+        [ -n "$(val DB_MONITOR_USER)" ] && [ -n "$(val DB_MONITOR_PASSWORD)" ] || die "the restricted exporter account is missing: cms.sh secrets, then cms.sh monitor-accounts"
+        profile=alerts
+        if [ "$2" = full ]; then
+          profile=monitoring
+          [ -n "$(val DB_GRAFANA_USER)" ] && [ -n "$(val DB_GRAFANA_PASSWORD)" ] || die "the restricted Grafana account is missing: cms.sh monitor-accounts"
+          [ -n "$(val GRAFANA_PASSWORD)" ] || die "GRAFANA_PASSWORD is empty (Grafana would keep its default admin password): cms.sh secrets"
+        fi
+        "${DC[@]}" --profile "$profile" up -d --no-build --no-deps log-exporter
+        setkv METRICS_LOG "$logline"
+        "${DC[@]}" --profile "$profile" up -d --no-build --wait
+        [ "$2" = alerts ] && "${DC[@]}" --profile monitoring rm -s -f grafana >/dev/null 2>&1
+        "$0" status ;;
+      off)
+        setkv METRICS_LOG ''
+        "${DC[@]}" up -d --no-build --wait gateway
+        "${DC[@]}" --profile monitoring rm -s -f "${mons[@]}"
+        echo "monitoring removed; its history (volume prometheus-data) is kept" ;;
+      status)
+        # (pipefail: "no alert" must not read as "not running", so the answer is fetched first)
+        out="$("${DC[@]}" --profile monitoring exec -T prometheus wget -qO- 'http://localhost:9090/api/v1/alerts' 2>/dev/null)" \
+          || { echo "monitoring is not running (cms.sh monitor alerts)"; exit 0; }
+        firing="$(printf '%s' "$out" | grep -oE '"alertname":"[A-Za-z]+"|"state":"(firing|pending)"' | paste -d' ' - - | sed 's/"//g' || true)"
+        echo "${firing:-no alert firing or pending}" ;;
+      *) die "usage: cms.sh monitor alerts|full|off|status" ;;
+    esac ;;
+
   logs) "${DC[@]}" logs --tail 200 --timestamps ${2:-} ;;
-  *) sed -n '2,29p' "$0"; exit 2 ;;
+  *) sed -n '2,33p' "$0"; exit 2 ;;
 esac

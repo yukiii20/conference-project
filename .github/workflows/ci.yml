@@ -89,7 +89,7 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:10000/.env)" = 404
           docker exec cms sh -c 'test -z "$(find / -name ".env*" -not -path "/proc/*" 2>/dev/null)"'
       - name: Known vulnerabilities with a fix available
-        run: docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 conference-cms
+        run: docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 conference-cms
       - name: Compose files are valid
         run: |
           docker build --target gateway -t conference-cms-gateway .

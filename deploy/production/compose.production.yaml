@@ -12,6 +12,10 @@
 # all. MySQL, Redis and storage stay on the "private" network, which has no internet access. The application, worker
 # and scheduler also join "internet" (live.yaml) because Brevo is reached over the internet.
 services:
+  # Exact, tested build (2026-12-19 pin; compose.yaml keeps the operational copy's reference until the release).
+  storage:
+    image: versity/versitygw:v1.11.0@sha256:8319a530d08d537426e2f855bae5280709795dc73a3f0c347973ef915d6343c5
+
   https:
     image: caddy:2-alpine
     restart: unless-stopped
