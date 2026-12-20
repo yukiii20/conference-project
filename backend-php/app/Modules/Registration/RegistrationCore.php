@@ -7,6 +7,7 @@ namespace App\Modules\Registration;
 use App\Core\BadRequestError;
 use App\Core\ConflictError;
 use App\Core\DbError;
+use App\Core\ForbiddenError;
 use App\Core\NotFoundError;
 use App\Db\Connection;
 use App\Db\Db;
@@ -155,6 +156,12 @@ final class RegistrationCore
     public static function registerInTransaction(Connection $conn, string $conferenceId, string $userId, string $categoryId, array $ctx = []): array
     {
         ConferenceEnded::assertNotEnded($conn, $conferenceId);
+        // The organisers' removal stands on every path, not only at sign-up (AuthService::joinAsAudience): without this,
+        // a removed attendee who still holds another role here could register again through POST /:id/register and get
+        // a valid ticket (code review audit, CR-11).
+        if ($conn->query("SELECT 1 FROM conference_members WHERE conference_id = ? AND user_id = ? AND role_code = 'attendee' AND status = 'removed' LIMIT 1", [$conferenceId, $userId]) !== []) {
+            throw new ForbiddenError("The organisers have removed you from this conference's Audience. Contact them if you think this is a mistake.");
+        }
         $window = DeadlineWindow::load($conferenceId, 'registration');
         if (!DeadlineWindow::isOpen($window)) {
             throw new ConflictError('Registration is not open right now.');

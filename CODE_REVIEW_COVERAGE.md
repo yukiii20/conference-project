@@ -4,13 +4,13 @@
 
 | Scope | Files | Directly reviewed | % files | Lines | Lines reviewed | % lines | full | targeted | earlier-full | earlier-partial | not reviewed |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| backend | 243 | 141 | 58.0 % | 26293 | 14672 | 55.8 % | 114 | 17 | 10 | 8 | 94 |
+| backend | 243 | 158 | 65.0 % | 26293 | 16591 | 63.1 % | 131 | 17 | 10 | 5 | 80 |
 | frontend | 260 | 2 | 0.8 % | 45738 | 938 | 2.1 % | 0 | 0 | 2 | 4 | 254 |
 | database | 19 | 0 | 0.0 % | 3782 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 19 |
 | configuration | 8 | 0 | 0.0 % | 166 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 8 |
 | infrastructure | 27 | 0 | 0.0 % | 2626 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 27 |
 | automation | 26 | 0 | 0.0 % | 2218 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 26 |
-| **total active** | **583** | **143** | **24.5 %** | **80823** | **15610** | **19.3 %** | | | | | |
+| **total active** | **583** | **160** | **27.4 %** | **80823** | **17529** | **21.7 %** | | | | | |
 
 Other: excluded 68, retired 275, test 323
 
@@ -49,7 +49,7 @@ Other: excluded 68, retired 275, test 323
 | `backend-php/app/Modules/Audience/AudienceReport.php` | Audience | 110 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/Audience/AudienceRoutes.php` | Audience | 553 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/Audience/AudienceSettings.php` | Audience | 59 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Audience/Ticket.php` | Audience | 188 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Audience/Ticket.php` | Audience | 188 | full | every line read (audit batch 3) | Info: resend limit counted without a lock (a few extra e-mails at most) |  | contract audience ticket scenarios |  |
 | `backend-php/app/Auth/Session.php` | Auth | 141 | full | every line read (audit batch 1) | none |  | EmailVerificationPolicyTest |  |
 | `backend-php/app/Auth/SessionScope.php` | Auth | 120 | full | every line read (audit batch 1) | none |  | EmailVerificationPolicyTest |  |
 | `backend-php/app/Auth/SessionUser.php` | Auth | 21 | full | every line read (audit batch 1) | none |  | EmailVerificationPolicyTest |  |
@@ -143,7 +143,7 @@ Other: excluded 68, retired 275, test 323
 | `backend-php/app/Jobs/TickRoutes.php` | Jobs | 76 | full | every line read (audit batch 2; claim loop 2026-12-20) | DBE-5 (Informational, earlier); tick lock is per instance, jobs idempotent (SKIP LOCKED claims, row locks) |  | InternalTickTest, EmailSafetyTest | plan step 24 (bench 18) |
 | `backend-php/app/Modules/Live/LiveRoutes.php` | Live | 144 | earlier-full | line by line, FINAL_ENGINEERING_REVIEW.md §4 (2026-12-19) | none open (B-1 fixed there) |  | feature API suite 198/199, PHPUnit | plan steps 12, 14-16 |
 | `backend-php/app/Modules/Live/PollService.php` | Live | 315 | earlier-full | line by line, FINAL_ENGINEERING_REVIEW.md §4 (2026-12-19) | none open (B-1 fixed there) |  | feature API suite 198/199, PHPUnit | plan steps 12, 14-16 |
-| `backend-php/app/Modules/Live/SessionLiveSettings.php` | Live | 94 | earlier-partial | 2026-12-19: callbacks only |  |  | feature API suite | remaining lines |
+| `backend-php/app/Modules/Live/SessionLiveSettings.php` | Live | 94 | full | every line read (audit batch 3) | none |  | feature API suite |  |
 | `backend-php/app/Modules/Me/MeRoutes.php` | Me | 120 | full | every line read (audit batch 1) | CR-2 Medium: photo_path is client-settable (PATCH /api/auth/profile), and POST/DELETE /api/me/photo deleted the previous photo_path from public storage: any public file (conference logo, speaker photo, other avatars) could be deleted by a signed-in user | CR-2: only keys under avatars/<own user id>/ are deleted | contract 31-me-photo | plan steps 6, 21 |
 | `backend-php/app/Modules/Members/MemberRoutes.php` | Members | 77 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/Members/MemberService.php` | Members | 150 | not-reviewed |  |  |  |  |  |
@@ -154,23 +154,23 @@ Other: excluded 68, retired 275, test 323
 | `backend-php/app/Providers/AppServiceProvider.php` | Providers | 24 | full | every line read | none (empty provider) |  |  |  |
 | `backend-php/app/Modules/Publication/PublicationRoutes.php` | Publication | 57 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/Publication/PublicationService.php` | Publication | 93 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Registration/AttendanceAdmin.php` | Registration | 383 | earlier-partial | 2026-12-19: parts (paging, export) | B-1 page overflow (fixed bb73eff) | B-1 | feature API suite (huge-page case) | remaining lines; plan step 12 |
+| `backend-php/app/Modules/Registration/AttendanceAdmin.php` | Registration | 383 | full | every line read (2026-12-19 parts + audit batch 3 remainder) | B-1 (fixed bb73eff); none new |  | feature API suite | plan step 12 |
 | `backend-php/app/Modules/Registration/AttendanceTickets.php` | Registration | 169 | earlier-full | line by line, FINAL_ENGINEERING_REVIEW.md §4 (2026-12-19) | none open (B-1 fixed there) |  | feature API suite 198/199, PHPUnit | plan steps 12, 14-16 |
-| `backend-php/app/Modules/Registration/Fees.php` | Registration | 59 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Registration/ReceiptRoutes.php` | Registration | 46 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Registration/ReceiptSettingsService.php` | Registration | 72 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Registration/RegistrationAttendanceRoutes.php` | Registration | 131 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Registration/Fees.php` | Registration | 59 | full | every line read (audit batch 3) | none |  | contract registration/receipt/payment scenarios |  |
+| `backend-php/app/Modules/Registration/ReceiptRoutes.php` | Registration | 46 | full | every line read (audit batch 3) | Info: bulk-confirm returns each failure's exception message (an unexpected DB error's text would reach staff); Info: the ticket resend limit (3/h) is counted without a lock |  | contract registration/receipt/payment scenarios, verify-registration-*.php |  |
+| `backend-php/app/Modules/Registration/ReceiptSettingsService.php` | Registration | 72 | full | every line read (audit batch 3) | none |  | contract registration/receipt/payment scenarios |  |
+| `backend-php/app/Modules/Registration/RegistrationAttendanceRoutes.php` | Registration | 131 | full | every line read (audit batch 3) | none |  | contract registration/receipt/payment scenarios |  |
 | `backend-php/app/Modules/Registration/RegistrationAttendanceService.php` | Registration | 279 | earlier-full | line by line 2026-12-19; DBE-2 lookup re-read 2026-12-20 | DBE-2 non-sargable ticket-code lookup (Low) | DBE-2 fixed (7226705) | contract 121, feature API suite | plan steps 12, 21, 24 |
-| `backend-php/app/Modules/Registration/RegistrationCore.php` | Registration | 228 | earlier-partial | 2026-12-20 publishDue / review flows / counters (database review) |  |  |  | remaining lines |
-| `backend-php/app/Modules/Registration/RegistrationDirectory.php` | Registration | 97 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Registration/RegistrationFeeRoutes.php` | Registration | 47 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Registration/RegistrationFeeService.php` | Registration | 105 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Registration/RegistrationLifecycleRoutes.php` | Registration | 35 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Registration/RegistrationLifecycleService.php` | Registration | 127 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Registration/RegistrationPaymentRoutes.php` | Registration | 36 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Registration/RegistrationPaymentService.php` | Registration | 116 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Registration/RegistrationReceiptService.php` | Registration | 90 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Registration/RegistrationRoutes.php` | Registration | 65 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Registration/RegistrationCore.php` | Registration | 228 | full | every line read (audit batch 3) | CR-11 Low: an attendee removed by the organisers could register again through POST /:id/register (only the sign-up path refused) and receive a valid ticket; Info: GET registration-categories creates the default category on first read (Node parity) | CR-11: removal check in registerInTransaction (both paths) | contract registration scenarios | plan steps 6, 21; PARITY note |
+| `backend-php/app/Modules/Registration/RegistrationDirectory.php` | Registration | 97 | full | every line read (audit batch 3) | none |  | contract registration/receipt/payment scenarios |  |
+| `backend-php/app/Modules/Registration/RegistrationFeeRoutes.php` | Registration | 47 | full | every line read (audit batch 3) | none |  | contract registration/receipt/payment scenarios |  |
+| `backend-php/app/Modules/Registration/RegistrationFeeService.php` | Registration | 105 | full | every line read (audit batch 3) | none |  | contract registration/receipt/payment scenarios |  |
+| `backend-php/app/Modules/Registration/RegistrationLifecycleRoutes.php` | Registration | 35 | full | every line read (audit batch 3) | none |  | contract registration/receipt/payment scenarios |  |
+| `backend-php/app/Modules/Registration/RegistrationLifecycleService.php` | Registration | 127 | full | every line read (audit batch 3) | none |  | contract registration/receipt/payment scenarios |  |
+| `backend-php/app/Modules/Registration/RegistrationPaymentRoutes.php` | Registration | 36 | full | every line read (audit batch 3) | none |  | contract registration/receipt/payment scenarios |  |
+| `backend-php/app/Modules/Registration/RegistrationPaymentService.php` | Registration | 116 | full | every line read (audit batch 3) | none |  | contract registration/receipt/payment scenarios |  |
+| `backend-php/app/Modules/Registration/RegistrationReceiptService.php` | Registration | 90 | full | every line read (audit batch 3) | none |  | contract registration/receipt/payment scenarios |  |
+| `backend-php/app/Modules/Registration/RegistrationRoutes.php` | Registration | 65 | full | every line read (audit batch 3) | none |  | contract registration/receipt/payment scenarios |  |
 | `backend-php/app/Modules/Reports/ReportRoutes.php` | Reports | 55 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/Reports/ReportService.php` | Reports | 127 | earlier-partial | 2026-12-20 queries only (database review) | DBE-4 uncapped report CSV (Low, risk) |  | contract reports | plan step 26 |
 | `backend-php/app/Modules/Reviews/ReviewRoutes.php` | Reviews | 154 | full | every line read (audit batch 3; flows 2026-12-20) | Info: a declined/cancelled reviewer can still read the assignment detail (title, abstract, file list; downloads need an active assignment; Node parity); Info: single-reviewer manual reminders are not checked against the daily e-mail quota (remind-all is) |  | contract reviews scenarios; F1 query parity test (12-08) |  |
