@@ -4,15 +4,15 @@
 
 | Scope | Files | Directly reviewed | % files | Lines | Lines reviewed | % lines | full | targeted | earlier-full | earlier-partial | not reviewed |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| backend | 243 | 243 | 100.0 % | 26293 | 26293 | 100.0 % | 214 | 19 | 10 | 0 | 0 |
-| frontend | 260 | 2 | 0.8 % | 45738 | 938 | 2.1 % | 0 | 0 | 2 | 4 | 254 |
+| backend | 243 | 243 | 100.0 % | 26403 | 26403 | 100.0 % | 214 | 19 | 10 | 0 | 0 |
+| frontend | 261 | 39 | 14.9 % | 45786 | 4582 | 10.0 % | 28 | 9 | 2 | 4 | 218 |
 | database | 19 | 0 | 0.0 % | 3782 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 19 |
 | configuration | 8 | 0 | 0.0 % | 166 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 8 |
 | infrastructure | 27 | 0 | 0.0 % | 2626 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 27 |
 | automation | 26 | 0 | 0.0 % | 2218 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 26 |
-| **total active** | **583** | **245** | **42.0 %** | **80823** | **27231** | **33.7 %** | | | | | |
+| **total active** | **584** | **282** | **48.3 %** | **80981** | **30985** | **38.3 %** | | | | | |
 
-Other: excluded 68, retired 275, test 323
+Other: excluded 68, retired 275, test 327
 
 ### backend (243 files)
 
@@ -28,8 +28,8 @@ Other: excluded 68, retired 275, test 323
 | `backend-php/app/Modules/Admin/AdminConvenors.php` | Admin | 124 | full | every line read (audit batch 3) | none (search escaped, page validated; role changes super-admin only, serialised, last-admin guards) |  | contract admin scenarios, SuperAdminPasswordPolicyTest |  |
 | `backend-php/app/Modules/Admin/AdminDashboard.php` | Admin | 58 | full | every line read (audit batch 3) | none (search escaped, page validated; role changes super-admin only, serialised, last-admin guards) |  | contract admin scenarios, SuperAdminPasswordPolicyTest |  |
 | `backend-php/app/Modules/Admin/AdminPlatformRoles.php` | Admin | 122 | full | every line read (audit batch 3) | none (search escaped, page validated; role changes super-admin only, serialised, last-admin guards) |  | contract admin scenarios, SuperAdminPasswordPolicyTest |  |
-| `backend-php/app/Modules/Admin/AdminRoutes.php` | Admin | 180 | full | every line read (audit batch 3) | CR-14 Low (input validation): conference timezone accepted any string, so an unknown zone was stored and every later date calculation for that conference threw (500); start/end dates accepted any string (DB error 500 instead of a field message) | CR-14: time zone must be a known identifier; dates must be real YYYY-MM-DD days | contract conference/admin scenarios | plan steps 6, 21 |
-| `backend-php/app/Modules/Admin/AdminUserMutationRoutes.php` | Admin | 192 | full | every line read (audit batch 3) | CR-12 Low (privacy): anonymising a user cleared photo_path but left the photo publicly served; CR-13 Low (authorization): any administrator could reactivate an administrator a super administrator had locked (lockAccount requires a super admin); Info: anonymisation keeps the old values in the audit log (known P1) | CR-12: the user's own avatar deleted after commit; CR-13: same super-admin rule as lockAccount | contract 136-admin-user-lifecycle | plan steps 6, 21 |
+| `backend-php/app/Modules/Admin/AdminRoutes.php` | Admin | 185 | full | every line read (audit batch 3) | CR-14 Low (input validation): conference timezone accepted any string, so an unknown zone was stored and every later date calculation for that conference threw (500); start/end dates accepted any string (DB error 500 instead of a field message) | CR-14: time zone must be a known identifier; dates must be real YYYY-MM-DD days | contract conference/admin scenarios | plan steps 6, 21 |
+| `backend-php/app/Modules/Admin/AdminUserMutationRoutes.php` | Admin | 208 | full | every line read (audit batch 3) | CR-12 Low (privacy): anonymising a user cleared photo_path but left the photo publicly served; CR-13 Low (authorization): any administrator could reactivate an administrator a super administrator had locked (lockAccount requires a super admin); Info: anonymisation keeps the old values in the audit log (known P1) | CR-12: the user's own avatar deleted after commit; CR-13: same super-admin rule as lockAccount | contract 136-admin-user-lifecycle | plan steps 6, 21 |
 | `backend-php/app/Modules/Admin/AdminUserRoutes.php` | Admin | 69 | full | every line read (audit batch 3) | none (search escaped, page validated; role changes super-admin only, serialised, last-admin guards) |  | contract admin scenarios, SuperAdminPasswordPolicyTest |  |
 | `backend-php/app/Modules/Admin/SuperAdminProvisioner.php` | Admin | 176 | full | every line read (audit batch 3) | none (search escaped, page validated; role changes super-admin only, serialised, last-admin guards) |  | contract admin scenarios, SuperAdminPasswordPolicyTest |  |
 | `backend-php/app/Modules/Agenda/AgendaRoutes.php` | Agenda | 32 | full | every line read (audit batch 3) | none (ICS text escaped; feed needs 64-hex token; public views use the published schedule without online links; PDF strings escaped) |  | contract agenda/feed/session-timer/programme PDF scenarios |  |
@@ -37,16 +37,16 @@ Other: excluded 68, retired 275, test 323
 | `backend-php/app/Modules/Agenda/Ics.php` | Agenda | 61 | full | every line read (audit batch 3) | none (ICS text escaped; feed needs 64-hex token; public views use the published schedule without online links; PDF strings escaped) |  | contract agenda/feed/session-timer/programme PDF scenarios |  |
 | `backend-php/app/Modules/Analytics/AnalyticsExport.php` | Analytics | 77 | full | every line read (audit batch 3) | none (TCPDF/XLSX from aggregates only; strings written as text) |  | contract analytics XLSX/PDF scenarios |  |
 | `backend-php/app/Modules/Analytics/AnalyticsPdf.php` | Analytics | 92 | full | every line read (audit batch 3) | none (TCPDF/XLSX from aggregates only; strings written as text) |  | contract analytics XLSX/PDF scenarios |  |
-| `backend-php/app/Modules/Analytics/AnalyticsRoutes.php` | Analytics | 57 | full | every line read (audit batch 3) | CR-15 Low (availability/validation): the analytics date range was unbounded (one array entry per day; 0001..9999 built millions and exhausted the worker) and an impossible date (2026-13-45) threw (500) | CR-15: real calendar dates required; range capped at 3 years (1,096 days) | contract 106-platform-analytics | plan steps 6, 21 |
-| `backend-php/app/Modules/Analytics/AnalyticsService.php` | Analytics | 109 | full | every line read (audit batch 3) | CR-15 Low (availability/validation): the analytics date range was unbounded (one array entry per day; 0001..9999 built millions and exhausted the worker) and an impossible date (2026-13-45) threw (500) | CR-15: real calendar dates required; range capped at 3 years (1,096 days) | contract 106-platform-analytics | plan steps 6, 21 |
+| `backend-php/app/Modules/Analytics/AnalyticsRoutes.php` | Analytics | 59 | full | every line read (audit batch 3) | CR-15 Low (availability/validation): the analytics date range was unbounded (one array entry per day; 0001..9999 built millions and exhausted the worker) and an impossible date (2026-13-45) threw (500) | CR-15: real calendar dates required; range capped at 3 years (1,096 days) | contract 106-platform-analytics | plan steps 6, 21 |
+| `backend-php/app/Modules/Analytics/AnalyticsService.php` | Analytics | 121 | full | every line read (audit batch 3) | CR-15 Low (availability/validation): the analytics date range was unbounded (one array entry per day; 0001..9999 built millions and exhausted the worker) and an impossible date (2026-13-45) threw (500) | CR-15: real calendar dates required; range capped at 3 years (1,096 days) | contract 106-platform-analytics | plan steps 6, 21 |
 | `backend-php/app/Modules/Announcements/AnnouncementRoutes.php` | Announcements | 83 | full | every line read (audit batch 3) | none |  | contract 100-announcements |  |
-| `backend-php/app/Modules/Announcements/AnnouncementService.php` | Announcements | 194 | full | every line read (audit batch 3) | CR-18 Medium (data exposure): the public announcement feed (no sign-in, home page) listed every published announcement of every conference, including ones addressed only to reviewers, staff or the audience, and those of draft/archived conferences | CR-18: public feed limited to audience 'all' of published, non-archived conferences (same rule as the conference page) | contract 100-announcements | plan steps 6, 21; PARITY note |
+| `backend-php/app/Modules/Announcements/AnnouncementService.php` | Announcements | 199 | full | every line read (audit batch 3) | CR-18 Medium (data exposure): the public announcement feed (no sign-in, home page) listed every published announcement of every conference, including ones addressed only to reviewers, staff or the audience, and those of draft/archived conferences | CR-18: public feed limited to audience 'all' of published, non-archived conferences (same rule as the conference page) | contract 100-announcements | plan steps 6, 21; PARITY note |
 | `backend-php/app/Modules/Archive/ArchiveRoutes.php` | Archive | 76 | full | every line read (audit batch 3) | none (HMAC-signed, expiring paper links; only published papers of ended conferences; report PDF public only when published) |  | contract archive scenarios, verify-archive-effects.mjs |  |
 | `backend-php/app/Modules/Archive/ArchiveService.php` | Archive | 159 | full | every line read (audit batch 3) | none (HMAC-signed, expiring paper links; only published papers of ended conferences; report PDF public only when published) |  | contract archive scenarios, verify-archive-effects.mjs |  |
 | `backend-php/app/Modules/Audience/AudienceContent.php` | Audience | 272 | full | every line read (audit batch 3) | none (moderator/chair scoping, anonymity respected, feedback one per person, materials only for confirmed registrants with author consent) |  | contract audience scenarios, verify-audience-*.php |  |
 | `backend-php/app/Modules/Audience/AudienceMaterials.php` | Audience | 260 | full | every line read (audit batch 3) | none (moderator/chair scoping, anonymity respected, feedback one per person, materials only for confirmed registrants with author consent) |  | contract audience scenarios, verify-audience-*.php |  |
 | `backend-php/app/Modules/Audience/AudienceQuestions.php` | Audience | 428 | earlier-full | line by line 2026-12-19 | B-3 moderation last-writer-wins (Low, accepted) |  | feature API suite, contract 15/15 | plan steps 12, 14-16 |
-| `backend-php/app/Modules/Audience/AudienceReport.php` | Audience | 110 | full | every line read (audit batch 3) | CR-20 Low (logic): the audience report's 'certificate eligible' ignored required-for-certificate sessions, so organisers could see 'eligible' for someone the certificate rules refuse; Info: the questions CSV names askers of anonymous questions (documented moderator view, B-9) | CR-20: same grouped evidence as issuance (CertificateEligibility::participationEvidenceMap) | contract audience-report scenarios | plan steps 6, 21 |
+| `backend-php/app/Modules/Audience/AudienceReport.php` | Audience | 115 | full | every line read (audit batch 3) | CR-20 Low (logic): the audience report's 'certificate eligible' ignored required-for-certificate sessions, so organisers could see 'eligible' for someone the certificate rules refuse; Info: the questions CSV names askers of anonymous questions (documented moderator view, B-9) | CR-20: same grouped evidence as issuance (CertificateEligibility::participationEvidenceMap) | contract audience-report scenarios | plan steps 6, 21 |
 | `backend-php/app/Modules/Audience/AudienceRoutes.php` | Audience | 553 | full | every line read (audit batch 3) | none (moderator/chair scoping, anonymity respected, feedback one per person, materials only for confirmed registrants with author consent) |  | contract audience scenarios, verify-audience-*.php |  |
 | `backend-php/app/Modules/Audience/AudienceSettings.php` | Audience | 59 | full | every line read (audit batch 3) | none (moderator/chair scoping, anonymity respected, feedback one per person, materials only for confirmed registrants with author consent) |  | contract audience scenarios, verify-audience-*.php |  |
 | `backend-php/app/Modules/Audience/Ticket.php` | Audience | 188 | full | every line read (audit batch 3) | Info: resend limit counted without a lock (a few extra e-mails at most) |  | contract audience ticket scenarios |  |
@@ -65,13 +65,13 @@ Other: excluded 68, retired 275, test 323
 | `backend-php/app/Modules/Certificates/CertificateIssuanceService.php` | Certificates | 279 | full | every line read (audit batch 3) | Info: PDFs are written inside the issuing transaction (a rollback leaves orphaned private files); whole-conference generation runs in one long transaction holding the certificate counter |  | feature API suite (simultaneous issuance), verify-certificate-issuance.mjs |  |
 | `backend-php/app/Modules/Certificates/CertificatePdf.php` | Certificates | 206 | targeted | asset loading (public area only), text via TCPDF cells, verification link/local band read | none |  | PdfFontsTest, pdf-qr.mjs | plan step 18 (PDF checklist) |
 | `backend-php/app/Modules/Certificates/CertificateRoutes.php` | Certificates | 131 | earlier-full | line by line 2026-12-19; signature_path schema re-read in audit batch 3 (CR-19 is enforced in the service) | CR-19 (see CertificateService) |  | feature API suite |  |
-| `backend-php/app/Modules/Certificates/CertificateService.php` | Certificates | 236 | full | every line read (audit batch 3) | CR-19 Medium (integrity, cross-conference): template create/update stored any client-sent signatories[].signature_path, and replacing/removing that signature deleted the named public file (another conference's logo, any avatar); signature updates read the template outside the transaction (lost update) | CR-19: only paths under certificates/<conference>/signatures/ are kept or deleted; template row read FOR UPDATE on the transaction connection | contract certificate-template scenarios, verify-certificate-template-assets.php | plan steps 6, 21 |
+| `backend-php/app/Modules/Certificates/CertificateService.php` | Certificates | 252 | full | every line read (audit batch 3) | CR-19 Medium (integrity, cross-conference): template create/update stored any client-sent signatories[].signature_path, and replacing/removing that signature deleted the named public file (another conference's logo, any avatar); signature updates read the template outside the transaction (lost update) | CR-19: only paths under certificates/<conference>/signatures/ are kept or deleted; template row read FOR UPDATE on the transaction connection | contract certificate-template scenarios, verify-certificate-template-assets.php | plan steps 6, 21 |
 | `backend-php/app/Modules/Committees/CommitteeRoutes.php` | Committees | 95 | full | every line read (audit batch 3) | Info: committee user-lookup lets staff with committee.manage confirm any active platform account by e-mail (name + e-mail; Node parity) |  | contract committee scenarios |  |
 | `backend-php/app/Modules/Committees/CommitteeService.php` | Committees | 183 | full | every line read (audit batch 3) | Info: committee user-lookup lets staff with committee.manage confirm any active platform account by e-mail (name + e-mail; Node parity) |  | contract committee scenarios |  |
 | `backend-php/app/Modules/Conferences/ConferenceRoutes.php` | Conferences | 35 | full | every line read (audit batch 3) | none (public queries exclude drafts and archived; shared cache holds public data only; image paths server-generated) |  | contract conference scenarios |  |
 | `backend-php/app/Modules/Conferences/ManageRoutes.php` | Conferences | 67 | full | every line read (audit batch 3) | none (public queries exclude drafts and archived; shared cache holds public data only; image paths server-generated) |  | contract conference scenarios |  |
 | `backend-php/app/Modules/Conferences/ManageService.php` | Conferences | 98 | full | every line read (audit batch 3) | none (public queries exclude drafts and archived; shared cache holds public data only; image paths server-generated) |  | contract conference scenarios |  |
-| `backend-php/app/Modules/Conferences/ManageValidation.php` | Conferences | 60 | full | every line read (audit batch 3) | CR-14 Low (input validation): conference timezone accepted any string, so an unknown zone was stored and every later date calculation for that conference threw (500); start/end dates accepted any string (DB error 500 instead of a field message) | CR-14: time zone must be a known identifier; dates must be real YYYY-MM-DD days | contract conference/admin scenarios | plan steps 6, 21 |
+| `backend-php/app/Modules/Conferences/ManageValidation.php` | Conferences | 69 | full | every line read (audit batch 3) | CR-14 Low (input validation): conference timezone accepted any string, so an unknown zone was stored and every later date calculation for that conference threw (500); start/end dates accepted any string (DB error 500 instead of a field message) | CR-14: time zone must be a known identifier; dates must be real YYYY-MM-DD days | contract conference/admin scenarios | plan steps 6, 21 |
 | `backend-php/app/Modules/Conferences/PublicConferenceService.php` | Conferences | 79 | full | every line read (audit batch 3) | none (public queries exclude drafts and archived; shared cache holds public data only; image paths server-generated) |  | contract conference scenarios |  |
 | `backend-php/app/Modules/Conferences/PublicExtrasRoutes.php` | Conferences | 51 | full | every line read (audit batch 3) | none (public queries exclude drafts and archived; shared cache holds public data only; image paths server-generated) |  | contract conference scenarios |  |
 | `backend-php/app/Core/AppError.php` | Core | 19 | full | every line read (audit batch 2) | none |  | PHPUnit (HttpFoundation, Database foundation) |  |
@@ -161,7 +161,7 @@ Other: excluded 68, retired 275, test 323
 | `backend-php/app/Modules/Registration/ReceiptSettingsService.php` | Registration | 72 | full | every line read (audit batch 3) | none |  | contract registration/receipt/payment scenarios |  |
 | `backend-php/app/Modules/Registration/RegistrationAttendanceRoutes.php` | Registration | 131 | full | every line read (audit batch 3) | none |  | contract registration/receipt/payment scenarios |  |
 | `backend-php/app/Modules/Registration/RegistrationAttendanceService.php` | Registration | 279 | earlier-full | line by line 2026-12-19; DBE-2 lookup re-read 2026-12-20 | DBE-2 non-sargable ticket-code lookup (Low) | DBE-2 fixed (7226705) | contract 121, feature API suite | plan steps 12, 21, 24 |
-| `backend-php/app/Modules/Registration/RegistrationCore.php` | Registration | 228 | full | every line read (audit batch 3) | CR-11 Low: an attendee removed by the organisers could register again through POST /:id/register (only the sign-up path refused) and receive a valid ticket; Info: GET registration-categories creates the default category on first read (Node parity) | CR-11: removal check in registerInTransaction (both paths) | contract registration scenarios | plan steps 6, 21; PARITY note |
+| `backend-php/app/Modules/Registration/RegistrationCore.php` | Registration | 235 | full | every line read (audit batch 3) | CR-11 Low: an attendee removed by the organisers could register again through POST /:id/register (only the sign-up path refused) and receive a valid ticket; Info: GET registration-categories creates the default category on first read (Node parity) | CR-11: removal check in registerInTransaction (both paths) | contract registration scenarios | plan steps 6, 21; PARITY note |
 | `backend-php/app/Modules/Registration/RegistrationDirectory.php` | Registration | 97 | full | every line read (audit batch 3) | none |  | contract registration/receipt/payment scenarios |  |
 | `backend-php/app/Modules/Registration/RegistrationFeeRoutes.php` | Registration | 47 | full | every line read (audit batch 3) | none |  | contract registration/receipt/payment scenarios |  |
 | `backend-php/app/Modules/Registration/RegistrationFeeService.php` | Registration | 105 | full | every line read (audit batch 3) | none |  | contract registration/receipt/payment scenarios |  |
@@ -179,7 +179,7 @@ Other: excluded 68, retired 275, test 323
 | `backend-php/app/Modules/RoleRequests/RoleRequestService.php` | RoleRequests | 174 | full | every line read (audit batch 3) | none (conference-scoped, locked, audited; convenor/author/attendee roles protected) |  | contract member/role-request/settings/track/deadline scenarios |  |
 | `backend-php/app/Modules/Schedule/ProgrammePdf.php` | Schedule | 67 | full | every line read (audit batch 3) | none (ICS text escaped; feed needs 64-hex token; public views use the published schedule without online links; PDF strings escaped) |  | contract agenda/feed/session-timer/programme PDF scenarios |  |
 | `backend-php/app/Modules/Schedule/ScheduleRoutes.php` | Schedule | 87 | full | every line read (audit batch 3) | CR-16 Low (cross-conference isolation): a session could reference another conference's time slot (slot FK not scoped by conference); CR-17 Low/Medium (authorization): a session chair could mark presentations of other sessions as presented/absent (route checked the path session, the service ignored it), which moves papers to 'presented' | CR-16: slot must belong to the conference; CR-17: presentation must belong to the authorised session | contract 90-schedule-resources, 149 session attendance | plan steps 6, 21 |
-| `backend-php/app/Modules/Schedule/ScheduleService.php` | Schedule | 545 | full | every line read (audit batch 3) | CR-16 Low (cross-conference isolation): a session could reference another conference's time slot (slot FK not scoped by conference); CR-17 Low/Medium (authorization): a session chair could mark presentations of other sessions as presented/absent (route checked the path session, the service ignored it), which moves papers to 'presented' | CR-16: slot must belong to the conference; CR-17: presentation must belong to the authorised session | contract 90-schedule-resources, 149 session attendance | plan steps 6, 21 |
+| `backend-php/app/Modules/Schedule/ScheduleService.php` | Schedule | 555 | full | every line read (audit batch 3) | CR-16 Low (cross-conference isolation): a session could reference another conference's time slot (slot FK not scoped by conference); CR-17 Low/Medium (authorization): a session chair could mark presentations of other sessions as presented/absent (route checked the path session, the service ignored it), which moves papers to 'presented' | CR-16: slot must belong to the conference; CR-17: presentation must belong to the authorised session | contract 90-schedule-resources, 149 session attendance | plan steps 6, 21 |
 | `backend-php/app/Modules/SessionTimer/SessionTimerRoutes.php` | SessionTimer | 29 | full | every line read (audit batch 3) | none (ICS text escaped; feed needs 64-hex token; public views use the published schedule without online links; PDF strings escaped) |  | contract agenda/feed/session-timer/programme PDF scenarios |  |
 | `backend-php/app/Modules/SessionTimer/SessionTimerService.php` | SessionTimer | 49 | full | every line read (audit batch 3) | none (ICS text escaped; feed needs 64-hex token; public views use the published schedule without online links; PDF strings escaped) |  | contract agenda/feed/session-timer/programme PDF scenarios |  |
 | `backend-php/app/Modules/Settings/SettingsRoutes.php` | Settings | 68 | full | every line read (audit batch 3) | none (conference-scoped, locked, audited; convenor/author/attendee roles protected) |  | contract member/role-request/settings/track/deadline scenarios |  |
@@ -190,18 +190,18 @@ Other: excluded 68, retired 275, test 323
 | `backend-php/app/Storage/ImageOrientation.php` | Storage | 111 | full | every line read (audit batch 2) | none (keys checked by assertSafeKey in every driver call; public area holds only re-encoded raster images; private files private, no-store) |  | contract file scenarios, security probe |  |
 | `backend-php/app/Storage/LocalDriver.php` | Storage | 88 | full | every line read (audit batch 2) | none (keys checked by assertSafeKey in every driver call; public area holds only re-encoded raster images; private files private, no-store) |  | contract file scenarios, security probe |  |
 | `backend-php/app/Storage/PublicImage.php` | Storage | 43 | full | every line read (audit batch 2) | none (keys checked by assertSafeKey in every driver call; public area holds only re-encoded raster images; private files private, no-store) |  | contract file scenarios, security probe |  |
-| `backend-php/app/Storage/RasterImage.php` | Storage | 66 | full | every line read (audit batch 2) | CR-8 Medium (availability): images up to 268M pixels were decoded by GD (~4 B/pixel in PHP memory); a tiny high-compression PNG pushed a worker to memory_limit 512M and two concurrent uploads exceeded the 640 MB container (any signed-in user via /api/me/photo) | CR-8: refuse > 25 MP from the header before decoding | RasterImagePixelLimitTest, contract 31-me-photo | plan step 6; PARITY note |
+| `backend-php/app/Storage/RasterImage.php` | Storage | 75 | full | every line read (audit batch 2) | CR-8 Medium (availability): images up to 268M pixels were decoded by GD (~4 B/pixel in PHP memory); a tiny high-compression PNG pushed a worker to memory_limit 512M and two concurrent uploads exceeded the 640 MB container (any signed-in user via /api/me/photo) | CR-8: refuse > 25 MP from the header before decoding | RasterImagePixelLimitTest, contract 31-me-photo | plan step 6; PARITY note |
 | `backend-php/app/Storage/S3Driver.php` | Storage | 113 | full | every line read (audit batch 2) | none (keys checked by assertSafeKey in every driver call; public area holds only re-encoded raster images; private files private, no-store) |  | contract file scenarios, security probe |  |
 | `backend-php/app/Storage/Storage.php` | Storage | 104 | full | every line read (audit batch 2) | none (keys checked by assertSafeKey in every driver call; public area holds only re-encoded raster images; private files private, no-store) |  | contract file scenarios, security probe |  |
 | `backend-php/app/Storage/StorageDriver.php` | Storage | 24 | full | every line read (audit batch 2) | none (keys checked by assertSafeKey in every driver call; public area holds only re-encoded raster images; private files private, no-store) |  | contract file scenarios, security probe |  |
 | `backend-php/app/Storage/StoredObject.php` | Storage | 26 | full | every line read (audit batch 2) | none (keys checked by assertSafeKey in every driver call; public area holds only re-encoded raster images; private files private, no-store) |  | contract file scenarios, security probe |  |
 | `backend-php/app/Modules/Submissions/DeadlineWindow.php` | Submissions | 39 | full | every line read (audit batch 3) | none (magic-byte sniffing, server-generated private keys, versioning under lock, reviewer access only with an active assignment, anonymised names in blind modes) |  | contract 71-submission-files (concurrent uploads) |  |
-| `backend-php/app/Modules/Submissions/DocumentMetadata.php` | Submissions | 125 | full | every line read (audit batch 3) | CR-10 Low/Medium (availability): Office metadata stripping decompressed every XML part into memory without a size check (zip bomb from an author upload) | CR-10: refuse documents with a part > 64 MB before reading | contract submission-files scenarios | plan steps 6, 21 |
+| `backend-php/app/Modules/Submissions/DocumentMetadata.php` | Submissions | 137 | full | every line read (audit batch 3) | CR-10 Low/Medium (availability): Office metadata stripping decompressed every XML part into memory without a size check (zip bomb from an author upload) | CR-10: refuse documents with a part > 64 MB before reading | contract submission-files scenarios | plan steps 6, 21 |
 | `backend-php/app/Modules/Submissions/SubmissionAuthors.php` | Submissions | 145 | full | every line read (audit batch 3) | none (magic-byte sniffing, server-generated private keys, versioning under lock, reviewer access only with an active assignment, anonymised names in blind modes) |  | contract 71-submission-files (concurrent uploads) |  |
 | `backend-php/app/Modules/Submissions/SubmissionFileTypes.php` | Submissions | 65 | full | every line read (audit batch 3) | none (magic-byte sniffing, server-generated private keys, versioning under lock, reviewer access only with an active assignment, anonymised names in blind modes) |  | contract 71-submission-files (concurrent uploads) |  |
 | `backend-php/app/Modules/Submissions/SubmissionFiles.php` | Submissions | 158 | full | every line read (audit batch 3) | none (magic-byte sniffing, server-generated private keys, versioning under lock, reviewer access only with an active assignment, anonymised names in blind modes) |  | contract 71-submission-files (concurrent uploads) |  |
 | `backend-php/app/Modules/Submissions/SubmissionRoutes.php` | Submissions | 112 | full | every line read (audit batch 3) | none (magic-byte sniffing, server-generated private keys, versioning under lock, reviewer access only with an active assignment, anonymised names in blind modes) |  | contract 71-submission-files (concurrent uploads) |  |
-| `backend-php/app/Modules/Submissions/SubmissionService.php` | Submissions | 401 | full | every line read (audit batch 3) | CR-9 Low (race): the per-author submission limit was counted without a lock, so simultaneous creates could exceed it; Info: review comments are shown to authors as soon as submitted when authors_see_review_comments (product setting, Node parity) | CR-9: author row locked (FOR UPDATE) before counting | contract submissions scenarios | plan steps 6, 21 |
+| `backend-php/app/Modules/Submissions/SubmissionService.php` | Submissions | 403 | full | every line read (audit batch 3) | CR-9 Low (race): the per-author submission limit was counted without a lock, so simultaneous creates could exceed it; Info: review comments are shown to authors as soon as submitted when authors_see_review_comments (product setting, Node parity) | CR-9: author row locked (FOR UPDATE) before counting | contract submissions scenarios | plan steps 6, 21 |
 | `backend-php/app/Modules/Suggestions/SuggestionRoutes.php` | Suggestions | 76 | full | every line read (audit batch 3) | none |  | contract platform-settings/suggestion/post-conference/publication scenarios, verify-suggestions-effects.mjs |  |
 | `backend-php/app/Modules/Suggestions/SuggestionService.php` | Suggestions | 124 | full | every line read (audit batch 3) | none |  | contract platform-settings/suggestion/post-conference/publication scenarios, verify-suggestions-effects.mjs |  |
 | `backend-php/app/Support/Audit.php` | Support | 43 | full | every line read (audit batch 2) | none (CSV formula escaping, random tokens, constant-time compare) |  | PHPUnit, contract |  |
@@ -262,7 +262,7 @@ Other: excluded 68, retired 275, test 323
 | `backend-php/routes/console.php` | bootstrap / config / entry | 277 | targeted | operator commands read (database confirmation, hidden password prompt, test-mode refusal); worker loop read 2026-12-20 | none |  | SuperAdminPasswordPolicyTest |  |
 | `backend-php/routes/web.php` | bootstrap / config / entry | 13 | full | every line read (audit batch 2) | none (Laravel session/CSRF/cookie middleware removed on purpose; the compatibility kernel owns them; exceptions rendered by it, so APP_DEBUG cannot leak) |  | CompatibilityKernelTest |  |
 
-### frontend (260 files)
+### frontend (261 files)
 
 | File | Module | Lines | Status | Method | Issues discovered | Fixes applied | Related tests | Pending verification |
 |---|---|---:|---|---|---|---|---|---|
@@ -280,7 +280,7 @@ Other: excluded 68, retired 275, test 323
 | `src/components/ConferenceSwitcher.tsx` | components | 190 | not-reviewed |  |  |  |  |  |
 | `src/components/EmailLogTab.tsx` | components | 740 | not-reviewed |  |  |  |  |  |
 | `src/components/ErrorBoundary.tsx` | components | 58 | not-reviewed |  |  |  |  |  |
-| `src/components/FileViewerModal.tsx` | components | 130 | not-reviewed |  |  |  |  |  |
+| `src/components/FileViewerModal.tsx` | components | 133 | full | every line read (audit batch 4) | CR-21 Medium (stored XSS, one click): docx-preview copied every hyperlink target of an author's Word file into href outside React; with no script-src in the page CSP a javascript: link ran in the convenor's/reviewer's session when clicked. PDFs are re-typed application/pdf, images use <img> | CR-21: only http(s)/mailto/# links kept, external links open without opener | docxLinks.test.ts | plan steps 2-4, 14-16 (manual: preview a DOCX with a javascript: link) |
 | `src/components/HelpMenu.tsx` | components | 71 | not-reviewed |  |  |  |  |  |
 | `src/components/ImageUpload.tsx` | components | 294 | not-reviewed |  |  |  |  |  |
 | `src/components/Markdown.tsx` | components | 76 | not-reviewed |  |  |  |  |  |
@@ -364,42 +364,43 @@ Other: excluded 68, retired 275, test 323
 | `src/components/ui/overlay.ts` | components | 222 | not-reviewed |  |  |  |  |  |
 | `src/content/site.ts` | content | 217 | not-reviewed |  |  |  |  |  |
 | `src/content/team.ts` | content | 26 | not-reviewed |  |  |  |  |  |
-| `src/lib/adminViewAsContext.tsx` | lib | 17 | not-reviewed |  |  |  |  |  |
-| `src/lib/api.ts` | lib | 300 | not-reviewed |  |  |  |  |  |
-| `src/lib/audienceFiles.ts` | lib | 23 | not-reviewed |  |  |  |  |  |
-| `src/lib/audienceProgramme.ts` | lib | 77 | not-reviewed |  |  |  |  |  |
-| `src/lib/authContext.tsx` | lib | 168 | not-reviewed |  |  |  |  |  |
-| `src/lib/certificateProgress.ts` | lib | 37 | not-reviewed |  |  |  |  |  |
-| `src/lib/chartTheme.ts` | lib | 54 | not-reviewed |  |  |  |  |  |
-| `src/lib/color.ts` | lib | 106 | not-reviewed |  |  |  |  |  |
-| `src/lib/conferenceEnded.ts` | lib | 22 | not-reviewed |  |  |  |  |  |
-| `src/lib/conferenceEndedContext.tsx` | lib | 31 | not-reviewed |  |  |  |  |  |
-| `src/lib/countries.ts` | lib | 174 | not-reviewed |  |  |  |  |  |
-| `src/lib/dataTable.ts` | lib | 141 | not-reviewed |  |  |  |  |  |
-| `src/lib/datetime.ts` | lib | 85 | not-reviewed |  |  |  |  |  |
-| `src/lib/dirtyTracker.ts` | lib | 113 | not-reviewed |  |  |  |  |  |
-| `src/lib/download.ts` | lib | 59 | not-reviewed |  |  |  |  |  |
-| `src/lib/humanize.ts` | lib | 83 | not-reviewed |  |  |  |  |  |
-| `src/lib/imageCrop.ts` | lib | 38 | not-reviewed |  |  |  |  |  |
-| `src/lib/jsonLd.ts` | lib | 17 | not-reviewed |  |  |  |  |  |
-| `src/lib/markdown.ts` | lib | 193 | not-reviewed |  |  |  |  |  |
-| `src/lib/money.ts` | lib | 8 | not-reviewed |  |  |  |  |  |
-| `src/lib/noindex.ts` | lib | 14 | not-reviewed |  |  |  |  |  |
-| `src/lib/platformSettings.ts` | lib | 33 | not-reviewed |  |  |  |  |  |
-| `src/lib/prefetch.ts` | lib | 27 | not-reviewed |  |  |  |  |  |
-| `src/lib/qrDecode.ts` | lib | 69 | not-reviewed |  |  |  |  |  |
-| `src/lib/qrImageDecode.ts` | lib | 89 | not-reviewed |  |  |  |  |  |
-| `src/lib/relativeTime.ts` | lib | 28 | not-reviewed |  |  |  |  |  |
-| `src/lib/roles.ts` | lib | 74 | not-reviewed |  |  |  |  |  |
-| `src/lib/sessionTimer.ts` | lib | 113 | not-reviewed |  |  |  |  |  |
-| `src/lib/status.ts` | lib | 122 | not-reviewed |  |  |  |  |  |
-| `src/lib/storage.ts` | lib | 30 | not-reviewed |  |  |  |  |  |
-| `src/lib/submissionDisplay.ts` | lib | 50 | not-reviewed |  |  |  |  |  |
-| `src/lib/submissionFiles.ts` | lib | 95 | not-reviewed |  |  |  |  |  |
-| `src/lib/types.ts` | lib | 84 | not-reviewed |  |  |  |  |  |
-| `src/lib/useLatestRequest.ts` | lib | 22 | not-reviewed |  |  |  |  |  |
+| `src/lib/adminViewAsContext.tsx` | lib | 17 | full | every line read (audit batch 4) | none (effects cancel their requests; object URLs revoked; meta tag removed on unmount) |  | Vitest unit tests |  |
+| `src/lib/api.ts` | lib | 300 | full | every line read (audit batch 4) | none (cookies only, no tokens in JS; view-as header on every write incl. uploads; GET cache cleared on every write, sign-in/out and 401; markdown links restricted to http(s)/mailto; JSON-LD escaped) |  | Vitest api/markdown/jsonLd tests | plan steps 2-4 |
+| `src/lib/audienceFiles.ts` | lib | 23 | full | every line read (audit batch 4) | none (effects cancel their requests; object URLs revoked; meta tag removed on unmount) |  | Vitest unit tests |  |
+| `src/lib/audienceProgramme.ts` | lib | 77 | full | every line read (audit batch 4) | Info: dates are shown in Asia/Kathmandu by design (CR-7, platform rule) |  | Vitest datetime tests |  |
+| `src/lib/authContext.tsx` | lib | 188 | full | every line read (audit batch 4) | CR-22 Low (privacy, shared devices): signing out left the offline ticket copy (QR check-in credential, name, e-mail) in localStorage; the next person opening that ticket page saw/used it | CR-22: sign-out removes every saved ticket (forgetSavedTickets) | forgetSavedTickets.test.ts | plan steps 2-4 |
+| `src/lib/certificateProgress.ts` | lib | 37 | full | every line read (audit batch 4) | Info: dates are shown in Asia/Kathmandu by design (CR-7, platform rule) |  | Vitest datetime tests |  |
+| `src/lib/chartTheme.ts` | lib | 54 | full | every line read (audit batch 4) | none (effects cancel their requests; object URLs revoked; meta tag removed on unmount) |  | Vitest unit tests |  |
+| `src/lib/color.ts` | lib | 106 | full | every line read (audit batch 4) | none (effects cancel their requests; object URLs revoked; meta tag removed on unmount) |  | Vitest unit tests |  |
+| `src/lib/conferenceEnded.ts` | lib | 22 | full | every line read (audit batch 4) | Info: dates are shown in Asia/Kathmandu by design (CR-7, platform rule) |  | Vitest datetime tests |  |
+| `src/lib/conferenceEndedContext.tsx` | lib | 31 | full | every line read (audit batch 4) | none (effects cancel their requests; object URLs revoked; meta tag removed on unmount) |  | Vitest unit tests |  |
+| `src/lib/countries.ts` | lib | 174 | targeted | logic read (display truncated at ~60 lines; tails are lookup tables/types) | none |  | Vitest unit tests |  |
+| `src/lib/dataTable.ts` | lib | 141 | targeted | logic read (display truncated at ~60 lines; tails are lookup tables/types) | none |  | Vitest unit tests |  |
+| `src/lib/datetime.ts` | lib | 85 | full | every line read (audit batch 4) | Info: dates are shown in Asia/Kathmandu by design (CR-7, platform rule) |  | Vitest datetime tests |  |
+| `src/lib/dirtyTracker.ts` | lib | 113 | full | every line read (audit batch 4) | none (effects cancel their requests; object URLs revoked; meta tag removed on unmount) |  | Vitest unit tests |  |
+| `src/lib/docxLinks.ts` | lib | 25 | full | every line read (audit batch 4, new file) | CR-21 fix | CR-21: link sanitiser for rendered Word documents | docxLinks.test.ts | plan steps 2-4, 14-16 |
+| `src/lib/download.ts` | lib | 59 | full | every line read (audit batch 4) | none (cookies only, no tokens in JS; view-as header on every write incl. uploads; GET cache cleared on every write, sign-in/out and 401; markdown links restricted to http(s)/mailto; JSON-LD escaped) |  | Vitest api/markdown/jsonLd tests | plan steps 2-4 |
+| `src/lib/humanize.ts` | lib | 83 | targeted | logic read (display truncated at ~60 lines; tails are lookup tables/types) | none |  | Vitest unit tests |  |
+| `src/lib/imageCrop.ts` | lib | 38 | full | every line read (audit batch 4) | none (effects cancel their requests; object URLs revoked; meta tag removed on unmount) |  | Vitest unit tests |  |
+| `src/lib/jsonLd.ts` | lib | 17 | full | every line read (audit batch 4) | none (cookies only, no tokens in JS; view-as header on every write incl. uploads; GET cache cleared on every write, sign-in/out and 401; markdown links restricted to http(s)/mailto; JSON-LD escaped) |  | Vitest api/markdown/jsonLd tests | plan steps 2-4 |
+| `src/lib/markdown.ts` | lib | 193 | full | every line read (audit batch 4) | none (cookies only, no tokens in JS; view-as header on every write incl. uploads; GET cache cleared on every write, sign-in/out and 401; markdown links restricted to http(s)/mailto; JSON-LD escaped) |  | Vitest api/markdown/jsonLd tests | plan steps 2-4 |
+| `src/lib/money.ts` | lib | 8 | full | every line read (audit batch 4) | none (effects cancel their requests; object URLs revoked; meta tag removed on unmount) |  | Vitest unit tests |  |
+| `src/lib/noindex.ts` | lib | 14 | full | every line read (audit batch 4) | none (effects cancel their requests; object URLs revoked; meta tag removed on unmount) |  | Vitest unit tests |  |
+| `src/lib/platformSettings.ts` | lib | 33 | full | every line read (audit batch 4) | none (effects cancel their requests; object URLs revoked; meta tag removed on unmount) |  | Vitest unit tests |  |
+| `src/lib/prefetch.ts` | lib | 27 | full | every line read (audit batch 4) | none (effects cancel their requests; object URLs revoked; meta tag removed on unmount) |  | Vitest unit tests |  |
+| `src/lib/qrDecode.ts` | lib | 69 | full | every line read (audit batch 4) | none (effects cancel their requests; object URLs revoked; meta tag removed on unmount) |  | Vitest unit tests |  |
+| `src/lib/qrImageDecode.ts` | lib | 89 | full | every line read (audit batch 4) | none (effects cancel their requests; object URLs revoked; meta tag removed on unmount) |  | Vitest unit tests |  |
+| `src/lib/relativeTime.ts` | lib | 28 | full | every line read (audit batch 4) | none (effects cancel their requests; object URLs revoked; meta tag removed on unmount) |  | Vitest unit tests |  |
+| `src/lib/roles.ts` | lib | 74 | full | every line read (audit batch 4) | none (effects cancel their requests; object URLs revoked; meta tag removed on unmount) |  | Vitest unit tests |  |
+| `src/lib/sessionTimer.ts` | lib | 113 | targeted | logic read (display truncated at ~60 lines; tails are lookup tables/types) | none |  | Vitest unit tests |  |
+| `src/lib/status.ts` | lib | 122 | targeted | logic read (display truncated at ~60 lines; tails are lookup tables/types) | none |  | Vitest unit tests |  |
+| `src/lib/storage.ts` | lib | 30 | full | every line read (audit batch 4) | none (cookies only, no tokens in JS; view-as header on every write incl. uploads; GET cache cleared on every write, sign-in/out and 401; markdown links restricted to http(s)/mailto; JSON-LD escaped) |  | Vitest api/markdown/jsonLd tests | plan steps 2-4 |
+| `src/lib/submissionDisplay.ts` | lib | 50 | targeted | logic read (display truncated at ~60 lines; tails are lookup tables/types) | none |  | Vitest unit tests |  |
+| `src/lib/submissionFiles.ts` | lib | 95 | targeted | logic read (display truncated at ~60 lines; tails are lookup tables/types) | none |  | Vitest unit tests |  |
+| `src/lib/types.ts` | lib | 84 | targeted | logic read (display truncated at ~60 lines; tails are lookup tables/types) | none |  | Vitest unit tests |  |
+| `src/lib/useLatestRequest.ts` | lib | 22 | full | every line read (audit batch 4) | none (effects cancel their requests; object URLs revoked; meta tag removed on unmount) |  | Vitest unit tests |  |
 | `src/lib/useLivePoll.ts` | lib | 131 | earlier-full | line by line 2026-12-19 (F-2 fixed there) | F-2 double polling (fixed bb73eff) | F-2 | useLivePoll.test.ts | plan steps 2-4 |
-| `src/lib/validation.ts` | lib | 870 | not-reviewed |  |  |  |  |  |
+| `src/lib/validation.ts` | lib | 870 | targeted | schemas compared with the server (name, e-mail, phone, password incl. 72-byte rule, tracks, rooms, sessions, fees, payments, certificate templates) | Info: some client limits are stricter than the server (e.g. track name 150 vs 200); server is authoritative |  | Vitest validation.test.ts, schema parity tests | plan step 4 |
 | `src/pages/AcceptInvitationPage.tsx` | pages | 249 | not-reviewed |  |  |  |  |  |
 | `src/pages/AdminViewAsPage.tsx` | pages | 69 | not-reviewed |  |  |  |  |  |
 | `src/pages/ChangePasswordPage.tsx` | pages | 173 | not-reviewed |  |  |  |  |  |
@@ -627,7 +628,7 @@ Other: excluded 68, retired 275, test 323
 | `stop-live.bat` | operations scripts | 4 | not-reviewed |  |  |  |  |  |
 | `stop-scalable.bat` | operations scripts | 4 | not-reviewed |  |  |  |  |  |
 
-### test (323 files)
+### test (327 files)
 
 | File | Module | Lines | Status | Method | Issues discovered | Fixes applied | Related tests | Pending verification |
 |---|---|---:|---|---|---|---|---|---|
@@ -648,9 +649,11 @@ Other: excluded 68, retired 275, test 323
 | `backend-php/tests/Unit/HttpFoundationTest.php` | backend tests | 71 | not-reviewed |  |  |  |  |  |
 | `backend-php/tests/Unit/LiveCacheTest.php` | backend tests | 103 | not-reviewed |  |  |  |  |  |
 | `backend-php/tests/Unit/LoginTimingTest.php` | backend tests | 21 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/Unit/OwnAvatarGuardTest.php` | backend tests | 30 | not-reviewed |  |  |  |  |  |
 | `backend-php/tests/Unit/PaginationBoundsTest.php` | backend tests | 77 | not-reviewed |  |  |  |  |  |
 | `backend-php/tests/Unit/PasswordLengthPolicyTest.php` | backend tests | 50 | not-reviewed |  |  |  |  |  |
 | `backend-php/tests/Unit/PdfFontsTest.php` | backend tests | 21 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/Unit/RasterImagePixelLimitTest.php` | backend tests | 41 | not-reviewed |  |  |  |  |  |
 | `backend-php/tests/Unit/SuperAdminPasswordPolicyTest.php` | backend tests | 40 | not-reviewed |  |  |  |  |  |
 | `backend-php/tests/browser/analytics-json.spec.ts` | backend tests | 25 | not-reviewed |  |  |  |  |  |
 | `backend-php/tests/browser/audience-feedback-read.spec.ts` | backend tests | 115 | not-reviewed |  |  |  |  |  |
@@ -815,7 +818,9 @@ Other: excluded 68, retired 275, test 323
 | `src/lib/dataTable.test.ts` | frontend unit tests | 98 | not-reviewed |  |  |  |  |  |
 | `src/lib/datetime.test.ts` | frontend unit tests | 166 | not-reviewed |  |  |  |  |  |
 | `src/lib/dirtyTracker.test.ts` | frontend unit tests | 153 | not-reviewed |  |  |  |  |  |
+| `src/lib/docxLinks.test.ts` | frontend unit tests | 29 | not-reviewed |  |  |  |  |  |
 | `src/lib/download.test.ts` | frontend unit tests | 50 | not-reviewed |  |  |  |  |  |
+| `src/lib/forgetSavedTickets.test.ts` | frontend unit tests | 15 | not-reviewed |  |  |  |  |  |
 | `src/lib/jsonLd.test.ts` | frontend unit tests | 15 | not-reviewed |  |  |  |  |  |
 | `src/lib/markdown.test.ts` | frontend unit tests | 79 | not-reviewed |  |  |  |  |  |
 | `src/lib/money.test.ts` | frontend unit tests | 15 | not-reviewed |  |  |  |  |  |

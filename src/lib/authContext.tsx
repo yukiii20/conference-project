@@ -71,6 +71,25 @@ function isSignedOutError(err: unknown): boolean {
   return err instanceof ApiError && (err.status === 401 || err.status === 403)
 }
 
+/**
+ * The ticket page keeps a copy of the ticket (its QR is a check-in credential, plus name and e-mail) for showing it
+ * offline. Signing out removes every copy, so the next person on a shared device does not see — or use — the
+ * previous holder's ticket (code review audit, CR-22). Key prefix as in pages/TicketPage.tsx.
+ */
+export function forgetSavedTickets(storage: Pick<Storage, 'length' | 'key' | 'removeItem'> | null = typeof window === 'undefined' ? null : window.localStorage): void {
+  if (!storage) return
+  try {
+    const keys: string[] = []
+    for (let i = 0; i < storage.length; i++) {
+      const key = storage.key(i)
+      if (key?.startsWith('cms:ticket:')) keys.push(key)
+    }
+    for (const key of keys) storage.removeItem(key)
+  } catch {
+    // Storage unavailable (private mode): nothing was saved.
+  }
+}
+
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
@@ -141,6 +160,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     clear()
     // A deliberate sign-out is not an "expired session": /super-admin goes back to its masked not-found page.
     forgetAdminSession()
+    forgetSavedTickets()
     return data?.conference_slug ?? null
   }, [clear])
 

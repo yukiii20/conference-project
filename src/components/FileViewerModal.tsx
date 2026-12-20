@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Alert, Button, Modal, Spinner } from './ui'
 import { submissionFileDownloadUrl } from '../lib/submissionFiles'
+import { neutraliseDocumentLinks } from '../lib/docxLinks'
 
 type ViewKind = 'pdf' | 'image' | 'docx' | 'unsupported'
 
@@ -13,6 +14,7 @@ function viewKindFor(filename: string): ViewKind {
 }
 
 const IMAGE_MIME: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif' }
+
 
 /**
  * Shows a private submission file inside the app: PDFs and images natively, Word (.docx)
@@ -59,6 +61,7 @@ export function FileViewerModal({
           docxRef.current.innerHTML = ''
           try {
             await renderAsync(blob, docxRef.current, undefined, { inWrapper: true, ignoreLastRenderedPageBreak: true })
+            neutraliseDocumentLinks(docxRef.current)
           } catch (renderErr) {
             console.error('docx render failed', renderErr)
             throw new Error("This Word file couldn't be displayed here. Download it to open it in Word.")
