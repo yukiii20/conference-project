@@ -73,7 +73,7 @@ seed_db(){ # verify|test
   (cd "$CODE/server" && npx tsx tests/e2eSeed.lab.ts) || return 1
   "$MYSQL_BIN/mysqldump.exe" --no-defaults -uroot --skip-password -h127.0.0.1 -P$DBPORT --triggers --routines --hex-blob --set-gtid-purged=OFF "$DB_NAME" > "$LAB/$1.sql"
 }
-restore_db(){ root_sql "conference_cms_php_$1" < "$LAB/$1.sql"
+restore_db(){ root_sql "conference_cms_php_$1" < "$LAB/$1.sql" || return 1
   # Optional: reviewed schema changes to apply after each restore, e.g. LAB_SCHEMA_CHANGES="2026-12-15_attendance 2026-12-15_certificates 2026-12-15_live_qa_polls"
   [ -n "${LAB_SCHEMA_CHANGES:-}" ] && { root_sql "conference_cms_php_$1" < "$ROOT/scripts/test-lab/feature-drop-new.sql" || return 1; }
   local c; for c in ${LAB_SCHEMA_CHANGES:-}; do root_sql "conference_cms_php_$1" < "$ROOT/database-schema/changes/$c.sql" >/dev/null || return 1; done; }
@@ -103,7 +103,9 @@ e2e(){
   for spec in "${specs[@]}"; do
     name="${spec%.spec.ts}"; grep -qx "$name" "$passed" && continue
     for p in 4300 5273 1027; do stop_port $p; done
-    restore_db verify; rm -rf "$LAB/mail/$name"
+    # A failed restore or schema change must stop the run: tests on a half-built database prove nothing.
+    restore_db verify || { echo "FAIL ${E2E_BROWSERS:-chromium} $name: database restore or LAB_SCHEMA_CHANGES failed" | tee -a "$results"; return 1; }
+    rm -rf "$LAB/mail/$name"
     (cd "$CODE/backend-php" && php scripts/dev/smtp-sink.php --port=1027 --dir="$(cygpath -m "$LAB/mail/$name")" > "$LAB/logs/sink.log" 2>&1 &)
     (cd "$CODE/backend-php" && php "${PHPINI[@]}" -S 127.0.0.1:4300 -t public public/index.php > "$LAB/logs/api-e2e.log" 2>&1 &)
     (cd "$ROOT" && VITE_API_PROXY_TARGET=http://127.0.0.1:4300 npx vite preview --outDir "$(cygpath -m "$LAB/dist")" --port 5273 --strictPort --host localhost > "$LAB/logs/preview.log" 2>&1 &)
