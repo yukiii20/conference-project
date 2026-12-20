@@ -4,13 +4,13 @@
 
 | Scope | Files | Directly reviewed | % files | Lines | Lines reviewed | % lines | full | targeted | earlier-full | earlier-partial | not reviewed |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| backend | 243 | 132 | 54.3 % | 26293 | 12774 | 48.6 % | 105 | 17 | 10 | 9 | 102 |
+| backend | 243 | 141 | 58.0 % | 26293 | 14672 | 55.8 % | 114 | 17 | 10 | 8 | 94 |
 | frontend | 260 | 2 | 0.8 % | 45738 | 938 | 2.1 % | 0 | 0 | 2 | 4 | 254 |
 | database | 19 | 0 | 0.0 % | 3782 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 19 |
 | configuration | 8 | 0 | 0.0 % | 166 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 8 |
 | infrastructure | 27 | 0 | 0.0 % | 2626 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 27 |
 | automation | 26 | 0 | 0.0 % | 2218 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 26 |
-| **total active** | **583** | **134** | **23.0 %** | **80823** | **13712** | **17.0 %** | | | | | |
+| **total active** | **583** | **143** | **24.5 %** | **80823** | **15610** | **19.3 %** | | | | | |
 
 Other: excluded 68, retired 275, test 323
 
@@ -173,8 +173,8 @@ Other: excluded 68, retired 275, test 323
 | `backend-php/app/Modules/Registration/RegistrationRoutes.php` | Registration | 65 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/Reports/ReportRoutes.php` | Reports | 55 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/Reports/ReportService.php` | Reports | 127 | earlier-partial | 2026-12-20 queries only (database review) | DBE-4 uncapped report CSV (Low, risk) |  | contract reports | plan step 26 |
-| `backend-php/app/Modules/Reviews/ReviewRoutes.php` | Reviews | 154 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Reviews/ReviewService.php` | Reviews | 699 | earlier-partial | 2026-12-20 publishDue / review flows / counters (database review) |  |  |  | remaining lines |
+| `backend-php/app/Modules/Reviews/ReviewRoutes.php` | Reviews | 154 | full | every line read (audit batch 3; flows 2026-12-20) | Info: a declined/cancelled reviewer can still read the assignment detail (title, abstract, file list; downloads need an active assignment; Node parity); Info: single-reviewer manual reminders are not checked against the daily e-mail quota (remind-all is) |  | contract reviews scenarios; F1 query parity test (12-08) |  |
+| `backend-php/app/Modules/Reviews/ReviewService.php` | Reviews | 699 | full | every line read (audit batch 3; flows 2026-12-20) | Info: a declined/cancelled reviewer can still read the assignment detail (title, abstract, file list; downloads need an active assignment; Node parity); Info: single-reviewer manual reminders are not checked against the daily e-mail quota (remind-all is) |  | contract reviews scenarios; F1 query parity test (12-08) |  |
 | `backend-php/app/Modules/RoleRequests/RoleRequestRoutes.php` | RoleRequests | 43 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/RoleRequests/RoleRequestService.php` | RoleRequests | 174 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/Schedule/ProgrammePdf.php` | Schedule | 67 | not-reviewed |  |  |  |  |  |
@@ -195,13 +195,13 @@ Other: excluded 68, retired 275, test 323
 | `backend-php/app/Storage/Storage.php` | Storage | 104 | full | every line read (audit batch 2) | none (keys checked by assertSafeKey in every driver call; public area holds only re-encoded raster images; private files private, no-store) |  | contract file scenarios, security probe |  |
 | `backend-php/app/Storage/StorageDriver.php` | Storage | 24 | full | every line read (audit batch 2) | none (keys checked by assertSafeKey in every driver call; public area holds only re-encoded raster images; private files private, no-store) |  | contract file scenarios, security probe |  |
 | `backend-php/app/Storage/StoredObject.php` | Storage | 26 | full | every line read (audit batch 2) | none (keys checked by assertSafeKey in every driver call; public area holds only re-encoded raster images; private files private, no-store) |  | contract file scenarios, security probe |  |
-| `backend-php/app/Modules/Submissions/DeadlineWindow.php` | Submissions | 39 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Submissions/DocumentMetadata.php` | Submissions | 125 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Submissions/SubmissionAuthors.php` | Submissions | 145 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Submissions/SubmissionFileTypes.php` | Submissions | 65 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Submissions/SubmissionFiles.php` | Submissions | 158 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Submissions/SubmissionRoutes.php` | Submissions | 112 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Submissions/SubmissionService.php` | Submissions | 401 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Submissions/DeadlineWindow.php` | Submissions | 39 | full | every line read (audit batch 3) | none (magic-byte sniffing, server-generated private keys, versioning under lock, reviewer access only with an active assignment, anonymised names in blind modes) |  | contract 71-submission-files (concurrent uploads) |  |
+| `backend-php/app/Modules/Submissions/DocumentMetadata.php` | Submissions | 125 | full | every line read (audit batch 3) | CR-10 Low/Medium (availability): Office metadata stripping decompressed every XML part into memory without a size check (zip bomb from an author upload) | CR-10: refuse documents with a part > 64 MB before reading | contract submission-files scenarios | plan steps 6, 21 |
+| `backend-php/app/Modules/Submissions/SubmissionAuthors.php` | Submissions | 145 | full | every line read (audit batch 3) | none (magic-byte sniffing, server-generated private keys, versioning under lock, reviewer access only with an active assignment, anonymised names in blind modes) |  | contract 71-submission-files (concurrent uploads) |  |
+| `backend-php/app/Modules/Submissions/SubmissionFileTypes.php` | Submissions | 65 | full | every line read (audit batch 3) | none (magic-byte sniffing, server-generated private keys, versioning under lock, reviewer access only with an active assignment, anonymised names in blind modes) |  | contract 71-submission-files (concurrent uploads) |  |
+| `backend-php/app/Modules/Submissions/SubmissionFiles.php` | Submissions | 158 | full | every line read (audit batch 3) | none (magic-byte sniffing, server-generated private keys, versioning under lock, reviewer access only with an active assignment, anonymised names in blind modes) |  | contract 71-submission-files (concurrent uploads) |  |
+| `backend-php/app/Modules/Submissions/SubmissionRoutes.php` | Submissions | 112 | full | every line read (audit batch 3) | none (magic-byte sniffing, server-generated private keys, versioning under lock, reviewer access only with an active assignment, anonymised names in blind modes) |  | contract 71-submission-files (concurrent uploads) |  |
+| `backend-php/app/Modules/Submissions/SubmissionService.php` | Submissions | 401 | full | every line read (audit batch 3) | CR-9 Low (race): the per-author submission limit was counted without a lock, so simultaneous creates could exceed it; Info: review comments are shown to authors as soon as submitted when authors_see_review_comments (product setting, Node parity) | CR-9: author row locked (FOR UPDATE) before counting | contract submissions scenarios | plan steps 6, 21 |
 | `backend-php/app/Modules/Suggestions/SuggestionRoutes.php` | Suggestions | 76 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/Suggestions/SuggestionService.php` | Suggestions | 124 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Support/Audit.php` | Support | 43 | full | every line read (audit batch 2) | none (CSV formula escaping, random tokens, constant-time compare) |  | PHPUnit, contract |  |

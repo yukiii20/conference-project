@@ -109,7 +109,9 @@ final class SubmissionService
         $settings = self::settings($conferenceId);
         self::assertWordLimit($input['abstract'], $settings['max_abstract_words']);
         return Db::tx($user, static function (Connection $conn) use ($user, $conferenceId, $input, $settings): string {
-            $account = $conn->first('SELECT full_name, email FROM users WHERE id = ? LIMIT 1', [$user])
+            // FOR UPDATE serialises one author's simultaneous creates, so the per-author limit counted below cannot be
+            // passed by two requests at once (code review audit, CR-9). Other users are not affected.
+            $account = $conn->first('SELECT full_name, email FROM users WHERE id = ? LIMIT 1 FOR UPDATE', [$user])
                 ?? throw new NotFoundError('Your account could not be found.');
             $limit = $settings['max_submissions_per_author'];
             if ($limit !== null) {

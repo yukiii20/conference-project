@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Submissions;
 
+use App\Core\BadRequestError;
 use Symfony\Component\Process\Exception\ProcessStartFailedException;
 use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
@@ -11,6 +12,9 @@ use ZipArchive;
 
 final class DocumentMetadata
 {
+    /** Largest uncompressed XML part read from an Office file (real documents' parts are a few MB). */
+    private const MAX_PART_BYTES = 64 * 1024 * 1024;
+
     public static function strip(string $bytes, string $source, string $extension): string
     {
         return match ($extension) {
@@ -61,6 +65,14 @@ final class DocumentMetadata
                     'docProps/app.xml' => ['Company', 'Manager'],
                     'docProps/custom.xml' => ['vt:lpwstr', 'vt:lpstr', 'vt:bstr'],
                 ];
+                // Every part read below is decompressed into PHP memory. A small upload can declare parts that expand
+                // to gigabytes (memory_limit 512M per worker); refuse it rather than skip the part, which would leave
+                // author metadata in a double-blind file (code review audit, CR-10).
+                for ($index = 0; $index < $archive->numFiles; $index++) {
+                    if ((int) ($archive->statIndex($index)['size'] ?? 0) > self::MAX_PART_BYTES) {
+                        throw new BadRequestError('This document could not be processed: one of its parts is too large.');
+                    }
+                }
                 foreach ($properties as $name => $tags) {
                     $xml = $archive->getFromName($name);
                     if ($xml === false) {
