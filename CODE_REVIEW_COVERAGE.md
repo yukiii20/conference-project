@@ -4,13 +4,13 @@
 
 | Scope | Files | Directly reviewed | % files | Lines | Lines reviewed | % lines | full | targeted | earlier-full | earlier-partial | not reviewed |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| backend | 243 | 184 | 75.7 % | 26293 | 18972 | 72.2 % | 157 | 17 | 10 | 5 | 54 |
+| backend | 243 | 200 | 82.3 % | 26293 | 20378 | 77.5 % | 173 | 17 | 10 | 2 | 41 |
 | frontend | 260 | 2 | 0.8 % | 45738 | 938 | 2.1 % | 0 | 0 | 2 | 4 | 254 |
 | database | 19 | 0 | 0.0 % | 3782 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 19 |
 | configuration | 8 | 0 | 0.0 % | 166 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 8 |
 | infrastructure | 27 | 0 | 0.0 % | 2626 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 27 |
 | automation | 26 | 0 | 0.0 % | 2218 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 26 |
-| **total active** | **583** | **186** | **31.9 %** | **80823** | **19910** | **24.6 %** | | | | | |
+| **total active** | **583** | **202** | **34.6 %** | **80823** | **21316** | **26.4 %** | | | | | |
 
 Other: excluded 68, retired 275, test 323
 
@@ -21,8 +21,8 @@ Other: excluded 68, retired 275, test 323
 | `backend-php/app/Modules/AbstractBook/AbstractBookPdf.php` | AbstractBook | 240 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/AbstractBook/AbstractBookRoutes.php` | AbstractBook | 41 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/AbstractBook/AbstractBookService.php` | AbstractBook | 246 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/ActivityLog/ActivityLogRoutes.php` | ActivityLog | 25 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/ActivityLog/ActivityLogService.php` | ActivityLog | 22 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/ActivityLog/ActivityLogRoutes.php` | ActivityLog | 25 | full | every line read (audit batch 3) | none |  | contract activity-log scenarios |  |
+| `backend-php/app/Modules/ActivityLog/ActivityLogService.php` | ActivityLog | 22 | full | every line read (audit batch 3) | none |  | contract activity-log scenarios |  |
 | `backend-php/app/Modules/Admin/AdminAuditLog.php` | Admin | 72 | full | every line read (audit batch 3) | none (search escaped, page validated; role changes super-admin only, serialised, last-admin guards) |  | contract admin scenarios, SuperAdminPasswordPolicyTest |  |
 | `backend-php/app/Modules/Admin/AdminConferenceLifecycle.php` | Admin | 117 | full | every line read (audit batch 3) | none (search escaped, page validated; role changes super-admin only, serialised, last-admin guards) |  | contract admin scenarios, SuperAdminPasswordPolicyTest |  |
 | `backend-php/app/Modules/Admin/AdminConvenors.php` | Admin | 124 | full | every line read (audit batch 3) | none (search escaped, page validated; role changes super-admin only, serialised, last-admin guards) |  | contract admin scenarios, SuperAdminPasswordPolicyTest |  |
@@ -35,10 +35,10 @@ Other: excluded 68, retired 275, test 323
 | `backend-php/app/Modules/Agenda/AgendaRoutes.php` | Agenda | 32 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/Agenda/AgendaService.php` | Agenda | 104 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/Agenda/Ics.php` | Agenda | 61 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Analytics/AnalyticsExport.php` | Analytics | 77 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Analytics/AnalyticsPdf.php` | Analytics | 92 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Analytics/AnalyticsRoutes.php` | Analytics | 57 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Analytics/AnalyticsService.php` | Analytics | 109 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Analytics/AnalyticsExport.php` | Analytics | 77 | full | every line read (audit batch 3) | none (TCPDF/XLSX from aggregates only; strings written as text) |  | contract analytics XLSX/PDF scenarios |  |
+| `backend-php/app/Modules/Analytics/AnalyticsPdf.php` | Analytics | 92 | full | every line read (audit batch 3) | none (TCPDF/XLSX from aggregates only; strings written as text) |  | contract analytics XLSX/PDF scenarios |  |
+| `backend-php/app/Modules/Analytics/AnalyticsRoutes.php` | Analytics | 57 | full | every line read (audit batch 3) | CR-15 Low (availability/validation): the analytics date range was unbounded (one array entry per day; 0001..9999 built millions and exhausted the worker) and an impossible date (2026-13-45) threw (500) | CR-15: real calendar dates required; range capped at 3 years (1,096 days) | contract 106-platform-analytics | plan steps 6, 21 |
+| `backend-php/app/Modules/Analytics/AnalyticsService.php` | Analytics | 109 | full | every line read (audit batch 3) | CR-15 Low (availability/validation): the analytics date range was unbounded (one array entry per day; 0001..9999 built millions and exhausted the worker) and an impossible date (2026-13-45) threw (500) | CR-15: real calendar dates required; range capped at 3 years (1,096 days) | contract 106-platform-analytics | plan steps 6, 21 |
 | `backend-php/app/Modules/Announcements/AnnouncementRoutes.php` | Announcements | 83 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/Announcements/AnnouncementService.php` | Announcements | 194 | earlier-partial | 2026-12-20 publishDue / review flows / counters (database review) |  |  |  | remaining lines |
 | `backend-php/app/Modules/Archive/ArchiveRoutes.php` | Archive | 76 | not-reviewed |  |  |  |  |  |
@@ -59,8 +59,8 @@ Other: excluded 68, retired 275, test 323
 | `backend-php/app/Modules/Auth/EmailVerification.php` | Auth | 187 | full | every line read (audit batch 1) | none |  | EmailVerificationPolicyTest |  |
 | `backend-php/app/Modules/Badges/BadgeRoutes.php` | Badges | 39 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/Badges/BadgeService.php` | Badges | 143 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/BulkEmail/BulkEmailRoutes.php` | BulkEmail | 43 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/BulkEmail/BulkEmailService.php` | BulkEmail | 185 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/BulkEmail/BulkEmailRoutes.php` | BulkEmail | 43 | full | every line read (audit batch 3) | Info: convenors can override platform templates for their conference (incl. verification/invitation bodies; sanitised allow-list); Info: createDraft returns the newest draft id of the conference (two drafts in the same millisecond could swap ids) |  | contract email-template and bulk-email scenarios, verify-bulk-email-effects.mjs |  |
+| `backend-php/app/Modules/BulkEmail/BulkEmailService.php` | BulkEmail | 185 | full | every line read (audit batch 3) | Info: convenors can override platform templates for their conference (incl. verification/invitation bodies; sanitised allow-list); Info: createDraft returns the newest draft id of the conference (two drafts in the same millisecond could swap ids) |  | contract email-template and bulk-email scenarios, verify-bulk-email-effects.mjs |  |
 | `backend-php/app/Modules/Certificates/CertificateEligibility.php` | Certificates | 130 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/Certificates/CertificateIssuanceService.php` | Certificates | 279 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/Certificates/CertificatePdf.php` | Certificates | 206 | not-reviewed |  |  |  |  |  |
@@ -103,12 +103,12 @@ Other: excluded 68, retired 275, test 323
 | `backend-php/app/Email/EmailRenderer.php` | Email | 83 | full | every line read (audit batch 2) | none (placeholder values HTML-escaped; links redacted after send/final failure; uncertain outcomes never retried; key redacted) |  | BrevoDeliveryTest, SmtpDeliveryTest, EmailSafetyTest, EmailRendererTest |  |
 | `backend-php/app/Email/EmailSafety.php` | Email | 202 | earlier-full | line by line, FINAL_ENGINEERING_REVIEW.md §4 (2026-12-19) | none open (B-1 fixed there) |  | feature API suite 198/199, PHPUnit | plan steps 12, 14-16 |
 | `backend-php/app/Email/InlineEmail.php` | Email | 151 | full | every line read (audit batch 2) | none (placeholder values HTML-escaped; links redacted after send/final failure; uncertain outcomes never retried; key redacted) |  | BrevoDeliveryTest, SmtpDeliveryTest, EmailSafetyTest, EmailRendererTest |  |
-| `backend-php/app/Modules/EmailTemplates/EmailTemplateRoutes.php` | EmailTemplates | 36 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/EmailTemplates/EmailTemplateService.php` | EmailTemplates | 155 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/EmailWebhooks/EmailWebhookRoutes.php` | EmailWebhooks | 40 | earlier-partial | 2026-11-30 CODEBASE_AUDIT core read (not line by line); assertSafeKey 2026-12-19 |  |  | PHPUnit, security probe 38/38 | line-by-line read |
-| `backend-php/app/Modules/EmailWebhooks/EmailWebhookService.php` | EmailWebhooks | 48 | earlier-partial | 2026-11-30 CODEBASE_AUDIT core read (not line by line); assertSafeKey 2026-12-19 |  |  | PHPUnit, security probe 38/38 | line-by-line read |
-| `backend-php/app/Modules/Emails/EmailLogService.php` | Emails | 263 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Emails/EmailRoutes.php` | Emails | 72 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/EmailTemplates/EmailTemplateRoutes.php` | EmailTemplates | 36 | full | every line read (audit batch 3) | Info: convenors can override platform templates for their conference (incl. verification/invitation bodies; sanitised allow-list); Info: createDraft returns the newest draft id of the conference (two drafts in the same millisecond could swap ids) |  | contract email-template and bulk-email scenarios, verify-bulk-email-effects.mjs |  |
+| `backend-php/app/Modules/EmailTemplates/EmailTemplateService.php` | EmailTemplates | 155 | full | every line read (audit batch 3) | Info: convenors can override platform templates for their conference (incl. verification/invitation bodies; sanitised allow-list); Info: createDraft returns the newest draft id of the conference (two drafts in the same millisecond could swap ids) |  | contract email-template and bulk-email scenarios, verify-bulk-email-effects.mjs |  |
+| `backend-php/app/Modules/EmailWebhooks/EmailWebhookRoutes.php` | EmailWebhooks | 40 | full | every line read (audit batch 3; earlier 2026-11-30 core read) | none (bearer secret, constant-time compare, query token only when allowed, idempotent status moves) |  | EmailWebhookAuthTest |  |
+| `backend-php/app/Modules/EmailWebhooks/EmailWebhookService.php` | EmailWebhooks | 48 | full | every line read (audit batch 3; earlier 2026-11-30 core read) | none (bearer secret, constant-time compare, query token only when allowed, idempotent status moves) |  | EmailWebhookAuthTest |  |
+| `backend-php/app/Modules/Emails/EmailLogService.php` | Emails | 263 | full | every line read (audit batch 3) | Info: conference staff with email.read can retry a failed e-mail (a write under a read permission; Node parity; one-time links refused) |  | contract 34/50/153 email log scenarios |  |
+| `backend-php/app/Modules/Emails/EmailRoutes.php` | Emails | 72 | full | every line read (audit batch 3) | Info: conference staff with email.read can retry a failed e-mail (a write under a read permission; Node parity; one-time links refused) |  | contract 34/50/153 email log scenarios |  |
 | `backend-php/app/Modules/Feedback/FeedbackRoutes.php` | Feedback | 68 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/Feedback/FeedbackService.php` | Feedback | 217 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Http/AfterResponse.php` | Http | 36 | full | every line read (audit batch 2) | none |  | CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38 |  |
@@ -171,8 +171,8 @@ Other: excluded 68, retired 275, test 323
 | `backend-php/app/Modules/Registration/RegistrationPaymentService.php` | Registration | 116 | full | every line read (audit batch 3) | none |  | contract registration/receipt/payment scenarios |  |
 | `backend-php/app/Modules/Registration/RegistrationReceiptService.php` | Registration | 90 | full | every line read (audit batch 3) | none |  | contract registration/receipt/payment scenarios |  |
 | `backend-php/app/Modules/Registration/RegistrationRoutes.php` | Registration | 65 | full | every line read (audit batch 3) | none |  | contract registration/receipt/payment scenarios |  |
-| `backend-php/app/Modules/Reports/ReportRoutes.php` | Reports | 55 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Reports/ReportService.php` | Reports | 127 | earlier-partial | 2026-12-20 queries only (database review) | DBE-4 uncapped report CSV (Low, risk) |  | contract reports | plan step 26 |
+| `backend-php/app/Modules/Reports/ReportRoutes.php` | Reports | 55 | full | every line read (audit batch 3; queries 2026-12-20) | DBE-4 uncapped report exports (Low, earlier); reviewer names/confidential comments only with review.read_all; formula escaping |  | contract reports scenarios | plan step 26 |
+| `backend-php/app/Modules/Reports/ReportService.php` | Reports | 127 | full | every line read (audit batch 3; queries 2026-12-20) | DBE-4 uncapped report exports (Low, earlier); reviewer names/confidential comments only with review.read_all; formula escaping |  | contract reports scenarios | plan step 26 |
 | `backend-php/app/Modules/Reviews/ReviewRoutes.php` | Reviews | 154 | full | every line read (audit batch 3; flows 2026-12-20) | Info: a declined/cancelled reviewer can still read the assignment detail (title, abstract, file list; downloads need an active assignment; Node parity); Info: single-reviewer manual reminders are not checked against the daily e-mail quota (remind-all is) |  | contract reviews scenarios; F1 query parity test (12-08) |  |
 | `backend-php/app/Modules/Reviews/ReviewService.php` | Reviews | 699 | full | every line read (audit batch 3; flows 2026-12-20) | Info: a declined/cancelled reviewer can still read the assignment detail (title, abstract, file list; downloads need an active assignment; Node parity); Info: single-reviewer manual reminders are not checked against the daily e-mail quota (remind-all is) |  | contract reviews scenarios; F1 query parity test (12-08) |  |
 | `backend-php/app/Modules/RoleRequests/RoleRequestRoutes.php` | RoleRequests | 43 | full | every line read (audit batch 3) | none (conference-scoped, locked, audited; convenor/author/attendee roles protected) |  | contract member/role-request/settings/track/deadline scenarios |  |

@@ -17,8 +17,10 @@ final class AnalyticsRoutes
 {
     private static function dateQuery(): object
     {
-        return Z::object(['from'=>Z::string()->regex('/^\d{4}-\d{2}-\d{2}$/','from must be YYYY-MM-DD')->optional(),
-            'to'=>Z::string()->regex('/^\d{4}-\d{2}-\d{2}$/','to must be YYYY-MM-DD')->optional()]);
+        // Real calendar days only: an impossible date (2026-13-45) used to throw inside the service (500). CR-15.
+        $day=static fn(string $label)=>Z::string()->regex('/^\d{4}-\d{2}-\d{2}$/',"$label must be YYYY-MM-DD")
+            ->refine(\App\Modules\Conferences\ManageValidation::isCalendarDate(...),"$label must be a real date")->optional();
+        return Z::object(['from'=>$day('from'),'to'=>$day('to')]);
     }
 
     public static function router(): Router

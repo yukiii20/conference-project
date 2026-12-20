@@ -68,8 +68,8 @@ backend-php/app/Jobs/TickRoutes.php	backend	Jobs	76	full	every line read (audit 
 backend-php/app/Modules/AbstractBook/AbstractBookPdf.php	backend	AbstractBook	240	not-reviewed					
 backend-php/app/Modules/AbstractBook/AbstractBookRoutes.php	backend	AbstractBook	41	not-reviewed					
 backend-php/app/Modules/AbstractBook/AbstractBookService.php	backend	AbstractBook	246	not-reviewed					
-backend-php/app/Modules/ActivityLog/ActivityLogRoutes.php	backend	ActivityLog	25	not-reviewed					
-backend-php/app/Modules/ActivityLog/ActivityLogService.php	backend	ActivityLog	22	not-reviewed					
+backend-php/app/Modules/ActivityLog/ActivityLogRoutes.php	backend	ActivityLog	25	full	every line read (audit batch 3)	none		contract activity-log scenarios	
+backend-php/app/Modules/ActivityLog/ActivityLogService.php	backend	ActivityLog	22	full	every line read (audit batch 3)	none		contract activity-log scenarios	
 backend-php/app/Modules/Admin/AdminAuditLog.php	backend	Admin	72	full	every line read (audit batch 3)	none (search escaped, page validated; role changes super-admin only, serialised, last-admin guards)		contract admin scenarios, SuperAdminPasswordPolicyTest	
 backend-php/app/Modules/Admin/AdminConferenceLifecycle.php	backend	Admin	117	full	every line read (audit batch 3)	none (search escaped, page validated; role changes super-admin only, serialised, last-admin guards)		contract admin scenarios, SuperAdminPasswordPolicyTest	
 backend-php/app/Modules/Admin/AdminConvenors.php	backend	Admin	124	full	every line read (audit batch 3)	none (search escaped, page validated; role changes super-admin only, serialised, last-admin guards)		contract admin scenarios, SuperAdminPasswordPolicyTest	
@@ -82,10 +82,10 @@ backend-php/app/Modules/Admin/SuperAdminProvisioner.php	backend	Admin	176	full	e
 backend-php/app/Modules/Agenda/AgendaRoutes.php	backend	Agenda	32	not-reviewed					
 backend-php/app/Modules/Agenda/AgendaService.php	backend	Agenda	104	not-reviewed					
 backend-php/app/Modules/Agenda/Ics.php	backend	Agenda	61	not-reviewed					
-backend-php/app/Modules/Analytics/AnalyticsExport.php	backend	Analytics	77	not-reviewed					
-backend-php/app/Modules/Analytics/AnalyticsPdf.php	backend	Analytics	92	not-reviewed					
-backend-php/app/Modules/Analytics/AnalyticsRoutes.php	backend	Analytics	57	not-reviewed					
-backend-php/app/Modules/Analytics/AnalyticsService.php	backend	Analytics	109	not-reviewed					
+backend-php/app/Modules/Analytics/AnalyticsExport.php	backend	Analytics	77	full	every line read (audit batch 3)	none (TCPDF/XLSX from aggregates only; strings written as text)		contract analytics XLSX/PDF scenarios	
+backend-php/app/Modules/Analytics/AnalyticsPdf.php	backend	Analytics	92	full	every line read (audit batch 3)	none (TCPDF/XLSX from aggregates only; strings written as text)		contract analytics XLSX/PDF scenarios	
+backend-php/app/Modules/Analytics/AnalyticsRoutes.php	backend	Analytics	57	full	every line read (audit batch 3)	CR-15 Low (availability/validation): the analytics date range was unbounded (one array entry per day; 0001..9999 built millions and exhausted the worker) and an impossible date (2026-13-45) threw (500)	CR-15: real calendar dates required; range capped at 3 years (1,096 days)	contract 106-platform-analytics	plan steps 6, 21
+backend-php/app/Modules/Analytics/AnalyticsService.php	backend	Analytics	109	full	every line read (audit batch 3)	CR-15 Low (availability/validation): the analytics date range was unbounded (one array entry per day; 0001..9999 built millions and exhausted the worker) and an impossible date (2026-13-45) threw (500)	CR-15: real calendar dates required; range capped at 3 years (1,096 days)	contract 106-platform-analytics	plan steps 6, 21
 backend-php/app/Modules/Announcements/AnnouncementRoutes.php	backend	Announcements	83	not-reviewed					
 backend-php/app/Modules/Announcements/AnnouncementService.php	backend	Announcements	194	earlier-partial	2026-12-20 publishDue / review flows / counters (database review)				remaining lines
 backend-php/app/Modules/Archive/ArchiveRoutes.php	backend	Archive	76	not-reviewed					
@@ -103,8 +103,8 @@ backend-php/app/Modules/Auth/AuthValidation.php	backend	Auth	228	full	every line
 backend-php/app/Modules/Auth/EmailVerification.php	backend	Auth	187	full	every line read (audit batch 1)	none		EmailVerificationPolicyTest	
 backend-php/app/Modules/Badges/BadgeRoutes.php	backend	Badges	39	not-reviewed					
 backend-php/app/Modules/Badges/BadgeService.php	backend	Badges	143	not-reviewed					
-backend-php/app/Modules/BulkEmail/BulkEmailRoutes.php	backend	BulkEmail	43	not-reviewed					
-backend-php/app/Modules/BulkEmail/BulkEmailService.php	backend	BulkEmail	185	not-reviewed					
+backend-php/app/Modules/BulkEmail/BulkEmailRoutes.php	backend	BulkEmail	43	full	every line read (audit batch 3)	Info: convenors can override platform templates for their conference (incl. verification/invitation bodies; sanitised allow-list); Info: createDraft returns the newest draft id of the conference (two drafts in the same millisecond could swap ids)		contract email-template and bulk-email scenarios, verify-bulk-email-effects.mjs	
+backend-php/app/Modules/BulkEmail/BulkEmailService.php	backend	BulkEmail	185	full	every line read (audit batch 3)	Info: convenors can override platform templates for their conference (incl. verification/invitation bodies; sanitised allow-list); Info: createDraft returns the newest draft id of the conference (two drafts in the same millisecond could swap ids)		contract email-template and bulk-email scenarios, verify-bulk-email-effects.mjs	
 backend-php/app/Modules/Certificates/CertificateEligibility.php	backend	Certificates	130	not-reviewed					
 backend-php/app/Modules/Certificates/CertificateIssuanceService.php	backend	Certificates	279	not-reviewed					
 backend-php/app/Modules/Certificates/CertificatePdf.php	backend	Certificates	206	not-reviewed					
@@ -122,12 +122,12 @@ backend-php/app/Modules/Dashboard/DashboardRoutes.php	backend	Dashboard	20	full	
 backend-php/app/Modules/Dashboard/DashboardService.php	backend	Dashboard	43	earlier-full	full read 2026-12-20 (database review)	16 small conference-scoped queries (accepted)			
 backend-php/app/Modules/Deadlines/DeadlineRoutes.php	backend	Deadlines	48	full	every line read (audit batch 3)	none (conference-scoped, locked, audited; convenor/author/attendee roles protected)		contract member/role-request/settings/track/deadline scenarios	
 backend-php/app/Modules/Deadlines/DeadlineService.php	backend	Deadlines	64	full	every line read (audit batch 3)	none (conference-scoped, locked, audited; convenor/author/attendee roles protected)		contract member/role-request/settings/track/deadline scenarios	
-backend-php/app/Modules/EmailTemplates/EmailTemplateRoutes.php	backend	EmailTemplates	36	not-reviewed					
-backend-php/app/Modules/EmailTemplates/EmailTemplateService.php	backend	EmailTemplates	155	not-reviewed					
-backend-php/app/Modules/EmailWebhooks/EmailWebhookRoutes.php	backend	EmailWebhooks	40	earlier-partial	2026-11-30 CODEBASE_AUDIT core read (not line by line); assertSafeKey 2026-12-19			PHPUnit, security probe 38/38	line-by-line read
-backend-php/app/Modules/EmailWebhooks/EmailWebhookService.php	backend	EmailWebhooks	48	earlier-partial	2026-11-30 CODEBASE_AUDIT core read (not line by line); assertSafeKey 2026-12-19			PHPUnit, security probe 38/38	line-by-line read
-backend-php/app/Modules/Emails/EmailLogService.php	backend	Emails	263	not-reviewed					
-backend-php/app/Modules/Emails/EmailRoutes.php	backend	Emails	72	not-reviewed					
+backend-php/app/Modules/EmailTemplates/EmailTemplateRoutes.php	backend	EmailTemplates	36	full	every line read (audit batch 3)	Info: convenors can override platform templates for their conference (incl. verification/invitation bodies; sanitised allow-list); Info: createDraft returns the newest draft id of the conference (two drafts in the same millisecond could swap ids)		contract email-template and bulk-email scenarios, verify-bulk-email-effects.mjs	
+backend-php/app/Modules/EmailTemplates/EmailTemplateService.php	backend	EmailTemplates	155	full	every line read (audit batch 3)	Info: convenors can override platform templates for their conference (incl. verification/invitation bodies; sanitised allow-list); Info: createDraft returns the newest draft id of the conference (two drafts in the same millisecond could swap ids)		contract email-template and bulk-email scenarios, verify-bulk-email-effects.mjs	
+backend-php/app/Modules/EmailWebhooks/EmailWebhookRoutes.php	backend	EmailWebhooks	40	full	every line read (audit batch 3; earlier 2026-11-30 core read)	none (bearer secret, constant-time compare, query token only when allowed, idempotent status moves)		EmailWebhookAuthTest	
+backend-php/app/Modules/EmailWebhooks/EmailWebhookService.php	backend	EmailWebhooks	48	full	every line read (audit batch 3; earlier 2026-11-30 core read)	none (bearer secret, constant-time compare, query token only when allowed, idempotent status moves)		EmailWebhookAuthTest	
+backend-php/app/Modules/Emails/EmailLogService.php	backend	Emails	263	full	every line read (audit batch 3)	Info: conference staff with email.read can retry a failed e-mail (a write under a read permission; Node parity; one-time links refused)		contract 34/50/153 email log scenarios	
+backend-php/app/Modules/Emails/EmailRoutes.php	backend	Emails	72	full	every line read (audit batch 3)	Info: conference staff with email.read can retry a failed e-mail (a write under a read permission; Node parity; one-time links refused)		contract 34/50/153 email log scenarios	
 backend-php/app/Modules/Feedback/FeedbackRoutes.php	backend	Feedback	68	not-reviewed					
 backend-php/app/Modules/Feedback/FeedbackService.php	backend	Feedback	217	not-reviewed					
 backend-php/app/Modules/Invitations/InvitationRoutes.php	backend	Invitations	69	full	every line read (audit batch 1)	none		EmailVerificationPolicyTest	
@@ -162,8 +162,8 @@ backend-php/app/Modules/Registration/RegistrationPaymentRoutes.php	backend	Regis
 backend-php/app/Modules/Registration/RegistrationPaymentService.php	backend	Registration	116	full	every line read (audit batch 3)	none		contract registration/receipt/payment scenarios	
 backend-php/app/Modules/Registration/RegistrationReceiptService.php	backend	Registration	90	full	every line read (audit batch 3)	none		contract registration/receipt/payment scenarios	
 backend-php/app/Modules/Registration/RegistrationRoutes.php	backend	Registration	65	full	every line read (audit batch 3)	none		contract registration/receipt/payment scenarios	
-backend-php/app/Modules/Reports/ReportRoutes.php	backend	Reports	55	not-reviewed					
-backend-php/app/Modules/Reports/ReportService.php	backend	Reports	127	earlier-partial	2026-12-20 queries only (database review)	DBE-4 uncapped report CSV (Low, risk)		contract reports	plan step 26
+backend-php/app/Modules/Reports/ReportRoutes.php	backend	Reports	55	full	every line read (audit batch 3; queries 2026-12-20)	DBE-4 uncapped report exports (Low, earlier); reviewer names/confidential comments only with review.read_all; formula escaping		contract reports scenarios	plan step 26
+backend-php/app/Modules/Reports/ReportService.php	backend	Reports	127	full	every line read (audit batch 3; queries 2026-12-20)	DBE-4 uncapped report exports (Low, earlier); reviewer names/confidential comments only with review.read_all; formula escaping		contract reports scenarios	plan step 26
 backend-php/app/Modules/Reviews/ReviewRoutes.php	backend	Reviews	154	full	every line read (audit batch 3; flows 2026-12-20)	Info: a declined/cancelled reviewer can still read the assignment detail (title, abstract, file list; downloads need an active assignment; Node parity); Info: single-reviewer manual reminders are not checked against the daily e-mail quota (remind-all is)		contract reviews scenarios; F1 query parity test (12-08)	
 backend-php/app/Modules/Reviews/ReviewService.php	backend	Reviews	699	full	every line read (audit batch 3; flows 2026-12-20)	Info: a declined/cancelled reviewer can still read the assignment detail (title, abstract, file list; downloads need an active assignment; Node parity); Info: single-reviewer manual reminders are not checked against the daily e-mail quota (remind-all is)		contract reviews scenarios; F1 query parity test (12-08)	
 backend-php/app/Modules/RoleRequests/RoleRequestRoutes.php	backend	RoleRequests	43	full	every line read (audit batch 3)	none (conference-scoped, locked, audited; convenor/author/attendee roles protected)		contract member/role-request/settings/track/deadline scenarios	

@@ -17,6 +17,16 @@ final class AnalyticsService
         return $date instanceof \DateTimeInterface?DateTimeImmutable::createFromInterface($date):new DateTimeImmutable((string)$date,new DateTimeZone('UTC'));
     }
 
+    /** Longest chart range. Every series holds one entry per day, so 0001-01-01..9999-12-31 built ~3.6M entries per
+     *  series and exhausted the worker's memory (code review audit, CR-15). */
+    public const MAX_RANGE_DAYS = 1096;
+
+    private static function assertRange(string $from,string $to):void
+    {
+        $days=(int)round((strtotime($to.' 00:00:00 UTC')-strtotime($from.' 00:00:00 UTC'))/86400);
+        if($days>self::MAX_RANGE_DAYS)throw new \App\Core\BadRequestError('Choose a date range of at most 3 years.',['from'=>'Choose a date range of at most 3 years.']);
+    }
+
     private static function series(string $from,string $to,array $counts):array
     {
         $out=[];$start=new DateTimeImmutable($from,new DateTimeZone('UTC'));$end=new DateTimeImmutable($to,new DateTimeZone('UTC'));
@@ -34,6 +44,7 @@ final class AnalyticsService
         $conf=Db::query('SELECT timezone,start_date,end_date FROM conferences WHERE id=? AND deleted_at IS NULL LIMIT 1',[$id])[0]??null;
         if(!$conf)throw new NotFoundError('This conference does not exist.');
         $zone=$conf['timezone'];$today=Timezone::localDateKey($zone);$to=$input['to']??$today;$from=$input['from']??Timezone::addDaysToDateKey($to,-29);
+        self::assertRange($from,$to);
         $acceptance=Db::query("SELECT sd.decision,COUNT(*) AS count FROM submission_decisions sd JOIN submissions s ON s.id=sd.submission_id WHERE s.conference_id=? AND s.deleted_at IS NULL AND sd.stage='abstract' GROUP BY sd.decision",[$id]);
         $accepted=0;$decided=0;foreach($acceptance as $r){$n=(int)$r['count'];$decided+=$n;if($r['decision']==='accepted')$accepted+=$n;}
         $review=Db::query("SELECT SUM(CASE WHEN status IN ('assigned','in_progress') THEN 1 ELSE 0 END) AS assigned,SUM(CASE WHEN status='completed' THEN 1 ELSE 0 END) AS submitted,SUM(CASE WHEN status IN ('assigned','in_progress') AND due_at<NOW(3) THEN 1 ELSE 0 END) AS overdue FROM review_assignments WHERE conference_id=?",[$id])[0]??[];
@@ -82,6 +93,7 @@ final class AnalyticsService
     {
         $to=$input['to']??Timezone::localDateKey(Timezone::PLATFORM);
         $from=$input['from']??Timezone::addDaysToDateKey($to,-29);
+        self::assertRange($from,$to);
         $range=['from'=>$from,'to'=>$to];
         $conferenceRows=Db::query('SELECT status AS name,COUNT(*) AS count FROM conferences WHERE deleted_at IS NULL GROUP BY status ORDER BY status');
         $conferences=array_map(static fn($row)=>['name'=>$row['name'],'count'=>(int)$row['count']],$conferenceRows);
