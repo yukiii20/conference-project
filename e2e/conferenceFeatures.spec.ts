@@ -46,17 +46,22 @@ test.describe('public certificate verification page', () => {
 })
 
 test.describe('live pages refuse people who may not see them', () => {
-  test('moderation page without signing in', async ({ page }) => {
-    const id = await conferenceId(page)
-    await page.goto(`/moderate/${id}/${UNKNOWN_SESSION}`)
-    await expect(page.getByText('Sign in to moderate this session.')).toBeVisible()
-  })
-
-  test('projector page without signing in', async ({ page }) => {
-    const id = await conferenceId(page)
-    await page.goto(`/display/${id}/${UNKNOWN_SESSION}`)
-    await expect(page.getByText('Sign in as the session chair or an organiser, then reload this page.')).toBeVisible()
-  })
+  // Both pages sit behind <ProtectedRoute kind="authenticated"> (src/App.tsx): a signed-out visitor is sent to the
+  // "choose your conference" sign-in page before the page renders, so its own 401 message is never reached. The API
+  // refuses the data as well. (Written 2026-12-16 expecting the page message; corrected at its first run, 12-20.)
+  for (const [label, path, api] of [
+    ['moderation page', 'moderate', 'live/moderate'],
+    ['projector page', 'display', 'live/display'],
+  ] as const) {
+    test(`${label} without signing in`, async ({ page }) => {
+      const id = await conferenceId(page)
+      await page.goto(`/${path}/${id}/${UNKNOWN_SESSION}`)
+      await expect(page).toHaveURL(/\/login$/)
+      await expect(page.getByRole('heading', { name: 'Choose your conference' })).toBeVisible()
+      const res = await page.request.get(`/api/conferences/${id}/sessions/${UNKNOWN_SESSION}/${api}`)
+      expect(res.status()).toBe(401)
+    })
+  }
 })
 
 test('check-in desk: an unknown ticket code shows "Not found" and records nothing', async ({ page }) => {
