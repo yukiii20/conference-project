@@ -1,0 +1,1250 @@
+path	scope	module	lines	status	method	issues	fixes	tests	pending
+.dockerignore	infrastructure	build / CI	25	not-reviewed					
+.env.example	configuration	frontend build / repo	6	not-reviewed					
+.gitattributes	configuration	frontend build / repo	9	not-reviewed					
+.github/workflows/ci.yml	infrastructure	build / CI	100	not-reviewed					
+.github/workflows/tick.yml	infrastructure	build / CI	41	not-reviewed					
+.gitignore	excluded	placeholders / font metrics	81	not-reviewed					
+Dockerfile	infrastructure	build / CI	83	not-reviewed					
+backend-php/.editorconfig	backend	bootstrap / config / entry	18	not-reviewed					
+backend-php/.env.example	backend	bootstrap / config / entry	118	not-reviewed					
+backend-php/.gitattributes	backend	bootstrap / config / entry	11	not-reviewed					
+backend-php/.gitignore	excluded	placeholders / font metrics	49	not-reviewed					
+backend-php/app/Auth/Session.php	backend	Auth	141	full	every line read (audit batch 1)	none		EmailVerificationPolicyTest	
+backend-php/app/Auth/SessionScope.php	backend	Auth	120	full	every line read (audit batch 1)	none		EmailVerificationPolicyTest	
+backend-php/app/Auth/SessionUser.php	backend	Auth	21	full	every line read (audit batch 1)	none		EmailVerificationPolicyTest	
+backend-php/app/Core/AppError.php	backend	Core	19	not-reviewed					
+backend-php/app/Core/BadRequestError.php	backend	Core	14	not-reviewed					
+backend-php/app/Core/BodyParseError.php	backend	Core	10	not-reviewed					
+backend-php/app/Core/ConflictError.php	backend	Core	13	not-reviewed					
+backend-php/app/Core/DbError.php	backend	Core	23	not-reviewed					
+backend-php/app/Core/Env.php	backend	Core	349	earlier-partial	2026-11-30 CODEBASE_AUDIT core read (not line by line); assertSafeKey 2026-12-19			PHPUnit, security probe 38/38	line-by-line read
+backend-php/app/Core/Errors.php	backend	Core	22	not-reviewed					
+backend-php/app/Core/ForbiddenError.php	backend	Core	13	not-reviewed					
+backend-php/app/Core/Js.php	backend	Core	21	not-reviewed					
+backend-php/app/Core/JsNumber.php	backend	Core	88	not-reviewed					
+backend-php/app/Core/JsString.php	backend	Core	86	not-reviewed					
+backend-php/app/Core/Json.php	backend	Core	120	not-reviewed					
+backend-php/app/Core/NotFoundError.php	backend	Core	13	not-reviewed					
+backend-php/app/Core/UnauthorizedError.php	backend	Core	13	not-reviewed					
+backend-php/app/Db/Connection.php	backend	Db	286	earlier-partial	2026-12-19 txRetry; 2026-12-20 connect/pool			PHPUnit DatabaseFoundationTest	remaining lines
+backend-php/app/Db/Db.php	backend	Db	163	earlier-partial	2026-12-19 txRetry; 2026-12-20 connect/pool			PHPUnit DatabaseFoundationTest	remaining lines
+backend-php/app/Db/Result.php	backend	Db	15	not-reviewed					
+backend-php/app/Email/DeliveryException.php	backend	Email	31	not-reviewed					
+backend-php/app/Email/EmailDelivery.php	backend	Email	266	earlier-partial	2026-11-30 CODEBASE_AUDIT core read (not line by line); assertSafeKey 2026-12-19			PHPUnit, security probe 38/38	line-by-line read
+backend-php/app/Email/EmailHealth.php	backend	Email	121	not-reviewed					
+backend-php/app/Email/EmailQueue.php	backend	Email	72	earlier-partial	2026-11-30 CODEBASE_AUDIT core read (not line by line); assertSafeKey 2026-12-19			PHPUnit, security probe 38/38	line-by-line read
+backend-php/app/Email/EmailQuota.php	backend	Email	52	not-reviewed					
+backend-php/app/Email/EmailRenderer.php	backend	Email	83	not-reviewed					
+backend-php/app/Email/EmailSafety.php	backend	Email	202	earlier-full	line by line, FINAL_ENGINEERING_REVIEW.md §4 (2026-12-19)	none open (B-1 fixed there)		feature API suite 198/199, PHPUnit	plan steps 12, 14-16
+backend-php/app/Email/InlineEmail.php	backend	Email	151	not-reviewed					
+backend-php/app/Http/AfterResponse.php	backend	Http	36	not-reviewed					
+backend-php/app/Http/Controllers/Controller.php	backend	Http	8	not-reviewed					
+backend-php/app/Http/Controllers/LegacyApiBridgeController.php	backend	Http	25	not-reviewed					
+backend-php/app/Http/CookieJar.php	backend	Http	54	earlier-partial	2026-11-30 CODEBASE_AUDIT core read (not line by line); assertSafeKey 2026-12-19			PHPUnit, security probe 38/38	line-by-line read
+backend-php/app/Http/ErrorHandler.php	backend	Http	78	not-reviewed					
+backend-php/app/Http/JsonObject.php	backend	Http	26	not-reviewed					
+backend-php/app/Http/Kernel.php	backend	Http	396	earlier-partial	2026-11-30 CODEBASE_AUDIT core read (not line by line); assertSafeKey 2026-12-19			PHPUnit, security probe 38/38	line-by-line read
+backend-php/app/Http/LegacyApiResponse.php	backend	Http	35	not-reviewed					
+backend-php/app/Http/Middleware/ConferenceEndedGuard.php	backend	Http	51	not-reviewed					
+backend-php/app/Http/Middleware/Guards.php	backend	Http	129	earlier-partial	2026-11-30 CODEBASE_AUDIT core read (not line by line); assertSafeKey 2026-12-19			PHPUnit, security probe 38/38	line-by-line read
+backend-php/app/Http/Middleware/RateLimit.php	backend	Http	170	full	every line read (audit batch 1)	CR-1 (new limiter)	CR-1		plan step 6
+backend-php/app/Http/Middleware/RateLimitStore.php	backend	Http	114	earlier-full	line by line, FINAL_ENGINEERING_REVIEW.md §4 (2026-12-19)	none open (B-1 fixed there)		feature API suite 198/199, PHPUnit	plan steps 12, 14-16
+backend-php/app/Http/Middleware/RunAfterResponse.php	backend	Http	27	not-reviewed					
+backend-php/app/Http/Middleware/Validate.php	backend	Http	35	not-reviewed					
+backend-php/app/Http/Output.php	backend	Http	69	not-reviewed					
+backend-php/app/Http/QueryString.php	backend	Http	101	not-reviewed					
+backend-php/app/Http/Req.php	backend	Http	156	not-reviewed					
+backend-php/app/Http/Res.php	backend	Http	93	not-reviewed					
+backend-php/app/Http/Router.php	backend	Http	136	not-reviewed					
+backend-php/app/Http/Routes.php	backend	Http	191	not-reviewed					
+backend-php/app/Http/TrustedOrigins.php	backend	Http	80	not-reviewed					
+backend-php/app/Http/UploadError.php	backend	Http	14	not-reviewed					
+backend-php/app/Http/UploadedFile.php	backend	Http	22	not-reviewed					
+backend-php/app/Jobs/EmailWorker.php	backend	Jobs	170	earlier-partial	2026-12-20 claim/loop (database review)	DBE-5 claim reads final failures (Informational)		PHPUnit Brevo/EmailSafety	plan step 24 (bench 18)
+backend-php/app/Jobs/ScheduleChangeEmails.php	backend	Jobs	59	not-reviewed					
+backend-php/app/Jobs/SessionCleanup.php	backend	Jobs	18	earlier-full	full read 2026-12-20 (database review)	DBE-6 full-scan daily DELETE (Informational)			plan step 24 (bench 19)
+backend-php/app/Jobs/TickRoutes.php	backend	Jobs	76	earlier-partial	2026-11-30 CODEBASE_AUDIT core read (not line by line); assertSafeKey 2026-12-19			PHPUnit, security probe 38/38	line-by-line read
+backend-php/app/Modules/AbstractBook/AbstractBookPdf.php	backend	AbstractBook	240	not-reviewed					
+backend-php/app/Modules/AbstractBook/AbstractBookRoutes.php	backend	AbstractBook	41	not-reviewed					
+backend-php/app/Modules/AbstractBook/AbstractBookService.php	backend	AbstractBook	246	not-reviewed					
+backend-php/app/Modules/ActivityLog/ActivityLogRoutes.php	backend	ActivityLog	25	not-reviewed					
+backend-php/app/Modules/ActivityLog/ActivityLogService.php	backend	ActivityLog	22	not-reviewed					
+backend-php/app/Modules/Admin/AdminAuditLog.php	backend	Admin	72	not-reviewed					
+backend-php/app/Modules/Admin/AdminConferenceLifecycle.php	backend	Admin	117	not-reviewed					
+backend-php/app/Modules/Admin/AdminConvenors.php	backend	Admin	124	not-reviewed					
+backend-php/app/Modules/Admin/AdminDashboard.php	backend	Admin	58	not-reviewed					
+backend-php/app/Modules/Admin/AdminPlatformRoles.php	backend	Admin	122	not-reviewed					
+backend-php/app/Modules/Admin/AdminRoutes.php	backend	Admin	180	not-reviewed					
+backend-php/app/Modules/Admin/AdminUserMutationRoutes.php	backend	Admin	192	not-reviewed					
+backend-php/app/Modules/Admin/AdminUserRoutes.php	backend	Admin	69	not-reviewed					
+backend-php/app/Modules/Admin/SuperAdminProvisioner.php	backend	Admin	176	not-reviewed					
+backend-php/app/Modules/Agenda/AgendaRoutes.php	backend	Agenda	32	not-reviewed					
+backend-php/app/Modules/Agenda/AgendaService.php	backend	Agenda	104	not-reviewed					
+backend-php/app/Modules/Agenda/Ics.php	backend	Agenda	61	not-reviewed					
+backend-php/app/Modules/Analytics/AnalyticsExport.php	backend	Analytics	77	not-reviewed					
+backend-php/app/Modules/Analytics/AnalyticsPdf.php	backend	Analytics	92	not-reviewed					
+backend-php/app/Modules/Analytics/AnalyticsRoutes.php	backend	Analytics	57	not-reviewed					
+backend-php/app/Modules/Analytics/AnalyticsService.php	backend	Analytics	109	not-reviewed					
+backend-php/app/Modules/Announcements/AnnouncementRoutes.php	backend	Announcements	83	not-reviewed					
+backend-php/app/Modules/Announcements/AnnouncementService.php	backend	Announcements	194	earlier-partial	2026-12-20 publishDue / review flows / counters (database review)				remaining lines
+backend-php/app/Modules/Archive/ArchiveRoutes.php	backend	Archive	76	not-reviewed					
+backend-php/app/Modules/Archive/ArchiveService.php	backend	Archive	159	not-reviewed					
+backend-php/app/Modules/Audience/AudienceContent.php	backend	Audience	272	not-reviewed					
+backend-php/app/Modules/Audience/AudienceMaterials.php	backend	Audience	260	not-reviewed					
+backend-php/app/Modules/Audience/AudienceQuestions.php	backend	Audience	428	earlier-full	line by line 2026-12-19	B-3 moderation last-writer-wins (Low, accepted)		feature API suite, contract 15/15	plan steps 12, 14-16
+backend-php/app/Modules/Audience/AudienceReport.php	backend	Audience	110	not-reviewed					
+backend-php/app/Modules/Audience/AudienceRoutes.php	backend	Audience	553	not-reviewed					
+backend-php/app/Modules/Audience/AudienceSettings.php	backend	Audience	59	not-reviewed					
+backend-php/app/Modules/Audience/Ticket.php	backend	Audience	188	not-reviewed					
+backend-php/app/Modules/Auth/AuthRoutes.php	backend	Auth	264	full	every line read (audit batch 1)	CR-1 Low: /change-password had no rate limit (bcrypt per request, wrong current password not counted)	CR-1: RateLimit::changePassword() per user 10/15 min	contract 10-auth (limits off in test mode)	plan steps 6, 21
+backend-php/app/Modules/Auth/AuthService.php	backend	Auth	703	full	every line read (audit batch 1)	DBE-1 lost update (fixed 7226705); CR-5 Info: any platform admin is super admin while no super_admin exists (bootstrap by design); CR-6 Info: forgot-password does DB+email work only for existing accounts (timing; rate-limited 5/15 min per IP and e-mail)	DBE-1	FailedLoginCounterTest, LoginTimingTest, contract 10-auth	plan step 6
+backend-php/app/Modules/Auth/AuthValidation.php	backend	Auth	228	full	every line read (audit batch 1)	CR-4 Info: PATCH /api/auth/profile turns an omitted text field into NULL (Node contract; the frontend uses /api/me/profile, which keeps omitted fields)		PasswordLengthPolicyTest	
+backend-php/app/Modules/Auth/EmailVerification.php	backend	Auth	187	full	every line read (audit batch 1)	none		EmailVerificationPolicyTest	
+backend-php/app/Modules/Badges/BadgeRoutes.php	backend	Badges	39	not-reviewed					
+backend-php/app/Modules/Badges/BadgeService.php	backend	Badges	143	not-reviewed					
+backend-php/app/Modules/BulkEmail/BulkEmailRoutes.php	backend	BulkEmail	43	not-reviewed					
+backend-php/app/Modules/BulkEmail/BulkEmailService.php	backend	BulkEmail	185	not-reviewed					
+backend-php/app/Modules/Certificates/CertificateEligibility.php	backend	Certificates	130	not-reviewed					
+backend-php/app/Modules/Certificates/CertificateIssuanceService.php	backend	Certificates	279	not-reviewed					
+backend-php/app/Modules/Certificates/CertificatePdf.php	backend	Certificates	206	not-reviewed					
+backend-php/app/Modules/Certificates/CertificateRoutes.php	backend	Certificates	131	earlier-full	line by line, FINAL_ENGINEERING_REVIEW.md §4 (2026-12-19)	none open (B-1 fixed there)		feature API suite 198/199, PHPUnit	plan steps 12, 14-16
+backend-php/app/Modules/Certificates/CertificateService.php	backend	Certificates	236	not-reviewed					
+backend-php/app/Modules/Committees/CommitteeRoutes.php	backend	Committees	95	not-reviewed					
+backend-php/app/Modules/Committees/CommitteeService.php	backend	Committees	183	not-reviewed					
+backend-php/app/Modules/Conferences/ConferenceRoutes.php	backend	Conferences	35	not-reviewed					
+backend-php/app/Modules/Conferences/ManageRoutes.php	backend	Conferences	67	not-reviewed					
+backend-php/app/Modules/Conferences/ManageService.php	backend	Conferences	98	not-reviewed					
+backend-php/app/Modules/Conferences/ManageValidation.php	backend	Conferences	60	not-reviewed					
+backend-php/app/Modules/Conferences/PublicConferenceService.php	backend	Conferences	79	not-reviewed					
+backend-php/app/Modules/Conferences/PublicExtrasRoutes.php	backend	Conferences	51	not-reviewed					
+backend-php/app/Modules/Dashboard/DashboardRoutes.php	backend	Dashboard	20	not-reviewed					
+backend-php/app/Modules/Dashboard/DashboardService.php	backend	Dashboard	43	earlier-full	full read 2026-12-20 (database review)	16 small conference-scoped queries (accepted)			
+backend-php/app/Modules/Deadlines/DeadlineRoutes.php	backend	Deadlines	48	not-reviewed					
+backend-php/app/Modules/Deadlines/DeadlineService.php	backend	Deadlines	64	not-reviewed					
+backend-php/app/Modules/EmailTemplates/EmailTemplateRoutes.php	backend	EmailTemplates	36	not-reviewed					
+backend-php/app/Modules/EmailTemplates/EmailTemplateService.php	backend	EmailTemplates	155	not-reviewed					
+backend-php/app/Modules/EmailWebhooks/EmailWebhookRoutes.php	backend	EmailWebhooks	40	earlier-partial	2026-11-30 CODEBASE_AUDIT core read (not line by line); assertSafeKey 2026-12-19			PHPUnit, security probe 38/38	line-by-line read
+backend-php/app/Modules/EmailWebhooks/EmailWebhookService.php	backend	EmailWebhooks	48	earlier-partial	2026-11-30 CODEBASE_AUDIT core read (not line by line); assertSafeKey 2026-12-19			PHPUnit, security probe 38/38	line-by-line read
+backend-php/app/Modules/Emails/EmailLogService.php	backend	Emails	263	not-reviewed					
+backend-php/app/Modules/Emails/EmailRoutes.php	backend	Emails	72	not-reviewed					
+backend-php/app/Modules/Feedback/FeedbackRoutes.php	backend	Feedback	68	not-reviewed					
+backend-php/app/Modules/Feedback/FeedbackService.php	backend	Feedback	217	not-reviewed					
+backend-php/app/Modules/Invitations/InvitationRoutes.php	backend	Invitations	69	full	every line read (audit batch 1)	none		EmailVerificationPolicyTest	
+backend-php/app/Modules/Invitations/InvitationService.php	backend	Invitations	204	full	every line read (audit batch 1)	CR-3 Medium: accepting a conference invitation did not mark the address verified, so an account created by the invitation was refused 'not confirmed' at its next sign-in	CR-3: EmailVerification::markVerified in the accept transaction	contract invitations scenarios, email-verify.mjs	plan steps 6, 21
+backend-php/app/Modules/Invitations/ManageInvitationService.php	backend	Invitations	185	full	every line read (audit batch 1)	none		EmailVerificationPolicyTest	
+backend-php/app/Modules/Live/LiveRoutes.php	backend	Live	144	earlier-full	line by line, FINAL_ENGINEERING_REVIEW.md §4 (2026-12-19)	none open (B-1 fixed there)		feature API suite 198/199, PHPUnit	plan steps 12, 14-16
+backend-php/app/Modules/Live/PollService.php	backend	Live	315	earlier-full	line by line, FINAL_ENGINEERING_REVIEW.md §4 (2026-12-19)	none open (B-1 fixed there)		feature API suite 198/199, PHPUnit	plan steps 12, 14-16
+backend-php/app/Modules/Live/SessionLiveSettings.php	backend	Live	94	earlier-partial	2026-12-19: callbacks only			feature API suite	remaining lines
+backend-php/app/Modules/Me/MeRoutes.php	backend	Me	120	full	every line read (audit batch 1)	CR-2 Medium: photo_path is client-settable (PATCH /api/auth/profile), and POST/DELETE /api/me/photo deleted the previous photo_path from public storage: any public file (conference logo, speaker photo, other avatars) could be deleted by a signed-in user	CR-2: only keys under avatars/<own user id>/ are deleted	contract 31-me-photo	plan steps 6, 21
+backend-php/app/Modules/Members/MemberRoutes.php	backend	Members	77	not-reviewed					
+backend-php/app/Modules/Members/MemberService.php	backend	Members	150	not-reviewed					
+backend-php/app/Modules/PlatformSettings/PlatformSettingsRoutes.php	backend	PlatformSettings	44	not-reviewed					
+backend-php/app/Modules/PlatformSettings/PlatformSettingsService.php	backend	PlatformSettings	72	not-reviewed					
+backend-php/app/Modules/PostConference/PostConferenceRoutes.php	backend	PostConference	24	not-reviewed					
+backend-php/app/Modules/PostConference/PostConferenceService.php	backend	PostConference	61	not-reviewed					
+backend-php/app/Modules/Publication/PublicationRoutes.php	backend	Publication	57	not-reviewed					
+backend-php/app/Modules/Publication/PublicationService.php	backend	Publication	93	not-reviewed					
+backend-php/app/Modules/Registration/AttendanceAdmin.php	backend	Registration	383	earlier-partial	2026-12-19: parts (paging, export)	B-1 page overflow (fixed bb73eff)	B-1	feature API suite (huge-page case)	remaining lines; plan step 12
+backend-php/app/Modules/Registration/AttendanceTickets.php	backend	Registration	169	earlier-full	line by line, FINAL_ENGINEERING_REVIEW.md §4 (2026-12-19)	none open (B-1 fixed there)		feature API suite 198/199, PHPUnit	plan steps 12, 14-16
+backend-php/app/Modules/Registration/Fees.php	backend	Registration	59	not-reviewed					
+backend-php/app/Modules/Registration/ReceiptRoutes.php	backend	Registration	46	not-reviewed					
+backend-php/app/Modules/Registration/ReceiptSettingsService.php	backend	Registration	72	not-reviewed					
+backend-php/app/Modules/Registration/RegistrationAttendanceRoutes.php	backend	Registration	131	not-reviewed					
+backend-php/app/Modules/Registration/RegistrationAttendanceService.php	backend	Registration	279	earlier-full	line by line 2026-12-19; DBE-2 lookup re-read 2026-12-20	DBE-2 non-sargable ticket-code lookup (Low)	DBE-2 fixed (7226705)	contract 121, feature API suite	plan steps 12, 21, 24
+backend-php/app/Modules/Registration/RegistrationCore.php	backend	Registration	228	earlier-partial	2026-12-20 publishDue / review flows / counters (database review)				remaining lines
+backend-php/app/Modules/Registration/RegistrationDirectory.php	backend	Registration	97	not-reviewed					
+backend-php/app/Modules/Registration/RegistrationFeeRoutes.php	backend	Registration	47	not-reviewed					
+backend-php/app/Modules/Registration/RegistrationFeeService.php	backend	Registration	105	not-reviewed					
+backend-php/app/Modules/Registration/RegistrationLifecycleRoutes.php	backend	Registration	35	not-reviewed					
+backend-php/app/Modules/Registration/RegistrationLifecycleService.php	backend	Registration	127	not-reviewed					
+backend-php/app/Modules/Registration/RegistrationPaymentRoutes.php	backend	Registration	36	not-reviewed					
+backend-php/app/Modules/Registration/RegistrationPaymentService.php	backend	Registration	116	not-reviewed					
+backend-php/app/Modules/Registration/RegistrationReceiptService.php	backend	Registration	90	not-reviewed					
+backend-php/app/Modules/Registration/RegistrationRoutes.php	backend	Registration	65	not-reviewed					
+backend-php/app/Modules/Reports/ReportRoutes.php	backend	Reports	55	not-reviewed					
+backend-php/app/Modules/Reports/ReportService.php	backend	Reports	127	earlier-partial	2026-12-20 queries only (database review)	DBE-4 uncapped report CSV (Low, risk)		contract reports	plan step 26
+backend-php/app/Modules/Reviews/ReviewRoutes.php	backend	Reviews	154	not-reviewed					
+backend-php/app/Modules/Reviews/ReviewService.php	backend	Reviews	699	earlier-partial	2026-12-20 publishDue / review flows / counters (database review)				remaining lines
+backend-php/app/Modules/RoleRequests/RoleRequestRoutes.php	backend	RoleRequests	43	not-reviewed					
+backend-php/app/Modules/RoleRequests/RoleRequestService.php	backend	RoleRequests	174	not-reviewed					
+backend-php/app/Modules/Schedule/ProgrammePdf.php	backend	Schedule	67	not-reviewed					
+backend-php/app/Modules/Schedule/ScheduleRoutes.php	backend	Schedule	87	not-reviewed					
+backend-php/app/Modules/Schedule/ScheduleService.php	backend	Schedule	545	not-reviewed					
+backend-php/app/Modules/SessionTimer/SessionTimerRoutes.php	backend	SessionTimer	29	not-reviewed					
+backend-php/app/Modules/SessionTimer/SessionTimerService.php	backend	SessionTimer	49	not-reviewed					
+backend-php/app/Modules/Settings/SettingsRoutes.php	backend	Settings	68	not-reviewed					
+backend-php/app/Modules/Settings/SettingsService.php	backend	Settings	74	not-reviewed					
+backend-php/app/Modules/Speakers/SpeakerRoutes.php	backend	Speakers	64	not-reviewed					
+backend-php/app/Modules/Speakers/SpeakerService.php	backend	Speakers	121	not-reviewed					
+backend-php/app/Modules/Submissions/DeadlineWindow.php	backend	Submissions	39	not-reviewed					
+backend-php/app/Modules/Submissions/DocumentMetadata.php	backend	Submissions	125	not-reviewed					
+backend-php/app/Modules/Submissions/SubmissionAuthors.php	backend	Submissions	145	not-reviewed					
+backend-php/app/Modules/Submissions/SubmissionFileTypes.php	backend	Submissions	65	not-reviewed					
+backend-php/app/Modules/Submissions/SubmissionFiles.php	backend	Submissions	158	not-reviewed					
+backend-php/app/Modules/Submissions/SubmissionRoutes.php	backend	Submissions	112	not-reviewed					
+backend-php/app/Modules/Submissions/SubmissionService.php	backend	Submissions	401	not-reviewed					
+backend-php/app/Modules/Suggestions/SuggestionRoutes.php	backend	Suggestions	76	not-reviewed					
+backend-php/app/Modules/Suggestions/SuggestionService.php	backend	Suggestions	124	not-reviewed					
+backend-php/app/Modules/Supporters/SupporterRoutes.php	backend	Supporters	66	not-reviewed					
+backend-php/app/Modules/Supporters/SupporterService.php	backend	Supporters	127	not-reviewed					
+backend-php/app/Modules/Tracks/TrackRoutes.php	backend	Tracks	50	not-reviewed					
+backend-php/app/Modules/Tracks/TrackService.php	backend	Tracks	113	not-reviewed					
+backend-php/app/Providers/AppServiceProvider.php	backend	Providers	24	not-reviewed					
+backend-php/app/Storage/FileSend.php	backend	Storage	108	not-reviewed					
+backend-php/app/Storage/ImageOrientation.php	backend	Storage	111	not-reviewed					
+backend-php/app/Storage/LocalDriver.php	backend	Storage	88	not-reviewed					
+backend-php/app/Storage/PublicImage.php	backend	Storage	43	not-reviewed					
+backend-php/app/Storage/RasterImage.php	backend	Storage	66	not-reviewed					
+backend-php/app/Storage/S3Driver.php	backend	Storage	113	not-reviewed					
+backend-php/app/Storage/Storage.php	backend	Storage	104	earlier-partial	2026-11-30 CODEBASE_AUDIT core read (not line by line); assertSafeKey 2026-12-19			PHPUnit, security probe 38/38	line-by-line read
+backend-php/app/Storage/StorageDriver.php	backend	Storage	24	not-reviewed					
+backend-php/app/Storage/StoredObject.php	backend	Storage	26	not-reviewed					
+backend-php/app/Support/Audit.php	backend	Support	43	not-reviewed					
+backend-php/app/Support/ConferenceEnded.php	backend	Support	52	not-reviewed					
+backend-php/app/Support/Crypto.php	backend	Support	90	not-reviewed					
+backend-php/app/Support/Csv.php	backend	Support	28	not-reviewed					
+backend-php/app/Support/DateInput.php	backend	Support	35	not-reviewed					
+backend-php/app/Support/LiveCache.php	backend	Support	123	earlier-partial	2026-12-19 error paths; 2026-12-20 keys/TTL			PHPUnit LiveCacheTest	plan step 9 (real Redis)
+backend-php/app/Support/LiveCacheStore.php	backend	Support	14	not-reviewed					
+backend-php/app/Support/Log.php	backend	Support	40	not-reviewed					
+backend-php/app/Support/MemoryLiveCacheStore.php	backend	Support	56	not-reviewed					
+backend-php/app/Support/Notifications.php	backend	Support	33	not-reviewed					
+backend-php/app/Support/Phone.php	backend	Support	22	not-reviewed					
+backend-php/app/Support/RedisLiveCacheStore.php	backend	Support	41	not-reviewed					
+backend-php/app/Support/SharedCache.php	backend	Support	45	not-reviewed					
+backend-php/app/Support/Timezone.php	backend	Support	75	not-reviewed					
+backend-php/app/Validation/AnySchema.php	backend	Validation	20	not-reviewed					
+backend-php/app/Validation/ArraySchema.php	backend	Validation	78	not-reviewed					
+backend-php/app/Validation/BooleanSchema.php	backend	Validation	23	not-reviewed					
+backend-php/app/Validation/CatchSchema.php	backend	Validation	26	not-reviewed					
+backend-php/app/Validation/DefaultSchema.php	backend	Validation	27	not-reviewed					
+backend-php/app/Validation/EnumSchema.php	backend	Validation	24	not-reviewed					
+backend-php/app/Validation/Messages.php	backend	Validation	115	not-reviewed					
+backend-php/app/Validation/NullableSchema.php	backend	Validation	23	not-reviewed					
+backend-php/app/Validation/NumberSchema.php	backend	Validation	106	not-reviewed					
+backend-php/app/Validation/ObjectSchema.php	backend	Validation	105	not-reviewed					
+backend-php/app/Validation/OptionalSchema.php	backend	Validation	28	not-reviewed					
+backend-php/app/Validation/Payload.php	backend	Validation	52	not-reviewed					
+backend-php/app/Validation/PipeSchema.php	backend	Validation	29	not-reviewed					
+backend-php/app/Validation/Schema.php	backend	Validation	173	not-reviewed					
+backend-php/app/Validation/StringSchema.php	backend	Validation	185	not-reviewed					
+backend-php/app/Validation/TransformSchema.php	backend	Validation	29	not-reviewed					
+backend-php/app/Validation/UnionSchema.php	backend	Validation	49	not-reviewed					
+backend-php/app/Validation/Z.php	backend	Validation	113	not-reviewed					
+backend-php/artisan	backend	bootstrap / config / entry	18	not-reviewed					
+backend-php/bootstrap/app.php	backend	bootstrap / config / entry	74	not-reviewed					
+backend-php/bootstrap/cache/.gitignore	excluded	placeholders / font metrics	2	not-reviewed					
+backend-php/bootstrap/providers.php	backend	bootstrap / config / entry	7	not-reviewed					
+backend-php/composer.json	backend	bootstrap / config / entry	91	not-reviewed					
+backend-php/config/app.php	backend	bootstrap / config / entry	126	not-reviewed					
+backend-php/config/auth.php	backend	bootstrap / config / entry	117	not-reviewed					
+backend-php/config/cache.php	backend	bootstrap / config / entry	117	not-reviewed					
+backend-php/config/database.php	backend	bootstrap / config / entry	184	not-reviewed					
+backend-php/config/filesystems.php	backend	bootstrap / config / entry	80	not-reviewed					
+backend-php/config/logging.php	backend	bootstrap / config / entry	132	not-reviewed					
+backend-php/config/mail.php	backend	bootstrap / config / entry	118	not-reviewed					
+backend-php/config/queue.php	backend	bootstrap / config / entry	129	not-reviewed					
+backend-php/config/services.php	backend	bootstrap / config / entry	38	not-reviewed					
+backend-php/config/session.php	backend	bootstrap / config / entry	217	not-reviewed					
+backend-php/docker/entrypoint.sh	infrastructure	PHP image (nginx, FPM, supervisor)	20	not-reviewed					
+backend-php/docker/fpm-pool.conf	infrastructure	PHP image (nginx, FPM, supervisor)	13	not-reviewed					
+backend-php/docker/gateway.conf.template	infrastructure	PHP image (nginx, FPM, supervisor)	46	not-reviewed					
+backend-php/docker/nginx.conf	infrastructure	PHP image (nginx, FPM, supervisor)	9	not-reviewed					
+backend-php/docker/php.ini	infrastructure	PHP image (nginx, FPM, supervisor)	18	not-reviewed					
+backend-php/docker/site.conf	infrastructure	PHP image (nginx, FPM, supervisor)	58	not-reviewed					
+backend-php/docker/supervisord.conf	infrastructure	PHP image (nginx, FPM, supervisor)	67	not-reviewed					
+backend-php/phpunit.xml	test	backend tests	57	not-reviewed					
+backend-php/public/.htaccess	backend	bootstrap / config / entry	25	not-reviewed					
+backend-php/public/index.php	backend	bootstrap / config / entry	12	not-reviewed					
+backend-php/resources/pdf-fonts/LICENSE	excluded	placeholders / font metrics	1	not-reviewed					
+backend-php/resources/pdf-fonts/README	excluded	placeholders / font metrics	12	not-reviewed					
+backend-php/resources/pdf-fonts/helvetica.json	excluded	placeholders / font metrics	1	not-reviewed					
+backend-php/resources/pdf-fonts/helveticab.json	excluded	placeholders / font metrics	1	not-reviewed					
+backend-php/resources/pdf-fonts/helveticabi.json	excluded	placeholders / font metrics	1	not-reviewed					
+backend-php/resources/pdf-fonts/helveticai.json	excluded	placeholders / font metrics	1	not-reviewed					
+backend-php/resources/pdf-fonts/times.json	excluded	placeholders / font metrics	1	not-reviewed					
+backend-php/resources/pdf-fonts/timesb.json	excluded	placeholders / font metrics	1	not-reviewed					
+backend-php/resources/pdf-fonts/timesbi.json	excluded	placeholders / font metrics	1	not-reviewed					
+backend-php/resources/pdf-fonts/timesi.json	excluded	placeholders / font metrics	1	not-reviewed					
+backend-php/routes/console.php	backend	bootstrap / config / entry	277	not-reviewed					
+backend-php/routes/web.php	backend	bootstrap / config / entry	13	not-reviewed					
+backend-php/scripts/canonical_routes.json	excluded	generated inventory JSON	2210	not-reviewed					
+backend-php/scripts/check-route-inventory.php	test	migration/contract fixture and verification scripts	41	not-reviewed					
+backend-php/scripts/dev/smtp-sink.php	test	migration/contract fixture and verification scripts	103	not-reviewed					
+backend-php/scripts/extract-scenario-steps.mjs	test	migration/contract fixture and verification scripts	30	not-reviewed					
+backend-php/scripts/import-reference-data.php	test	migration/contract fixture and verification scripts	394	not-reviewed					
+backend-php/scripts/inspect-bulk-email-contract.mjs	test	migration/contract fixture and verification scripts	11	not-reviewed					
+backend-php/scripts/inspect-bulk-email-quota.mjs	test	migration/contract fixture and verification scripts	18	not-reviewed					
+backend-php/scripts/inspect-phase3-test-state.php	test	migration/contract fixture and verification scripts	27	not-reviewed					
+backend-php/scripts/inspect-suggestion-digest.mjs	test	migration/contract fixture and verification scripts	17	not-reviewed					
+backend-php/scripts/local-db/backup.ps1	test	migration/contract fixture and verification scripts	106	not-reviewed					
+backend-php/scripts/local-db/configure-email.ps1	test	migration/contract fixture and verification scripts	113	not-reviewed					
+backend-php/scripts/local-db/create-super-admin.ps1	test	migration/contract fixture and verification scripts	45	not-reviewed					
+backend-php/scripts/local-db/provision.ps1	test	migration/contract fixture and verification scripts	141	not-reviewed					
+backend-php/scripts/local-db/restore-test.ps1	test	migration/contract fixture and verification scripts	79	not-reviewed					
+backend-php/scripts/local-db/switch-database.ps1	test	migration/contract fixture and verification scripts	114	not-reviewed					
+backend-php/scripts/local-db/verify-local.php	test	migration/contract fixture and verification scripts	183	not-reviewed					
+backend-php/scripts/mark-post-conference-contract-fixtures-ended.php	test	migration/contract fixture and verification scripts	35	not-reviewed					
+backend-php/scripts/publish-audience-questions-fixture.php	test	migration/contract fixture and verification scripts	32	not-reviewed					
+backend-php/scripts/reconcile-routes.mjs	test	migration/contract fixture and verification scripts	43	not-reviewed					
+backend-php/scripts/restore-e2e-conf-base-fixture.php	test	migration/contract fixture and verification scripts	73	not-reviewed					
+backend-php/scripts/route_reconciliation.json	excluded	generated inventory JSON	4947	not-reviewed					
+backend-php/scripts/scenario_steps.json	excluded	generated inventory JSON	13058	not-reviewed					
+backend-php/scripts/seed-agenda-browser-contract.php	test	migration/contract fixture and verification scripts	49	not-reviewed					
+backend-php/scripts/seed-announcement-job-contract.php	test	migration/contract fixture and verification scripts	36	not-reviewed					
+backend-php/scripts/seed-archive-contract.mjs	test	migration/contract fixture and verification scripts	37	not-reviewed					
+backend-php/scripts/seed-audience-abstracts-contract.php	test	migration/contract fixture and verification scripts	63	not-reviewed					
+backend-php/scripts/seed-audience-certificate-progress.php	test	migration/contract fixture and verification scripts	63	not-reviewed					
+backend-php/scripts/seed-audience-questions-contract.php	test	migration/contract fixture and verification scripts	95	not-reviewed					
+backend-php/scripts/seed-audience-questions-read.php	test	migration/contract fixture and verification scripts	65	not-reviewed					
+backend-php/scripts/seed-auth-contract.php	test	migration/contract fixture and verification scripts	83	not-reviewed					
+backend-php/scripts/seed-auth-invitation-contract.php	test	migration/contract fixture and verification scripts	95	not-reviewed					
+backend-php/scripts/seed-bulk-email-contract.mjs	test	migration/contract fixture and verification scripts	40	not-reviewed					
+backend-php/scripts/seed-certificate-preview-contract.php	test	migration/contract fixture and verification scripts	46	not-reviewed					
+backend-php/scripts/seed-certificate-read-contract.php	test	migration/contract fixture and verification scripts	50	not-reviewed					
+backend-php/scripts/seed-email-log-retry-contract.php	test	migration/contract fixture and verification scripts	68	not-reviewed					
+backend-php/scripts/seed-email-webhook-fixtures.mjs	test	migration/contract fixture and verification scripts	21	not-reviewed					
+backend-php/scripts/seed-feedback-contract.php	test	migration/contract fixture and verification scripts	43	not-reviewed					
+backend-php/scripts/seed-me-notifications-contract.php	test	migration/contract fixture and verification scripts	78	not-reviewed					
+backend-php/scripts/seed-notification-dependencies-contract.php	test	migration/contract fixture and verification scripts	146	not-reviewed					
+backend-php/scripts/seed-programme-pdf-contract.php	test	migration/contract fixture and verification scripts	60	not-reviewed					
+backend-php/scripts/seed-public-invitations-contract.php	test	migration/contract fixture and verification scripts	97	not-reviewed					
+backend-php/scripts/seed-publication-fixtures.mjs	test	migration/contract fixture and verification scripts	33	not-reviewed					
+backend-php/scripts/seed-registration-badges-contract.php	test	migration/contract fixture and verification scripts	31	not-reviewed					
+backend-php/scripts/seed-report-formula-fixture.php	test	migration/contract fixture and verification scripts	39	not-reviewed					
+backend-php/scripts/start-node-contract.ts	test	migration/contract fixture and verification scripts	62	not-reviewed					
+backend-php/scripts/verify-admin-lifecycle-effects.mjs	test	migration/contract fixture and verification scripts	13	not-reviewed					
+backend-php/scripts/verify-admin-view-as.php	test	migration/contract fixture and verification scripts	27	not-reviewed					
+backend-php/scripts/verify-announcement-publisher.php	test	migration/contract fixture and verification scripts	41	not-reviewed					
+backend-php/scripts/verify-announcement-scheduler.php	test	migration/contract fixture and verification scripts	40	not-reviewed					
+backend-php/scripts/verify-archive-effects.mjs	test	migration/contract fixture and verification scripts	31	not-reviewed					
+backend-php/scripts/verify-audience-questions-effects.php	test	migration/contract fixture and verification scripts	63	not-reviewed					
+backend-php/scripts/verify-audience-ticket-email.mjs	test	migration/contract fixture and verification scripts	10	not-reviewed					
+backend-php/scripts/verify-audience-ticket-read.mjs	test	migration/contract fixture and verification scripts	13	not-reviewed					
+backend-php/scripts/verify-bulk-email-effects.mjs	test	migration/contract fixture and verification scripts	26	not-reviewed					
+backend-php/scripts/verify-bulk-quota-failure.mjs	test	migration/contract fixture and verification scripts	20	not-reviewed					
+backend-php/scripts/verify-certificate-issuance.mjs	test	migration/contract fixture and verification scripts	57	not-reviewed					
+backend-php/scripts/verify-certificate-list-revocation.php	test	migration/contract fixture and verification scripts	39	not-reviewed					
+backend-php/scripts/verify-certificate-release.php	test	migration/contract fixture and verification scripts	34	not-reviewed					
+backend-php/scripts/verify-certificate-template-assets.php	test	migration/contract fixture and verification scripts	40	not-reviewed					
+backend-php/scripts/verify-certificate-template-contract-effects.php	test	migration/contract fixture and verification scripts	46	not-reviewed					
+backend-php/scripts/verify-continuation-effects.php	test	migration/contract fixture and verification scripts	163	not-reviewed					
+backend-php/scripts/verify-db/prepare-schema.php	test	migration/contract fixture and verification scripts	94	not-reviewed					
+backend-php/scripts/verify-db/provision.ps1	test	migration/contract fixture and verification scripts	83	not-reviewed					
+backend-php/scripts/verify-db/run-integration.php	test	migration/contract fixture and verification scripts	434	not-reviewed					
+backend-php/scripts/verify-email-log-retry-admin-scope.mjs	test	migration/contract fixture and verification scripts	83	not-reviewed					
+backend-php/scripts/verify-email-retries.mjs	test	migration/contract fixture and verification scripts	172	not-reviewed					
+backend-php/scripts/verify-email-template-effects.mjs	test	migration/contract fixture and verification scripts	88	not-reviewed					
+backend-php/scripts/verify-email-webhook-effects.mjs	test	migration/contract fixture and verification scripts	21	not-reviewed					
+backend-php/scripts/verify-phase1-database.php	test	migration/contract fixture and verification scripts	173	not-reviewed					
+backend-php/scripts/verify-post-conference-contract-effects.php	test	migration/contract fixture and verification scripts	50	not-reviewed					
+backend-php/scripts/verify-programme-pdf-contract.php	test	migration/contract fixture and verification scripts	40	not-reviewed					
+backend-php/scripts/verify-publication-concurrency-effects.mjs	test	migration/contract fixture and verification scripts	23	not-reviewed					
+backend-php/scripts/verify-publication-concurrency.mjs	test	migration/contract fixture and verification scripts	26	not-reviewed					
+backend-php/scripts/verify-publication-effects.mjs	test	migration/contract fixture and verification scripts	29	not-reviewed					
+backend-php/scripts/verify-registration-attendance.php	test	migration/contract fixture and verification scripts	40	not-reviewed					
+backend-php/scripts/verify-registration-bulk-confirm.php	test	migration/contract fixture and verification scripts	32	not-reviewed					
+backend-php/scripts/verify-registration-category-checkin.php	test	migration/contract fixture and verification scripts	35	not-reviewed					
+backend-php/scripts/verify-registration-fee-effects.php	test	migration/contract fixture and verification scripts	33	not-reviewed					
+backend-php/scripts/verify-registration-lifecycle.php	test	migration/contract fixture and verification scripts	49	not-reviewed					
+backend-php/scripts/verify-registration-payment-settings.php	test	migration/contract fixture and verification scripts	35	not-reviewed					
+backend-php/scripts/verify-registration-payments.php	test	migration/contract fixture and verification scripts	40	not-reviewed					
+backend-php/scripts/verify-registration-receipts.php	test	migration/contract fixture and verification scripts	30	not-reviewed					
+backend-php/scripts/verify-registration-rejection.php	test	migration/contract fixture and verification scripts	34	not-reviewed					
+backend-php/scripts/verify-schedule-change-email-job.php	test	migration/contract fixture and verification scripts	134	not-reviewed					
+backend-php/scripts/verify-suggestions-effects.mjs	test	migration/contract fixture and verification scripts	34	not-reviewed					
+backend-php/scripts/verify-worker-fixture.php	test	migration/contract fixture and verification scripts	166	not-reviewed					
+backend-php/scripts/webhook-contract-router.php	test	migration/contract fixture and verification scripts	20	not-reviewed					
+backend-php/storage/app/.gitignore	excluded	placeholders / font metrics	4	not-reviewed					
+backend-php/storage/app/private/.gitignore	excluded	placeholders / font metrics	2	not-reviewed					
+backend-php/storage/app/public/.gitignore	excluded	placeholders / font metrics	2	not-reviewed					
+backend-php/storage/framework/.gitignore	excluded	placeholders / font metrics	9	not-reviewed					
+backend-php/storage/framework/cache/.gitignore	excluded	placeholders / font metrics	3	not-reviewed					
+backend-php/storage/framework/cache/data/.gitignore	excluded	placeholders / font metrics	2	not-reviewed					
+backend-php/storage/framework/sessions/.gitignore	excluded	placeholders / font metrics	2	not-reviewed					
+backend-php/storage/framework/testing/.gitignore	excluded	placeholders / font metrics	2	not-reviewed					
+backend-php/storage/framework/views/.gitignore	excluded	placeholders / font metrics	2	not-reviewed					
+backend-php/tests/Feature/BrevoDeliveryTest.php	test	backend tests	164	not-reviewed					
+backend-php/tests/Feature/CompatibilityKernelTest.php	test	backend tests	80	not-reviewed					
+backend-php/tests/Feature/EmailSafetyTest.php	test	backend tests	205	not-reviewed					
+backend-php/tests/Feature/EmailWebhookAuthTest.php	test	backend tests	58	not-reviewed					
+backend-php/tests/Feature/InternalTickTest.php	test	backend tests	56	not-reviewed					
+backend-php/tests/Feature/OriginAndProxySecurityTest.php	test	backend tests	191	not-reviewed					
+backend-php/tests/Feature/PhaseThreeAuthorizationTest.php	test	backend tests	36	not-reviewed					
+backend-php/tests/Feature/SmtpDeliveryTest.php	test	backend tests	160	not-reviewed					
+backend-php/tests/TestCase.php	test	backend tests	10	not-reviewed					
+backend-php/tests/Unit/DatabaseFoundationTest.php	test	backend tests	60	not-reviewed					
+backend-php/tests/Unit/EmailRendererTest.php	test	backend tests	33	not-reviewed					
+backend-php/tests/Unit/EmailVerificationPolicyTest.php	test	backend tests	81	not-reviewed					
+backend-php/tests/Unit/FailedLoginCounterTest.php	test	backend tests	99	not-reviewed					
+backend-php/tests/Unit/HttpFoundationTest.php	test	backend tests	71	not-reviewed					
+backend-php/tests/Unit/LiveCacheTest.php	test	backend tests	103	not-reviewed					
+backend-php/tests/Unit/LoginTimingTest.php	test	backend tests	21	not-reviewed					
+backend-php/tests/Unit/PaginationBoundsTest.php	test	backend tests	77	not-reviewed					
+backend-php/tests/Unit/PasswordLengthPolicyTest.php	test	backend tests	50	not-reviewed					
+backend-php/tests/Unit/PdfFontsTest.php	test	backend tests	21	not-reviewed					
+backend-php/tests/Unit/SuperAdminPasswordPolicyTest.php	test	backend tests	40	not-reviewed					
+backend-php/tests/browser/analytics-json.spec.ts	test	backend tests	25	not-reviewed					
+backend-php/tests/browser/audience-feedback-read.spec.ts	test	backend tests	115	not-reviewed					
+backend-php/tests/browser/audience-feedback.config.ts	test	backend tests	9	not-reviewed					
+backend-php/tests/browser/audience-questions.spec.ts	test	backend tests	30	not-reviewed					
+backend-php/tests/browser/audience-registration.spec.ts	test	backend tests	32	not-reviewed					
+backend-php/tests/browser/audience-ticket.spec.ts	test	backend tests	17	not-reviewed					
+backend-php/tests/browser/conference-settings.spec.ts	test	backend tests	20	not-reviewed					
+backend-php/tests/browser/conferences.spec.ts	test	backend tests	29	not-reviewed					
+backend-php/tests/browser/continuation.config.ts	test	backend tests	11	not-reviewed					
+backend-php/tests/browser/feedback-survey.spec.ts	test	backend tests	82	not-reviewed					
+backend-php/tests/browser/me.spec.ts	test	backend tests	76	not-reviewed					
+backend-php/tests/browser/members.spec.ts	test	backend tests	62	not-reviewed					
+backend-php/tests/browser/playwright.config.ts	test	backend tests	8	not-reviewed					
+backend-php/tests/browser/registration-attendance.config.ts	test	backend tests	9	not-reviewed					
+backend-php/tests/browser/registration-attendance.spec.ts	test	backend tests	34	not-reviewed					
+backend-php/tests/browser/registration-directory.spec.ts	test	backend tests	50	not-reviewed					
+backend-php/tests/browser/role-rejection.spec.ts	test	backend tests	38	not-reviewed					
+backend-php/tests/browser/session-attendance.spec.ts	test	backend tests	61	not-reviewed					
+backend-php/tests/browser/speakers.spec.ts	test	backend tests	25	not-reviewed					
+backend-php/tests/browser/submissions.spec.ts	test	backend tests	74	not-reviewed					
+backend-php/tests/browser/supporters.spec.ts	test	backend tests	27	not-reviewed					
+backend-php/tests/browser/tracks.spec.ts	test	backend tests	19	not-reviewed					
+backend-php/tests/cache/redis-integration.php	test	backend tests	53	not-reviewed					
+backend-php/tests/contract/concurrent-invitation.mjs	test	backend tests	41	not-reviewed					
+backend-php/tests/contract/dbcompare.mjs	test	backend tests	434	not-reviewed					
+backend-php/tests/contract/run.mjs	test	backend tests	367	not-reviewed					
+backend-php/tests/contract/scenarios/00-foundation.mjs	test	backend tests	48	not-reviewed					
+backend-php/tests/contract/scenarios/10-auth.mjs	test	backend tests	93	not-reviewed					
+backend-php/tests/contract/scenarios/100-announcements.mjs	test	backend tests	37	not-reviewed					
+backend-php/tests/contract/scenarios/102-activity-log.mjs	test	backend tests	26	not-reviewed					
+backend-php/tests/contract/scenarios/103-session-timer-authorization.mjs	test	backend tests	28	not-reviewed					
+backend-php/tests/contract/scenarios/104-feedback-survey.mjs	test	backend tests	45	not-reviewed					
+backend-php/tests/contract/scenarios/105-registration-badge-flow.mjs	test	backend tests	21	not-reviewed					
+backend-php/tests/contract/scenarios/106-platform-analytics.mjs	test	backend tests	40	not-reviewed					
+backend-php/tests/contract/scenarios/107-audience-feedback-read.mjs	test	backend tests	26	not-reviewed					
+backend-php/tests/contract/scenarios/108-audience-speakers.mjs	test	backend tests	18	not-reviewed					
+backend-php/tests/contract/scenarios/109-audience-programme.mjs	test	backend tests	16	not-reviewed					
+backend-php/tests/contract/scenarios/110-audience-abstracts.mjs	test	backend tests	20	not-reviewed					
+backend-php/tests/contract/scenarios/111-audience-certificate-progress.mjs	test	backend tests	16	not-reviewed					
+backend-php/tests/contract/scenarios/112-audience-certificate-progress-eligible.mjs	test	backend tests	11	not-reviewed					
+backend-php/tests/contract/scenarios/113-audience-ticket-email.mjs	test	backend tests	16	not-reviewed					
+backend-php/tests/contract/scenarios/114-audience-ticket-read-authorization.mjs	test	backend tests	12	not-reviewed					
+backend-php/tests/contract/scenarios/115-audience-questions-read.mjs	test	backend tests	27	not-reviewed					
+backend-php/tests/contract/scenarios/116-audience-questions-mutations.mjs	test	backend tests	37	not-reviewed					
+backend-php/tests/contract/scenarios/117-archive-report-delete.mjs	test	backend tests	21	not-reviewed					
+backend-php/tests/contract/scenarios/118-registration-fees.mjs	test	backend tests	32	not-reviewed					
+backend-php/tests/contract/scenarios/119-registration-category-checkin.mjs	test	backend tests	27	not-reviewed					
+backend-php/tests/contract/scenarios/120-registration-payments.mjs	test	backend tests	32	not-reviewed					
+backend-php/tests/contract/scenarios/121-registration-attendance.mjs	test	backend tests	38	not-reviewed					
+backend-php/tests/contract/scenarios/122-registration-lifecycle.mjs	test	backend tests	27	not-reviewed					
+backend-php/tests/contract/scenarios/123-registration-payment-settings.mjs	test	backend tests	23	not-reviewed					
+backend-php/tests/contract/scenarios/124-registration-receipts.mjs	test	backend tests	16	not-reviewed					
+backend-php/tests/contract/scenarios/125-registration-bulk-confirm.mjs	test	backend tests	13	not-reviewed					
+backend-php/tests/contract/scenarios/126-registration-receipt-rejection.mjs	test	backend tests	21	not-reviewed					
+backend-php/tests/contract/scenarios/127-post-conference-send.mjs	test	backend tests	12	not-reviewed					
+backend-php/tests/contract/scenarios/128-post-conference-send-success.mjs	test	backend tests	12	not-reviewed					
+backend-php/tests/contract/scenarios/129-certificate-templates.mjs	test	backend tests	18	not-reviewed					
+backend-php/tests/contract/scenarios/130-certificate-eligibility-preview.mjs	test	backend tests	11	not-reviewed					
+backend-php/tests/contract/scenarios/131-certificate-template-assets.mjs	test	backend tests	26	not-reviewed					
+backend-php/tests/contract/scenarios/132-certificate-lists-revocation.mjs	test	backend tests	23	not-reviewed					
+backend-php/tests/contract/scenarios/133-certificate-release.mjs	test	backend tests	14	not-reviewed					
+backend-php/tests/contract/scenarios/134-admin-read-slice.mjs	test	backend tests	19	not-reviewed					
+backend-php/tests/contract/scenarios/135-admin-user-reads.mjs	test	backend tests	12	not-reviewed					
+backend-php/tests/contract/scenarios/136-admin-user-lifecycle.mjs	test	backend tests	20	not-reviewed					
+backend-php/tests/contract/scenarios/137-admin-session-revocation.mjs	test	backend tests	12	not-reviewed					
+backend-php/tests/contract/scenarios/138-certificate-issuance.mjs	test	backend tests	17	not-reviewed					
+backend-php/tests/contract/scenarios/139-certificate-pdf-previews.mjs	test	backend tests	12	not-reviewed					
+backend-php/tests/contract/scenarios/140-certificate-public-pdf.mjs	test	backend tests	4	not-reviewed					
+backend-php/tests/contract/scenarios/141-certificate-awards.mjs	test	backend tests	16	not-reviewed					
+backend-php/tests/contract/scenarios/142-certificate-release-notifications.mjs	test	backend tests	14	not-reviewed					
+backend-php/tests/contract/scenarios/143-certificate-recipient-downloads.mjs	test	backend tests	12	not-reviewed					
+backend-php/tests/contract/scenarios/144-registration-directory.mjs	test	backend tests	30	not-reviewed					
+backend-php/tests/contract/scenarios/145-admin-audit-archive.mjs	test	backend tests	29	not-reviewed					
+backend-php/tests/contract/scenarios/146-audience-administration.mjs	test	backend tests	40	not-reviewed					
+backend-php/tests/contract/scenarios/147-abstract-book-analytics-pdf.mjs	test	backend tests	40	not-reviewed					
+backend-php/tests/contract/scenarios/148-admin-conference-workflow.mjs	test	backend tests	29	not-reviewed					
+backend-php/tests/contract/scenarios/149-session-attendance.mjs	test	backend tests	41	not-reviewed					
+backend-php/tests/contract/scenarios/150-admin-account-protections.mjs	test	backend tests	32	not-reviewed					
+backend-php/tests/contract/scenarios/151-audience-materials-moderation.mjs	test	backend tests	47	not-reviewed					
+backend-php/tests/contract/scenarios/152-audience-consented-files.mjs	test	backend tests	29	not-reviewed					
+backend-php/tests/contract/scenarios/153-email-log-retry.mjs	test	backend tests	36	not-reviewed					
+backend-php/tests/contract/scenarios/20-invitations.mjs	test	backend tests	22	not-reviewed					
+backend-php/tests/contract/scenarios/30-me-profile.mjs	test	backend tests	17	not-reviewed					
+backend-php/tests/contract/scenarios/31-me-photo.mjs	test	backend tests	19	not-reviewed					
+backend-php/tests/contract/scenarios/32-platform-settings.mjs	test	backend tests	19	not-reviewed					
+backend-php/tests/contract/scenarios/33-me-notifications.mjs	test	backend tests	17	not-reviewed					
+backend-php/tests/contract/scenarios/34-notification-dependencies.mjs	test	backend tests	45	not-reviewed					
+backend-php/tests/contract/scenarios/35-me-read-scope.mjs	test	backend tests	11	not-reviewed					
+backend-php/tests/contract/scenarios/40-conference-public-extras.mjs	test	backend tests	12	not-reviewed					
+backend-php/tests/contract/scenarios/41-conference-manage.mjs	test	backend tests	48	not-reviewed					
+backend-php/tests/contract/scenarios/50-role-request-reject.mjs	test	backend tests	25	not-reviewed					
+backend-php/tests/contract/scenarios/51-tracks.mjs	test	backend tests	28	not-reviewed					
+backend-php/tests/contract/scenarios/52-deadlines.mjs	test	backend tests	29	not-reviewed					
+backend-php/tests/contract/scenarios/53-conference-settings.mjs	test	backend tests	49	not-reviewed					
+backend-php/tests/contract/scenarios/54-members.mjs	test	backend tests	36	not-reviewed					
+backend-php/tests/contract/scenarios/55-member-invitations.mjs	test	backend tests	33	not-reviewed					
+backend-php/tests/contract/scenarios/60-committees.mjs	test	backend tests	42	not-reviewed					
+backend-php/tests/contract/scenarios/61-speakers.mjs	test	backend tests	36	not-reviewed					
+backend-php/tests/contract/scenarios/62-supporters.mjs	test	backend tests	38	not-reviewed					
+backend-php/tests/contract/scenarios/70-submission-metadata.mjs	test	backend tests	54	not-reviewed					
+backend-php/tests/contract/scenarios/71-submission-files.mjs	test	backend tests	58	not-reviewed					
+backend-php/tests/contract/scenarios/80-review-assignments.mjs	test	backend tests	48	not-reviewed					
+backend-php/tests/contract/scenarios/81-review-portal.mjs	test	backend tests	65	not-reviewed					
+backend-php/tests/contract/scenarios/90-schedule-resources.mjs	test	backend tests	94	not-reviewed					
+backend-php/tests/contract/scenarios/91-dashboard-dependencies.mjs	test	backend tests	19	not-reviewed					
+backend-php/tests/contract/scenarios/92-programme-pdf.mjs	test	backend tests	4	not-reviewed					
+backend-php/tests/contract/scenarios/93-email-templates.mjs	test	backend tests	21	not-reviewed					
+backend-php/tests/contract/scenarios/94-badges.mjs	test	backend tests	26	not-reviewed					
+backend-php/tests/contract/scenarios/95-reports.mjs	test	backend tests	18	not-reviewed					
+backend-php/tests/contract/scenarios/96-suggestions.mjs	test	backend tests	27	not-reviewed					
+backend-php/tests/contract/scenarios/97-email-webhooks.mjs	test	backend tests	14	not-reviewed					
+backend-php/tests/contract/scenarios/98-publication.mjs	test	backend tests	35	not-reviewed					
+backend-php/tests/contract/scenarios/99-archive.mjs	test	backend tests	38	not-reviewed					
+backend-php/tests/contract/scenarios/99-bulk-email.mjs	test	backend tests	51	not-reviewed					
+backend-php/tests/contract/start-php.sh	test	backend tests	6	not-reviewed					
+backend-php/tests/contract/zod/compare.mjs	test	backend tests	13	not-reviewed					
+backend-php/tests/contract/zod/generate.mjs	test	backend tests	27	not-reviewed					
+backend-php/tests/contract/zod/probe.ts	test	backend tests	5	not-reviewed					
+backend-php/tests/contract/zod/run-node.ts	test	backend tests	17	not-reviewed					
+backend-php/tests/contract/zod/run-php.php	test	backend tests	22	not-reviewed					
+backend-php/tests/contract/zod/samples.auth.json	test	backend tests	118	not-reviewed					
+backup-live.bat	automation	operations scripts	4	not-reviewed					
+database-schema/app-privileges.txt	database	schema and changes	8	not-reviewed					
+database-schema/changes/2026-12-07_query_indexes.rollback.sql	database	schema and changes	6	not-reviewed					
+database-schema/changes/2026-12-07_query_indexes.sql	database	schema and changes	25	not-reviewed					
+database-schema/changes/2026-12-08_log_indexes.rollback.sql	database	schema and changes	4	not-reviewed					
+database-schema/changes/2026-12-08_log_indexes.sql	database	schema and changes	26	not-reviewed					
+database-schema/changes/2026-12-15_archive.sql	database	schema and changes	53	not-reviewed					
+database-schema/changes/2026-12-15_attendance.rollback.sql	database	schema and changes	46	not-reviewed					
+database-schema/changes/2026-12-15_attendance.sql	database	schema and changes	93	not-reviewed					
+database-schema/changes/2026-12-15_certificates.rollback.sql	database	schema and changes	47	not-reviewed					
+database-schema/changes/2026-12-15_certificates.sql	database	schema and changes	61	not-reviewed					
+database-schema/changes/2026-12-15_feature_indexes.rollback.sql	database	schema and changes	22	not-reviewed					
+database-schema/changes/2026-12-15_feature_indexes.sql	database	schema and changes	32	not-reviewed					
+database-schema/changes/2026-12-15_live_qa_polls.rollback.sql	database	schema and changes	53	not-reviewed					
+database-schema/changes/2026-12-15_live_qa_polls.sql	database	schema and changes	150	not-reviewed					
+database-schema/changes/2026-12-16_schema_changes.rollback.sql	database	schema and changes	4	not-reviewed					
+database-schema/changes/2026-12-16_schema_changes.sql	database	schema and changes	19	not-reviewed					
+database-schema/changes/MANIFEST	database	schema and changes	10	not-reviewed					
+database-schema/changes/STATES	database	schema and changes	198	not-reviewed					
+database-schema/current_schema.sql	database	schema and changes	2925	not-reviewed					
+database-schema/reference/deadline_types.csv	excluded	reference data (CSV)	8	not-reviewed					
+database-schema/reference/email_templates.csv	excluded	reference data (CSV)	31	not-reviewed					
+database-schema/reference/email_templates_hex.csv	excluded	reference data (CSV)	31	not-reviewed					
+database-schema/reference/permissions.csv	excluded	reference data (CSV)	29	not-reviewed					
+database-schema/reference/role_permissions.csv	excluded	reference data (CSV)	52	not-reviewed					
+database-schema/reference/roles.csv	excluded	reference data (CSV)	12	not-reviewed					
+demo-video/.env.demo.example	excluded	demo video tooling	5	not-reviewed					
+demo-video/animations/01-intro.html	excluded	demo video tooling	70	not-reviewed					
+demo-video/animations/03-submit-review.html	excluded	demo video tooling	109	not-reviewed					
+demo-video/animations/08-register-checkin.html	excluded	demo video tooling	100	not-reviewed					
+demo-video/animations/11-certificates.html	excluded	demo video tooling	85	not-reviewed					
+demo-video/animations/16-outro.html	excluded	demo video tooling	104	not-reviewed					
+demo-video/animations/shared.css	excluded	demo video tooling	44	not-reviewed					
+demo-video/build.ts	excluded	demo video tooling	283	not-reviewed					
+demo-video/demo-seed.ts	excluded	demo video tooling	599	not-reviewed					
+demo-video/gen-voice.ts	excluded	demo video tooling	51	not-reviewed					
+demo-video/narration.json	excluded	demo video tooling	18	not-reviewed					
+demo-video/package.json	excluded	demo video tooling	19	not-reviewed					
+demo-video/record.ts	excluded	demo video tooling	616	not-reviewed					
+demo-video/screens.ts	excluded	demo video tooling	179	not-reviewed					
+demo-video/tsconfig.json	excluded	demo video tooling	13	not-reviewed					
+deploy/backup.sh	infrastructure	backup.sh	86	not-reviewed					
+deploy/github-tick-workflow.yml	infrastructure	github-tick-workflow.yml	41	not-reviewed					
+deploy/production/cms.sh	infrastructure	production	291	not-reviewed					
+deploy/production/compose.production.yaml	infrastructure	production	78	not-reviewed					
+deploy/production/production.env.example	infrastructure	production	56	not-reviewed					
+deploy/scalable/compare-data.sh	infrastructure	scalable	27	not-reviewed					
+deploy/scalable/compose.yaml	infrastructure	scalable	284	not-reviewed					
+deploy/scalable/live.yaml	infrastructure	scalable	25	not-reviewed					
+deploy/scalable/load.js	test	verification scripts	52	not-reviewed					
+deploy/scalable/monitoring/alert-rules-database.proposed.yml	infrastructure	scalable	60	not-reviewed					
+deploy/scalable/monitoring/alert-rules.yml	infrastructure	scalable	86	not-reviewed					
+deploy/scalable/monitoring/dashboard.json	infrastructure	scalable	1043	not-reviewed					
+deploy/scalable/monitoring/dashboards.yml	infrastructure	scalable	2	not-reviewed					
+deploy/scalable/monitoring/datasources.yml	infrastructure	scalable	4	not-reviewed					
+deploy/scalable/monitoring/docker-stats.php	infrastructure	scalable	35	not-reviewed					
+deploy/scalable/monitoring/log-exporter.yml	infrastructure	scalable	8	not-reviewed					
+deploy/scalable/monitoring/prometheus.yml	infrastructure	scalable	20	not-reviewed					
+deploy/vps/.env.example	retired	old Node / VPS deployment	12	not-reviewed					
+deploy/vps/compose.yaml	retired	old Node / VPS deployment	36	not-reviewed					
+deploy/xampp/cms-starting.html	excluded	XAMPP fallback (stopped)	30	not-reviewed					
+e2e/abstractBook.spec.ts	test	browser / unit test config and specs	66	not-reviewed					
+e2e/adminPortal.spec.ts	test	browser / unit test config and specs	117	not-reviewed					
+e2e/agenda.spec.ts	test	browser / unit test config and specs	56	not-reviewed					
+e2e/analytics.spec.ts	test	browser / unit test config and specs	60	not-reviewed					
+e2e/audience.spec.ts	test	browser / unit test config and specs	185	not-reviewed					
+e2e/badges.spec.ts	test	browser / unit test config and specs	71	not-reviewed					
+e2e/bulkEmail.spec.ts	test	browser / unit test config and specs	46	not-reviewed					
+e2e/checkinMethods.spec.ts	test	browser / unit test config and specs	139	not-reviewed					
+e2e/conferenceFeatures.spec.ts	test	browser / unit test config and specs	80	not-reviewed					
+e2e/convenorPortal.spec.ts	test	browser / unit test config and specs	173	not-reviewed					
+e2e/feedback.spec.ts	test	browser / unit test config and specs	119	not-reviewed					
+e2e/main.spec.ts	test	browser / unit test config and specs	310	not-reviewed					
+e2e/nepalTime.ts	test	browser / unit test config and specs	25	not-reviewed					
+e2e/notifications.spec.ts	test	browser / unit test config and specs	79	not-reviewed					
+e2e/portal.spec.ts	test	browser / unit test config and specs	221	not-reviewed					
+e2e/programme.spec.ts	test	browser / unit test config and specs	91	not-reviewed					
+e2e/registration.spec.ts	test	browser / unit test config and specs	85	not-reviewed					
+e2e/registrationHelpers.ts	test	browser / unit test config and specs	17	not-reviewed					
+e2e/requireIsolatedSite.ts	test	browser / unit test config and specs	18	not-reviewed					
+e2e/responsive.spec.ts	test	browser / unit test config and specs	211	not-reviewed					
+e2e/reviewBidding.spec.ts	test	browser / unit test config and specs	145	not-reviewed					
+e2e/sessionTimer.spec.ts	test	browser / unit test config and specs	105	not-reviewed					
+e2e/submissions.spec.ts	test	browser / unit test config and specs	163	not-reviewed					
+e2e/suggestions.spec.ts	test	browser / unit test config and specs	77	not-reviewed					
+e2e/unsavedChanges.spec.ts	test	browser / unit test config and specs	149	not-reviewed					
+e2e/usabilityAudit.spec.ts	test	browser / unit test config and specs	190	not-reviewed					
+e2e/uxResilience.spec.ts	test	browser / unit test config and specs	100	not-reviewed					
+email-live.bat	automation	operations scripts	4	not-reviewed					
+eslint.config.js	configuration	frontend build / repo	18	not-reviewed					
+index.html	frontend	app shell	40	not-reviewed					
+load/scenario.js	test	test lab / load / UI audit tooling	154	not-reviewed					
+logs-live.bat	automation	operations scripts	4	not-reviewed					
+package.json	configuration	frontend build / repo	45	not-reviewed					
+playwright.config.ts	test	browser / unit test config and specs	64	not-reviewed					
+playwright.crossbrowser.config.ts	test	browser / unit test config and specs	16	not-reviewed					
+public/robots.txt	excluded	other	9	not-reviewed					
+public/video/demo.vtt	excluded	other	49	not-reviewed					
+render.yaml	retired	old Node / VPS deployment	65	not-reviewed					
+restart-cms.bat	excluded	XAMPP fallback (stopped)	8	not-reviewed					
+restart-live.bat	automation	operations scripts	4	not-reviewed					
+restart-scalable.bat	automation	operations scripts	4	not-reviewed					
+scripts/backup-scalable.ps1	automation	operations scripts	2	not-reviewed					
+scripts/cms-common.ps1	automation	operations scripts	635	not-reviewed					
+scripts/cms-monitor.ps1	automation	operations scripts	197	not-reviewed					
+scripts/db-changes.sh	automation	operations scripts	189	not-reviewed					
+scripts/db-hardening.ps1	automation	operations scripts	321	not-reviewed					
+scripts/docs/charts.py	excluded	documentation tooling	71	not-reviewed					
+scripts/docs/code-review-coverage.py	excluded	documentation tooling	149	not-reviewed					
+scripts/docs/render-diagrams.mjs	excluded	documentation tooling	27	not-reviewed					
+scripts/docs/svg-to-png.mjs	excluded	documentation tooling	12	not-reviewed					
+scripts/email-verify.mjs	test	verification scripts	412	not-reviewed					
+scripts/install-desktop-shortcuts.ps1	automation	operations scripts	36	not-reviewed					
+scripts/install-live-autostart.ps1	automation	operations scripts	26	not-reviewed					
+scripts/install-live-backup-task.ps1	automation	operations scripts	36	not-reviewed					
+scripts/install-xampp-autostart.ps1	excluded	XAMPP fallback (stopped)	114	not-reviewed					
+scripts/launch-hidden.vbs	automation	operations scripts	21	not-reviewed					
+scripts/lifecycle-check.mjs	test	verification scripts	216	not-reviewed					
+scripts/live-autostart.ps1	automation	operations scripts	33	not-reviewed					
+scripts/live-backup-task.ps1	automation	operations scripts	46	not-reviewed					
+scripts/move-out-of-onedrive.ps1	excluded	XAMPP fallback (stopped)	77	not-reviewed					
+scripts/open-grafana.ps1	automation	operations scripts	27	not-reviewed					
+scripts/restart-cms.ps1	excluded	XAMPP fallback (stopped)	13	not-reviewed					
+scripts/restore-scalable.ps1	automation	operations scripts	2	not-reviewed					
+scripts/restore-xampp-from-live.ps1	excluded	XAMPP fallback (stopped)	49	not-reviewed					
+scripts/run-load-tests.ps1	test	verification scripts	49	not-reviewed					
+scripts/scalable-invite-check.mjs	test	verification scripts	85	not-reviewed					
+scripts/scalable-test.mjs	test	verification scripts	117	not-reviewed					
+scripts/scalable.ps1	automation	operations scripts	600	not-reviewed					
+scripts/scale-app.ps1	automation	operations scripts	3	not-reviewed					
+scripts/security-probe.mjs	test	verification scripts	139	not-reviewed					
+scripts/start-and-open-cms.ps1	excluded	XAMPP fallback (stopped)	25	not-reviewed					
+scripts/start-cms.ps1	excluded	XAMPP fallback (stopped)	148	not-reviewed					
+scripts/status-cms.ps1	excluded	XAMPP fallback (stopped)	110	not-reviewed					
+scripts/stop-cms.ps1	excluded	XAMPP fallback (stopped)	58	not-reviewed					
+scripts/test-lab/app-privileges-check.sh	test	test lab / load / UI audit tooling	20	not-reviewed					
+scripts/test-lab/check-mail.mjs	test	test lab / load / UI audit tooling	31	not-reviewed					
+scripts/test-lab/concurrency-race.php	test	test lab / load / UI audit tooling	30	not-reviewed					
+scripts/test-lab/concurrency-race.sh	test	test lab / load / UI audit tooling	39	not-reviewed					
+scripts/test-lab/contract.mjs	test	test lab / load / UI audit tooling	132	not-reviewed					
+scripts/test-lab/db-changes-test.sh	test	test lab / load / UI audit tooling	55	not-reviewed					
+scripts/test-lab/feature-api.mjs	test	test lab / load / UI audit tooling	695	not-reviewed					
+scripts/test-lab/feature-backup.sh	test	test lab / load / UI audit tooling	40	not-reviewed					
+scripts/test-lab/feature-drop-new.sql	test	test lab / load / UI audit tooling	6	not-reviewed					
+scripts/test-lab/feature-env.sh	test	test lab / load / UI audit tooling	71	not-reviewed					
+scripts/test-lab/feature-fixture.sql	test	test lab / load / UI audit tooling	77	not-reviewed					
+scripts/test-lab/feature-load.mjs	test	test lab / load / UI audit tooling	149	not-reviewed					
+scripts/test-lab/feature-migrations.sh	test	test lab / load / UI audit tooling	46	not-reviewed					
+scripts/test-lab/feature-pitr.sh	test	test lab / load / UI audit tooling	80	not-reviewed					
+scripts/test-lab/feature-rehearsal.sh	test	test lab / load / UI audit tooling	82	not-reviewed					
+scripts/test-lab/feature-rollback-test.sh	test	test lab / load / UI audit tooling	46	not-reviewed					
+scripts/test-lab/feature-scale-data.sql	test	test lab / load / UI audit tooling	92	not-reviewed					
+scripts/test-lab/feature-scale.mjs	test	test lab / load / UI audit tooling	139	not-reviewed					
+scripts/test-lab/index-rehearsal.sh	test	test lab / load / UI audit tooling	68	not-reviewed					
+scripts/test-lab/lab.sh	test	test lab / load / UI audit tooling	234	not-reviewed					
+scripts/test-lab/load-seed.sql	test	test lab / load / UI audit tooling	25	not-reviewed					
+scripts/test-lab/load.mjs	test	test lab / load / UI audit tooling	40	not-reviewed					
+scripts/test-lab/pdf-qr.mjs	test	test lab / load / UI audit tooling	78	not-reviewed					
+scripts/test-lab/pitr-drill.sh	test	test lab / load / UI audit tooling	105	not-reviewed					
+scripts/test-lab/pitr-test.sh	test	test lab / load / UI audit tooling	61	not-reviewed					
+scripts/test-lab/scale-bench.sh	test	test lab / load / UI audit tooling	49	not-reviewed					
+scripts/test-lab/scale-seed-c.sql	test	test lab / load / UI audit tooling	69	not-reviewed					
+scripts/test-lab/scale-seed-d.sql	test	test lab / load / UI audit tooling	50	not-reviewed					
+scripts/test-lab/schema-manifest.sh	test	test lab / load / UI audit tooling	45	not-reviewed					
+scripts/uat-setup.mjs	test	verification scripts	188	not-reviewed					
+scripts/uat-tracker.py	test	verification scripts	252	not-reviewed					
+scripts/ui-ux/a11y-audit.mjs	test	test lab / load / UI audit tooling	41	not-reviewed					
+scripts/ui-ux/failure-sweep.mjs	test	test lab / load / UI audit tooling	51	not-reviewed					
+scripts/ui-ux/probe.mjs	test	test lab / load / UI audit tooling	116	not-reviewed					
+scripts/ui-ux/visual-compare.mjs	test	test lab / load / UI audit tooling	49	not-reviewed					
+scripts/uninstall-xampp-autostart.ps1	excluded	XAMPP fallback (stopped)	55	not-reviewed					
+server/.env.example	retired	Node reference API (contract only)	92	not-reviewed					
+server/eslint.config.js	retired	Node reference API (contract only)	15	not-reviewed					
+server/package.json	retired	Node reference API (contract only)	65	not-reviewed					
+server/scripts/migrate-storage.ts	retired	Node reference API (contract only)	14	not-reviewed					
+server/src/app.ts	retired	Node reference API (contract only)	236	not-reviewed					
+server/src/config/env.ts	retired	Node reference API (contract only)	200	not-reviewed					
+server/src/db/pool.ts	retired	Node reference API (contract only)	61	not-reviewed					
+server/src/db/withTransaction.ts	retired	Node reference API (contract only)	27	not-reviewed					
+server/src/email/layout.ts	retired	Node reference API (contract only)	59	not-reviewed					
+server/src/email/provider.ts	retired	Node reference API (contract only)	132	not-reviewed					
+server/src/email/render.ts	retired	Node reference API (contract only)	27	not-reviewed					
+server/src/email/worker.ts	retired	Node reference API (contract only)	211	not-reviewed					
+server/src/jobs/announcements.ts	retired	Node reference API (contract only)	20	not-reviewed					
+server/src/jobs/cleanup.ts	retired	Node reference API (contract only)	26	not-reviewed					
+server/src/jobs/reviewReminders.ts	retired	Node reference API (contract only)	26	not-reviewed					
+server/src/jobs/scheduleChanges.ts	retired	Node reference API (contract only)	21	not-reviewed					
+server/src/jobs/tick.ts	retired	Node reference API (contract only)	85	not-reviewed					
+server/src/middleware/auth.ts	retired	Node reference API (contract only)	182	not-reviewed					
+server/src/middleware/conferenceEnded.ts	retired	Node reference API (contract only)	40	not-reviewed					
+server/src/middleware/errorHandler.ts	retired	Node reference API (contract only)	61	not-reviewed					
+server/src/middleware/rateLimit.ts	retired	Node reference API (contract only)	149	not-reviewed					
+server/src/middleware/sessionScope.ts	retired	Node reference API (contract only)	97	not-reviewed					
+server/src/middleware/validate.ts	retired	Node reference API (contract only)	38	not-reviewed					
+server/src/modules/abstractBook/export.ts	retired	Node reference API (contract only)	213	not-reviewed					
+server/src/modules/abstractBook/routes.ts	retired	Node reference API (contract only)	78	not-reviewed					
+server/src/modules/abstractBook/service.ts	retired	Node reference API (contract only)	323	not-reviewed					
+server/src/modules/abstractBook/validation.ts	retired	Node reference API (contract only)	13	not-reviewed					
+server/src/modules/activityLog/routes.ts	retired	Node reference API (contract only)	20	not-reviewed					
+server/src/modules/activityLog/service.ts	retired	Node reference API (contract only)	60	not-reviewed					
+server/src/modules/activityLog/validation.ts	retired	Node reference API (contract only)	10	not-reviewed					
+server/src/modules/admin/routes.ts	retired	Node reference API (contract only)	285	not-reviewed					
+server/src/modules/admin/service.ts	retired	Node reference API (contract only)	1085	not-reviewed					
+server/src/modules/admin/validation.ts	retired	Node reference API (contract only)	99	not-reviewed					
+server/src/modules/agenda/ics.ts	retired	Node reference API (contract only)	140	not-reviewed					
+server/src/modules/agenda/routes.ts	retired	Node reference API (contract only)	94	not-reviewed					
+server/src/modules/agenda/service.ts	retired	Node reference API (contract only)	246	not-reviewed					
+server/src/modules/analytics/export.ts	retired	Node reference API (contract only)	161	not-reviewed					
+server/src/modules/analytics/routes.ts	retired	Node reference API (contract only)	106	not-reviewed					
+server/src/modules/analytics/service.ts	retired	Node reference API (contract only)	339	not-reviewed					
+server/src/modules/analytics/validation.ts	retired	Node reference API (contract only)	7	not-reviewed					
+server/src/modules/announcements/routes.ts	retired	Node reference API (contract only)	115	not-reviewed					
+server/src/modules/announcements/service.ts	retired	Node reference API (contract only)	327	not-reviewed					
+server/src/modules/announcements/validation.ts	retired	Node reference API (contract only)	27	not-reviewed					
+server/src/modules/archive/routes.ts	retired	Node reference API (contract only)	120	not-reviewed					
+server/src/modules/archive/service.ts	retired	Node reference API (contract only)	366	not-reviewed					
+server/src/modules/audience/abstracts.ts	retired	Node reference API (contract only)	186	not-reviewed					
+server/src/modules/audience/access.ts	retired	Node reference API (contract only)	96	not-reviewed					
+server/src/modules/audience/certificateProgress.ts	retired	Node reference API (contract only)	99	not-reviewed					
+server/src/modules/audience/feedback.ts	retired	Node reference API (contract only)	422	not-reviewed					
+server/src/modules/audience/materials.ts	retired	Node reference API (contract only)	382	not-reviewed					
+server/src/modules/audience/programme.ts	retired	Node reference API (contract only)	173	not-reviewed					
+server/src/modules/audience/qa.ts	retired	Node reference API (contract only)	293	not-reviewed					
+server/src/modules/audience/report.ts	retired	Node reference API (contract only)	166	not-reviewed					
+server/src/modules/audience/routes.ts	retired	Node reference API (contract only)	504	not-reviewed					
+server/src/modules/audience/scheduleChanges.ts	retired	Node reference API (contract only)	231	not-reviewed					
+server/src/modules/audience/ticket.ts	retired	Node reference API (contract only)	106	not-reviewed					
+server/src/modules/audience/ticketService.ts	retired	Node reference API (contract only)	92	not-reviewed					
+server/src/modules/auth/routes.ts	retired	Node reference API (contract only)	415	not-reviewed					
+server/src/modules/auth/service.ts	retired	Node reference API (contract only)	922	not-reviewed					
+server/src/modules/auth/session.ts	retired	Node reference API (contract only)	180	not-reviewed					
+server/src/modules/auth/validation.ts	retired	Node reference API (contract only)	197	not-reviewed					
+server/src/modules/badges/export.ts	retired	Node reference API (contract only)	148	not-reviewed					
+server/src/modules/badges/routes.ts	retired	Node reference API (contract only)	52	not-reviewed					
+server/src/modules/badges/service.ts	retired	Node reference API (contract only)	196	not-reviewed					
+server/src/modules/badges/validation.ts	retired	Node reference API (contract only)	18	not-reviewed					
+server/src/modules/bulkEmail/routes.ts	retired	Node reference API (contract only)	114	not-reviewed					
+server/src/modules/bulkEmail/service.ts	retired	Node reference API (contract only)	438	not-reviewed					
+server/src/modules/bulkEmail/validation.ts	retired	Node reference API (contract only)	37	not-reviewed					
+server/src/modules/certificates/export.ts	retired	Node reference API (contract only)	371	not-reviewed					
+server/src/modules/certificates/routes.ts	retired	Node reference API (contract only)	326	not-reviewed					
+server/src/modules/certificates/service.ts	retired	Node reference API (contract only)	1028	not-reviewed					
+server/src/modules/certificates/validation.ts	retired	Node reference API (contract only)	122	not-reviewed					
+server/src/modules/committees/routes.ts	retired	Node reference API (contract only)	142	not-reviewed					
+server/src/modules/committees/service.ts	retired	Node reference API (contract only)	389	not-reviewed					
+server/src/modules/committees/validation.ts	retired	Node reference API (contract only)	77	not-reviewed					
+server/src/modules/conferences/manage.routes.ts	retired	Node reference API (contract only)	78	not-reviewed					
+server/src/modules/conferences/manage.service.ts	retired	Node reference API (contract only)	139	not-reviewed					
+server/src/modules/conferences/manage.validation.ts	retired	Node reference API (contract only)	136	not-reviewed					
+server/src/modules/conferences/publicExtras.routes.ts	retired	Node reference API (contract only)	83	not-reviewed					
+server/src/modules/conferences/routes.ts	retired	Node reference API (contract only)	35	not-reviewed					
+server/src/modules/conferences/service.ts	retired	Node reference API (contract only)	104	not-reviewed					
+server/src/modules/dashboard/routes.ts	retired	Node reference API (contract only)	13	not-reviewed					
+server/src/modules/dashboard/service.ts	retired	Node reference API (contract only)	205	not-reviewed					
+server/src/modules/deadlines/routes.ts	retired	Node reference API (contract only)	30	not-reviewed					
+server/src/modules/deadlines/service.ts	retired	Node reference API (contract only)	87	not-reviewed					
+server/src/modules/deadlines/validation.ts	retired	Node reference API (contract only)	35	not-reviewed					
+server/src/modules/emailTemplates/routes.ts	retired	Node reference API (contract only)	55	not-reviewed					
+server/src/modules/emailTemplates/service.ts	retired	Node reference API (contract only)	188	not-reviewed					
+server/src/modules/emailTemplates/validation.ts	retired	Node reference API (contract only)	7	not-reviewed					
+server/src/modules/emailWebhooks/routes.ts	retired	Node reference API (contract only)	53	not-reviewed					
+server/src/modules/emailWebhooks/service.ts	retired	Node reference API (contract only)	59	not-reviewed					
+server/src/modules/emails/routes.ts	retired	Node reference API (contract only)	49	not-reviewed					
+server/src/modules/emails/service.ts	retired	Node reference API (contract only)	112	not-reviewed					
+server/src/modules/emails/validation.ts	retired	Node reference API (contract only)	11	not-reviewed					
+server/src/modules/feedback/export.ts	retired	Node reference API (contract only)	65	not-reviewed					
+server/src/modules/feedback/results.ts	retired	Node reference API (contract only)	103	not-reviewed					
+server/src/modules/feedback/routes.ts	retired	Node reference API (contract only)	103	not-reviewed					
+server/src/modules/feedback/service.ts	retired	Node reference API (contract only)	559	not-reviewed					
+server/src/modules/feedback/validation.ts	retired	Node reference API (contract only)	59	not-reviewed					
+server/src/modules/invitations/routes.ts	retired	Node reference API (contract only)	66	not-reviewed					
+server/src/modules/invitations/service.ts	retired	Node reference API (contract only)	461	not-reviewed					
+server/src/modules/me/routes.ts	retired	Node reference API (contract only)	111	not-reviewed					
+server/src/modules/me/service.ts	retired	Node reference API (contract only)	142	not-reviewed					
+server/src/modules/me/validation.ts	retired	Node reference API (contract only)	53	not-reviewed					
+server/src/modules/members/routes.ts	retired	Node reference API (contract only)	130	not-reviewed					
+server/src/modules/members/service.ts	retired	Node reference API (contract only)	209	not-reviewed					
+server/src/modules/members/validation.ts	retired	Node reference API (contract only)	40	not-reviewed					
+server/src/modules/platformSettings/routes.ts	retired	Node reference API (contract only)	46	not-reviewed					
+server/src/modules/platformSettings/service.ts	retired	Node reference API (contract only)	113	not-reviewed					
+server/src/modules/platformSettings/validation.ts	retired	Node reference API (contract only)	31	not-reviewed					
+server/src/modules/postConference/routes.ts	retired	Node reference API (contract only)	32	not-reviewed					
+server/src/modules/postConference/service.ts	retired	Node reference API (contract only)	112	not-reviewed					
+server/src/modules/publication/routes.ts	retired	Node reference API (contract only)	96	not-reviewed					
+server/src/modules/publication/service.ts	retired	Node reference API (contract only)	249	not-reviewed					
+server/src/modules/publication/validation.ts	retired	Node reference API (contract only)	57	not-reviewed					
+server/src/modules/registration/fees.service.ts	retired	Node reference API (contract only)	414	not-reviewed					
+server/src/modules/registration/receipts.routes.ts	retired	Node reference API (contract only)	196	not-reviewed					
+server/src/modules/registration/receipts.ts	retired	Node reference API (contract only)	423	not-reviewed					
+server/src/modules/registration/routes.ts	retired	Node reference API (contract only)	431	not-reviewed					
+server/src/modules/registration/service.ts	retired	Node reference API (contract only)	1051	not-reviewed					
+server/src/modules/registration/validation.ts	retired	Node reference API (contract only)	111	not-reviewed					
+server/src/modules/reports/routes.ts	retired	Node reference API (contract only)	55	not-reviewed					
+server/src/modules/reports/service.ts	retired	Node reference API (contract only)	331	not-reviewed					
+server/src/modules/reviews/autoAssign.ts	retired	Node reference API (contract only)	145	not-reviewed					
+server/src/modules/reviews/reminders.ts	retired	Node reference API (contract only)	207	not-reviewed					
+server/src/modules/reviews/routes.ts	retired	Node reference API (contract only)	305	not-reviewed					
+server/src/modules/reviews/service.ts	retired	Node reference API (contract only)	1173	not-reviewed					
+server/src/modules/reviews/validation.ts	retired	Node reference API (contract only)	107	not-reviewed					
+server/src/modules/roleRequests/routes.ts	retired	Node reference API (contract only)	41	not-reviewed					
+server/src/modules/roleRequests/service.ts	retired	Node reference API (contract only)	215	not-reviewed					
+server/src/modules/roleRequests/validation.ts	retired	Node reference API (contract only)	11	not-reviewed					
+server/src/modules/schedule/export.ts	retired	Node reference API (contract only)	62	not-reviewed					
+server/src/modules/schedule/routes.ts	retired	Node reference API (contract only)	422	not-reviewed					
+server/src/modules/schedule/service.ts	retired	Node reference API (contract only)	1323	not-reviewed					
+server/src/modules/schedule/validation.ts	retired	Node reference API (contract only)	140	not-reviewed					
+server/src/modules/sessionTimer/routes.ts	retired	Node reference API (contract only)	55	not-reviewed					
+server/src/modules/sessionTimer/service.ts	retired	Node reference API (contract only)	153	not-reviewed					
+server/src/modules/sessionTimer/validation.ts	retired	Node reference API (contract only)	25	not-reviewed					
+server/src/modules/settings/routes.ts	retired	Node reference API (contract only)	31	not-reviewed					
+server/src/modules/settings/service.ts	retired	Node reference API (contract only)	113	not-reviewed					
+server/src/modules/settings/validation.ts	retired	Node reference API (contract only)	42	not-reviewed					
+server/src/modules/speakers/routes.ts	retired	Node reference API (contract only)	98	not-reviewed					
+server/src/modules/speakers/service.ts	retired	Node reference API (contract only)	185	not-reviewed					
+server/src/modules/speakers/validation.ts	retired	Node reference API (contract only)	39	not-reviewed					
+server/src/modules/submissions/anonymize.ts	retired	Node reference API (contract only)	106	not-reviewed					
+server/src/modules/submissions/fileRules.ts	retired	Node reference API (contract only)	64	not-reviewed					
+server/src/modules/submissions/files.service.ts	retired	Node reference API (contract only)	189	not-reviewed					
+server/src/modules/submissions/routes.ts	retired	Node reference API (contract only)	175	not-reviewed					
+server/src/modules/submissions/service.ts	retired	Node reference API (contract only)	929	not-reviewed					
+server/src/modules/submissions/validation.ts	retired	Node reference API (contract only)	84	not-reviewed					
+server/src/modules/suggestions/routes.ts	retired	Node reference API (contract only)	102	not-reviewed					
+server/src/modules/suggestions/service.ts	retired	Node reference API (contract only)	264	not-reviewed					
+server/src/modules/suggestions/validation.ts	retired	Node reference API (contract only)	62	not-reviewed					
+server/src/modules/supporters/routes.ts	retired	Node reference API (contract only)	137	not-reviewed					
+server/src/modules/supporters/service.ts	retired	Node reference API (contract only)	208	not-reviewed					
+server/src/modules/supporters/validation.ts	retired	Node reference API (contract only)	40	not-reviewed					
+server/src/modules/tracks/routes.ts	retired	Node reference API (contract only)	75	not-reviewed					
+server/src/modules/tracks/service.ts	retired	Node reference API (contract only)	153	not-reviewed					
+server/src/modules/tracks/validation.ts	retired	Node reference API (contract only)	30	not-reviewed					
+server/src/scripts/createAdmin.ts	retired	Node reference API (contract only)	79	not-reviewed					
+server/src/scripts/doctor.ts	retired	Node reference API (contract only)	103	not-reviewed					
+server/src/scripts/migrateStorage.ts	retired	Node reference API (contract only)	94	not-reviewed					
+server/src/scripts/r2.ts	retired	Node reference API (contract only)	96	not-reviewed					
+server/src/server.ts	retired	Node reference API (contract only)	69	not-reviewed					
+server/src/storage/driver.ts	retired	Node reference API (contract only)	281	not-reviewed					
+server/src/storage/fileStore.ts	retired	Node reference API (contract only)	22	not-reviewed					
+server/src/storage/imageUpload.ts	retired	Node reference API (contract only)	52	not-reviewed					
+server/src/storage/paths.ts	retired	Node reference API (contract only)	17	not-reviewed					
+server/src/storage/privateFileStore.ts	retired	Node reference API (contract only)	17	not-reviewed					
+server/src/storage/send.ts	retired	Node reference API (contract only)	136	not-reviewed					
+server/src/utils/audit.ts	retired	Node reference API (contract only)	41	not-reviewed					
+server/src/utils/conferenceEnded.ts	retired	Node reference API (contract only)	59	not-reviewed					
+server/src/utils/conferenceLinks.ts	retired	Node reference API (contract only)	19	not-reviewed					
+server/src/utils/crypto.ts	retired	Node reference API (contract only)	19	not-reviewed					
+server/src/utils/csv.ts	retired	Node reference API (contract only)	19	not-reviewed					
+server/src/utils/email.ts	retired	Node reference API (contract only)	78	not-reviewed					
+server/src/utils/errors.ts	retired	Node reference API (contract only)	61	not-reviewed					
+server/src/utils/health.ts	retired	Node reference API (contract only)	46	not-reviewed					
+server/src/utils/notifications.ts	retired	Node reference API (contract only)	42	not-reviewed					
+server/src/utils/phone.ts	retired	Node reference API (contract only)	15	not-reviewed					
+server/src/utils/sampleRecipient.ts	retired	Node reference API (contract only)	23	not-reviewed					
+server/src/utils/timezone.ts	retired	Node reference API (contract only)	82	not-reviewed					
+server/tests/abstractBook.test.ts	retired	Node reference API (contract only)	147	not-reviewed					
+server/tests/abstractBookPdf.test.ts	retired	Node reference API (contract only)	51	not-reviewed					
+server/tests/activityLog.test.ts	retired	Node reference API (contract only)	57	not-reviewed					
+server/tests/admin.test.ts	retired	Node reference API (contract only)	89	not-reviewed					
+server/tests/adminList.test.ts	retired	Node reference API (contract only)	127	not-reviewed					
+server/tests/adminStep2.test.ts	retired	Node reference API (contract only)	325	not-reviewed					
+server/tests/adminUsers.test.ts	retired	Node reference API (contract only)	100	not-reviewed					
+server/tests/agenda.test.ts	retired	Node reference API (contract only)	195	not-reviewed					
+server/tests/agendaIcs.test.ts	retired	Node reference API (contract only)	68	not-reviewed					
+server/tests/analytics.test.ts	retired	Node reference API (contract only)	183	not-reviewed					
+server/tests/announcements.test.ts	retired	Node reference API (contract only)	126	not-reviewed					
+server/tests/anonymize.test.ts	retired	Node reference API (contract only)	131	not-reviewed					
+server/tests/archive.test.ts	retired	Node reference API (contract only)	160	not-reviewed					
+server/tests/audienceFeedback.test.ts	retired	Node reference API (contract only)	210	not-reviewed					
+server/tests/audienceMaterials.test.ts	retired	Node reference API (contract only)	248	not-reviewed					
+server/tests/audienceMatrix.test.ts	retired	Node reference API (contract only)	288	not-reviewed					
+server/tests/audienceMatrixRoutes.ts	retired	Node reference API (contract only)	56	not-reviewed					
+server/tests/audienceNotify.test.ts	retired	Node reference API (contract only)	282	not-reviewed					
+server/tests/audienceProgramme.test.ts	retired	Node reference API (contract only)	261	not-reviewed					
+server/tests/audienceQa.test.ts	retired	Node reference API (contract only)	237	not-reviewed					
+server/tests/audienceSignup.test.ts	retired	Node reference API (contract only)	343	not-reviewed					
+server/tests/auth.test.ts	retired	Node reference API (contract only)	259	not-reviewed					
+server/tests/authSession.test.ts	retired	Node reference API (contract only)	49	not-reviewed					
+server/tests/autoAssign.test.ts	retired	Node reference API (contract only)	169	not-reviewed					
+server/tests/autoAssignRoutes.test.ts	retired	Node reference API (contract only)	112	not-reviewed					
+server/tests/badges.test.ts	retired	Node reference API (contract only)	156	not-reviewed					
+server/tests/brevoProvider.test.ts	retired	Node reference API (contract only)	96	not-reviewed					
+server/tests/brevoWebhook.test.ts	retired	Node reference API (contract only)	71	not-reviewed					
+server/tests/brevoWebhookDb.test.ts	retired	Node reference API (contract only)	50	not-reviewed					
+server/tests/bulkEmail.test.ts	retired	Node reference API (contract only)	286	not-reviewed					
+server/tests/certificatePdf.test.ts	retired	Node reference API (contract only)	110	not-reviewed					
+server/tests/certificates.test.ts	retired	Node reference API (contract only)	397	not-reviewed					
+server/tests/committees.test.ts	retired	Node reference API (contract only)	86	not-reviewed					
+server/tests/conferenceEnded.test.ts	retired	Node reference API (contract only)	156	not-reviewed					
+server/tests/conferenceManage.test.ts	retired	Node reference API (contract only)	125	not-reviewed					
+server/tests/conferenceScope.test.ts	retired	Node reference API (contract only)	412	not-reviewed					
+server/tests/convenorInvite.test.ts	retired	Node reference API (contract only)	239	not-reviewed					
+server/tests/csv.test.ts	retired	Node reference API (contract only)	36	not-reviewed					
+server/tests/dashboard.test.ts	retired	Node reference API (contract only)	211	not-reviewed					
+server/tests/deadlines.test.ts	retired	Node reference API (contract only)	146	not-reviewed					
+server/tests/e2eSeed.ts	retired	Node reference API (contract only)	372	not-reviewed					
+server/tests/emailHtmlToText.test.ts	retired	Node reference API (contract only)	17	not-reviewed					
+server/tests/emailLogRetry.test.ts	retired	Node reference API (contract only)	98	not-reviewed					
+server/tests/emailTemplates.test.ts	retired	Node reference API (contract only)	111	not-reviewed					
+server/tests/emailWorker.test.ts	retired	Node reference API (contract only)	171	not-reviewed					
+server/tests/feedback.test.ts	retired	Node reference API (contract only)	306	not-reviewed					
+server/tests/feedbackResults.test.ts	retired	Node reference API (contract only)	81	not-reviewed					
+server/tests/globalSetup.ts	retired	Node reference API (contract only)	13	not-reviewed					
+server/tests/healthCheck.phase3.test.ts	retired	Node reference API (contract only)	791	not-reviewed					
+server/tests/helpers.ts	retired	Node reference API (contract only)	489	not-reviewed					
+server/tests/me.test.ts	retired	Node reference API (contract only)	142	not-reviewed					
+server/tests/members.test.ts	retired	Node reference API (contract only)	217	not-reviewed					
+server/tests/notifications.test.ts	retired	Node reference API (contract only)	96	not-reviewed					
+server/tests/passwordReset.test.ts	retired	Node reference API (contract only)	150	not-reviewed					
+server/tests/pdfUtils.ts	retired	Node reference API (contract only)	4	not-reviewed					
+server/tests/postConference.test.ts	retired	Node reference API (contract only)	116	not-reviewed					
+server/tests/programme.test.ts	retired	Node reference API (contract only)	565	not-reviewed					
+server/tests/publication.test.ts	retired	Node reference API (contract only)	144	not-reviewed					
+server/tests/receipts.test.ts	retired	Node reference API (contract only)	195	not-reviewed					
+server/tests/registration.test.ts	retired	Node reference API (contract only)	428	not-reviewed					
+server/tests/registrationFees.test.ts	retired	Node reference API (contract only)	194	not-reviewed					
+server/tests/registrationFeesValidation.test.ts	retired	Node reference API (contract only)	36	not-reviewed					
+server/tests/reports.test.ts	retired	Node reference API (contract only)	169	not-reviewed					
+server/tests/reviewBidding.test.ts	retired	Node reference API (contract only)	151	not-reviewed					
+server/tests/reviewReminders.test.ts	retired	Node reference API (contract only)	164	not-reviewed					
+server/tests/reviews.test.ts	retired	Node reference API (contract only)	272	not-reviewed					
+server/tests/roleMatrix.test.ts	retired	Node reference API (contract only)	162	not-reviewed					
+server/tests/roleRequests.test.ts	retired	Node reference API (contract only)	84	not-reviewed					
+server/tests/routeGuards.test.ts	retired	Node reference API (contract only)	188	not-reviewed					
+server/tests/schedule.test.ts	retired	Node reference API (contract only)	86	not-reviewed					
+server/tests/schemaParity.test.ts	retired	Node reference API (contract only)	120	not-reviewed					
+server/tests/security.test.ts	retired	Node reference API (contract only)	66	not-reviewed					
+server/tests/session.test.ts	retired	Node reference API (contract only)	181	not-reviewed					
+server/tests/sessionTimer.test.ts	retired	Node reference API (contract only)	152	not-reviewed					
+server/tests/setup.ts	retired	Node reference API (contract only)	11	not-reviewed					
+server/tests/signup.test.ts	retired	Node reference API (contract only)	113	not-reviewed					
+server/tests/speakers.test.ts	retired	Node reference API (contract only)	72	not-reviewed					
+server/tests/storage.test.ts	retired	Node reference API (contract only)	324	not-reviewed					
+server/tests/submissions.test.ts	retired	Node reference API (contract only)	436	not-reviewed					
+server/tests/suggestions.test.ts	retired	Node reference API (contract only)	276	not-reviewed					
+server/tests/superAdmin.test.ts	retired	Node reference API (contract only)	95	not-reviewed					
+server/tests/supporters.test.ts	retired	Node reference API (contract only)	108	not-reviewed					
+server/tests/tick.test.ts	retired	Node reference API (contract only)	62	not-reviewed					
+server/tests/timezone.test.ts	retired	Node reference API (contract only)	31	not-reviewed					
+server/tests/tracks.test.ts	retired	Node reference API (contract only)	73	not-reviewed					
+server/tests/trustProxy.test.ts	retired	Node reference API (contract only)	19	not-reviewed					
+server/tsconfig.json	retired	Node reference API (contract only)	19	not-reviewed					
+server/vitest.config.ts	retired	Node reference API (contract only)	11	not-reviewed					
+src/App.tsx	frontend	app shell	288	not-reviewed					
+src/components/AppShell.tsx	frontend	components	432	not-reviewed					
+src/components/AppShellSkeleton.tsx	frontend	components	36	not-reviewed					
+src/components/Avatar.tsx	frontend	components	28	not-reviewed					
+src/components/CommandPalette.test.ts	test	frontend unit tests	37	not-reviewed					
+src/components/CommandPalette.tsx	frontend	components	188	not-reviewed					
+src/components/ConferenceBadgeAnimation.tsx	frontend	components	344	not-reviewed					
+src/components/ConferenceEndedNotice.tsx	frontend	components	11	not-reviewed					
+src/components/ConferenceSwitcher.tsx	frontend	components	190	not-reviewed					
+src/components/EmailLogTab.tsx	frontend	components	740	not-reviewed					
+src/components/ErrorBoundary.tsx	frontend	components	58	not-reviewed					
+src/components/FileViewerModal.tsx	frontend	components	130	not-reviewed					
+src/components/HelpMenu.tsx	frontend	components	71	not-reviewed					
+src/components/ImageUpload.tsx	frontend	components	294	not-reviewed					
+src/components/Markdown.tsx	frontend	components	76	not-reviewed					
+src/components/NotificationBell.tsx	frontend	components	152	not-reviewed					
+src/components/PageLoading.tsx	frontend	components	10	not-reviewed					
+src/components/PlatformAnalyticsTab.tsx	frontend	components	151	not-reviewed					
+src/components/PortalHeader.tsx	frontend	components	141	not-reviewed					
+src/components/ProtectedRoute.tsx	frontend	components	55	not-reviewed					
+src/components/SafeImage.tsx	frontend	components	41	not-reviewed					
+src/components/ScrollToTop.tsx	frontend	components	18	not-reviewed					
+src/components/SessionExpiredNotice.tsx	frontend	components	66	not-reviewed					
+src/components/SlowRequestBanner.tsx	frontend	components	27	not-reviewed					
+src/components/SuggestionsAdminTab.tsx	frontend	components	468	not-reviewed					
+src/components/SuperAdminRoute.tsx	frontend	components	246	not-reviewed					
+src/components/abstractBook/usePublicAbstractBook.ts	frontend	components	28	not-reviewed					
+src/components/agenda/StarButton.tsx	frontend	components	46	not-reviewed					
+src/components/agenda/useAgendaStars.ts	frontend	components	65	not-reviewed					
+src/components/analytics/ChartPrimitives.tsx	frontend	components	199	not-reviewed					
+src/components/attendance/AttendanceDashboard.tsx	frontend	components	32	not-reviewed					
+src/components/attendance/AttendanceInsights.tsx	frontend	components	451	not-reviewed					
+src/components/attendance/CheckInPanel.tsx	frontend	components	807	earlier-full	line by line 2026-12-19 (F-1 fixed there)	F-1 camera left on (fixed bb73eff)	F-1	e2e checkinMethods	plan steps 2-4, 14-16, 20
+src/components/attendance/FeesSection.tsx	frontend	components	257	not-reviewed					
+src/components/attendance/PaymentSettingsSection.tsx	frontend	components	133	not-reviewed					
+src/components/attendance/PaymentsModal.tsx	frontend	components	258	not-reviewed					
+src/components/attendance/PrintBadgesPanel.tsx	frontend	components	184	not-reviewed					
+src/components/attendance/RecentCheckins.tsx	frontend	components	54	not-reviewed					
+src/components/attendance/RegistrationsList.tsx	frontend	components	491	not-reviewed					
+src/components/audience/AcceptedAbstractsList.tsx	frontend	components	126	not-reviewed					
+src/components/audience/CertificateProgressCard.tsx	frontend	components	91	not-reviewed					
+src/components/audience/PublicAcceptedAbstracts.tsx	frontend	components	35	not-reviewed					
+src/components/auth/AudienceCategoryPicker.tsx	frontend	components	144	not-reviewed					
+src/components/auth/AuthShell.tsx	frontend	components	87	not-reviewed					
+src/components/auth/ConferenceAuthShell.tsx	frontend	components	354	not-reviewed					
+src/components/auth/ConferenceChooser.tsx	frontend	components	169	not-reviewed					
+src/components/auth/SignInForm.tsx	frontend	components	172	not-reviewed					
+src/components/auth/SignUpForm.tsx	frontend	components	549	not-reviewed					
+src/components/feedback/GiveFeedbackCard.tsx	frontend	components	36	not-reviewed					
+src/components/feedback/useMyFeedback.ts	frontend	components	34	not-reviewed					
+src/components/landing/BackToTopButton.tsx	frontend	components	34	not-reviewed					
+src/components/landing/FaqAccordion.tsx	frontend	components	55	not-reviewed					
+src/components/landing/LandingFooter.tsx	frontend	components	143	not-reviewed					
+src/components/landing/LandingHeader.tsx	frontend	components	168	not-reviewed					
+src/components/landing/Reveal.tsx	frontend	components	102	not-reviewed					
+src/components/landing/SuggestionBox.tsx	frontend	components	211	not-reviewed					
+src/components/landing/home/CommunitySection.tsx	frontend	components	104	not-reviewed					
+src/components/landing/home/ConferenceDiscovery.tsx	frontend	components	328	not-reviewed					
+src/components/landing/home/ContactSection.tsx	frontend	components	79	not-reviewed					
+src/components/landing/home/HomeHero.tsx	frontend	components	312	not-reviewed					
+src/components/landing/home/JourneyTimeline.tsx	frontend	components	116	not-reviewed					
+src/components/landing/home/NewsAndDates.tsx	frontend	components	126	not-reviewed					
+src/components/landing/home/ProductShowcase.tsx	frontend	components	259	not-reviewed					
+src/components/landing/home/RolesSection.tsx	frontend	components	170	not-reviewed					
+src/components/landing/home/homeData.ts	frontend	components	134	not-reviewed					
+src/components/live/PollManager.tsx	frontend	components	247	earlier-partial	2026-12-19 moderation/poll forms (depth not recorded)			e2e conferenceFeatures	line-by-line read
+src/components/submissions/AudienceConsentCard.tsx	frontend	components	85	not-reviewed					
+src/components/superAdminGuard.test.ts	test	frontend unit tests	34	not-reviewed					
+src/components/superAdminGuard.ts	frontend	components	46	not-reviewed					
+src/components/ui/Alert.tsx	frontend	components	33	not-reviewed					
+src/components/ui/Badge.tsx	frontend	components	20	not-reviewed					
+src/components/ui/Button.tsx	frontend	components	84	not-reviewed					
+src/components/ui/Card.tsx	frontend	components	29	not-reviewed					
+src/components/ui/DataTable.tsx	frontend	components	767	not-reviewed					
+src/components/ui/EmptyState.tsx	frontend	components	58	not-reviewed					
+src/components/ui/FormField.test.ts	test	frontend unit tests	41	not-reviewed					
+src/components/ui/FormField.tsx	frontend	components	70	not-reviewed					
+src/components/ui/Icon.tsx	frontend	components	31	not-reviewed					
+src/components/ui/Input.tsx	frontend	components	88	not-reviewed					
+src/components/ui/Menu.tsx	frontend	components	222	not-reviewed					
+src/components/ui/Modal.tsx	frontend	components	213	not-reviewed					
+src/components/ui/PageHeader.tsx	frontend	components	23	not-reviewed					
+src/components/ui/PasswordInput.tsx	frontend	components	43	not-reviewed					
+src/components/ui/Popover.tsx	frontend	components	101	not-reviewed					
+src/components/ui/Spinner.tsx	frontend	components	37	not-reviewed					
+src/components/ui/StatCard.tsx	frontend	components	80	not-reviewed					
+src/components/ui/Table.tsx	frontend	components	135	not-reviewed					
+src/components/ui/Tabs.tsx	frontend	components	49	not-reviewed					
+src/components/ui/Toast.tsx	frontend	components	92	not-reviewed					
+src/components/ui/Tooltip.tsx	frontend	components	80	not-reviewed					
+src/components/ui/UploadProgress.tsx	frontend	components	39	not-reviewed					
+src/components/ui/dismissGuard.ts	frontend	components	19	not-reviewed					
+src/components/ui/icons.tsx	frontend	components	54	not-reviewed					
+src/components/ui/index.ts	frontend	components	22	not-reviewed					
+src/components/ui/overlay.ts	frontend	components	222	not-reviewed					
+src/content/site.ts	frontend	content	217	not-reviewed					
+src/content/team.ts	frontend	content	26	not-reviewed					
+src/index.css	frontend	app shell	617	not-reviewed					
+src/lib/adminViewAsContext.tsx	frontend	lib	17	not-reviewed					
+src/lib/api.test.ts	test	frontend unit tests	157	not-reviewed					
+src/lib/api.ts	frontend	lib	300	not-reviewed					
+src/lib/audienceFiles.test.ts	test	frontend unit tests	27	not-reviewed					
+src/lib/audienceFiles.ts	frontend	lib	23	not-reviewed					
+src/lib/audienceProgramme.test.ts	test	frontend unit tests	76	not-reviewed					
+src/lib/audienceProgramme.ts	frontend	lib	77	not-reviewed					
+src/lib/authContext.tsx	frontend	lib	168	not-reviewed					
+src/lib/certificateProgress.test.ts	test	frontend unit tests	29	not-reviewed					
+src/lib/certificateProgress.ts	frontend	lib	37	not-reviewed					
+src/lib/chartTheme.ts	frontend	lib	54	not-reviewed					
+src/lib/color.test.ts	test	frontend unit tests	49	not-reviewed					
+src/lib/color.ts	frontend	lib	106	not-reviewed					
+src/lib/conferenceEnded.test.ts	test	frontend unit tests	19	not-reviewed					
+src/lib/conferenceEnded.ts	frontend	lib	22	not-reviewed					
+src/lib/conferenceEndedContext.tsx	frontend	lib	31	not-reviewed					
+src/lib/countries.ts	frontend	lib	174	not-reviewed					
+src/lib/dataTable.test.ts	test	frontend unit tests	98	not-reviewed					
+src/lib/dataTable.ts	frontend	lib	141	not-reviewed					
+src/lib/datetime.test.ts	test	frontend unit tests	166	not-reviewed					
+src/lib/datetime.ts	frontend	lib	85	not-reviewed					
+src/lib/dirtyTracker.test.ts	test	frontend unit tests	153	not-reviewed					
+src/lib/dirtyTracker.ts	frontend	lib	113	not-reviewed					
+src/lib/download.test.ts	test	frontend unit tests	50	not-reviewed					
+src/lib/download.ts	frontend	lib	59	not-reviewed					
+src/lib/humanize.ts	frontend	lib	83	not-reviewed					
+src/lib/imageCrop.ts	frontend	lib	38	not-reviewed					
+src/lib/jsonLd.test.ts	test	frontend unit tests	15	not-reviewed					
+src/lib/jsonLd.ts	frontend	lib	17	not-reviewed					
+src/lib/markdown.test.ts	test	frontend unit tests	79	not-reviewed					
+src/lib/markdown.ts	frontend	lib	193	not-reviewed					
+src/lib/money.test.ts	test	frontend unit tests	15	not-reviewed					
+src/lib/money.ts	frontend	lib	8	not-reviewed					
+src/lib/noindex.ts	frontend	lib	14	not-reviewed					
+src/lib/platformSettings.ts	frontend	lib	33	not-reviewed					
+src/lib/prefetch.ts	frontend	lib	27	not-reviewed					
+src/lib/qrDecode.test.ts	test	frontend unit tests	49	not-reviewed					
+src/lib/qrDecode.ts	frontend	lib	69	not-reviewed					
+src/lib/qrImageDecode.ts	frontend	lib	89	not-reviewed					
+src/lib/relativeTime.test.ts	test	frontend unit tests	29	not-reviewed					
+src/lib/relativeTime.ts	frontend	lib	28	not-reviewed					
+src/lib/roles.ts	frontend	lib	74	not-reviewed					
+src/lib/sessionTimer.test.ts	test	frontend unit tests	123	not-reviewed					
+src/lib/sessionTimer.ts	frontend	lib	113	not-reviewed					
+src/lib/status.ts	frontend	lib	122	not-reviewed					
+src/lib/storage.ts	frontend	lib	30	not-reviewed					
+src/lib/submissionDisplay.ts	frontend	lib	50	not-reviewed					
+src/lib/submissionFiles.ts	frontend	lib	95	not-reviewed					
+src/lib/types.ts	frontend	lib	84	not-reviewed					
+src/lib/useLatestRequest.ts	frontend	lib	22	not-reviewed					
+src/lib/useLivePoll.test.ts	test	frontend unit tests	27	not-reviewed					
+src/lib/useLivePoll.ts	frontend	lib	131	earlier-full	line by line 2026-12-19 (F-2 fixed there)	F-2 double polling (fixed bb73eff)	F-2	useLivePoll.test.ts	plan steps 2-4
+src/lib/validation.test.ts	test	frontend unit tests	28	not-reviewed					
+src/lib/validation.ts	frontend	lib	870	not-reviewed					
+src/main.tsx	frontend	app shell	34	not-reviewed					
+src/pages/AcceptInvitationPage.tsx	frontend	pages	249	not-reviewed					
+src/pages/AdminViewAsPage.tsx	frontend	pages	69	not-reviewed					
+src/pages/ChangePasswordPage.tsx	frontend	pages	173	not-reviewed					
+src/pages/ConferencePage.tsx	frontend	pages	868	not-reviewed					
+src/pages/ConvenorPage.tsx	frontend	pages	274	not-reviewed					
+src/pages/ForgotPasswordPage.tsx	frontend	pages	89	not-reviewed					
+src/pages/HomePage.tsx	frontend	pages	472	not-reviewed					
+src/pages/LiveDisplayPage.tsx	frontend	pages	111	not-reviewed					
+src/pages/LoginPage.tsx	frontend	pages	32	not-reviewed					
+src/pages/NotFoundPage.tsx	frontend	pages	29	not-reviewed					
+src/pages/PortalPage.tsx	frontend	pages	248	not-reviewed					
+src/pages/PrivacyPage.tsx	frontend	pages	120	not-reviewed					
+src/pages/ProfilePage.tsx	frontend	pages	276	not-reviewed					
+src/pages/QaModeratePage.tsx	frontend	pages	287	earlier-partial	2026-12-19 moderation/poll forms (depth not recorded)			e2e conferenceFeatures	line-by-line read
+src/pages/ResetPasswordPage.tsx	frontend	pages	144	not-reviewed					
+src/pages/SessionTimerPage.tsx	frontend	pages	420	not-reviewed					
+src/pages/SetPasswordPage.tsx	frontend	pages	130	not-reviewed					
+src/pages/SignupPage.tsx	frontend	pages	32	not-reviewed					
+src/pages/SuperAdminLoginPage.tsx	frontend	pages	345	not-reviewed					
+src/pages/SuperAdminPage.tsx	frontend	pages	247	not-reviewed					
+src/pages/TeamPage.tsx	frontend	pages	247	not-reviewed					
+src/pages/TermsPage.tsx	frontend	pages	106	not-reviewed					
+src/pages/TicketPage.tsx	frontend	pages	348	not-reviewed					
+src/pages/VerifyCertificatePage.tsx	frontend	pages	200	not-reviewed					
+src/pages/VerifyEmailPage.tsx	frontend	pages	115	not-reviewed					
+src/pages/author/SubmissionDetail.tsx	frontend	pages/author	958	not-reviewed					
+src/pages/author/SubmissionsList.tsx	frontend	pages/author	98	not-reviewed					
+src/pages/conference/ArchiveSection.tsx	frontend	pages/conference	194	not-reviewed					
+src/pages/conference/ConferenceNav.tsx	frontend	pages/conference	574	not-reviewed					
+src/pages/conference/PublicationSection.tsx	frontend	pages/conference	77	not-reviewed					
+src/pages/conference/ReceiptUpload.tsx	frontend	pages/conference	159	not-reviewed					
+src/pages/conference/RegistrationPanel.tsx	frontend	pages/conference	410	not-reviewed					
+src/pages/conference/types.ts	frontend	pages/conference	113	not-reviewed					
+src/pages/conferenceAuth/ConferenceForgotPasswordPage.tsx	frontend	pages/conferenceAuth	9	not-reviewed					
+src/pages/conferenceAuth/ConferenceLoginPage.tsx	frontend	pages/conferenceAuth	102	not-reviewed					
+src/pages/conferenceAuth/ConferenceSignupPage.tsx	frontend	pages/conferenceAuth	235	not-reviewed					
+src/pages/convenor/AbstractBookTab.tsx	frontend	pages/convenor	217	not-reviewed					
+src/pages/convenor/ActivityLogTab.tsx	frontend	pages/convenor	168	not-reviewed					
+src/pages/convenor/AnalyticsTab.tsx	frontend	pages/convenor	203	not-reviewed					
+src/pages/convenor/AnnouncementsTab.tsx	frontend	pages/convenor	281	not-reviewed					
+src/pages/convenor/AttendanceTab.tsx	frontend	pages/convenor	231	not-reviewed					
+src/pages/convenor/AudienceFeedbackPanel.tsx	frontend	pages/convenor	290	not-reviewed					
+src/pages/convenor/AudienceReportCard.tsx	frontend	pages/convenor	77	not-reviewed					
+src/pages/convenor/AudienceTab.tsx	frontend	pages/convenor	298	not-reviewed					
+src/pages/convenor/AutoAssignTab.tsx	frontend	pages/convenor	233	not-reviewed					
+src/pages/convenor/BulkEmailTab.tsx	frontend	pages/convenor	501	not-reviewed					
+src/pages/convenor/CertificatesTab.tsx	frontend	pages/convenor	19	not-reviewed					
+src/pages/convenor/CommitteesTab.tsx	frontend	pages/convenor	353	not-reviewed					
+src/pages/convenor/ConferenceDetailsTab.tsx	frontend	pages/convenor	410	not-reviewed					
+src/pages/convenor/ConferenceReportTab.tsx	frontend	pages/convenor	199	not-reviewed					
+src/pages/convenor/ConvenorSidebar.tsx	frontend	pages/convenor	88	not-reviewed					
+src/pages/convenor/DashboardTab.tsx	frontend	pages/convenor	686	not-reviewed					
+src/pages/convenor/DirtyGuard.tsx	frontend	pages/convenor	151	not-reviewed					
+src/pages/convenor/EmailTemplatesTab.tsx	frontend	pages/convenor	167	not-reviewed					
+src/pages/convenor/FeedbackSurveyTab.tsx	frontend	pages/convenor	504	not-reviewed					
+src/pages/convenor/FeedbackTab.tsx	frontend	pages/convenor	36	not-reviewed					
+src/pages/convenor/KeyDatesTab.tsx	frontend	pages/convenor	237	not-reviewed					
+src/pages/convenor/LocationTab.tsx	frontend	pages/convenor	183	not-reviewed					
+src/pages/convenor/LogoTab.tsx	frontend	pages/convenor	276	not-reviewed					
+src/pages/convenor/MembersTab.tsx	frontend	pages/convenor	565	not-reviewed					
+src/pages/convenor/PaperPublication.tsx	frontend	pages/convenor	143	not-reviewed					
+src/pages/convenor/PostConferenceEmailTab.tsx	frontend	pages/convenor	248	not-reviewed					
+src/pages/convenor/ProgrammeTab.tsx	frontend	pages/convenor	18	not-reviewed					
+src/pages/convenor/PublicationInfoTab.tsx	frontend	pages/convenor	133	not-reviewed					
+src/pages/convenor/ReportsTab.tsx	frontend	pages/convenor	48	not-reviewed					
+src/pages/convenor/ReviewSettingsTab.tsx	frontend	pages/convenor	336	not-reviewed					
+src/pages/convenor/ReviewersTab.tsx	frontend	pages/convenor	149	not-reviewed					
+src/pages/convenor/RoleRequestsTab.tsx	frontend	pages/convenor	190	not-reviewed					
+src/pages/convenor/SessionTimerSettings.tsx	frontend	pages/convenor	153	not-reviewed					
+src/pages/convenor/SpeakersTab.tsx	frontend	pages/convenor	325	not-reviewed					
+src/pages/convenor/SubmissionDetailPanel.tsx	frontend	pages/convenor	419	not-reviewed					
+src/pages/convenor/SubmissionsTab.tsx	frontend	pages/convenor	171	not-reviewed					
+src/pages/convenor/SupportersTab.tsx	frontend	pages/convenor	365	not-reviewed					
+src/pages/convenor/TracksTab.tsx	frontend	pages/convenor	234	not-reviewed					
+src/pages/convenor/certificates/IssueSection.tsx	frontend	pages/convenor	154	not-reviewed					
+src/pages/convenor/certificates/IssuedListSection.tsx	frontend	pages/convenor	286	not-reviewed					
+src/pages/convenor/certificates/ManualIssueSection.tsx	frontend	pages/convenor	132	not-reviewed					
+src/pages/convenor/certificates/TemplatesSection.tsx	frontend	pages/convenor	312	not-reviewed					
+src/pages/convenor/certificates/editorParts.tsx	frontend	pages/convenor	90	not-reviewed					
+src/pages/convenor/certificates/shared.ts	frontend	pages/convenor	131	not-reviewed					
+src/pages/convenor/dashboard/DashboardCharts.tsx	frontend	pages/convenor	40	not-reviewed					
+src/pages/convenor/dashboard/PostConferenceReminder.tsx	frontend	pages/convenor	46	not-reviewed					
+src/pages/convenor/dashboard/types.ts	frontend	pages/convenor	72	not-reviewed					
+src/pages/convenor/keyDatesPayload.test.ts	test	frontend unit tests	48	not-reviewed					
+src/pages/convenor/keyDatesPayload.ts	frontend	pages/convenor	47	not-reviewed					
+src/pages/convenor/programme/RoomsSection.tsx	frontend	pages/convenor	211	not-reviewed					
+src/pages/convenor/programme/SessionManagePanel.tsx	frontend	pages/convenor	325	not-reviewed					
+src/pages/convenor/programme/SessionsSection.tsx	frontend	pages/convenor	546	not-reviewed					
+src/pages/convenor/programme/TimeSlotsSection.tsx	frontend	pages/convenor	239	not-reviewed					
+src/pages/convenor/programme/WarningsPanel.tsx	frontend	pages/convenor	47	not-reviewed					
+src/pages/convenor/programme/shared.ts	frontend	pages/convenor	116	not-reviewed					
+src/pages/convenor/sections/CommunicationSection.tsx	frontend	pages/convenor	66	not-reviewed					
+src/pages/convenor/sections/EventSection.tsx	frontend	pages/convenor	32	not-reviewed					
+src/pages/convenor/sections/PapersSection.tsx	frontend	pages/convenor	31	not-reviewed					
+src/pages/convenor/sections/PeopleSection.tsx	frontend	pages/convenor	36	not-reviewed					
+src/pages/convenor/sections/ScheduleBasicsSection.tsx	frontend	pages/convenor	17	not-reviewed					
+src/pages/convenor/sections/SetupSection.tsx	frontend	pages/convenor	31	not-reviewed					
+src/pages/convenor/sections/TabbedSection.tsx	frontend	pages/convenor	61	not-reviewed					
+src/pages/convenor/sidebarConfig.ts	frontend	pages/convenor	111	not-reviewed					
+src/pages/portal/DashboardTab.tsx	frontend	pages/portal	291	not-reviewed					
+src/pages/portal/GiveFeedbackTab.tsx	frontend	pages/portal	244	not-reviewed					
+src/pages/portal/MyAgendaTab.tsx	frontend	pages/portal	377	not-reviewed					
+src/pages/portal/MyCertificatesTab.tsx	frontend	pages/portal	135	not-reviewed					
+src/pages/portal/MyTicketTab.tsx	frontend	pages/portal	24	not-reviewed					
+src/pages/portal/NotificationsTab.tsx	frontend	pages/portal	99	not-reviewed					
+src/pages/portal/PortalSidebar.tsx	frontend	pages/portal	108	not-reviewed					
+src/pages/portal/audience/AudienceFeedbackTab.tsx	frontend	pages/portal	253	not-reviewed					
+src/pages/portal/audience/MaterialsTab.tsx	frontend	pages/portal	114	not-reviewed					
+src/pages/portal/audience/PollCard.tsx	frontend	pages/portal	172	earlier-partial	2026-12-19 moderation/poll forms (depth not recorded)			e2e conferenceFeatures	line-by-line read
+src/pages/portal/audience/ProgrammeTab.tsx	frontend	pages/portal	291	not-reviewed					
+src/pages/portal/audience/QaTab.tsx	frontend	pages/portal	299	earlier-partial	2026-12-19 moderation/poll forms (depth not recorded)			e2e conferenceFeatures	line-by-line read
+src/pages/portal/audience/SpeakersTab.tsx	frontend	pages/portal	130	not-reviewed					
+src/pages/portal/sections/AuthorSection.tsx	frontend	pages/portal	104	not-reviewed					
+src/pages/portal/sections/ReviewerSection.tsx	frontend	pages/portal	63	not-reviewed					
+src/pages/portal/sections/SessionChairSection.tsx	frontend	pages/portal	229	not-reviewed					
+src/pages/portal/sections/StaffSection.tsx	frontend	pages/portal	102	not-reviewed					
+src/pages/portal/sidebarConfig.test.ts	test	frontend unit tests	28	not-reviewed					
+src/pages/portal/sidebarConfig.ts	frontend	pages/portal	106	not-reviewed					
+src/pages/reviewer/AssignmentsList.tsx	frontend	pages/reviewer	163	not-reviewed					
+src/pages/reviewer/BidOnPapersTab.tsx	frontend	pages/reviewer	184	not-reviewed					
+src/pages/reviewer/ReviewForm.tsx	frontend	pages/reviewer	270	not-reviewed					
+src/pages/superAdmin/AdminsTab.tsx	frontend	pages/superAdmin	186	not-reviewed					
+src/pages/superAdmin/ConferencesTab.tsx	frontend	pages/superAdmin	674	not-reviewed					
+src/pages/superAdmin/ConvenorTabs.tsx	frontend	pages/superAdmin	357	not-reviewed					
+src/pages/superAdmin/DashboardTab.tsx	frontend	pages/superAdmin	177	not-reviewed					
+src/pages/superAdmin/PlatformSettingsTab.tsx	frontend	pages/superAdmin	201	not-reviewed					
+src/pages/superAdmin/UsersTab.tsx	frontend	pages/superAdmin	288	not-reviewed					
+src/pages/superAdmin/shared.ts	frontend	pages/superAdmin	120	not-reviewed					
+src/pages/verifyCertificate.test.ts	test	frontend unit tests	19	not-reviewed					
+src/vite-env.d.ts	frontend	app shell	9	not-reviewed					
+start-cms.bat	excluded	XAMPP fallback (stopped)	8	not-reviewed					
+start-live.bat	automation	operations scripts	4	not-reviewed					
+start-php.ps1	excluded	XAMPP fallback (stopped)	18	not-reviewed					
+start-scalable.bat	automation	operations scripts	4	not-reviewed					
+start.bat	retired	old Node / VPS deployment	64	not-reviewed					
+status-cms.bat	excluded	XAMPP fallback (stopped)	8	not-reviewed					
+status-live.bat	automation	operations scripts	4	not-reviewed					
+status-scalable.bat	automation	operations scripts	4	not-reviewed					
+stop-cms.bat	excluded	XAMPP fallback (stopped)	8	not-reviewed					
+stop-live.bat	automation	operations scripts	4	not-reviewed					
+stop-php.ps1	excluded	XAMPP fallback (stopped)	23	not-reviewed					
+stop-scalable.bat	automation	operations scripts	4	not-reviewed					
+tsconfig.app.json	configuration	frontend build / repo	23	not-reviewed					
+tsconfig.json	configuration	frontend build / repo	7	not-reviewed					
+tsconfig.node.json	configuration	frontend build / repo	19	not-reviewed					
+vercel.json	retired	old Node / VPS deployment	72	not-reviewed					
+vite.config.ts	configuration	frontend build / repo	39	not-reviewed					
+vitest.config.ts	test	browser / unit test config and specs	11	not-reviewed					

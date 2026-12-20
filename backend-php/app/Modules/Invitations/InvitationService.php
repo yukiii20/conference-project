@@ -144,6 +144,10 @@ final class InvitationService
                 $conn->run('UPDATE users SET password_hash = ? WHERE id = ? AND password_hash IS NULL', [$newPasswordHash, $row['user_id']]);
             }
             $conn->run("UPDATE conference_invitations SET status = 'accepted', responded_at = NOW(3) WHERE id = ?", [$row['id']]);
+            // The invitation was e-mailed to this address, so following it proves the address (EmailVerification's
+            // rule). Without this an account created by the invitation could sign in now but was refused at its next
+            // sign-in as "not confirmed" (code review coverage audit, CR-3).
+            \App\Modules\Auth\EmailVerification::markVerified($conn, (string) $row['user_id']);
             $updated = $conn->run(
                 "UPDATE conference_members SET status = 'active' WHERE conference_id = ? AND user_id = ? AND role_code = ?",
                 [$row['conference_id'], $row['user_id'], $row['role_code']],

@@ -1,0 +1,956 @@
+# Code review coverage
+
+(in progress)
+
+| Scope | Files | Directly reviewed | % files | Lines | Lines reviewed | % lines | full | targeted | earlier-full | earlier-partial | not reviewed |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| backend | 243 | 22 | 9.1 % | 26293 | 4255 | 16.2 % | 12 | 0 | 10 | 20 | 201 |
+| frontend | 260 | 2 | 0.8 % | 45738 | 938 | 2.1 % | 0 | 0 | 2 | 4 | 254 |
+| database | 19 | 0 | 0.0 % | 3782 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 19 |
+| configuration | 8 | 0 | 0.0 % | 166 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 8 |
+| infrastructure | 27 | 0 | 0.0 % | 2626 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 27 |
+| automation | 26 | 0 | 0.0 % | 2218 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 26 |
+| **total active** | **583** | **24** | **4.1 %** | **80823** | **5193** | **6.4 %** | | | | | |
+
+Other: excluded 68, retired 275, test 323
+
+### backend (243 files)
+
+| File | Module | Lines | Status | Method | Issues discovered | Fixes applied | Related tests | Pending verification |
+|---|---|---:|---|---|---|---|---|---|
+| `backend-php/app/Modules/AbstractBook/AbstractBookPdf.php` | AbstractBook | 240 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/AbstractBook/AbstractBookRoutes.php` | AbstractBook | 41 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/AbstractBook/AbstractBookService.php` | AbstractBook | 246 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/ActivityLog/ActivityLogRoutes.php` | ActivityLog | 25 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/ActivityLog/ActivityLogService.php` | ActivityLog | 22 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Admin/AdminAuditLog.php` | Admin | 72 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Admin/AdminConferenceLifecycle.php` | Admin | 117 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Admin/AdminConvenors.php` | Admin | 124 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Admin/AdminDashboard.php` | Admin | 58 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Admin/AdminPlatformRoles.php` | Admin | 122 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Admin/AdminRoutes.php` | Admin | 180 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Admin/AdminUserMutationRoutes.php` | Admin | 192 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Admin/AdminUserRoutes.php` | Admin | 69 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Admin/SuperAdminProvisioner.php` | Admin | 176 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Agenda/AgendaRoutes.php` | Agenda | 32 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Agenda/AgendaService.php` | Agenda | 104 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Agenda/Ics.php` | Agenda | 61 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Analytics/AnalyticsExport.php` | Analytics | 77 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Analytics/AnalyticsPdf.php` | Analytics | 92 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Analytics/AnalyticsRoutes.php` | Analytics | 57 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Analytics/AnalyticsService.php` | Analytics | 109 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Announcements/AnnouncementRoutes.php` | Announcements | 83 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Announcements/AnnouncementService.php` | Announcements | 194 | earlier-partial | 2026-12-20 publishDue / review flows / counters (database review) |  |  |  | remaining lines |
+| `backend-php/app/Modules/Archive/ArchiveRoutes.php` | Archive | 76 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Archive/ArchiveService.php` | Archive | 159 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Audience/AudienceContent.php` | Audience | 272 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Audience/AudienceMaterials.php` | Audience | 260 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Audience/AudienceQuestions.php` | Audience | 428 | earlier-full | line by line 2026-12-19 | B-3 moderation last-writer-wins (Low, accepted) |  | feature API suite, contract 15/15 | plan steps 12, 14-16 |
+| `backend-php/app/Modules/Audience/AudienceReport.php` | Audience | 110 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Audience/AudienceRoutes.php` | Audience | 553 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Audience/AudienceSettings.php` | Audience | 59 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Audience/Ticket.php` | Audience | 188 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Auth/Session.php` | Auth | 141 | full | every line read (audit batch 1) | none |  | EmailVerificationPolicyTest |  |
+| `backend-php/app/Auth/SessionScope.php` | Auth | 120 | full | every line read (audit batch 1) | none |  | EmailVerificationPolicyTest |  |
+| `backend-php/app/Auth/SessionUser.php` | Auth | 21 | full | every line read (audit batch 1) | none |  | EmailVerificationPolicyTest |  |
+| `backend-php/app/Modules/Auth/AuthRoutes.php` | Auth | 264 | full | every line read (audit batch 1) | CR-1 Low: /change-password had no rate limit (bcrypt per request, wrong current password not counted) | CR-1: RateLimit::changePassword() per user 10/15 min | contract 10-auth (limits off in test mode) | plan steps 6, 21 |
+| `backend-php/app/Modules/Auth/AuthService.php` | Auth | 703 | full | every line read (audit batch 1) | DBE-1 lost update (fixed 7226705); CR-5 Info: any platform admin is super admin while no super_admin exists (bootstrap by design); CR-6 Info: forgot-password does DB+email work only for existing accounts (timing; rate-limited 5/15 min per IP and e-mail) | DBE-1 | FailedLoginCounterTest, LoginTimingTest, contract 10-auth | plan step 6 |
+| `backend-php/app/Modules/Auth/AuthValidation.php` | Auth | 228 | full | every line read (audit batch 1) | CR-4 Info: PATCH /api/auth/profile turns an omitted text field into NULL (Node contract; the frontend uses /api/me/profile, which keeps omitted fields) |  | PasswordLengthPolicyTest |  |
+| `backend-php/app/Modules/Auth/EmailVerification.php` | Auth | 187 | full | every line read (audit batch 1) | none |  | EmailVerificationPolicyTest |  |
+| `backend-php/app/Modules/Badges/BadgeRoutes.php` | Badges | 39 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Badges/BadgeService.php` | Badges | 143 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/BulkEmail/BulkEmailRoutes.php` | BulkEmail | 43 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/BulkEmail/BulkEmailService.php` | BulkEmail | 185 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Certificates/CertificateEligibility.php` | Certificates | 130 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Certificates/CertificateIssuanceService.php` | Certificates | 279 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Certificates/CertificatePdf.php` | Certificates | 206 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Certificates/CertificateRoutes.php` | Certificates | 131 | earlier-full | line by line, FINAL_ENGINEERING_REVIEW.md §4 (2026-12-19) | none open (B-1 fixed there) |  | feature API suite 198/199, PHPUnit | plan steps 12, 14-16 |
+| `backend-php/app/Modules/Certificates/CertificateService.php` | Certificates | 236 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Committees/CommitteeRoutes.php` | Committees | 95 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Committees/CommitteeService.php` | Committees | 183 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Conferences/ConferenceRoutes.php` | Conferences | 35 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Conferences/ManageRoutes.php` | Conferences | 67 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Conferences/ManageService.php` | Conferences | 98 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Conferences/ManageValidation.php` | Conferences | 60 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Conferences/PublicConferenceService.php` | Conferences | 79 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Conferences/PublicExtrasRoutes.php` | Conferences | 51 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Core/AppError.php` | Core | 19 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Core/BadRequestError.php` | Core | 14 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Core/BodyParseError.php` | Core | 10 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Core/ConflictError.php` | Core | 13 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Core/DbError.php` | Core | 23 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Core/Env.php` | Core | 349 | earlier-partial | 2026-11-30 CODEBASE_AUDIT core read (not line by line); assertSafeKey 2026-12-19 |  |  | PHPUnit, security probe 38/38 | line-by-line read |
+| `backend-php/app/Core/Errors.php` | Core | 22 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Core/ForbiddenError.php` | Core | 13 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Core/Js.php` | Core | 21 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Core/JsNumber.php` | Core | 88 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Core/JsString.php` | Core | 86 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Core/Json.php` | Core | 120 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Core/NotFoundError.php` | Core | 13 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Core/UnauthorizedError.php` | Core | 13 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Dashboard/DashboardRoutes.php` | Dashboard | 20 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Dashboard/DashboardService.php` | Dashboard | 43 | earlier-full | full read 2026-12-20 (database review) | 16 small conference-scoped queries (accepted) |  |  |  |
+| `backend-php/app/Db/Connection.php` | Db | 286 | earlier-partial | 2026-12-19 txRetry; 2026-12-20 connect/pool |  |  | PHPUnit DatabaseFoundationTest | remaining lines |
+| `backend-php/app/Db/Db.php` | Db | 163 | earlier-partial | 2026-12-19 txRetry; 2026-12-20 connect/pool |  |  | PHPUnit DatabaseFoundationTest | remaining lines |
+| `backend-php/app/Db/Result.php` | Db | 15 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Deadlines/DeadlineRoutes.php` | Deadlines | 48 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Deadlines/DeadlineService.php` | Deadlines | 64 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Email/DeliveryException.php` | Email | 31 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Email/EmailDelivery.php` | Email | 266 | earlier-partial | 2026-11-30 CODEBASE_AUDIT core read (not line by line); assertSafeKey 2026-12-19 |  |  | PHPUnit, security probe 38/38 | line-by-line read |
+| `backend-php/app/Email/EmailHealth.php` | Email | 121 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Email/EmailQueue.php` | Email | 72 | earlier-partial | 2026-11-30 CODEBASE_AUDIT core read (not line by line); assertSafeKey 2026-12-19 |  |  | PHPUnit, security probe 38/38 | line-by-line read |
+| `backend-php/app/Email/EmailQuota.php` | Email | 52 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Email/EmailRenderer.php` | Email | 83 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Email/EmailSafety.php` | Email | 202 | earlier-full | line by line, FINAL_ENGINEERING_REVIEW.md §4 (2026-12-19) | none open (B-1 fixed there) |  | feature API suite 198/199, PHPUnit | plan steps 12, 14-16 |
+| `backend-php/app/Email/InlineEmail.php` | Email | 151 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/EmailTemplates/EmailTemplateRoutes.php` | EmailTemplates | 36 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/EmailTemplates/EmailTemplateService.php` | EmailTemplates | 155 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/EmailWebhooks/EmailWebhookRoutes.php` | EmailWebhooks | 40 | earlier-partial | 2026-11-30 CODEBASE_AUDIT core read (not line by line); assertSafeKey 2026-12-19 |  |  | PHPUnit, security probe 38/38 | line-by-line read |
+| `backend-php/app/Modules/EmailWebhooks/EmailWebhookService.php` | EmailWebhooks | 48 | earlier-partial | 2026-11-30 CODEBASE_AUDIT core read (not line by line); assertSafeKey 2026-12-19 |  |  | PHPUnit, security probe 38/38 | line-by-line read |
+| `backend-php/app/Modules/Emails/EmailLogService.php` | Emails | 263 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Emails/EmailRoutes.php` | Emails | 72 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Feedback/FeedbackRoutes.php` | Feedback | 68 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Feedback/FeedbackService.php` | Feedback | 217 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Http/AfterResponse.php` | Http | 36 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Http/Controllers/Controller.php` | Http | 8 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Http/Controllers/LegacyApiBridgeController.php` | Http | 25 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Http/CookieJar.php` | Http | 54 | earlier-partial | 2026-11-30 CODEBASE_AUDIT core read (not line by line); assertSafeKey 2026-12-19 |  |  | PHPUnit, security probe 38/38 | line-by-line read |
+| `backend-php/app/Http/ErrorHandler.php` | Http | 78 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Http/JsonObject.php` | Http | 26 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Http/Kernel.php` | Http | 396 | earlier-partial | 2026-11-30 CODEBASE_AUDIT core read (not line by line); assertSafeKey 2026-12-19 |  |  | PHPUnit, security probe 38/38 | line-by-line read |
+| `backend-php/app/Http/LegacyApiResponse.php` | Http | 35 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Http/Middleware/ConferenceEndedGuard.php` | Http | 51 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Http/Middleware/Guards.php` | Http | 129 | earlier-partial | 2026-11-30 CODEBASE_AUDIT core read (not line by line); assertSafeKey 2026-12-19 |  |  | PHPUnit, security probe 38/38 | line-by-line read |
+| `backend-php/app/Http/Middleware/RateLimit.php` | Http | 170 | full | every line read (audit batch 1) | CR-1 (new limiter) | CR-1 |  | plan step 6 |
+| `backend-php/app/Http/Middleware/RateLimitStore.php` | Http | 114 | earlier-full | line by line, FINAL_ENGINEERING_REVIEW.md §4 (2026-12-19) | none open (B-1 fixed there) |  | feature API suite 198/199, PHPUnit | plan steps 12, 14-16 |
+| `backend-php/app/Http/Middleware/RunAfterResponse.php` | Http | 27 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Http/Middleware/Validate.php` | Http | 35 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Http/Output.php` | Http | 69 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Http/QueryString.php` | Http | 101 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Http/Req.php` | Http | 156 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Http/Res.php` | Http | 93 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Http/Router.php` | Http | 136 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Http/Routes.php` | Http | 191 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Http/TrustedOrigins.php` | Http | 80 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Http/UploadError.php` | Http | 14 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Http/UploadedFile.php` | Http | 22 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Invitations/InvitationRoutes.php` | Invitations | 69 | full | every line read (audit batch 1) | none |  | EmailVerificationPolicyTest |  |
+| `backend-php/app/Modules/Invitations/InvitationService.php` | Invitations | 204 | full | every line read (audit batch 1) | CR-3 Medium: accepting a conference invitation did not mark the address verified, so an account created by the invitation was refused 'not confirmed' at its next sign-in | CR-3: EmailVerification::markVerified in the accept transaction | contract invitations scenarios, email-verify.mjs | plan steps 6, 21 |
+| `backend-php/app/Modules/Invitations/ManageInvitationService.php` | Invitations | 185 | full | every line read (audit batch 1) | none |  | EmailVerificationPolicyTest |  |
+| `backend-php/app/Jobs/EmailWorker.php` | Jobs | 170 | earlier-partial | 2026-12-20 claim/loop (database review) | DBE-5 claim reads final failures (Informational) |  | PHPUnit Brevo/EmailSafety | plan step 24 (bench 18) |
+| `backend-php/app/Jobs/ScheduleChangeEmails.php` | Jobs | 59 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Jobs/SessionCleanup.php` | Jobs | 18 | earlier-full | full read 2026-12-20 (database review) | DBE-6 full-scan daily DELETE (Informational) |  |  | plan step 24 (bench 19) |
+| `backend-php/app/Jobs/TickRoutes.php` | Jobs | 76 | earlier-partial | 2026-11-30 CODEBASE_AUDIT core read (not line by line); assertSafeKey 2026-12-19 |  |  | PHPUnit, security probe 38/38 | line-by-line read |
+| `backend-php/app/Modules/Live/LiveRoutes.php` | Live | 144 | earlier-full | line by line, FINAL_ENGINEERING_REVIEW.md §4 (2026-12-19) | none open (B-1 fixed there) |  | feature API suite 198/199, PHPUnit | plan steps 12, 14-16 |
+| `backend-php/app/Modules/Live/PollService.php` | Live | 315 | earlier-full | line by line, FINAL_ENGINEERING_REVIEW.md §4 (2026-12-19) | none open (B-1 fixed there) |  | feature API suite 198/199, PHPUnit | plan steps 12, 14-16 |
+| `backend-php/app/Modules/Live/SessionLiveSettings.php` | Live | 94 | earlier-partial | 2026-12-19: callbacks only |  |  | feature API suite | remaining lines |
+| `backend-php/app/Modules/Me/MeRoutes.php` | Me | 120 | full | every line read (audit batch 1) | CR-2 Medium: photo_path is client-settable (PATCH /api/auth/profile), and POST/DELETE /api/me/photo deleted the previous photo_path from public storage: any public file (conference logo, speaker photo, other avatars) could be deleted by a signed-in user | CR-2: only keys under avatars/<own user id>/ are deleted | contract 31-me-photo | plan steps 6, 21 |
+| `backend-php/app/Modules/Members/MemberRoutes.php` | Members | 77 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Members/MemberService.php` | Members | 150 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/PlatformSettings/PlatformSettingsRoutes.php` | PlatformSettings | 44 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/PlatformSettings/PlatformSettingsService.php` | PlatformSettings | 72 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/PostConference/PostConferenceRoutes.php` | PostConference | 24 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/PostConference/PostConferenceService.php` | PostConference | 61 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Providers/AppServiceProvider.php` | Providers | 24 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Publication/PublicationRoutes.php` | Publication | 57 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Publication/PublicationService.php` | Publication | 93 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Registration/AttendanceAdmin.php` | Registration | 383 | earlier-partial | 2026-12-19: parts (paging, export) | B-1 page overflow (fixed bb73eff) | B-1 | feature API suite (huge-page case) | remaining lines; plan step 12 |
+| `backend-php/app/Modules/Registration/AttendanceTickets.php` | Registration | 169 | earlier-full | line by line, FINAL_ENGINEERING_REVIEW.md §4 (2026-12-19) | none open (B-1 fixed there) |  | feature API suite 198/199, PHPUnit | plan steps 12, 14-16 |
+| `backend-php/app/Modules/Registration/Fees.php` | Registration | 59 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Registration/ReceiptRoutes.php` | Registration | 46 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Registration/ReceiptSettingsService.php` | Registration | 72 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Registration/RegistrationAttendanceRoutes.php` | Registration | 131 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Registration/RegistrationAttendanceService.php` | Registration | 279 | earlier-full | line by line 2026-12-19; DBE-2 lookup re-read 2026-12-20 | DBE-2 non-sargable ticket-code lookup (Low) | DBE-2 fixed (7226705) | contract 121, feature API suite | plan steps 12, 21, 24 |
+| `backend-php/app/Modules/Registration/RegistrationCore.php` | Registration | 228 | earlier-partial | 2026-12-20 publishDue / review flows / counters (database review) |  |  |  | remaining lines |
+| `backend-php/app/Modules/Registration/RegistrationDirectory.php` | Registration | 97 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Registration/RegistrationFeeRoutes.php` | Registration | 47 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Registration/RegistrationFeeService.php` | Registration | 105 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Registration/RegistrationLifecycleRoutes.php` | Registration | 35 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Registration/RegistrationLifecycleService.php` | Registration | 127 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Registration/RegistrationPaymentRoutes.php` | Registration | 36 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Registration/RegistrationPaymentService.php` | Registration | 116 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Registration/RegistrationReceiptService.php` | Registration | 90 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Registration/RegistrationRoutes.php` | Registration | 65 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Reports/ReportRoutes.php` | Reports | 55 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Reports/ReportService.php` | Reports | 127 | earlier-partial | 2026-12-20 queries only (database review) | DBE-4 uncapped report CSV (Low, risk) |  | contract reports | plan step 26 |
+| `backend-php/app/Modules/Reviews/ReviewRoutes.php` | Reviews | 154 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Reviews/ReviewService.php` | Reviews | 699 | earlier-partial | 2026-12-20 publishDue / review flows / counters (database review) |  |  |  | remaining lines |
+| `backend-php/app/Modules/RoleRequests/RoleRequestRoutes.php` | RoleRequests | 43 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/RoleRequests/RoleRequestService.php` | RoleRequests | 174 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Schedule/ProgrammePdf.php` | Schedule | 67 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Schedule/ScheduleRoutes.php` | Schedule | 87 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Schedule/ScheduleService.php` | Schedule | 545 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/SessionTimer/SessionTimerRoutes.php` | SessionTimer | 29 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/SessionTimer/SessionTimerService.php` | SessionTimer | 49 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Settings/SettingsRoutes.php` | Settings | 68 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Settings/SettingsService.php` | Settings | 74 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Speakers/SpeakerRoutes.php` | Speakers | 64 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Speakers/SpeakerService.php` | Speakers | 121 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Storage/FileSend.php` | Storage | 108 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Storage/ImageOrientation.php` | Storage | 111 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Storage/LocalDriver.php` | Storage | 88 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Storage/PublicImage.php` | Storage | 43 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Storage/RasterImage.php` | Storage | 66 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Storage/S3Driver.php` | Storage | 113 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Storage/Storage.php` | Storage | 104 | earlier-partial | 2026-11-30 CODEBASE_AUDIT core read (not line by line); assertSafeKey 2026-12-19 |  |  | PHPUnit, security probe 38/38 | line-by-line read |
+| `backend-php/app/Storage/StorageDriver.php` | Storage | 24 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Storage/StoredObject.php` | Storage | 26 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Submissions/DeadlineWindow.php` | Submissions | 39 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Submissions/DocumentMetadata.php` | Submissions | 125 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Submissions/SubmissionAuthors.php` | Submissions | 145 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Submissions/SubmissionFileTypes.php` | Submissions | 65 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Submissions/SubmissionFiles.php` | Submissions | 158 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Submissions/SubmissionRoutes.php` | Submissions | 112 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Submissions/SubmissionService.php` | Submissions | 401 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Suggestions/SuggestionRoutes.php` | Suggestions | 76 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Suggestions/SuggestionService.php` | Suggestions | 124 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Support/Audit.php` | Support | 43 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Support/ConferenceEnded.php` | Support | 52 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Support/Crypto.php` | Support | 90 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Support/Csv.php` | Support | 28 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Support/DateInput.php` | Support | 35 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Support/LiveCache.php` | Support | 123 | earlier-partial | 2026-12-19 error paths; 2026-12-20 keys/TTL |  |  | PHPUnit LiveCacheTest | plan step 9 (real Redis) |
+| `backend-php/app/Support/LiveCacheStore.php` | Support | 14 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Support/Log.php` | Support | 40 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Support/MemoryLiveCacheStore.php` | Support | 56 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Support/Notifications.php` | Support | 33 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Support/Phone.php` | Support | 22 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Support/RedisLiveCacheStore.php` | Support | 41 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Support/SharedCache.php` | Support | 45 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Support/Timezone.php` | Support | 75 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Supporters/SupporterRoutes.php` | Supporters | 66 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Supporters/SupporterService.php` | Supporters | 127 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Tracks/TrackRoutes.php` | Tracks | 50 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Tracks/TrackService.php` | Tracks | 113 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Validation/AnySchema.php` | Validation | 20 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Validation/ArraySchema.php` | Validation | 78 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Validation/BooleanSchema.php` | Validation | 23 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Validation/CatchSchema.php` | Validation | 26 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Validation/DefaultSchema.php` | Validation | 27 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Validation/EnumSchema.php` | Validation | 24 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Validation/Messages.php` | Validation | 115 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Validation/NullableSchema.php` | Validation | 23 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Validation/NumberSchema.php` | Validation | 106 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Validation/ObjectSchema.php` | Validation | 105 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Validation/OptionalSchema.php` | Validation | 28 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Validation/Payload.php` | Validation | 52 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Validation/PipeSchema.php` | Validation | 29 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Validation/Schema.php` | Validation | 173 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Validation/StringSchema.php` | Validation | 185 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Validation/TransformSchema.php` | Validation | 29 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Validation/UnionSchema.php` | Validation | 49 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Validation/Z.php` | Validation | 113 | not-reviewed |  |  |  |  |  |
+| `backend-php/.editorconfig` | bootstrap / config / entry | 18 | not-reviewed |  |  |  |  |  |
+| `backend-php/.env.example` | bootstrap / config / entry | 118 | not-reviewed |  |  |  |  |  |
+| `backend-php/.gitattributes` | bootstrap / config / entry | 11 | not-reviewed |  |  |  |  |  |
+| `backend-php/artisan` | bootstrap / config / entry | 18 | not-reviewed |  |  |  |  |  |
+| `backend-php/bootstrap/app.php` | bootstrap / config / entry | 74 | not-reviewed |  |  |  |  |  |
+| `backend-php/bootstrap/providers.php` | bootstrap / config / entry | 7 | not-reviewed |  |  |  |  |  |
+| `backend-php/composer.json` | bootstrap / config / entry | 91 | not-reviewed |  |  |  |  |  |
+| `backend-php/config/app.php` | bootstrap / config / entry | 126 | not-reviewed |  |  |  |  |  |
+| `backend-php/config/auth.php` | bootstrap / config / entry | 117 | not-reviewed |  |  |  |  |  |
+| `backend-php/config/cache.php` | bootstrap / config / entry | 117 | not-reviewed |  |  |  |  |  |
+| `backend-php/config/database.php` | bootstrap / config / entry | 184 | not-reviewed |  |  |  |  |  |
+| `backend-php/config/filesystems.php` | bootstrap / config / entry | 80 | not-reviewed |  |  |  |  |  |
+| `backend-php/config/logging.php` | bootstrap / config / entry | 132 | not-reviewed |  |  |  |  |  |
+| `backend-php/config/mail.php` | bootstrap / config / entry | 118 | not-reviewed |  |  |  |  |  |
+| `backend-php/config/queue.php` | bootstrap / config / entry | 129 | not-reviewed |  |  |  |  |  |
+| `backend-php/config/services.php` | bootstrap / config / entry | 38 | not-reviewed |  |  |  |  |  |
+| `backend-php/config/session.php` | bootstrap / config / entry | 217 | not-reviewed |  |  |  |  |  |
+| `backend-php/public/.htaccess` | bootstrap / config / entry | 25 | not-reviewed |  |  |  |  |  |
+| `backend-php/public/index.php` | bootstrap / config / entry | 12 | not-reviewed |  |  |  |  |  |
+| `backend-php/routes/console.php` | bootstrap / config / entry | 277 | not-reviewed |  |  |  |  |  |
+| `backend-php/routes/web.php` | bootstrap / config / entry | 13 | not-reviewed |  |  |  |  |  |
+
+### frontend (260 files)
+
+| File | Module | Lines | Status | Method | Issues discovered | Fixes applied | Related tests | Pending verification |
+|---|---|---:|---|---|---|---|---|---|
+| `index.html` | app shell | 40 | not-reviewed |  |  |  |  |  |
+| `src/App.tsx` | app shell | 288 | not-reviewed |  |  |  |  |  |
+| `src/index.css` | app shell | 617 | not-reviewed |  |  |  |  |  |
+| `src/main.tsx` | app shell | 34 | not-reviewed |  |  |  |  |  |
+| `src/vite-env.d.ts` | app shell | 9 | not-reviewed |  |  |  |  |  |
+| `src/components/AppShell.tsx` | components | 432 | not-reviewed |  |  |  |  |  |
+| `src/components/AppShellSkeleton.tsx` | components | 36 | not-reviewed |  |  |  |  |  |
+| `src/components/Avatar.tsx` | components | 28 | not-reviewed |  |  |  |  |  |
+| `src/components/CommandPalette.tsx` | components | 188 | not-reviewed |  |  |  |  |  |
+| `src/components/ConferenceBadgeAnimation.tsx` | components | 344 | not-reviewed |  |  |  |  |  |
+| `src/components/ConferenceEndedNotice.tsx` | components | 11 | not-reviewed |  |  |  |  |  |
+| `src/components/ConferenceSwitcher.tsx` | components | 190 | not-reviewed |  |  |  |  |  |
+| `src/components/EmailLogTab.tsx` | components | 740 | not-reviewed |  |  |  |  |  |
+| `src/components/ErrorBoundary.tsx` | components | 58 | not-reviewed |  |  |  |  |  |
+| `src/components/FileViewerModal.tsx` | components | 130 | not-reviewed |  |  |  |  |  |
+| `src/components/HelpMenu.tsx` | components | 71 | not-reviewed |  |  |  |  |  |
+| `src/components/ImageUpload.tsx` | components | 294 | not-reviewed |  |  |  |  |  |
+| `src/components/Markdown.tsx` | components | 76 | not-reviewed |  |  |  |  |  |
+| `src/components/NotificationBell.tsx` | components | 152 | not-reviewed |  |  |  |  |  |
+| `src/components/PageLoading.tsx` | components | 10 | not-reviewed |  |  |  |  |  |
+| `src/components/PlatformAnalyticsTab.tsx` | components | 151 | not-reviewed |  |  |  |  |  |
+| `src/components/PortalHeader.tsx` | components | 141 | not-reviewed |  |  |  |  |  |
+| `src/components/ProtectedRoute.tsx` | components | 55 | not-reviewed |  |  |  |  |  |
+| `src/components/SafeImage.tsx` | components | 41 | not-reviewed |  |  |  |  |  |
+| `src/components/ScrollToTop.tsx` | components | 18 | not-reviewed |  |  |  |  |  |
+| `src/components/SessionExpiredNotice.tsx` | components | 66 | not-reviewed |  |  |  |  |  |
+| `src/components/SlowRequestBanner.tsx` | components | 27 | not-reviewed |  |  |  |  |  |
+| `src/components/SuggestionsAdminTab.tsx` | components | 468 | not-reviewed |  |  |  |  |  |
+| `src/components/SuperAdminRoute.tsx` | components | 246 | not-reviewed |  |  |  |  |  |
+| `src/components/abstractBook/usePublicAbstractBook.ts` | components | 28 | not-reviewed |  |  |  |  |  |
+| `src/components/agenda/StarButton.tsx` | components | 46 | not-reviewed |  |  |  |  |  |
+| `src/components/agenda/useAgendaStars.ts` | components | 65 | not-reviewed |  |  |  |  |  |
+| `src/components/analytics/ChartPrimitives.tsx` | components | 199 | not-reviewed |  |  |  |  |  |
+| `src/components/attendance/AttendanceDashboard.tsx` | components | 32 | not-reviewed |  |  |  |  |  |
+| `src/components/attendance/AttendanceInsights.tsx` | components | 451 | not-reviewed |  |  |  |  |  |
+| `src/components/attendance/CheckInPanel.tsx` | components | 807 | earlier-full | line by line 2026-12-19 (F-1 fixed there) | F-1 camera left on (fixed bb73eff) | F-1 | e2e checkinMethods | plan steps 2-4, 14-16, 20 |
+| `src/components/attendance/FeesSection.tsx` | components | 257 | not-reviewed |  |  |  |  |  |
+| `src/components/attendance/PaymentSettingsSection.tsx` | components | 133 | not-reviewed |  |  |  |  |  |
+| `src/components/attendance/PaymentsModal.tsx` | components | 258 | not-reviewed |  |  |  |  |  |
+| `src/components/attendance/PrintBadgesPanel.tsx` | components | 184 | not-reviewed |  |  |  |  |  |
+| `src/components/attendance/RecentCheckins.tsx` | components | 54 | not-reviewed |  |  |  |  |  |
+| `src/components/attendance/RegistrationsList.tsx` | components | 491 | not-reviewed |  |  |  |  |  |
+| `src/components/audience/AcceptedAbstractsList.tsx` | components | 126 | not-reviewed |  |  |  |  |  |
+| `src/components/audience/CertificateProgressCard.tsx` | components | 91 | not-reviewed |  |  |  |  |  |
+| `src/components/audience/PublicAcceptedAbstracts.tsx` | components | 35 | not-reviewed |  |  |  |  |  |
+| `src/components/auth/AudienceCategoryPicker.tsx` | components | 144 | not-reviewed |  |  |  |  |  |
+| `src/components/auth/AuthShell.tsx` | components | 87 | not-reviewed |  |  |  |  |  |
+| `src/components/auth/ConferenceAuthShell.tsx` | components | 354 | not-reviewed |  |  |  |  |  |
+| `src/components/auth/ConferenceChooser.tsx` | components | 169 | not-reviewed |  |  |  |  |  |
+| `src/components/auth/SignInForm.tsx` | components | 172 | not-reviewed |  |  |  |  |  |
+| `src/components/auth/SignUpForm.tsx` | components | 549 | not-reviewed |  |  |  |  |  |
+| `src/components/feedback/GiveFeedbackCard.tsx` | components | 36 | not-reviewed |  |  |  |  |  |
+| `src/components/feedback/useMyFeedback.ts` | components | 34 | not-reviewed |  |  |  |  |  |
+| `src/components/landing/BackToTopButton.tsx` | components | 34 | not-reviewed |  |  |  |  |  |
+| `src/components/landing/FaqAccordion.tsx` | components | 55 | not-reviewed |  |  |  |  |  |
+| `src/components/landing/LandingFooter.tsx` | components | 143 | not-reviewed |  |  |  |  |  |
+| `src/components/landing/LandingHeader.tsx` | components | 168 | not-reviewed |  |  |  |  |  |
+| `src/components/landing/Reveal.tsx` | components | 102 | not-reviewed |  |  |  |  |  |
+| `src/components/landing/SuggestionBox.tsx` | components | 211 | not-reviewed |  |  |  |  |  |
+| `src/components/landing/home/CommunitySection.tsx` | components | 104 | not-reviewed |  |  |  |  |  |
+| `src/components/landing/home/ConferenceDiscovery.tsx` | components | 328 | not-reviewed |  |  |  |  |  |
+| `src/components/landing/home/ContactSection.tsx` | components | 79 | not-reviewed |  |  |  |  |  |
+| `src/components/landing/home/HomeHero.tsx` | components | 312 | not-reviewed |  |  |  |  |  |
+| `src/components/landing/home/JourneyTimeline.tsx` | components | 116 | not-reviewed |  |  |  |  |  |
+| `src/components/landing/home/NewsAndDates.tsx` | components | 126 | not-reviewed |  |  |  |  |  |
+| `src/components/landing/home/ProductShowcase.tsx` | components | 259 | not-reviewed |  |  |  |  |  |
+| `src/components/landing/home/RolesSection.tsx` | components | 170 | not-reviewed |  |  |  |  |  |
+| `src/components/landing/home/homeData.ts` | components | 134 | not-reviewed |  |  |  |  |  |
+| `src/components/live/PollManager.tsx` | components | 247 | earlier-partial | 2026-12-19 moderation/poll forms (depth not recorded) |  |  | e2e conferenceFeatures | line-by-line read |
+| `src/components/submissions/AudienceConsentCard.tsx` | components | 85 | not-reviewed |  |  |  |  |  |
+| `src/components/superAdminGuard.ts` | components | 46 | not-reviewed |  |  |  |  |  |
+| `src/components/ui/Alert.tsx` | components | 33 | not-reviewed |  |  |  |  |  |
+| `src/components/ui/Badge.tsx` | components | 20 | not-reviewed |  |  |  |  |  |
+| `src/components/ui/Button.tsx` | components | 84 | not-reviewed |  |  |  |  |  |
+| `src/components/ui/Card.tsx` | components | 29 | not-reviewed |  |  |  |  |  |
+| `src/components/ui/DataTable.tsx` | components | 767 | not-reviewed |  |  |  |  |  |
+| `src/components/ui/EmptyState.tsx` | components | 58 | not-reviewed |  |  |  |  |  |
+| `src/components/ui/FormField.tsx` | components | 70 | not-reviewed |  |  |  |  |  |
+| `src/components/ui/Icon.tsx` | components | 31 | not-reviewed |  |  |  |  |  |
+| `src/components/ui/Input.tsx` | components | 88 | not-reviewed |  |  |  |  |  |
+| `src/components/ui/Menu.tsx` | components | 222 | not-reviewed |  |  |  |  |  |
+| `src/components/ui/Modal.tsx` | components | 213 | not-reviewed |  |  |  |  |  |
+| `src/components/ui/PageHeader.tsx` | components | 23 | not-reviewed |  |  |  |  |  |
+| `src/components/ui/PasswordInput.tsx` | components | 43 | not-reviewed |  |  |  |  |  |
+| `src/components/ui/Popover.tsx` | components | 101 | not-reviewed |  |  |  |  |  |
+| `src/components/ui/Spinner.tsx` | components | 37 | not-reviewed |  |  |  |  |  |
+| `src/components/ui/StatCard.tsx` | components | 80 | not-reviewed |  |  |  |  |  |
+| `src/components/ui/Table.tsx` | components | 135 | not-reviewed |  |  |  |  |  |
+| `src/components/ui/Tabs.tsx` | components | 49 | not-reviewed |  |  |  |  |  |
+| `src/components/ui/Toast.tsx` | components | 92 | not-reviewed |  |  |  |  |  |
+| `src/components/ui/Tooltip.tsx` | components | 80 | not-reviewed |  |  |  |  |  |
+| `src/components/ui/UploadProgress.tsx` | components | 39 | not-reviewed |  |  |  |  |  |
+| `src/components/ui/dismissGuard.ts` | components | 19 | not-reviewed |  |  |  |  |  |
+| `src/components/ui/icons.tsx` | components | 54 | not-reviewed |  |  |  |  |  |
+| `src/components/ui/index.ts` | components | 22 | not-reviewed |  |  |  |  |  |
+| `src/components/ui/overlay.ts` | components | 222 | not-reviewed |  |  |  |  |  |
+| `src/content/site.ts` | content | 217 | not-reviewed |  |  |  |  |  |
+| `src/content/team.ts` | content | 26 | not-reviewed |  |  |  |  |  |
+| `src/lib/adminViewAsContext.tsx` | lib | 17 | not-reviewed |  |  |  |  |  |
+| `src/lib/api.ts` | lib | 300 | not-reviewed |  |  |  |  |  |
+| `src/lib/audienceFiles.ts` | lib | 23 | not-reviewed |  |  |  |  |  |
+| `src/lib/audienceProgramme.ts` | lib | 77 | not-reviewed |  |  |  |  |  |
+| `src/lib/authContext.tsx` | lib | 168 | not-reviewed |  |  |  |  |  |
+| `src/lib/certificateProgress.ts` | lib | 37 | not-reviewed |  |  |  |  |  |
+| `src/lib/chartTheme.ts` | lib | 54 | not-reviewed |  |  |  |  |  |
+| `src/lib/color.ts` | lib | 106 | not-reviewed |  |  |  |  |  |
+| `src/lib/conferenceEnded.ts` | lib | 22 | not-reviewed |  |  |  |  |  |
+| `src/lib/conferenceEndedContext.tsx` | lib | 31 | not-reviewed |  |  |  |  |  |
+| `src/lib/countries.ts` | lib | 174 | not-reviewed |  |  |  |  |  |
+| `src/lib/dataTable.ts` | lib | 141 | not-reviewed |  |  |  |  |  |
+| `src/lib/datetime.ts` | lib | 85 | not-reviewed |  |  |  |  |  |
+| `src/lib/dirtyTracker.ts` | lib | 113 | not-reviewed |  |  |  |  |  |
+| `src/lib/download.ts` | lib | 59 | not-reviewed |  |  |  |  |  |
+| `src/lib/humanize.ts` | lib | 83 | not-reviewed |  |  |  |  |  |
+| `src/lib/imageCrop.ts` | lib | 38 | not-reviewed |  |  |  |  |  |
+| `src/lib/jsonLd.ts` | lib | 17 | not-reviewed |  |  |  |  |  |
+| `src/lib/markdown.ts` | lib | 193 | not-reviewed |  |  |  |  |  |
+| `src/lib/money.ts` | lib | 8 | not-reviewed |  |  |  |  |  |
+| `src/lib/noindex.ts` | lib | 14 | not-reviewed |  |  |  |  |  |
+| `src/lib/platformSettings.ts` | lib | 33 | not-reviewed |  |  |  |  |  |
+| `src/lib/prefetch.ts` | lib | 27 | not-reviewed |  |  |  |  |  |
+| `src/lib/qrDecode.ts` | lib | 69 | not-reviewed |  |  |  |  |  |
+| `src/lib/qrImageDecode.ts` | lib | 89 | not-reviewed |  |  |  |  |  |
+| `src/lib/relativeTime.ts` | lib | 28 | not-reviewed |  |  |  |  |  |
+| `src/lib/roles.ts` | lib | 74 | not-reviewed |  |  |  |  |  |
+| `src/lib/sessionTimer.ts` | lib | 113 | not-reviewed |  |  |  |  |  |
+| `src/lib/status.ts` | lib | 122 | not-reviewed |  |  |  |  |  |
+| `src/lib/storage.ts` | lib | 30 | not-reviewed |  |  |  |  |  |
+| `src/lib/submissionDisplay.ts` | lib | 50 | not-reviewed |  |  |  |  |  |
+| `src/lib/submissionFiles.ts` | lib | 95 | not-reviewed |  |  |  |  |  |
+| `src/lib/types.ts` | lib | 84 | not-reviewed |  |  |  |  |  |
+| `src/lib/useLatestRequest.ts` | lib | 22 | not-reviewed |  |  |  |  |  |
+| `src/lib/useLivePoll.ts` | lib | 131 | earlier-full | line by line 2026-12-19 (F-2 fixed there) | F-2 double polling (fixed bb73eff) | F-2 | useLivePoll.test.ts | plan steps 2-4 |
+| `src/lib/validation.ts` | lib | 870 | not-reviewed |  |  |  |  |  |
+| `src/pages/AcceptInvitationPage.tsx` | pages | 249 | not-reviewed |  |  |  |  |  |
+| `src/pages/AdminViewAsPage.tsx` | pages | 69 | not-reviewed |  |  |  |  |  |
+| `src/pages/ChangePasswordPage.tsx` | pages | 173 | not-reviewed |  |  |  |  |  |
+| `src/pages/ConferencePage.tsx` | pages | 868 | not-reviewed |  |  |  |  |  |
+| `src/pages/ConvenorPage.tsx` | pages | 274 | not-reviewed |  |  |  |  |  |
+| `src/pages/ForgotPasswordPage.tsx` | pages | 89 | not-reviewed |  |  |  |  |  |
+| `src/pages/HomePage.tsx` | pages | 472 | not-reviewed |  |  |  |  |  |
+| `src/pages/LiveDisplayPage.tsx` | pages | 111 | not-reviewed |  |  |  |  |  |
+| `src/pages/LoginPage.tsx` | pages | 32 | not-reviewed |  |  |  |  |  |
+| `src/pages/NotFoundPage.tsx` | pages | 29 | not-reviewed |  |  |  |  |  |
+| `src/pages/PortalPage.tsx` | pages | 248 | not-reviewed |  |  |  |  |  |
+| `src/pages/PrivacyPage.tsx` | pages | 120 | not-reviewed |  |  |  |  |  |
+| `src/pages/ProfilePage.tsx` | pages | 276 | not-reviewed |  |  |  |  |  |
+| `src/pages/QaModeratePage.tsx` | pages | 287 | earlier-partial | 2026-12-19 moderation/poll forms (depth not recorded) |  |  | e2e conferenceFeatures | line-by-line read |
+| `src/pages/ResetPasswordPage.tsx` | pages | 144 | not-reviewed |  |  |  |  |  |
+| `src/pages/SessionTimerPage.tsx` | pages | 420 | not-reviewed |  |  |  |  |  |
+| `src/pages/SetPasswordPage.tsx` | pages | 130 | not-reviewed |  |  |  |  |  |
+| `src/pages/SignupPage.tsx` | pages | 32 | not-reviewed |  |  |  |  |  |
+| `src/pages/SuperAdminLoginPage.tsx` | pages | 345 | not-reviewed |  |  |  |  |  |
+| `src/pages/SuperAdminPage.tsx` | pages | 247 | not-reviewed |  |  |  |  |  |
+| `src/pages/TeamPage.tsx` | pages | 247 | not-reviewed |  |  |  |  |  |
+| `src/pages/TermsPage.tsx` | pages | 106 | not-reviewed |  |  |  |  |  |
+| `src/pages/TicketPage.tsx` | pages | 348 | not-reviewed |  |  |  |  |  |
+| `src/pages/VerifyCertificatePage.tsx` | pages | 200 | not-reviewed |  |  |  |  |  |
+| `src/pages/VerifyEmailPage.tsx` | pages | 115 | not-reviewed |  |  |  |  |  |
+| `src/pages/author/SubmissionDetail.tsx` | pages/author | 958 | not-reviewed |  |  |  |  |  |
+| `src/pages/author/SubmissionsList.tsx` | pages/author | 98 | not-reviewed |  |  |  |  |  |
+| `src/pages/conference/ArchiveSection.tsx` | pages/conference | 194 | not-reviewed |  |  |  |  |  |
+| `src/pages/conference/ConferenceNav.tsx` | pages/conference | 574 | not-reviewed |  |  |  |  |  |
+| `src/pages/conference/PublicationSection.tsx` | pages/conference | 77 | not-reviewed |  |  |  |  |  |
+| `src/pages/conference/ReceiptUpload.tsx` | pages/conference | 159 | not-reviewed |  |  |  |  |  |
+| `src/pages/conference/RegistrationPanel.tsx` | pages/conference | 410 | not-reviewed |  |  |  |  |  |
+| `src/pages/conference/types.ts` | pages/conference | 113 | not-reviewed |  |  |  |  |  |
+| `src/pages/conferenceAuth/ConferenceForgotPasswordPage.tsx` | pages/conferenceAuth | 9 | not-reviewed |  |  |  |  |  |
+| `src/pages/conferenceAuth/ConferenceLoginPage.tsx` | pages/conferenceAuth | 102 | not-reviewed |  |  |  |  |  |
+| `src/pages/conferenceAuth/ConferenceSignupPage.tsx` | pages/conferenceAuth | 235 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/AbstractBookTab.tsx` | pages/convenor | 217 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/ActivityLogTab.tsx` | pages/convenor | 168 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/AnalyticsTab.tsx` | pages/convenor | 203 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/AnnouncementsTab.tsx` | pages/convenor | 281 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/AttendanceTab.tsx` | pages/convenor | 231 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/AudienceFeedbackPanel.tsx` | pages/convenor | 290 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/AudienceReportCard.tsx` | pages/convenor | 77 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/AudienceTab.tsx` | pages/convenor | 298 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/AutoAssignTab.tsx` | pages/convenor | 233 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/BulkEmailTab.tsx` | pages/convenor | 501 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/CertificatesTab.tsx` | pages/convenor | 19 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/CommitteesTab.tsx` | pages/convenor | 353 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/ConferenceDetailsTab.tsx` | pages/convenor | 410 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/ConferenceReportTab.tsx` | pages/convenor | 199 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/ConvenorSidebar.tsx` | pages/convenor | 88 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/DashboardTab.tsx` | pages/convenor | 686 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/DirtyGuard.tsx` | pages/convenor | 151 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/EmailTemplatesTab.tsx` | pages/convenor | 167 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/FeedbackSurveyTab.tsx` | pages/convenor | 504 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/FeedbackTab.tsx` | pages/convenor | 36 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/KeyDatesTab.tsx` | pages/convenor | 237 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/LocationTab.tsx` | pages/convenor | 183 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/LogoTab.tsx` | pages/convenor | 276 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/MembersTab.tsx` | pages/convenor | 565 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/PaperPublication.tsx` | pages/convenor | 143 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/PostConferenceEmailTab.tsx` | pages/convenor | 248 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/ProgrammeTab.tsx` | pages/convenor | 18 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/PublicationInfoTab.tsx` | pages/convenor | 133 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/ReportsTab.tsx` | pages/convenor | 48 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/ReviewSettingsTab.tsx` | pages/convenor | 336 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/ReviewersTab.tsx` | pages/convenor | 149 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/RoleRequestsTab.tsx` | pages/convenor | 190 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/SessionTimerSettings.tsx` | pages/convenor | 153 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/SpeakersTab.tsx` | pages/convenor | 325 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/SubmissionDetailPanel.tsx` | pages/convenor | 419 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/SubmissionsTab.tsx` | pages/convenor | 171 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/SupportersTab.tsx` | pages/convenor | 365 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/TracksTab.tsx` | pages/convenor | 234 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/certificates/IssueSection.tsx` | pages/convenor | 154 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/certificates/IssuedListSection.tsx` | pages/convenor | 286 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/certificates/ManualIssueSection.tsx` | pages/convenor | 132 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/certificates/TemplatesSection.tsx` | pages/convenor | 312 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/certificates/editorParts.tsx` | pages/convenor | 90 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/certificates/shared.ts` | pages/convenor | 131 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/dashboard/DashboardCharts.tsx` | pages/convenor | 40 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/dashboard/PostConferenceReminder.tsx` | pages/convenor | 46 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/dashboard/types.ts` | pages/convenor | 72 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/keyDatesPayload.ts` | pages/convenor | 47 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/programme/RoomsSection.tsx` | pages/convenor | 211 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/programme/SessionManagePanel.tsx` | pages/convenor | 325 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/programme/SessionsSection.tsx` | pages/convenor | 546 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/programme/TimeSlotsSection.tsx` | pages/convenor | 239 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/programme/WarningsPanel.tsx` | pages/convenor | 47 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/programme/shared.ts` | pages/convenor | 116 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/sections/CommunicationSection.tsx` | pages/convenor | 66 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/sections/EventSection.tsx` | pages/convenor | 32 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/sections/PapersSection.tsx` | pages/convenor | 31 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/sections/PeopleSection.tsx` | pages/convenor | 36 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/sections/ScheduleBasicsSection.tsx` | pages/convenor | 17 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/sections/SetupSection.tsx` | pages/convenor | 31 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/sections/TabbedSection.tsx` | pages/convenor | 61 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/sidebarConfig.ts` | pages/convenor | 111 | not-reviewed |  |  |  |  |  |
+| `src/pages/portal/DashboardTab.tsx` | pages/portal | 291 | not-reviewed |  |  |  |  |  |
+| `src/pages/portal/GiveFeedbackTab.tsx` | pages/portal | 244 | not-reviewed |  |  |  |  |  |
+| `src/pages/portal/MyAgendaTab.tsx` | pages/portal | 377 | not-reviewed |  |  |  |  |  |
+| `src/pages/portal/MyCertificatesTab.tsx` | pages/portal | 135 | not-reviewed |  |  |  |  |  |
+| `src/pages/portal/MyTicketTab.tsx` | pages/portal | 24 | not-reviewed |  |  |  |  |  |
+| `src/pages/portal/NotificationsTab.tsx` | pages/portal | 99 | not-reviewed |  |  |  |  |  |
+| `src/pages/portal/PortalSidebar.tsx` | pages/portal | 108 | not-reviewed |  |  |  |  |  |
+| `src/pages/portal/audience/AudienceFeedbackTab.tsx` | pages/portal | 253 | not-reviewed |  |  |  |  |  |
+| `src/pages/portal/audience/MaterialsTab.tsx` | pages/portal | 114 | not-reviewed |  |  |  |  |  |
+| `src/pages/portal/audience/PollCard.tsx` | pages/portal | 172 | earlier-partial | 2026-12-19 moderation/poll forms (depth not recorded) |  |  | e2e conferenceFeatures | line-by-line read |
+| `src/pages/portal/audience/ProgrammeTab.tsx` | pages/portal | 291 | not-reviewed |  |  |  |  |  |
+| `src/pages/portal/audience/QaTab.tsx` | pages/portal | 299 | earlier-partial | 2026-12-19 moderation/poll forms (depth not recorded) |  |  | e2e conferenceFeatures | line-by-line read |
+| `src/pages/portal/audience/SpeakersTab.tsx` | pages/portal | 130 | not-reviewed |  |  |  |  |  |
+| `src/pages/portal/sections/AuthorSection.tsx` | pages/portal | 104 | not-reviewed |  |  |  |  |  |
+| `src/pages/portal/sections/ReviewerSection.tsx` | pages/portal | 63 | not-reviewed |  |  |  |  |  |
+| `src/pages/portal/sections/SessionChairSection.tsx` | pages/portal | 229 | not-reviewed |  |  |  |  |  |
+| `src/pages/portal/sections/StaffSection.tsx` | pages/portal | 102 | not-reviewed |  |  |  |  |  |
+| `src/pages/portal/sidebarConfig.ts` | pages/portal | 106 | not-reviewed |  |  |  |  |  |
+| `src/pages/reviewer/AssignmentsList.tsx` | pages/reviewer | 163 | not-reviewed |  |  |  |  |  |
+| `src/pages/reviewer/BidOnPapersTab.tsx` | pages/reviewer | 184 | not-reviewed |  |  |  |  |  |
+| `src/pages/reviewer/ReviewForm.tsx` | pages/reviewer | 270 | not-reviewed |  |  |  |  |  |
+| `src/pages/superAdmin/AdminsTab.tsx` | pages/superAdmin | 186 | not-reviewed |  |  |  |  |  |
+| `src/pages/superAdmin/ConferencesTab.tsx` | pages/superAdmin | 674 | not-reviewed |  |  |  |  |  |
+| `src/pages/superAdmin/ConvenorTabs.tsx` | pages/superAdmin | 357 | not-reviewed |  |  |  |  |  |
+| `src/pages/superAdmin/DashboardTab.tsx` | pages/superAdmin | 177 | not-reviewed |  |  |  |  |  |
+| `src/pages/superAdmin/PlatformSettingsTab.tsx` | pages/superAdmin | 201 | not-reviewed |  |  |  |  |  |
+| `src/pages/superAdmin/UsersTab.tsx` | pages/superAdmin | 288 | not-reviewed |  |  |  |  |  |
+| `src/pages/superAdmin/shared.ts` | pages/superAdmin | 120 | not-reviewed |  |  |  |  |  |
+
+### database (19 files)
+
+| File | Module | Lines | Status | Method | Issues discovered | Fixes applied | Related tests | Pending verification |
+|---|---|---:|---|---|---|---|---|---|
+| `database-schema/app-privileges.txt` | schema and changes | 8 | not-reviewed |  |  |  |  |  |
+| `database-schema/changes/2026-12-07_query_indexes.rollback.sql` | schema and changes | 6 | not-reviewed |  |  |  |  |  |
+| `database-schema/changes/2026-12-07_query_indexes.sql` | schema and changes | 25 | not-reviewed |  |  |  |  |  |
+| `database-schema/changes/2026-12-08_log_indexes.rollback.sql` | schema and changes | 4 | not-reviewed |  |  |  |  |  |
+| `database-schema/changes/2026-12-08_log_indexes.sql` | schema and changes | 26 | not-reviewed |  |  |  |  |  |
+| `database-schema/changes/2026-12-15_archive.sql` | schema and changes | 53 | not-reviewed |  |  |  |  |  |
+| `database-schema/changes/2026-12-15_attendance.rollback.sql` | schema and changes | 46 | not-reviewed |  |  |  |  |  |
+| `database-schema/changes/2026-12-15_attendance.sql` | schema and changes | 93 | not-reviewed |  |  |  |  |  |
+| `database-schema/changes/2026-12-15_certificates.rollback.sql` | schema and changes | 47 | not-reviewed |  |  |  |  |  |
+| `database-schema/changes/2026-12-15_certificates.sql` | schema and changes | 61 | not-reviewed |  |  |  |  |  |
+| `database-schema/changes/2026-12-15_feature_indexes.rollback.sql` | schema and changes | 22 | not-reviewed |  |  |  |  |  |
+| `database-schema/changes/2026-12-15_feature_indexes.sql` | schema and changes | 32 | not-reviewed |  |  |  |  |  |
+| `database-schema/changes/2026-12-15_live_qa_polls.rollback.sql` | schema and changes | 53 | not-reviewed |  |  |  |  |  |
+| `database-schema/changes/2026-12-15_live_qa_polls.sql` | schema and changes | 150 | not-reviewed |  |  |  |  |  |
+| `database-schema/changes/2026-12-16_schema_changes.rollback.sql` | schema and changes | 4 | not-reviewed |  |  |  |  |  |
+| `database-schema/changes/2026-12-16_schema_changes.sql` | schema and changes | 19 | not-reviewed |  |  |  |  |  |
+| `database-schema/changes/MANIFEST` | schema and changes | 10 | not-reviewed |  |  |  |  |  |
+| `database-schema/changes/STATES` | schema and changes | 198 | not-reviewed |  |  |  |  |  |
+| `database-schema/current_schema.sql` | schema and changes | 2925 | not-reviewed |  |  |  |  |  |
+
+### configuration (8 files)
+
+| File | Module | Lines | Status | Method | Issues discovered | Fixes applied | Related tests | Pending verification |
+|---|---|---:|---|---|---|---|---|---|
+| `.env.example` | frontend build / repo | 6 | not-reviewed |  |  |  |  |  |
+| `.gitattributes` | frontend build / repo | 9 | not-reviewed |  |  |  |  |  |
+| `eslint.config.js` | frontend build / repo | 18 | not-reviewed |  |  |  |  |  |
+| `package.json` | frontend build / repo | 45 | not-reviewed |  |  |  |  |  |
+| `tsconfig.app.json` | frontend build / repo | 23 | not-reviewed |  |  |  |  |  |
+| `tsconfig.json` | frontend build / repo | 7 | not-reviewed |  |  |  |  |  |
+| `tsconfig.node.json` | frontend build / repo | 19 | not-reviewed |  |  |  |  |  |
+| `vite.config.ts` | frontend build / repo | 39 | not-reviewed |  |  |  |  |  |
+
+### infrastructure (27 files)
+
+| File | Module | Lines | Status | Method | Issues discovered | Fixes applied | Related tests | Pending verification |
+|---|---|---:|---|---|---|---|---|---|
+| `backend-php/docker/entrypoint.sh` | PHP image (nginx, FPM, supervisor) | 20 | not-reviewed |  |  |  |  |  |
+| `backend-php/docker/fpm-pool.conf` | PHP image (nginx, FPM, supervisor) | 13 | not-reviewed |  |  |  |  |  |
+| `backend-php/docker/gateway.conf.template` | PHP image (nginx, FPM, supervisor) | 46 | not-reviewed |  |  |  |  |  |
+| `backend-php/docker/nginx.conf` | PHP image (nginx, FPM, supervisor) | 9 | not-reviewed |  |  |  |  |  |
+| `backend-php/docker/php.ini` | PHP image (nginx, FPM, supervisor) | 18 | not-reviewed |  |  |  |  |  |
+| `backend-php/docker/site.conf` | PHP image (nginx, FPM, supervisor) | 58 | not-reviewed |  |  |  |  |  |
+| `backend-php/docker/supervisord.conf` | PHP image (nginx, FPM, supervisor) | 67 | not-reviewed |  |  |  |  |  |
+| `deploy/backup.sh` | backup.sh | 86 | not-reviewed |  |  |  |  |  |
+| `.dockerignore` | build / CI | 25 | not-reviewed |  |  |  |  |  |
+| `.github/workflows/ci.yml` | build / CI | 100 | not-reviewed |  |  |  |  |  |
+| `.github/workflows/tick.yml` | build / CI | 41 | not-reviewed |  |  |  |  |  |
+| `Dockerfile` | build / CI | 83 | not-reviewed |  |  |  |  |  |
+| `deploy/github-tick-workflow.yml` | github-tick-workflow.yml | 41 | not-reviewed |  |  |  |  |  |
+| `deploy/production/cms.sh` | production | 291 | not-reviewed |  |  |  |  |  |
+| `deploy/production/compose.production.yaml` | production | 78 | not-reviewed |  |  |  |  |  |
+| `deploy/production/production.env.example` | production | 56 | not-reviewed |  |  |  |  |  |
+| `deploy/scalable/compare-data.sh` | scalable | 27 | not-reviewed |  |  |  |  |  |
+| `deploy/scalable/compose.yaml` | scalable | 284 | not-reviewed |  |  |  |  |  |
+| `deploy/scalable/live.yaml` | scalable | 25 | not-reviewed |  |  |  |  |  |
+| `deploy/scalable/monitoring/alert-rules-database.proposed.yml` | scalable | 60 | not-reviewed |  |  |  |  |  |
+| `deploy/scalable/monitoring/alert-rules.yml` | scalable | 86 | not-reviewed |  |  |  |  |  |
+| `deploy/scalable/monitoring/dashboard.json` | scalable | 1043 | not-reviewed |  |  |  |  |  |
+| `deploy/scalable/monitoring/dashboards.yml` | scalable | 2 | not-reviewed |  |  |  |  |  |
+| `deploy/scalable/monitoring/datasources.yml` | scalable | 4 | not-reviewed |  |  |  |  |  |
+| `deploy/scalable/monitoring/docker-stats.php` | scalable | 35 | not-reviewed |  |  |  |  |  |
+| `deploy/scalable/monitoring/log-exporter.yml` | scalable | 8 | not-reviewed |  |  |  |  |  |
+| `deploy/scalable/monitoring/prometheus.yml` | scalable | 20 | not-reviewed |  |  |  |  |  |
+
+### automation (26 files)
+
+| File | Module | Lines | Status | Method | Issues discovered | Fixes applied | Related tests | Pending verification |
+|---|---|---:|---|---|---|---|---|---|
+| `backup-live.bat` | operations scripts | 4 | not-reviewed |  |  |  |  |  |
+| `email-live.bat` | operations scripts | 4 | not-reviewed |  |  |  |  |  |
+| `logs-live.bat` | operations scripts | 4 | not-reviewed |  |  |  |  |  |
+| `restart-live.bat` | operations scripts | 4 | not-reviewed |  |  |  |  |  |
+| `restart-scalable.bat` | operations scripts | 4 | not-reviewed |  |  |  |  |  |
+| `scripts/backup-scalable.ps1` | operations scripts | 2 | not-reviewed |  |  |  |  |  |
+| `scripts/cms-common.ps1` | operations scripts | 635 | not-reviewed |  |  |  |  |  |
+| `scripts/cms-monitor.ps1` | operations scripts | 197 | not-reviewed |  |  |  |  |  |
+| `scripts/db-changes.sh` | operations scripts | 189 | not-reviewed |  |  |  |  |  |
+| `scripts/db-hardening.ps1` | operations scripts | 321 | not-reviewed |  |  |  |  |  |
+| `scripts/install-desktop-shortcuts.ps1` | operations scripts | 36 | not-reviewed |  |  |  |  |  |
+| `scripts/install-live-autostart.ps1` | operations scripts | 26 | not-reviewed |  |  |  |  |  |
+| `scripts/install-live-backup-task.ps1` | operations scripts | 36 | not-reviewed |  |  |  |  |  |
+| `scripts/launch-hidden.vbs` | operations scripts | 21 | not-reviewed |  |  |  |  |  |
+| `scripts/live-autostart.ps1` | operations scripts | 33 | not-reviewed |  |  |  |  |  |
+| `scripts/live-backup-task.ps1` | operations scripts | 46 | not-reviewed |  |  |  |  |  |
+| `scripts/open-grafana.ps1` | operations scripts | 27 | not-reviewed |  |  |  |  |  |
+| `scripts/restore-scalable.ps1` | operations scripts | 2 | not-reviewed |  |  |  |  |  |
+| `scripts/scalable.ps1` | operations scripts | 600 | not-reviewed |  |  |  |  |  |
+| `scripts/scale-app.ps1` | operations scripts | 3 | not-reviewed |  |  |  |  |  |
+| `start-live.bat` | operations scripts | 4 | not-reviewed |  |  |  |  |  |
+| `start-scalable.bat` | operations scripts | 4 | not-reviewed |  |  |  |  |  |
+| `status-live.bat` | operations scripts | 4 | not-reviewed |  |  |  |  |  |
+| `status-scalable.bat` | operations scripts | 4 | not-reviewed |  |  |  |  |  |
+| `stop-live.bat` | operations scripts | 4 | not-reviewed |  |  |  |  |  |
+| `stop-scalable.bat` | operations scripts | 4 | not-reviewed |  |  |  |  |  |
+
+### test (323 files)
+
+| File | Module | Lines | Status | Method | Issues discovered | Fixes applied | Related tests | Pending verification |
+|---|---|---:|---|---|---|---|---|---|
+| `backend-php/phpunit.xml` | backend tests | 57 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/Feature/BrevoDeliveryTest.php` | backend tests | 164 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/Feature/CompatibilityKernelTest.php` | backend tests | 80 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/Feature/EmailSafetyTest.php` | backend tests | 205 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/Feature/EmailWebhookAuthTest.php` | backend tests | 58 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/Feature/InternalTickTest.php` | backend tests | 56 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/Feature/OriginAndProxySecurityTest.php` | backend tests | 191 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/Feature/PhaseThreeAuthorizationTest.php` | backend tests | 36 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/Feature/SmtpDeliveryTest.php` | backend tests | 160 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/TestCase.php` | backend tests | 10 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/Unit/DatabaseFoundationTest.php` | backend tests | 60 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/Unit/EmailRendererTest.php` | backend tests | 33 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/Unit/EmailVerificationPolicyTest.php` | backend tests | 81 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/Unit/FailedLoginCounterTest.php` | backend tests | 99 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/Unit/HttpFoundationTest.php` | backend tests | 71 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/Unit/LiveCacheTest.php` | backend tests | 103 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/Unit/LoginTimingTest.php` | backend tests | 21 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/Unit/PaginationBoundsTest.php` | backend tests | 77 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/Unit/PasswordLengthPolicyTest.php` | backend tests | 50 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/Unit/PdfFontsTest.php` | backend tests | 21 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/Unit/SuperAdminPasswordPolicyTest.php` | backend tests | 40 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/browser/analytics-json.spec.ts` | backend tests | 25 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/browser/audience-feedback-read.spec.ts` | backend tests | 115 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/browser/audience-feedback.config.ts` | backend tests | 9 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/browser/audience-questions.spec.ts` | backend tests | 30 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/browser/audience-registration.spec.ts` | backend tests | 32 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/browser/audience-ticket.spec.ts` | backend tests | 17 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/browser/conference-settings.spec.ts` | backend tests | 20 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/browser/conferences.spec.ts` | backend tests | 29 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/browser/continuation.config.ts` | backend tests | 11 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/browser/feedback-survey.spec.ts` | backend tests | 82 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/browser/me.spec.ts` | backend tests | 76 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/browser/members.spec.ts` | backend tests | 62 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/browser/playwright.config.ts` | backend tests | 8 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/browser/registration-attendance.config.ts` | backend tests | 9 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/browser/registration-attendance.spec.ts` | backend tests | 34 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/browser/registration-directory.spec.ts` | backend tests | 50 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/browser/role-rejection.spec.ts` | backend tests | 38 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/browser/session-attendance.spec.ts` | backend tests | 61 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/browser/speakers.spec.ts` | backend tests | 25 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/browser/submissions.spec.ts` | backend tests | 74 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/browser/supporters.spec.ts` | backend tests | 27 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/browser/tracks.spec.ts` | backend tests | 19 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/cache/redis-integration.php` | backend tests | 53 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/concurrent-invitation.mjs` | backend tests | 41 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/dbcompare.mjs` | backend tests | 434 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/run.mjs` | backend tests | 367 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/00-foundation.mjs` | backend tests | 48 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/10-auth.mjs` | backend tests | 93 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/100-announcements.mjs` | backend tests | 37 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/102-activity-log.mjs` | backend tests | 26 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/103-session-timer-authorization.mjs` | backend tests | 28 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/104-feedback-survey.mjs` | backend tests | 45 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/105-registration-badge-flow.mjs` | backend tests | 21 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/106-platform-analytics.mjs` | backend tests | 40 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/107-audience-feedback-read.mjs` | backend tests | 26 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/108-audience-speakers.mjs` | backend tests | 18 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/109-audience-programme.mjs` | backend tests | 16 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/110-audience-abstracts.mjs` | backend tests | 20 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/111-audience-certificate-progress.mjs` | backend tests | 16 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/112-audience-certificate-progress-eligible.mjs` | backend tests | 11 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/113-audience-ticket-email.mjs` | backend tests | 16 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/114-audience-ticket-read-authorization.mjs` | backend tests | 12 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/115-audience-questions-read.mjs` | backend tests | 27 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/116-audience-questions-mutations.mjs` | backend tests | 37 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/117-archive-report-delete.mjs` | backend tests | 21 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/118-registration-fees.mjs` | backend tests | 32 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/119-registration-category-checkin.mjs` | backend tests | 27 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/120-registration-payments.mjs` | backend tests | 32 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/121-registration-attendance.mjs` | backend tests | 38 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/122-registration-lifecycle.mjs` | backend tests | 27 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/123-registration-payment-settings.mjs` | backend tests | 23 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/124-registration-receipts.mjs` | backend tests | 16 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/125-registration-bulk-confirm.mjs` | backend tests | 13 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/126-registration-receipt-rejection.mjs` | backend tests | 21 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/127-post-conference-send.mjs` | backend tests | 12 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/128-post-conference-send-success.mjs` | backend tests | 12 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/129-certificate-templates.mjs` | backend tests | 18 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/130-certificate-eligibility-preview.mjs` | backend tests | 11 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/131-certificate-template-assets.mjs` | backend tests | 26 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/132-certificate-lists-revocation.mjs` | backend tests | 23 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/133-certificate-release.mjs` | backend tests | 14 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/134-admin-read-slice.mjs` | backend tests | 19 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/135-admin-user-reads.mjs` | backend tests | 12 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/136-admin-user-lifecycle.mjs` | backend tests | 20 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/137-admin-session-revocation.mjs` | backend tests | 12 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/138-certificate-issuance.mjs` | backend tests | 17 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/139-certificate-pdf-previews.mjs` | backend tests | 12 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/140-certificate-public-pdf.mjs` | backend tests | 4 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/141-certificate-awards.mjs` | backend tests | 16 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/142-certificate-release-notifications.mjs` | backend tests | 14 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/143-certificate-recipient-downloads.mjs` | backend tests | 12 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/144-registration-directory.mjs` | backend tests | 30 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/145-admin-audit-archive.mjs` | backend tests | 29 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/146-audience-administration.mjs` | backend tests | 40 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/147-abstract-book-analytics-pdf.mjs` | backend tests | 40 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/148-admin-conference-workflow.mjs` | backend tests | 29 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/149-session-attendance.mjs` | backend tests | 41 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/150-admin-account-protections.mjs` | backend tests | 32 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/151-audience-materials-moderation.mjs` | backend tests | 47 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/152-audience-consented-files.mjs` | backend tests | 29 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/153-email-log-retry.mjs` | backend tests | 36 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/20-invitations.mjs` | backend tests | 22 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/30-me-profile.mjs` | backend tests | 17 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/31-me-photo.mjs` | backend tests | 19 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/32-platform-settings.mjs` | backend tests | 19 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/33-me-notifications.mjs` | backend tests | 17 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/34-notification-dependencies.mjs` | backend tests | 45 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/35-me-read-scope.mjs` | backend tests | 11 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/40-conference-public-extras.mjs` | backend tests | 12 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/41-conference-manage.mjs` | backend tests | 48 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/50-role-request-reject.mjs` | backend tests | 25 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/51-tracks.mjs` | backend tests | 28 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/52-deadlines.mjs` | backend tests | 29 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/53-conference-settings.mjs` | backend tests | 49 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/54-members.mjs` | backend tests | 36 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/55-member-invitations.mjs` | backend tests | 33 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/60-committees.mjs` | backend tests | 42 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/61-speakers.mjs` | backend tests | 36 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/62-supporters.mjs` | backend tests | 38 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/70-submission-metadata.mjs` | backend tests | 54 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/71-submission-files.mjs` | backend tests | 58 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/80-review-assignments.mjs` | backend tests | 48 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/81-review-portal.mjs` | backend tests | 65 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/90-schedule-resources.mjs` | backend tests | 94 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/91-dashboard-dependencies.mjs` | backend tests | 19 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/92-programme-pdf.mjs` | backend tests | 4 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/93-email-templates.mjs` | backend tests | 21 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/94-badges.mjs` | backend tests | 26 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/95-reports.mjs` | backend tests | 18 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/96-suggestions.mjs` | backend tests | 27 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/97-email-webhooks.mjs` | backend tests | 14 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/98-publication.mjs` | backend tests | 35 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/99-archive.mjs` | backend tests | 38 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/scenarios/99-bulk-email.mjs` | backend tests | 51 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/start-php.sh` | backend tests | 6 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/zod/compare.mjs` | backend tests | 13 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/zod/generate.mjs` | backend tests | 27 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/zod/probe.ts` | backend tests | 5 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/zod/run-node.ts` | backend tests | 17 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/zod/run-php.php` | backend tests | 22 | not-reviewed |  |  |  |  |  |
+| `backend-php/tests/contract/zod/samples.auth.json` | backend tests | 118 | not-reviewed |  |  |  |  |  |
+| `e2e/abstractBook.spec.ts` | browser / unit test config and specs | 66 | not-reviewed |  |  |  |  |  |
+| `e2e/adminPortal.spec.ts` | browser / unit test config and specs | 117 | not-reviewed |  |  |  |  |  |
+| `e2e/agenda.spec.ts` | browser / unit test config and specs | 56 | not-reviewed |  |  |  |  |  |
+| `e2e/analytics.spec.ts` | browser / unit test config and specs | 60 | not-reviewed |  |  |  |  |  |
+| `e2e/audience.spec.ts` | browser / unit test config and specs | 185 | not-reviewed |  |  |  |  |  |
+| `e2e/badges.spec.ts` | browser / unit test config and specs | 71 | not-reviewed |  |  |  |  |  |
+| `e2e/bulkEmail.spec.ts` | browser / unit test config and specs | 46 | not-reviewed |  |  |  |  |  |
+| `e2e/checkinMethods.spec.ts` | browser / unit test config and specs | 139 | not-reviewed |  |  |  |  |  |
+| `e2e/conferenceFeatures.spec.ts` | browser / unit test config and specs | 80 | not-reviewed |  |  |  |  |  |
+| `e2e/convenorPortal.spec.ts` | browser / unit test config and specs | 173 | not-reviewed |  |  |  |  |  |
+| `e2e/feedback.spec.ts` | browser / unit test config and specs | 119 | not-reviewed |  |  |  |  |  |
+| `e2e/main.spec.ts` | browser / unit test config and specs | 310 | not-reviewed |  |  |  |  |  |
+| `e2e/nepalTime.ts` | browser / unit test config and specs | 25 | not-reviewed |  |  |  |  |  |
+| `e2e/notifications.spec.ts` | browser / unit test config and specs | 79 | not-reviewed |  |  |  |  |  |
+| `e2e/portal.spec.ts` | browser / unit test config and specs | 221 | not-reviewed |  |  |  |  |  |
+| `e2e/programme.spec.ts` | browser / unit test config and specs | 91 | not-reviewed |  |  |  |  |  |
+| `e2e/registration.spec.ts` | browser / unit test config and specs | 85 | not-reviewed |  |  |  |  |  |
+| `e2e/registrationHelpers.ts` | browser / unit test config and specs | 17 | not-reviewed |  |  |  |  |  |
+| `e2e/requireIsolatedSite.ts` | browser / unit test config and specs | 18 | not-reviewed |  |  |  |  |  |
+| `e2e/responsive.spec.ts` | browser / unit test config and specs | 211 | not-reviewed |  |  |  |  |  |
+| `e2e/reviewBidding.spec.ts` | browser / unit test config and specs | 145 | not-reviewed |  |  |  |  |  |
+| `e2e/sessionTimer.spec.ts` | browser / unit test config and specs | 105 | not-reviewed |  |  |  |  |  |
+| `e2e/submissions.spec.ts` | browser / unit test config and specs | 163 | not-reviewed |  |  |  |  |  |
+| `e2e/suggestions.spec.ts` | browser / unit test config and specs | 77 | not-reviewed |  |  |  |  |  |
+| `e2e/unsavedChanges.spec.ts` | browser / unit test config and specs | 149 | not-reviewed |  |  |  |  |  |
+| `e2e/usabilityAudit.spec.ts` | browser / unit test config and specs | 190 | not-reviewed |  |  |  |  |  |
+| `e2e/uxResilience.spec.ts` | browser / unit test config and specs | 100 | not-reviewed |  |  |  |  |  |
+| `playwright.config.ts` | browser / unit test config and specs | 64 | not-reviewed |  |  |  |  |  |
+| `playwright.crossbrowser.config.ts` | browser / unit test config and specs | 16 | not-reviewed |  |  |  |  |  |
+| `vitest.config.ts` | browser / unit test config and specs | 11 | not-reviewed |  |  |  |  |  |
+| `src/components/CommandPalette.test.ts` | frontend unit tests | 37 | not-reviewed |  |  |  |  |  |
+| `src/components/superAdminGuard.test.ts` | frontend unit tests | 34 | not-reviewed |  |  |  |  |  |
+| `src/components/ui/FormField.test.ts` | frontend unit tests | 41 | not-reviewed |  |  |  |  |  |
+| `src/lib/api.test.ts` | frontend unit tests | 157 | not-reviewed |  |  |  |  |  |
+| `src/lib/audienceFiles.test.ts` | frontend unit tests | 27 | not-reviewed |  |  |  |  |  |
+| `src/lib/audienceProgramme.test.ts` | frontend unit tests | 76 | not-reviewed |  |  |  |  |  |
+| `src/lib/certificateProgress.test.ts` | frontend unit tests | 29 | not-reviewed |  |  |  |  |  |
+| `src/lib/color.test.ts` | frontend unit tests | 49 | not-reviewed |  |  |  |  |  |
+| `src/lib/conferenceEnded.test.ts` | frontend unit tests | 19 | not-reviewed |  |  |  |  |  |
+| `src/lib/dataTable.test.ts` | frontend unit tests | 98 | not-reviewed |  |  |  |  |  |
+| `src/lib/datetime.test.ts` | frontend unit tests | 166 | not-reviewed |  |  |  |  |  |
+| `src/lib/dirtyTracker.test.ts` | frontend unit tests | 153 | not-reviewed |  |  |  |  |  |
+| `src/lib/download.test.ts` | frontend unit tests | 50 | not-reviewed |  |  |  |  |  |
+| `src/lib/jsonLd.test.ts` | frontend unit tests | 15 | not-reviewed |  |  |  |  |  |
+| `src/lib/markdown.test.ts` | frontend unit tests | 79 | not-reviewed |  |  |  |  |  |
+| `src/lib/money.test.ts` | frontend unit tests | 15 | not-reviewed |  |  |  |  |  |
+| `src/lib/qrDecode.test.ts` | frontend unit tests | 49 | not-reviewed |  |  |  |  |  |
+| `src/lib/relativeTime.test.ts` | frontend unit tests | 29 | not-reviewed |  |  |  |  |  |
+| `src/lib/sessionTimer.test.ts` | frontend unit tests | 123 | not-reviewed |  |  |  |  |  |
+| `src/lib/useLivePoll.test.ts` | frontend unit tests | 27 | not-reviewed |  |  |  |  |  |
+| `src/lib/validation.test.ts` | frontend unit tests | 28 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/keyDatesPayload.test.ts` | frontend unit tests | 48 | not-reviewed |  |  |  |  |  |
+| `src/pages/portal/sidebarConfig.test.ts` | frontend unit tests | 28 | not-reviewed |  |  |  |  |  |
+| `src/pages/verifyCertificate.test.ts` | frontend unit tests | 19 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/check-route-inventory.php` | migration/contract fixture and verification scripts | 41 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/dev/smtp-sink.php` | migration/contract fixture and verification scripts | 103 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/extract-scenario-steps.mjs` | migration/contract fixture and verification scripts | 30 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/import-reference-data.php` | migration/contract fixture and verification scripts | 394 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/inspect-bulk-email-contract.mjs` | migration/contract fixture and verification scripts | 11 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/inspect-bulk-email-quota.mjs` | migration/contract fixture and verification scripts | 18 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/inspect-phase3-test-state.php` | migration/contract fixture and verification scripts | 27 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/inspect-suggestion-digest.mjs` | migration/contract fixture and verification scripts | 17 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/local-db/backup.ps1` | migration/contract fixture and verification scripts | 106 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/local-db/configure-email.ps1` | migration/contract fixture and verification scripts | 113 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/local-db/create-super-admin.ps1` | migration/contract fixture and verification scripts | 45 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/local-db/provision.ps1` | migration/contract fixture and verification scripts | 141 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/local-db/restore-test.ps1` | migration/contract fixture and verification scripts | 79 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/local-db/switch-database.ps1` | migration/contract fixture and verification scripts | 114 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/local-db/verify-local.php` | migration/contract fixture and verification scripts | 183 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/mark-post-conference-contract-fixtures-ended.php` | migration/contract fixture and verification scripts | 35 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/publish-audience-questions-fixture.php` | migration/contract fixture and verification scripts | 32 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/reconcile-routes.mjs` | migration/contract fixture and verification scripts | 43 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/restore-e2e-conf-base-fixture.php` | migration/contract fixture and verification scripts | 73 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/seed-agenda-browser-contract.php` | migration/contract fixture and verification scripts | 49 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/seed-announcement-job-contract.php` | migration/contract fixture and verification scripts | 36 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/seed-archive-contract.mjs` | migration/contract fixture and verification scripts | 37 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/seed-audience-abstracts-contract.php` | migration/contract fixture and verification scripts | 63 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/seed-audience-certificate-progress.php` | migration/contract fixture and verification scripts | 63 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/seed-audience-questions-contract.php` | migration/contract fixture and verification scripts | 95 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/seed-audience-questions-read.php` | migration/contract fixture and verification scripts | 65 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/seed-auth-contract.php` | migration/contract fixture and verification scripts | 83 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/seed-auth-invitation-contract.php` | migration/contract fixture and verification scripts | 95 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/seed-bulk-email-contract.mjs` | migration/contract fixture and verification scripts | 40 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/seed-certificate-preview-contract.php` | migration/contract fixture and verification scripts | 46 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/seed-certificate-read-contract.php` | migration/contract fixture and verification scripts | 50 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/seed-email-log-retry-contract.php` | migration/contract fixture and verification scripts | 68 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/seed-email-webhook-fixtures.mjs` | migration/contract fixture and verification scripts | 21 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/seed-feedback-contract.php` | migration/contract fixture and verification scripts | 43 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/seed-me-notifications-contract.php` | migration/contract fixture and verification scripts | 78 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/seed-notification-dependencies-contract.php` | migration/contract fixture and verification scripts | 146 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/seed-programme-pdf-contract.php` | migration/contract fixture and verification scripts | 60 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/seed-public-invitations-contract.php` | migration/contract fixture and verification scripts | 97 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/seed-publication-fixtures.mjs` | migration/contract fixture and verification scripts | 33 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/seed-registration-badges-contract.php` | migration/contract fixture and verification scripts | 31 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/seed-report-formula-fixture.php` | migration/contract fixture and verification scripts | 39 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/start-node-contract.ts` | migration/contract fixture and verification scripts | 62 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/verify-admin-lifecycle-effects.mjs` | migration/contract fixture and verification scripts | 13 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/verify-admin-view-as.php` | migration/contract fixture and verification scripts | 27 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/verify-announcement-publisher.php` | migration/contract fixture and verification scripts | 41 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/verify-announcement-scheduler.php` | migration/contract fixture and verification scripts | 40 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/verify-archive-effects.mjs` | migration/contract fixture and verification scripts | 31 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/verify-audience-questions-effects.php` | migration/contract fixture and verification scripts | 63 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/verify-audience-ticket-email.mjs` | migration/contract fixture and verification scripts | 10 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/verify-audience-ticket-read.mjs` | migration/contract fixture and verification scripts | 13 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/verify-bulk-email-effects.mjs` | migration/contract fixture and verification scripts | 26 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/verify-bulk-quota-failure.mjs` | migration/contract fixture and verification scripts | 20 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/verify-certificate-issuance.mjs` | migration/contract fixture and verification scripts | 57 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/verify-certificate-list-revocation.php` | migration/contract fixture and verification scripts | 39 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/verify-certificate-release.php` | migration/contract fixture and verification scripts | 34 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/verify-certificate-template-assets.php` | migration/contract fixture and verification scripts | 40 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/verify-certificate-template-contract-effects.php` | migration/contract fixture and verification scripts | 46 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/verify-continuation-effects.php` | migration/contract fixture and verification scripts | 163 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/verify-db/prepare-schema.php` | migration/contract fixture and verification scripts | 94 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/verify-db/provision.ps1` | migration/contract fixture and verification scripts | 83 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/verify-db/run-integration.php` | migration/contract fixture and verification scripts | 434 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/verify-email-log-retry-admin-scope.mjs` | migration/contract fixture and verification scripts | 83 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/verify-email-retries.mjs` | migration/contract fixture and verification scripts | 172 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/verify-email-template-effects.mjs` | migration/contract fixture and verification scripts | 88 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/verify-email-webhook-effects.mjs` | migration/contract fixture and verification scripts | 21 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/verify-phase1-database.php` | migration/contract fixture and verification scripts | 173 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/verify-post-conference-contract-effects.php` | migration/contract fixture and verification scripts | 50 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/verify-programme-pdf-contract.php` | migration/contract fixture and verification scripts | 40 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/verify-publication-concurrency-effects.mjs` | migration/contract fixture and verification scripts | 23 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/verify-publication-concurrency.mjs` | migration/contract fixture and verification scripts | 26 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/verify-publication-effects.mjs` | migration/contract fixture and verification scripts | 29 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/verify-registration-attendance.php` | migration/contract fixture and verification scripts | 40 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/verify-registration-bulk-confirm.php` | migration/contract fixture and verification scripts | 32 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/verify-registration-category-checkin.php` | migration/contract fixture and verification scripts | 35 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/verify-registration-fee-effects.php` | migration/contract fixture and verification scripts | 33 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/verify-registration-lifecycle.php` | migration/contract fixture and verification scripts | 49 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/verify-registration-payment-settings.php` | migration/contract fixture and verification scripts | 35 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/verify-registration-payments.php` | migration/contract fixture and verification scripts | 40 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/verify-registration-receipts.php` | migration/contract fixture and verification scripts | 30 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/verify-registration-rejection.php` | migration/contract fixture and verification scripts | 34 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/verify-schedule-change-email-job.php` | migration/contract fixture and verification scripts | 134 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/verify-suggestions-effects.mjs` | migration/contract fixture and verification scripts | 34 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/verify-worker-fixture.php` | migration/contract fixture and verification scripts | 166 | not-reviewed |  |  |  |  |  |
+| `backend-php/scripts/webhook-contract-router.php` | migration/contract fixture and verification scripts | 20 | not-reviewed |  |  |  |  |  |
+| `load/scenario.js` | test lab / load / UI audit tooling | 154 | not-reviewed |  |  |  |  |  |
+| `scripts/test-lab/app-privileges-check.sh` | test lab / load / UI audit tooling | 20 | not-reviewed |  |  |  |  |  |
+| `scripts/test-lab/check-mail.mjs` | test lab / load / UI audit tooling | 31 | not-reviewed |  |  |  |  |  |
+| `scripts/test-lab/concurrency-race.php` | test lab / load / UI audit tooling | 30 | not-reviewed |  |  |  |  |  |
+| `scripts/test-lab/concurrency-race.sh` | test lab / load / UI audit tooling | 39 | not-reviewed |  |  |  |  |  |
+| `scripts/test-lab/contract.mjs` | test lab / load / UI audit tooling | 132 | not-reviewed |  |  |  |  |  |
+| `scripts/test-lab/db-changes-test.sh` | test lab / load / UI audit tooling | 55 | not-reviewed |  |  |  |  |  |
+| `scripts/test-lab/feature-api.mjs` | test lab / load / UI audit tooling | 695 | not-reviewed |  |  |  |  |  |
+| `scripts/test-lab/feature-backup.sh` | test lab / load / UI audit tooling | 40 | not-reviewed |  |  |  |  |  |
+| `scripts/test-lab/feature-drop-new.sql` | test lab / load / UI audit tooling | 6 | not-reviewed |  |  |  |  |  |
+| `scripts/test-lab/feature-env.sh` | test lab / load / UI audit tooling | 71 | not-reviewed |  |  |  |  |  |
+| `scripts/test-lab/feature-fixture.sql` | test lab / load / UI audit tooling | 77 | not-reviewed |  |  |  |  |  |
+| `scripts/test-lab/feature-load.mjs` | test lab / load / UI audit tooling | 149 | not-reviewed |  |  |  |  |  |
+| `scripts/test-lab/feature-migrations.sh` | test lab / load / UI audit tooling | 46 | not-reviewed |  |  |  |  |  |
+| `scripts/test-lab/feature-pitr.sh` | test lab / load / UI audit tooling | 80 | not-reviewed |  |  |  |  |  |
+| `scripts/test-lab/feature-rehearsal.sh` | test lab / load / UI audit tooling | 82 | not-reviewed |  |  |  |  |  |
+| `scripts/test-lab/feature-rollback-test.sh` | test lab / load / UI audit tooling | 46 | not-reviewed |  |  |  |  |  |
+| `scripts/test-lab/feature-scale-data.sql` | test lab / load / UI audit tooling | 92 | not-reviewed |  |  |  |  |  |
+| `scripts/test-lab/feature-scale.mjs` | test lab / load / UI audit tooling | 139 | not-reviewed |  |  |  |  |  |
+| `scripts/test-lab/index-rehearsal.sh` | test lab / load / UI audit tooling | 68 | not-reviewed |  |  |  |  |  |
+| `scripts/test-lab/lab.sh` | test lab / load / UI audit tooling | 234 | not-reviewed |  |  |  |  |  |
+| `scripts/test-lab/load-seed.sql` | test lab / load / UI audit tooling | 25 | not-reviewed |  |  |  |  |  |
+| `scripts/test-lab/load.mjs` | test lab / load / UI audit tooling | 40 | not-reviewed |  |  |  |  |  |
+| `scripts/test-lab/pdf-qr.mjs` | test lab / load / UI audit tooling | 78 | not-reviewed |  |  |  |  |  |
+| `scripts/test-lab/pitr-drill.sh` | test lab / load / UI audit tooling | 105 | not-reviewed |  |  |  |  |  |
+| `scripts/test-lab/pitr-test.sh` | test lab / load / UI audit tooling | 61 | not-reviewed |  |  |  |  |  |
+| `scripts/test-lab/scale-bench.sh` | test lab / load / UI audit tooling | 49 | not-reviewed |  |  |  |  |  |
+| `scripts/test-lab/scale-seed-c.sql` | test lab / load / UI audit tooling | 69 | not-reviewed |  |  |  |  |  |
+| `scripts/test-lab/scale-seed-d.sql` | test lab / load / UI audit tooling | 50 | not-reviewed |  |  |  |  |  |
+| `scripts/test-lab/schema-manifest.sh` | test lab / load / UI audit tooling | 45 | not-reviewed |  |  |  |  |  |
+| `scripts/ui-ux/a11y-audit.mjs` | test lab / load / UI audit tooling | 41 | not-reviewed |  |  |  |  |  |
+| `scripts/ui-ux/failure-sweep.mjs` | test lab / load / UI audit tooling | 51 | not-reviewed |  |  |  |  |  |
+| `scripts/ui-ux/probe.mjs` | test lab / load / UI audit tooling | 116 | not-reviewed |  |  |  |  |  |
+| `scripts/ui-ux/visual-compare.mjs` | test lab / load / UI audit tooling | 49 | not-reviewed |  |  |  |  |  |
+| `deploy/scalable/load.js` | verification scripts | 52 | not-reviewed |  |  |  |  |  |
+| `scripts/email-verify.mjs` | verification scripts | 412 | not-reviewed |  |  |  |  |  |
+| `scripts/lifecycle-check.mjs` | verification scripts | 216 | not-reviewed |  |  |  |  |  |
+| `scripts/run-load-tests.ps1` | verification scripts | 49 | not-reviewed |  |  |  |  |  |
+| `scripts/scalable-invite-check.mjs` | verification scripts | 85 | not-reviewed |  |  |  |  |  |
+| `scripts/scalable-test.mjs` | verification scripts | 117 | not-reviewed |  |  |  |  |  |
+| `scripts/security-probe.mjs` | verification scripts | 139 | not-reviewed |  |  |  |  |  |
+| `scripts/uat-setup.mjs` | verification scripts | 188 | not-reviewed |  |  |  |  |  |
+| `scripts/uat-tracker.py` | verification scripts | 252 | not-reviewed |  |  |  |  |  |

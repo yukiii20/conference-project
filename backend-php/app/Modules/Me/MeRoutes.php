@@ -62,14 +62,14 @@ final class MeRoutes
             $previous = AuthService::getUserProfile($q->user->id)['photo_path'] ?? null;
             AuthService::updateProfile($q->user->id, ['photo_path' => $path]);
             Db::tx($q->user->id, static fn ($c) => \App\Support\Audit::insert($c, ['actorUserId'=>$q->user->id,'action'=>'profile.photo_path','entityType'=>'users','entityId'=>$q->user->id,'oldValues'=>['photo_path'=>$previous],'newValues'=>['photo_path'=>$path]]));
-            if ($previous) { \App\Storage\Storage::driver()->delete('public', $previous); }
+            if (self::isOwnAvatar($q->user->id, $previous)) { \App\Storage\Storage::driver()->delete('public', $previous); }
             return Res::json(['path'=>$path]);
         });
         $r->delete('/photo', $auth, static function (Req $q) {
             $old = AuthService::getUserProfile($q->user->id)['photo_path'] ?? null;
             AuthService::updateProfile($q->user->id, ['photo_path' => null]);
             Db::tx($q->user->id, static fn ($c) => \App\Support\Audit::insert($c, ['actorUserId'=>$q->user->id,'action'=>'profile.photo_path','entityType'=>'users','entityId'=>$q->user->id,'oldValues'=>['photo_path'=>$old],'newValues'=>['photo_path'=>null]]));
-            if ($old) \App\Storage\Storage::driver()->delete('public', $old);
+            if (self::isOwnAvatar($q->user->id, $old)) \App\Storage\Storage::driver()->delete('public', $old);
             return Res::json(['message'=>'Removed.']);
         });
         $r->get('/notifications', $auth, static function (Req $q) {
@@ -105,5 +105,16 @@ final class MeRoutes
             return Res::json(['certificates'=>$rows]);
         });
         return $r;
+    }
+
+    /**
+     * Only a photo this route stored for this user may be deleted. photo_path can also be set through PATCH
+     * /api/auth/profile (Node contract), so without this check a user could point it at any public key (a conference
+     * logo, a speaker photo, someone else's avatar) and delete that file by replacing or removing "their" photo
+     * (code review coverage audit, CR-2).
+     */
+    private static function isOwnAvatar(string $userId, mixed $path): bool
+    {
+        return is_string($path) && str_starts_with($path, 'avatars/' . $userId . '/') && !str_contains($path, '..');
     }
 }

@@ -219,7 +219,7 @@ final class AuthRoutes
             return Res::json(['user' => AuthService::getUserProfile($req->user->id)]);
         });
 
-        $r->post('/change-password', Guards::auth(), Validate::body(AuthValidation::changePassword()), static function (Req $req) use ($ctx) {
+        $r->post('/change-password', Guards::auth(), RateLimit::changePassword(), Validate::body(AuthValidation::changePassword()), static function (Req $req) use ($ctx) {
             AuthService::changePassword($req->user->id, $req->body['current_password'], $req->body['new_password'], $req->user->sessionId, $ctx($req));
             return Res::json(['message' => 'Password updated.']);
         });

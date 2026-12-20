@@ -54,6 +54,16 @@ final class RateLimit
         return self::make('auth', 15 * 60 * 1000, 20, self::TOO_MANY);
     }
 
+    /**
+     * Changing the password checks the current one with bcrypt, and a wrong one does not count towards the lockout:
+     * without a limit a stolen session could guess the password (to keep the account after the session ends) or spend
+     * CPU at will. Per account, own bucket, so it never uses up the shared sign-in allowance (code review audit, CR-1).
+     */
+    public static function changePassword(): \Closure
+    {
+        return self::make('change-password', 15 * 60 * 1000, 10, self::TOO_MANY, self::perUser(...));
+    }
+
     public static function forgotPasswordIp(): \Closure
     {
         return self::make('forgot-ip', 15 * 60 * 1000, 5, self::TOO_MANY);
