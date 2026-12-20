@@ -14,7 +14,7 @@ final class AudienceReport
     public static function get(string $conference): array
     {
         $rows = Db::query(
-            "SELECT u.full_name, u.email, r.registration_number, rc.name AS category,
+            "SELECT u.id AS user_id, u.full_name, u.email, r.registration_number, rc.name AS category,
                 r.status AS registration_status,
                 EXISTS (SELECT 1 FROM conference_attendance ca WHERE ca.registration_id = r.id AND ca.voided_at IS NULL) AS checked_in,
                 (SELECT COUNT(*) FROM session_attendance sa WHERE sa.conference_id = cm.conference_id AND sa.user_id = u.id AND sa.voided_at IS NULL) AS sessions_attended,
@@ -39,12 +39,17 @@ final class AudienceReport
             'questions' => 0, 'conference_feedback' => 0, 'session_ratings' => 0, 'certificate_eligible' => 0,
         ];
         $members = [];
+        // Required-for-certificate sessions (2026-12-15) are part of eligibility; the report ignored them and could show
+        // "eligible" for someone the certificate rules refuse. Same grouped evidence as issuance (code review audit, CR-20).
+        $evidence = \App\Modules\Certificates\CertificateEligibility::participationEvidenceMap(Db::pool(), $conference);
         foreach ($rows as $row) {
             $confirmed = $row['registration_status'] === 'confirmed';
             $checkedIn = (bool) $row['checked_in'];
             $attended = (int) $row['sessions_attended'];
             $minimum = $row['certificate_min_sessions'];
-            $eligible = $confirmed && $checkedIn && ($minimum === null || $attended >= (int) $minimum);
+            $required = $evidence[(string) $row['user_id']]['required_sessions'] ?? [];
+            $eligible = $confirmed && $checkedIn && ($minimum === null || $attended >= (int) $minimum)
+                && !in_array(false, array_column($required, 'attended'), true);
             $member = [
                 'full_name' => $row['full_name'], 'email' => $row['email'],
                 'registration_number' => $row['registration_number'] ?? '', 'category' => $row['category'] ?? '',

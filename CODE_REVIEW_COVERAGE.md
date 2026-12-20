@@ -4,13 +4,13 @@
 
 | Scope | Files | Directly reviewed | % files | Lines | Lines reviewed | % lines | full | targeted | earlier-full | earlier-partial | not reviewed |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| backend | 243 | 233 | 95.9 % | 26293 | 24396 | 92.8 % | 204 | 19 | 10 | 1 | 9 |
+| backend | 243 | 243 | 100.0 % | 26293 | 26293 | 100.0 % | 214 | 19 | 10 | 0 | 0 |
 | frontend | 260 | 2 | 0.8 % | 45738 | 938 | 2.1 % | 0 | 0 | 2 | 4 | 254 |
 | database | 19 | 0 | 0.0 % | 3782 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 19 |
 | configuration | 8 | 0 | 0.0 % | 166 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 8 |
 | infrastructure | 27 | 0 | 0.0 % | 2626 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 27 |
 | automation | 26 | 0 | 0.0 % | 2218 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 26 |
-| **total active** | **583** | **235** | **40.3 %** | **80823** | **25334** | **31.3 %** | | | | | |
+| **total active** | **583** | **245** | **42.0 %** | **80823** | **27231** | **33.7 %** | | | | | |
 
 Other: excluded 68, retired 275, test 323
 
@@ -41,14 +41,14 @@ Other: excluded 68, retired 275, test 323
 | `backend-php/app/Modules/Analytics/AnalyticsService.php` | Analytics | 109 | full | every line read (audit batch 3) | CR-15 Low (availability/validation): the analytics date range was unbounded (one array entry per day; 0001..9999 built millions and exhausted the worker) and an impossible date (2026-13-45) threw (500) | CR-15: real calendar dates required; range capped at 3 years (1,096 days) | contract 106-platform-analytics | plan steps 6, 21 |
 | `backend-php/app/Modules/Announcements/AnnouncementRoutes.php` | Announcements | 83 | full | every line read (audit batch 3) | none |  | contract 100-announcements |  |
 | `backend-php/app/Modules/Announcements/AnnouncementService.php` | Announcements | 194 | full | every line read (audit batch 3) | CR-18 Medium (data exposure): the public announcement feed (no sign-in, home page) listed every published announcement of every conference, including ones addressed only to reviewers, staff or the audience, and those of draft/archived conferences | CR-18: public feed limited to audience 'all' of published, non-archived conferences (same rule as the conference page) | contract 100-announcements | plan steps 6, 21; PARITY note |
-| `backend-php/app/Modules/Archive/ArchiveRoutes.php` | Archive | 76 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Archive/ArchiveService.php` | Archive | 159 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Audience/AudienceContent.php` | Audience | 272 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Audience/AudienceMaterials.php` | Audience | 260 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Archive/ArchiveRoutes.php` | Archive | 76 | full | every line read (audit batch 3) | none (HMAC-signed, expiring paper links; only published papers of ended conferences; report PDF public only when published) |  | contract archive scenarios, verify-archive-effects.mjs |  |
+| `backend-php/app/Modules/Archive/ArchiveService.php` | Archive | 159 | full | every line read (audit batch 3) | none (HMAC-signed, expiring paper links; only published papers of ended conferences; report PDF public only when published) |  | contract archive scenarios, verify-archive-effects.mjs |  |
+| `backend-php/app/Modules/Audience/AudienceContent.php` | Audience | 272 | full | every line read (audit batch 3) | none (moderator/chair scoping, anonymity respected, feedback one per person, materials only for confirmed registrants with author consent) |  | contract audience scenarios, verify-audience-*.php |  |
+| `backend-php/app/Modules/Audience/AudienceMaterials.php` | Audience | 260 | full | every line read (audit batch 3) | none (moderator/chair scoping, anonymity respected, feedback one per person, materials only for confirmed registrants with author consent) |  | contract audience scenarios, verify-audience-*.php |  |
 | `backend-php/app/Modules/Audience/AudienceQuestions.php` | Audience | 428 | earlier-full | line by line 2026-12-19 | B-3 moderation last-writer-wins (Low, accepted) |  | feature API suite, contract 15/15 | plan steps 12, 14-16 |
-| `backend-php/app/Modules/Audience/AudienceReport.php` | Audience | 110 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Audience/AudienceRoutes.php` | Audience | 553 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Audience/AudienceSettings.php` | Audience | 59 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Audience/AudienceReport.php` | Audience | 110 | full | every line read (audit batch 3) | CR-20 Low (logic): the audience report's 'certificate eligible' ignored required-for-certificate sessions, so organisers could see 'eligible' for someone the certificate rules refuse; Info: the questions CSV names askers of anonymous questions (documented moderator view, B-9) | CR-20: same grouped evidence as issuance (CertificateEligibility::participationEvidenceMap) | contract audience-report scenarios | plan steps 6, 21 |
+| `backend-php/app/Modules/Audience/AudienceRoutes.php` | Audience | 553 | full | every line read (audit batch 3) | none (moderator/chair scoping, anonymity respected, feedback one per person, materials only for confirmed registrants with author consent) |  | contract audience scenarios, verify-audience-*.php |  |
+| `backend-php/app/Modules/Audience/AudienceSettings.php` | Audience | 59 | full | every line read (audit batch 3) | none (moderator/chair scoping, anonymity respected, feedback one per person, materials only for confirmed registrants with author consent) |  | contract audience scenarios, verify-audience-*.php |  |
 | `backend-php/app/Modules/Audience/Ticket.php` | Audience | 188 | full | every line read (audit batch 3) | Info: resend limit counted without a lock (a few extra e-mails at most) |  | contract audience ticket scenarios |  |
 | `backend-php/app/Auth/Session.php` | Auth | 141 | full | every line read (audit batch 1) | none |  | EmailVerificationPolicyTest |  |
 | `backend-php/app/Auth/SessionScope.php` | Auth | 120 | full | every line read (audit batch 1) | none |  | EmailVerificationPolicyTest |  |
@@ -109,8 +109,8 @@ Other: excluded 68, retired 275, test 323
 | `backend-php/app/Modules/EmailWebhooks/EmailWebhookService.php` | EmailWebhooks | 48 | full | every line read (audit batch 3; earlier 2026-11-30 core read) | none (bearer secret, constant-time compare, query token only when allowed, idempotent status moves) |  | EmailWebhookAuthTest |  |
 | `backend-php/app/Modules/Emails/EmailLogService.php` | Emails | 263 | full | every line read (audit batch 3) | Info: conference staff with email.read can retry a failed e-mail (a write under a read permission; Node parity; one-time links refused) |  | contract 34/50/153 email log scenarios |  |
 | `backend-php/app/Modules/Emails/EmailRoutes.php` | Emails | 72 | full | every line read (audit batch 3) | Info: conference staff with email.read can retry a failed e-mail (a write under a read permission; Node parity; one-time links refused) |  | contract 34/50/153 email log scenarios |  |
-| `backend-php/app/Modules/Feedback/FeedbackRoutes.php` | Feedback | 68 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Feedback/FeedbackService.php` | Feedback | 217 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Feedback/FeedbackRoutes.php` | Feedback | 68 | full | every line read (audit batch 3) | none (eligibility checked, unique response, anonymous answers hidden in results, invitations within quota) |  | contract 50 feedback scenarios |  |
+| `backend-php/app/Modules/Feedback/FeedbackService.php` | Feedback | 217 | full | every line read (audit batch 3) | none (eligibility checked, unique response, anonymous answers hidden in results, invitations within quota) |  | contract 50 feedback scenarios |  |
 | `backend-php/app/Http/AfterResponse.php` | Http | 36 | full | every line read (audit batch 2) | none |  | CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38 |  |
 | `backend-php/app/Http/Controllers/Controller.php` | Http | 8 | full | every line read (audit batch 2) | none |  | CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38 |  |
 | `backend-php/app/Http/Controllers/LegacyApiBridgeController.php` | Http | 25 | full | every line read (audit batch 2) | none |  | CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38 |  |
@@ -209,7 +209,7 @@ Other: excluded 68, retired 275, test 323
 | `backend-php/app/Support/Crypto.php` | Support | 90 | full | every line read (audit batch 2) | none (CSV formula escaping, random tokens, constant-time compare) |  | PHPUnit, contract |  |
 | `backend-php/app/Support/Csv.php` | Support | 28 | full | every line read (audit batch 2) | none (CSV formula escaping, random tokens, constant-time compare) |  | PHPUnit, contract |  |
 | `backend-php/app/Support/DateInput.php` | Support | 35 | full | every line read (audit batch 2) | none (CSV formula escaping, random tokens, constant-time compare) |  | PHPUnit, contract |  |
-| `backend-php/app/Support/LiveCache.php` | Support | 123 | earlier-partial | 2026-12-19 error paths; 2026-12-20 keys/TTL |  |  | PHPUnit LiveCacheTest | plan step 9 (real Redis) |
+| `backend-php/app/Support/LiveCache.php` | Support | 123 | full | every line read (2026-12-19 error paths, 2026-12-20 keys/TTL, audit batch 3 remainder) | none (fails open to MySQL; per-conference key namespaces; stampede lock) |  | LiveCacheTest | plan step 9 (real Redis) |
 | `backend-php/app/Support/LiveCacheStore.php` | Support | 14 | full | every line read (audit batch 2) | none (CSV formula escaping, random tokens, constant-time compare) |  | PHPUnit, contract |  |
 | `backend-php/app/Support/Log.php` | Support | 40 | full | every line read (audit batch 2) | none (CSV formula escaping, random tokens, constant-time compare) |  | PHPUnit, contract |  |
 | `backend-php/app/Support/MemoryLiveCacheStore.php` | Support | 56 | full | every line read (audit batch 2) | none (CSV formula escaping, random tokens, constant-time compare) |  | PHPUnit, contract |  |
