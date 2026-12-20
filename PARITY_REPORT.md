@@ -663,3 +663,16 @@ Two of the three routes this reconciliation found with genuinely zero verificati
   (correct, versions assigned in turn under the submission row lock); the frozen Node reference answers 201 and 500**,
   repeatably in the lab. This is a defect of the Node reference, which is not maintained; the PHP behaviour is also confirmed
   on Docker (`scripts/scalable-test.mjs`: 4 simultaneous uploads get 4 different versions). Recorded, not fixed.
+
+## Final database engineering review (2026-12-20): two database-effect changes, responses unchanged
+
+- **Failed sign-in counter (DBE-1).** `AuthService::recordFailedLogin` now increments `users.failed_login_count` in one
+  atomic `UPDATE` (and sets `locked_until` at the 5th failure in the same statement) instead of writing back the count read
+  before the password check. Sequential requests give identical rows and answers, so contract scenarios are unaffected.
+  Under *simultaneous* wrong passwords PHP now counts every failure; the frozen Node reference still loses them (same
+  class as the 71-submission-files note above). Recorded, not fixed in Node.
+- **Desk ticket-code lookup (DBE-2).** `RegistrationAttendanceService::lookupByCode` compares `registration_number`
+  directly instead of `UPPER(registration_number)`; the column collation (`utf8mb4_0900_ai_ci`) is case-insensitive, so the
+  matched row is the same and the answer identical. Only the access path changes (unique index instead of a conference scan).
+- Re-verification: PHPUnit (incl. `FailedLoginCounterTest`), the feature API suite and the contract scenarios for
+  sign-in and check-in are in FINAL_CONFERENCE_FEATURES_TEST_PLAN.md (steps 6, 12, 21). **Not run yet** (memory).

@@ -187,7 +187,10 @@ final class RegistrationAttendanceService
     {
         $row=Db::pool()->first('SELECT r.id,r.conference_id,r.status,r.registration_number,r.ticket_revoked_at,r.ticket_revoked_reason,u.full_name,u.email,c.name AS category_name
             FROM registrations r JOIN users u ON u.id=r.user_id JOIN registration_categories c ON c.id=r.category_id
-            WHERE r.conference_id=? AND UPPER(r.registration_number)=? LIMIT 1',[$conferenceId,mb_strtoupper(trim($code))]);
+            WHERE r.registration_number=? AND r.conference_id=? LIMIT 1',[mb_strtoupper(trim($code)),$conferenceId]);
+        // The column's collation (utf8mb4_0900_ai_ci) already compares case-insensitively, so this matches exactly what
+        // UPPER(r.registration_number)=? matched, but through registrations_number_uq (one row) instead of reading every
+        // registration of the conference (final database engineering review, DBE-2).
         if($row===null)throw new NotFoundError('No registration found with this ticket code in this conference.');
         return self::lookup($userId,$conferenceId,$row);
     }

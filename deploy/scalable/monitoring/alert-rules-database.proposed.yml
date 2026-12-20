@@ -1,0 +1,60 @@
+# PROPOSED database alert rules (final database engineering review, 2026-12-20). NOT LOADED: prometheus.yml reads only
+# alert-rules.yml, so nothing running changes. Adopt only after FINAL_CONFERENCE_FEATURES_TEST_PLAN.md step 18c:
+#   1. promtool check rules on this file (pinned Prometheus image, --network none);
+#   2. on the TEST COPY, add to mysql-exporter: --collect.info_schema.innodb_metrics --collect.binlog_size
+#      (the restricted monitor account already holds PROCESS + REPLICATION CLIENT, which both collectors need);
+#   3. confirm each metric name below exists in Prometheus (/api/v1/series) before trusting the rule;
+#   4. then append the rules to alert-rules.yml (one reviewed change), and record the rule count (15 -> 22).
+# Thresholds are from measured behaviour: buffer-pool hit 99.8-99.9996 %, 0 deadlocks and 0 disk temporary tables at 250
+# simulated users, max row-lock wait 18 ms (CONFERENCE_FEATURES_DATABASE_REPORT.md §6, DATABASE_OPTIMIZATION_REPORT.md §4).
+groups:
+  - name: cms-database-proposed
+    rules:
+      - alert: DatabaseDeadlocks
+        # Needs --collect.info_schema.innodb_metrics. Measured: 0 deadlocks in every 250-user run; votes and scans are
+        # designed to avoid them, and Db::txRetry absorbs the rare one, so a sustained rate means a new lock pattern.
+        expr: increase(mysql_info_schema_innodb_metrics_lock_lock_deadlocks_total[15m]) > 3
+        labels: { severity: warning }
+        annotations: { summary: "More than 3 InnoDB deadlocks in 15 minutes" }
+      - alert: DatabaseBufferPoolMisses
+        # Share of page reads that went to disk. Measured 0.0004-0.2 %; above 1 % for 30 minutes the data no longer fits
+        # the buffer pool (raise MYSQL_BUFFER; FINAL_DATABASE_ENGINEERING_REPORT.md §7).
+        expr: rate(mysql_global_status_innodb_buffer_pool_reads[15m]) / clamp_min(rate(mysql_global_status_innodb_buffer_pool_read_requests[15m]), 1) > 0.01
+        for: 30m
+        labels: { severity: warning }
+        annotations: { summary: "Over 1 % of InnoDB page reads miss the buffer pool" }
+      - alert: DatabaseDiskTemporaryTables
+        # Measured 0 on disk. Sorting/grouping that spills to disk points at a new unbounded query.
+        expr: rate(mysql_global_status_created_tmp_disk_tables[15m]) > 0.1
+        for: 15m
+        labels: { severity: warning }
+        annotations: { summary: "Queries create temporary tables on disk" }
+      - alert: DatabaseAbortedConnects
+        # Failed connection attempts to MySQL (wrong password, unknown account, bad handshake). Only containers on the
+        # private network can reach MySQL, so any sustained rate is a misconfiguration or an intruder inside it.
+        expr: rate(mysql_global_status_aborted_connects[10m]) > 0.05
+        for: 10m
+        labels: { severity: critical }
+        annotations: { summary: "Repeated failed connection attempts to MySQL" }
+      - alert: DatabaseRestarted
+        # Uptime under 10 minutes: a restart or a crash recovery happened. Check the MySQL log and the last backup.
+        expr: mysql_global_status_uptime < 600
+        labels: { severity: warning }
+        annotations: { summary: "MySQL restarted in the last 10 minutes" }
+      - alert: DatabaseBinlogLarge
+        # Needs --collect.binlog_size. 14-day retention; the operational copy writes far less than this. Above 2 GB the
+        # retention or the write volume changed (disk space, backup and PITR time).
+        expr: mysql_binlog_size_bytes > 2e9
+        for: 1h
+        labels: { severity: warning }
+        annotations: { summary: "Binary logs exceed 2 GB" }
+      - alert: SignInFailuresHigh
+        # Refused or rate-limited sign-ins (401/429) on the two sign-in routes, above 12 a minute for 10 minutes:
+        # password guessing or a broken client. Account lockout (5 failures, 15 min) and the per-client limit stay on.
+        expr: sum(rate(cms_http_response_count_total{area=~"/api/auth/(login|admin-login)",status=~"401|429"}[10m])) > 0.2
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: "Many refused sign-ins" }
+# Not Prometheus metrics on this stack (watched as MONITORING_AND_ALERTING.md describes): backup success
+# (LAST-RESULT.txt / the Windows task result), free disk space (Windows / on the server node_exporter
+# node_filesystem_avail_bytes), and the e-mail queue (worker heartbeat).

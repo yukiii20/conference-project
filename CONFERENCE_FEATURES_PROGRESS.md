@@ -421,3 +421,21 @@ Memory 2.1–2.4 GB free (light work only). Details: FINAL_ENGINEERING_REVIEW.md
 - Test plan: Trivy pin, step 18b (alerts profile on the test copy), Linux `cms.sh monitor` checks, reused evidence.
 Nothing operational changed; nothing pushed or merged; no e-mail.
 **Exact next action:** memory guard ≥ 4000 MB, then FINAL_CONFERENCE_FEATURES_TEST_PLAN.md step 2 (`npx tsc -b`).
+
+## Checkpoint 13 (2026-12-20): final database engineering review; database development frozen
+
+Memory 0.64–0.94 GB free throughout (below the 1.2 GB light-work floor): static review and file-level checks only; no
+database, container, PHPUnit, EXPLAIN or benchmark was started. Report: FINAL_DATABASE_ENGINEERING_REPORT.md.
+- **DBE-1 (Medium, fixed):** failed sign-in counter lost updates under simultaneous wrong passwords (lockout leaked about
+  5 × parallelism guesses); now one atomic UPDATE. Regression test `FailedLoginCounterTest` (4 tests, SQLite).
+- **DBE-2 (Low, fixed):** desk ticket-code lookup used `UPPER(registration_number)` (scanned the conference); now the
+  unique index. Same rows (case-insensitive collation). Parity note in PARITY_REPORT.md for both.
+- DBE-3…DBE-10 recorded with thresholds, nothing changed (2 statically unused indexes kept pending evidence; report
+  exports uncapped; worker claim; session clean-up; wildcard searches; publishDue; connect timeout; performance_schema).
+- Prepared, not run: `scale-seed-d.sql` (100k users), `scale-bench.sh` queries 16–19, 7 proposed alert rules (not loaded).
+- Checks: schema 79/862/164/103/318/24 = targets; MANIFEST 7/7; app-privileges-check PASS; `php -l` ×4; `bash -n`;
+  rule files parse (7 + 15). No schema, index, grant, configuration, live container or e-mail change. Nothing pushed.
+- Test plan: step 6 now expects 108; new steps 18c, 24–27 (benchmarks 10k/50k/100k, invisible indexes, report memory,
+  read-only live configuration snapshot).
+**Exact next action:** memory guard ≥ 4000 MB, then FINAL_CONFERENCE_FEATURES_TEST_PLAN.md step 2; step 6 (PHPUnit,
+light) as soon as ≥ 1.2 GB is free.

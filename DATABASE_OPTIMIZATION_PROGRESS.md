@@ -182,3 +182,8 @@ written but not committed. The other five DATABASE_*.md reports not written. Tes
 ## Next exact action
 None in this task. Owner decisions: proposals F5 (binary log), F6 on the operational copy (monitor account), F8,
 P1 (audit-log erasure procedure), log retention, and the phase 18 thresholds. Rebuild the university DOCX/PDF.
+
+### 2026-12-20: final database engineering review
+See FINAL_DATABASE_ENGINEERING_REPORT.md (DBE-1 atomic failed-login counter, DBE-2 sargable ticket-code lookup; no index
+or schema change; benchmarks at 100k prepared in `scale-seed-d.sql`, measurements in the final test plan steps 24–27).
+Database development is frozen.

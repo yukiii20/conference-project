@@ -251,16 +251,18 @@ final class AuthService
         return Db::pool()->first('SELECT * FROM users WHERE email = ? LIMIT 1', [$email]);
     }
 
-    public static function recordFailedLogin(string $userId, int $currentCount): void
+    /**
+     * One atomic increment in the database. Writing back "the count read before the password check + 1" lost updates:
+     * N simultaneous wrong passwords all read the same count, so the 5-failure lockout allowed about 5 × N guesses.
+     * locked_until is assigned first, so it sees the count before this increment on MySQL (assignments run left to
+     * right) and on SQLite (assignments see the old row) alike. Sequential results are unchanged.
+     */
+    public static function recordFailedLogin(string $userId): void
     {
-        $next = $currentCount + 1;
-        if ($next >= self::MAX_FAILED_LOGINS) {
-            Db::run('UPDATE users SET failed_login_count = ?, locked_until = ? WHERE id = ?', [
-                $next, Crypto::nowPlusMs(self::LOCK_MINUTES * 60 * 1000), $userId,
-            ]);
-        } else {
-            Db::run('UPDATE users SET failed_login_count = ? WHERE id = ?', [$next, $userId]);
-        }
+        Db::run('UPDATE users SET locked_until = CASE WHEN failed_login_count + 1 >= ? THEN ? ELSE locked_until END,
+                failed_login_count = failed_login_count + 1 WHERE id = ?', [
+            self::MAX_FAILED_LOGINS, Crypto::nowPlusMs(self::LOCK_MINUTES * 60 * 1000), $userId,
+        ]);
     }
 
     private static function recordSuccessfulLogin(string $userId): void
@@ -286,7 +288,7 @@ final class AuthService
             throw new UnauthorizedError(self::GENERIC_LOGIN_ERROR);
         }
         if (!self::verifyPassword($password, $user['password_hash'])) {
-            self::recordFailedLogin($user['id'], (int) $user['failed_login_count']);
+            self::recordFailedLogin($user['id']);
             throw new UnauthorizedError(self::GENERIC_LOGIN_ERROR);
         }
 
@@ -355,7 +357,7 @@ final class AuthService
             throw new UnauthorizedError(self::GENERIC_LOGIN_ERROR);
         }
         if (!self::verifyPassword($password, $user['password_hash'])) {
-            self::recordFailedLogin($user['id'], (int) $user['failed_login_count']);
+            self::recordFailedLogin($user['id']);
             throw new UnauthorizedError(self::GENERIC_LOGIN_ERROR);
         }
         if (!self::hasPlatformAdminRole($user['id'])) {
@@ -579,7 +581,7 @@ final class AuthService
             throw $wrongPassword();
         }
         if (!self::verifyPassword($input['password'], $user['password_hash'])) {
-            self::recordFailedLogin($user['id'], (int) $user['failed_login_count']);
+            self::recordFailedLogin($user['id']);
             throw $wrongPassword();
         }
         if (EmailVerification::mustVerify($user)) {

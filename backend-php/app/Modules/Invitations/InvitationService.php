@@ -132,7 +132,7 @@ final class InvitationService
                 throw new AppError(429, 'Too many wrong passwords. Try again later, or reset your password.', null, 'account_locked');
             }
             if (!AuthService::verifyPassword($password, (string) $preview['password_hash'])) {
-                AuthService::recordFailedLogin((string) $preview['user_id'], (int) $preview['failed_login_count']);
+                AuthService::recordFailedLogin((string) $preview['user_id']);
                 throw $wrong();
             }
         }
