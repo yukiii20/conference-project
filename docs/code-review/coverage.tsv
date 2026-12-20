@@ -75,7 +75,7 @@ backend-php/app/Modules/Admin/AdminConferenceLifecycle.php	backend	Admin	117	ful
 backend-php/app/Modules/Admin/AdminConvenors.php	backend	Admin	124	full	every line read (audit batch 3)	none (search escaped, page validated; role changes super-admin only, serialised, last-admin guards)		contract admin scenarios, SuperAdminPasswordPolicyTest	
 backend-php/app/Modules/Admin/AdminDashboard.php	backend	Admin	58	full	every line read (audit batch 3)	none (search escaped, page validated; role changes super-admin only, serialised, last-admin guards)		contract admin scenarios, SuperAdminPasswordPolicyTest	
 backend-php/app/Modules/Admin/AdminPlatformRoles.php	backend	Admin	122	full	every line read (audit batch 3)	none (search escaped, page validated; role changes super-admin only, serialised, last-admin guards)		contract admin scenarios, SuperAdminPasswordPolicyTest	
-backend-php/app/Modules/Admin/AdminRoutes.php	backend	Admin	180	full	every line read (audit batch 3)	none (search escaped, page validated; role changes super-admin only, serialised, last-admin guards)		contract admin scenarios, SuperAdminPasswordPolicyTest	
+backend-php/app/Modules/Admin/AdminRoutes.php	backend	Admin	180	full	every line read (audit batch 3)	CR-14 Low (input validation): conference timezone accepted any string, so an unknown zone was stored and every later date calculation for that conference threw (500); start/end dates accepted any string (DB error 500 instead of a field message)	CR-14: time zone must be a known identifier; dates must be real YYYY-MM-DD days	contract conference/admin scenarios	plan steps 6, 21
 backend-php/app/Modules/Admin/AdminUserMutationRoutes.php	backend	Admin	192	full	every line read (audit batch 3)	CR-12 Low (privacy): anonymising a user cleared photo_path but left the photo publicly served; CR-13 Low (authorization): any administrator could reactivate an administrator a super administrator had locked (lockAccount requires a super admin); Info: anonymisation keeps the old values in the audit log (known P1)	CR-12: the user's own avatar deleted after commit; CR-13: same super-admin rule as lockAccount	contract 136-admin-user-lifecycle	plan steps 6, 21
 backend-php/app/Modules/Admin/AdminUserRoutes.php	backend	Admin	69	full	every line read (audit batch 3)	none (search escaped, page validated; role changes super-admin only, serialised, last-admin guards)		contract admin scenarios, SuperAdminPasswordPolicyTest	
 backend-php/app/Modules/Admin/SuperAdminProvisioner.php	backend	Admin	176	full	every line read (audit batch 3)	none (search escaped, page validated; role changes super-admin only, serialised, last-admin guards)		contract admin scenarios, SuperAdminPasswordPolicyTest	
@@ -112,16 +112,16 @@ backend-php/app/Modules/Certificates/CertificateRoutes.php	backend	Certificates	
 backend-php/app/Modules/Certificates/CertificateService.php	backend	Certificates	236	not-reviewed					
 backend-php/app/Modules/Committees/CommitteeRoutes.php	backend	Committees	95	not-reviewed					
 backend-php/app/Modules/Committees/CommitteeService.php	backend	Committees	183	not-reviewed					
-backend-php/app/Modules/Conferences/ConferenceRoutes.php	backend	Conferences	35	not-reviewed					
-backend-php/app/Modules/Conferences/ManageRoutes.php	backend	Conferences	67	not-reviewed					
-backend-php/app/Modules/Conferences/ManageService.php	backend	Conferences	98	not-reviewed					
-backend-php/app/Modules/Conferences/ManageValidation.php	backend	Conferences	60	not-reviewed					
-backend-php/app/Modules/Conferences/PublicConferenceService.php	backend	Conferences	79	not-reviewed					
-backend-php/app/Modules/Conferences/PublicExtrasRoutes.php	backend	Conferences	51	not-reviewed					
-backend-php/app/Modules/Dashboard/DashboardRoutes.php	backend	Dashboard	20	not-reviewed					
+backend-php/app/Modules/Conferences/ConferenceRoutes.php	backend	Conferences	35	full	every line read (audit batch 3)	none (public queries exclude drafts and archived; shared cache holds public data only; image paths server-generated)		contract conference scenarios	
+backend-php/app/Modules/Conferences/ManageRoutes.php	backend	Conferences	67	full	every line read (audit batch 3)	none (public queries exclude drafts and archived; shared cache holds public data only; image paths server-generated)		contract conference scenarios	
+backend-php/app/Modules/Conferences/ManageService.php	backend	Conferences	98	full	every line read (audit batch 3)	none (public queries exclude drafts and archived; shared cache holds public data only; image paths server-generated)		contract conference scenarios	
+backend-php/app/Modules/Conferences/ManageValidation.php	backend	Conferences	60	full	every line read (audit batch 3)	CR-14 Low (input validation): conference timezone accepted any string, so an unknown zone was stored and every later date calculation for that conference threw (500); start/end dates accepted any string (DB error 500 instead of a field message)	CR-14: time zone must be a known identifier; dates must be real YYYY-MM-DD days	contract conference/admin scenarios	plan steps 6, 21
+backend-php/app/Modules/Conferences/PublicConferenceService.php	backend	Conferences	79	full	every line read (audit batch 3)	none (public queries exclude drafts and archived; shared cache holds public data only; image paths server-generated)		contract conference scenarios	
+backend-php/app/Modules/Conferences/PublicExtrasRoutes.php	backend	Conferences	51	full	every line read (audit batch 3)	none (public queries exclude drafts and archived; shared cache holds public data only; image paths server-generated)		contract conference scenarios	
+backend-php/app/Modules/Dashboard/DashboardRoutes.php	backend	Dashboard	20	full	every line read (audit batch 3)	none (conference-scoped, locked, audited; convenor/author/attendee roles protected)		contract member/role-request/settings/track/deadline scenarios	
 backend-php/app/Modules/Dashboard/DashboardService.php	backend	Dashboard	43	earlier-full	full read 2026-12-20 (database review)	16 small conference-scoped queries (accepted)			
-backend-php/app/Modules/Deadlines/DeadlineRoutes.php	backend	Deadlines	48	not-reviewed					
-backend-php/app/Modules/Deadlines/DeadlineService.php	backend	Deadlines	64	not-reviewed					
+backend-php/app/Modules/Deadlines/DeadlineRoutes.php	backend	Deadlines	48	full	every line read (audit batch 3)	none (conference-scoped, locked, audited; convenor/author/attendee roles protected)		contract member/role-request/settings/track/deadline scenarios	
+backend-php/app/Modules/Deadlines/DeadlineService.php	backend	Deadlines	64	full	every line read (audit batch 3)	none (conference-scoped, locked, audited; convenor/author/attendee roles protected)		contract member/role-request/settings/track/deadline scenarios	
 backend-php/app/Modules/EmailTemplates/EmailTemplateRoutes.php	backend	EmailTemplates	36	not-reviewed					
 backend-php/app/Modules/EmailTemplates/EmailTemplateService.php	backend	EmailTemplates	155	not-reviewed					
 backend-php/app/Modules/EmailWebhooks/EmailWebhookRoutes.php	backend	EmailWebhooks	40	earlier-partial	2026-11-30 CODEBASE_AUDIT core read (not line by line); assertSafeKey 2026-12-19			PHPUnit, security probe 38/38	line-by-line read
@@ -137,8 +137,8 @@ backend-php/app/Modules/Live/LiveRoutes.php	backend	Live	144	earlier-full	line b
 backend-php/app/Modules/Live/PollService.php	backend	Live	315	earlier-full	line by line, FINAL_ENGINEERING_REVIEW.md §4 (2026-12-19)	none open (B-1 fixed there)		feature API suite 198/199, PHPUnit	plan steps 12, 14-16
 backend-php/app/Modules/Live/SessionLiveSettings.php	backend	Live	94	full	every line read (audit batch 3)	none		feature API suite	
 backend-php/app/Modules/Me/MeRoutes.php	backend	Me	120	full	every line read (audit batch 1)	CR-2 Medium: photo_path is client-settable (PATCH /api/auth/profile), and POST/DELETE /api/me/photo deleted the previous photo_path from public storage: any public file (conference logo, speaker photo, other avatars) could be deleted by a signed-in user	CR-2: only keys under avatars/<own user id>/ are deleted	contract 31-me-photo	plan steps 6, 21
-backend-php/app/Modules/Members/MemberRoutes.php	backend	Members	77	not-reviewed					
-backend-php/app/Modules/Members/MemberService.php	backend	Members	150	not-reviewed					
+backend-php/app/Modules/Members/MemberRoutes.php	backend	Members	77	full	every line read (audit batch 3)	none (conference-scoped, locked, audited; convenor/author/attendee roles protected)		contract member/role-request/settings/track/deadline scenarios	
+backend-php/app/Modules/Members/MemberService.php	backend	Members	150	full	every line read (audit batch 3)	none (conference-scoped, locked, audited; convenor/author/attendee roles protected)		contract member/role-request/settings/track/deadline scenarios	
 backend-php/app/Modules/PlatformSettings/PlatformSettingsRoutes.php	backend	PlatformSettings	44	not-reviewed					
 backend-php/app/Modules/PlatformSettings/PlatformSettingsService.php	backend	PlatformSettings	72	not-reviewed					
 backend-php/app/Modules/PostConference/PostConferenceRoutes.php	backend	PostConference	24	not-reviewed					
@@ -166,15 +166,15 @@ backend-php/app/Modules/Reports/ReportRoutes.php	backend	Reports	55	not-reviewed
 backend-php/app/Modules/Reports/ReportService.php	backend	Reports	127	earlier-partial	2026-12-20 queries only (database review)	DBE-4 uncapped report CSV (Low, risk)		contract reports	plan step 26
 backend-php/app/Modules/Reviews/ReviewRoutes.php	backend	Reviews	154	full	every line read (audit batch 3; flows 2026-12-20)	Info: a declined/cancelled reviewer can still read the assignment detail (title, abstract, file list; downloads need an active assignment; Node parity); Info: single-reviewer manual reminders are not checked against the daily e-mail quota (remind-all is)		contract reviews scenarios; F1 query parity test (12-08)	
 backend-php/app/Modules/Reviews/ReviewService.php	backend	Reviews	699	full	every line read (audit batch 3; flows 2026-12-20)	Info: a declined/cancelled reviewer can still read the assignment detail (title, abstract, file list; downloads need an active assignment; Node parity); Info: single-reviewer manual reminders are not checked against the daily e-mail quota (remind-all is)		contract reviews scenarios; F1 query parity test (12-08)	
-backend-php/app/Modules/RoleRequests/RoleRequestRoutes.php	backend	RoleRequests	43	not-reviewed					
-backend-php/app/Modules/RoleRequests/RoleRequestService.php	backend	RoleRequests	174	not-reviewed					
+backend-php/app/Modules/RoleRequests/RoleRequestRoutes.php	backend	RoleRequests	43	full	every line read (audit batch 3)	none (conference-scoped, locked, audited; convenor/author/attendee roles protected)		contract member/role-request/settings/track/deadline scenarios	
+backend-php/app/Modules/RoleRequests/RoleRequestService.php	backend	RoleRequests	174	full	every line read (audit batch 3)	none (conference-scoped, locked, audited; convenor/author/attendee roles protected)		contract member/role-request/settings/track/deadline scenarios	
 backend-php/app/Modules/Schedule/ProgrammePdf.php	backend	Schedule	67	not-reviewed					
 backend-php/app/Modules/Schedule/ScheduleRoutes.php	backend	Schedule	87	not-reviewed					
 backend-php/app/Modules/Schedule/ScheduleService.php	backend	Schedule	545	not-reviewed					
 backend-php/app/Modules/SessionTimer/SessionTimerRoutes.php	backend	SessionTimer	29	not-reviewed					
 backend-php/app/Modules/SessionTimer/SessionTimerService.php	backend	SessionTimer	49	not-reviewed					
-backend-php/app/Modules/Settings/SettingsRoutes.php	backend	Settings	68	not-reviewed					
-backend-php/app/Modules/Settings/SettingsService.php	backend	Settings	74	not-reviewed					
+backend-php/app/Modules/Settings/SettingsRoutes.php	backend	Settings	68	full	every line read (audit batch 3)	none (conference-scoped, locked, audited; convenor/author/attendee roles protected)		contract member/role-request/settings/track/deadline scenarios	
+backend-php/app/Modules/Settings/SettingsService.php	backend	Settings	74	full	every line read (audit batch 3)	none (conference-scoped, locked, audited; convenor/author/attendee roles protected)		contract member/role-request/settings/track/deadline scenarios	
 backend-php/app/Modules/Speakers/SpeakerRoutes.php	backend	Speakers	64	not-reviewed					
 backend-php/app/Modules/Speakers/SpeakerService.php	backend	Speakers	121	not-reviewed					
 backend-php/app/Modules/Submissions/DeadlineWindow.php	backend	Submissions	39	full	every line read (audit batch 3)	none (magic-byte sniffing, server-generated private keys, versioning under lock, reviewer access only with an active assignment, anonymised names in blind modes)		contract 71-submission-files (concurrent uploads)	
@@ -188,8 +188,8 @@ backend-php/app/Modules/Suggestions/SuggestionRoutes.php	backend	Suggestions	76	
 backend-php/app/Modules/Suggestions/SuggestionService.php	backend	Suggestions	124	not-reviewed					
 backend-php/app/Modules/Supporters/SupporterRoutes.php	backend	Supporters	66	not-reviewed					
 backend-php/app/Modules/Supporters/SupporterService.php	backend	Supporters	127	not-reviewed					
-backend-php/app/Modules/Tracks/TrackRoutes.php	backend	Tracks	50	not-reviewed					
-backend-php/app/Modules/Tracks/TrackService.php	backend	Tracks	113	not-reviewed					
+backend-php/app/Modules/Tracks/TrackRoutes.php	backend	Tracks	50	full	every line read (audit batch 3)	none (conference-scoped, locked, audited; convenor/author/attendee roles protected)		contract member/role-request/settings/track/deadline scenarios	
+backend-php/app/Modules/Tracks/TrackService.php	backend	Tracks	113	full	every line read (audit batch 3)	none (conference-scoped, locked, audited; convenor/author/attendee roles protected)		contract member/role-request/settings/track/deadline scenarios	
 backend-php/app/Providers/AppServiceProvider.php	backend	Providers	24	full	every line read	none (empty provider)			
 backend-php/app/Storage/FileSend.php	backend	Storage	108	full	every line read (audit batch 2)	none (keys checked by assertSafeKey in every driver call; public area holds only re-encoded raster images; private files private, no-store)		contract file scenarios, security probe	
 backend-php/app/Storage/ImageOrientation.php	backend	Storage	111	full	every line read (audit batch 2)	none (keys checked by assertSafeKey in every driver call; public area holds only re-encoded raster images; private files private, no-store)		contract file scenarios, security probe	

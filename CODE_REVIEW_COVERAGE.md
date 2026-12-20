@@ -4,13 +4,13 @@
 
 | Scope | Files | Directly reviewed | % files | Lines | Lines reviewed | % lines | full | targeted | earlier-full | earlier-partial | not reviewed |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| backend | 243 | 167 | 68.7 % | 26293 | 17701 | 67.3 % | 140 | 17 | 10 | 5 | 71 |
+| backend | 243 | 184 | 75.7 % | 26293 | 18972 | 72.2 % | 157 | 17 | 10 | 5 | 54 |
 | frontend | 260 | 2 | 0.8 % | 45738 | 938 | 2.1 % | 0 | 0 | 2 | 4 | 254 |
 | database | 19 | 0 | 0.0 % | 3782 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 19 |
 | configuration | 8 | 0 | 0.0 % | 166 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 8 |
 | infrastructure | 27 | 0 | 0.0 % | 2626 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 27 |
 | automation | 26 | 0 | 0.0 % | 2218 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 26 |
-| **total active** | **583** | **169** | **29.0 %** | **80823** | **18639** | **23.1 %** | | | | | |
+| **total active** | **583** | **186** | **31.9 %** | **80823** | **19910** | **24.6 %** | | | | | |
 
 Other: excluded 68, retired 275, test 323
 
@@ -28,7 +28,7 @@ Other: excluded 68, retired 275, test 323
 | `backend-php/app/Modules/Admin/AdminConvenors.php` | Admin | 124 | full | every line read (audit batch 3) | none (search escaped, page validated; role changes super-admin only, serialised, last-admin guards) |  | contract admin scenarios, SuperAdminPasswordPolicyTest |  |
 | `backend-php/app/Modules/Admin/AdminDashboard.php` | Admin | 58 | full | every line read (audit batch 3) | none (search escaped, page validated; role changes super-admin only, serialised, last-admin guards) |  | contract admin scenarios, SuperAdminPasswordPolicyTest |  |
 | `backend-php/app/Modules/Admin/AdminPlatformRoles.php` | Admin | 122 | full | every line read (audit batch 3) | none (search escaped, page validated; role changes super-admin only, serialised, last-admin guards) |  | contract admin scenarios, SuperAdminPasswordPolicyTest |  |
-| `backend-php/app/Modules/Admin/AdminRoutes.php` | Admin | 180 | full | every line read (audit batch 3) | none (search escaped, page validated; role changes super-admin only, serialised, last-admin guards) |  | contract admin scenarios, SuperAdminPasswordPolicyTest |  |
+| `backend-php/app/Modules/Admin/AdminRoutes.php` | Admin | 180 | full | every line read (audit batch 3) | CR-14 Low (input validation): conference timezone accepted any string, so an unknown zone was stored and every later date calculation for that conference threw (500); start/end dates accepted any string (DB error 500 instead of a field message) | CR-14: time zone must be a known identifier; dates must be real YYYY-MM-DD days | contract conference/admin scenarios | plan steps 6, 21 |
 | `backend-php/app/Modules/Admin/AdminUserMutationRoutes.php` | Admin | 192 | full | every line read (audit batch 3) | CR-12 Low (privacy): anonymising a user cleared photo_path but left the photo publicly served; CR-13 Low (authorization): any administrator could reactivate an administrator a super administrator had locked (lockAccount requires a super admin); Info: anonymisation keeps the old values in the audit log (known P1) | CR-12: the user's own avatar deleted after commit; CR-13: same super-admin rule as lockAccount | contract 136-admin-user-lifecycle | plan steps 6, 21 |
 | `backend-php/app/Modules/Admin/AdminUserRoutes.php` | Admin | 69 | full | every line read (audit batch 3) | none (search escaped, page validated; role changes super-admin only, serialised, last-admin guards) |  | contract admin scenarios, SuperAdminPasswordPolicyTest |  |
 | `backend-php/app/Modules/Admin/SuperAdminProvisioner.php` | Admin | 176 | full | every line read (audit batch 3) | none (search escaped, page validated; role changes super-admin only, serialised, last-admin guards) |  | contract admin scenarios, SuperAdminPasswordPolicyTest |  |
@@ -68,12 +68,12 @@ Other: excluded 68, retired 275, test 323
 | `backend-php/app/Modules/Certificates/CertificateService.php` | Certificates | 236 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/Committees/CommitteeRoutes.php` | Committees | 95 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/Committees/CommitteeService.php` | Committees | 183 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Conferences/ConferenceRoutes.php` | Conferences | 35 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Conferences/ManageRoutes.php` | Conferences | 67 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Conferences/ManageService.php` | Conferences | 98 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Conferences/ManageValidation.php` | Conferences | 60 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Conferences/PublicConferenceService.php` | Conferences | 79 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Conferences/PublicExtrasRoutes.php` | Conferences | 51 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Conferences/ConferenceRoutes.php` | Conferences | 35 | full | every line read (audit batch 3) | none (public queries exclude drafts and archived; shared cache holds public data only; image paths server-generated) |  | contract conference scenarios |  |
+| `backend-php/app/Modules/Conferences/ManageRoutes.php` | Conferences | 67 | full | every line read (audit batch 3) | none (public queries exclude drafts and archived; shared cache holds public data only; image paths server-generated) |  | contract conference scenarios |  |
+| `backend-php/app/Modules/Conferences/ManageService.php` | Conferences | 98 | full | every line read (audit batch 3) | none (public queries exclude drafts and archived; shared cache holds public data only; image paths server-generated) |  | contract conference scenarios |  |
+| `backend-php/app/Modules/Conferences/ManageValidation.php` | Conferences | 60 | full | every line read (audit batch 3) | CR-14 Low (input validation): conference timezone accepted any string, so an unknown zone was stored and every later date calculation for that conference threw (500); start/end dates accepted any string (DB error 500 instead of a field message) | CR-14: time zone must be a known identifier; dates must be real YYYY-MM-DD days | contract conference/admin scenarios | plan steps 6, 21 |
+| `backend-php/app/Modules/Conferences/PublicConferenceService.php` | Conferences | 79 | full | every line read (audit batch 3) | none (public queries exclude drafts and archived; shared cache holds public data only; image paths server-generated) |  | contract conference scenarios |  |
+| `backend-php/app/Modules/Conferences/PublicExtrasRoutes.php` | Conferences | 51 | full | every line read (audit batch 3) | none (public queries exclude drafts and archived; shared cache holds public data only; image paths server-generated) |  | contract conference scenarios |  |
 | `backend-php/app/Core/AppError.php` | Core | 19 | full | every line read (audit batch 2) | none |  | PHPUnit (HttpFoundation, Database foundation) |  |
 | `backend-php/app/Core/BadRequestError.php` | Core | 14 | full | every line read (audit batch 2) | none |  | PHPUnit (HttpFoundation, Database foundation) |  |
 | `backend-php/app/Core/BodyParseError.php` | Core | 10 | full | every line read (audit batch 2) | none |  | PHPUnit (HttpFoundation, Database foundation) |  |
@@ -88,13 +88,13 @@ Other: excluded 68, retired 275, test 323
 | `backend-php/app/Core/Json.php` | Core | 120 | full | every line read (audit batch 2) | none |  | PHPUnit (HttpFoundation, Database foundation) |  |
 | `backend-php/app/Core/NotFoundError.php` | Core | 13 | full | every line read (audit batch 2) | none |  | PHPUnit (HttpFoundation, Database foundation) |  |
 | `backend-php/app/Core/UnauthorizedError.php` | Core | 13 | full | every line read (audit batch 2) | none |  | PHPUnit (HttpFoundation, Database foundation) |  |
-| `backend-php/app/Modules/Dashboard/DashboardRoutes.php` | Dashboard | 20 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Dashboard/DashboardRoutes.php` | Dashboard | 20 | full | every line read (audit batch 3) | none (conference-scoped, locked, audited; convenor/author/attendee roles protected) |  | contract member/role-request/settings/track/deadline scenarios |  |
 | `backend-php/app/Modules/Dashboard/DashboardService.php` | Dashboard | 43 | earlier-full | full read 2026-12-20 (database review) | 16 small conference-scoped queries (accepted) |  |  |  |
 | `backend-php/app/Db/Connection.php` | Db | 286 | full | every line read (audit batch 2; tx/txRetry 2026-12-19) | none |  | DatabaseFoundationTest, FailedLoginCounterTest |  |
 | `backend-php/app/Db/Db.php` | Db | 163 | full | every line read (audit batch 2; tx/txRetry 2026-12-19) | none |  | DatabaseFoundationTest, FailedLoginCounterTest |  |
 | `backend-php/app/Db/Result.php` | Db | 15 | full | every line read (audit batch 2; tx/txRetry 2026-12-19) | none |  | DatabaseFoundationTest, FailedLoginCounterTest |  |
-| `backend-php/app/Modules/Deadlines/DeadlineRoutes.php` | Deadlines | 48 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Deadlines/DeadlineService.php` | Deadlines | 64 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Deadlines/DeadlineRoutes.php` | Deadlines | 48 | full | every line read (audit batch 3) | none (conference-scoped, locked, audited; convenor/author/attendee roles protected) |  | contract member/role-request/settings/track/deadline scenarios |  |
+| `backend-php/app/Modules/Deadlines/DeadlineService.php` | Deadlines | 64 | full | every line read (audit batch 3) | none (conference-scoped, locked, audited; convenor/author/attendee roles protected) |  | contract member/role-request/settings/track/deadline scenarios |  |
 | `backend-php/app/Email/DeliveryException.php` | Email | 31 | full | every line read (audit batch 2) | none (placeholder values HTML-escaped; links redacted after send/final failure; uncertain outcomes never retried; key redacted) |  | BrevoDeliveryTest, SmtpDeliveryTest, EmailSafetyTest, EmailRendererTest |  |
 | `backend-php/app/Email/EmailDelivery.php` | Email | 266 | full | every line read (audit batch 2) | none (placeholder values HTML-escaped; links redacted after send/final failure; uncertain outcomes never retried; key redacted) |  | BrevoDeliveryTest, SmtpDeliveryTest, EmailSafetyTest, EmailRendererTest |  |
 | `backend-php/app/Email/EmailHealth.php` | Email | 121 | full | every line read (audit batch 2) | none (placeholder values HTML-escaped; links redacted after send/final failure; uncertain outcomes never retried; key redacted) |  | BrevoDeliveryTest, SmtpDeliveryTest, EmailSafetyTest, EmailRendererTest |  |
@@ -145,8 +145,8 @@ Other: excluded 68, retired 275, test 323
 | `backend-php/app/Modules/Live/PollService.php` | Live | 315 | earlier-full | line by line, FINAL_ENGINEERING_REVIEW.md §4 (2026-12-19) | none open (B-1 fixed there) |  | feature API suite 198/199, PHPUnit | plan steps 12, 14-16 |
 | `backend-php/app/Modules/Live/SessionLiveSettings.php` | Live | 94 | full | every line read (audit batch 3) | none |  | feature API suite |  |
 | `backend-php/app/Modules/Me/MeRoutes.php` | Me | 120 | full | every line read (audit batch 1) | CR-2 Medium: photo_path is client-settable (PATCH /api/auth/profile), and POST/DELETE /api/me/photo deleted the previous photo_path from public storage: any public file (conference logo, speaker photo, other avatars) could be deleted by a signed-in user | CR-2: only keys under avatars/<own user id>/ are deleted | contract 31-me-photo | plan steps 6, 21 |
-| `backend-php/app/Modules/Members/MemberRoutes.php` | Members | 77 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Members/MemberService.php` | Members | 150 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Members/MemberRoutes.php` | Members | 77 | full | every line read (audit batch 3) | none (conference-scoped, locked, audited; convenor/author/attendee roles protected) |  | contract member/role-request/settings/track/deadline scenarios |  |
+| `backend-php/app/Modules/Members/MemberService.php` | Members | 150 | full | every line read (audit batch 3) | none (conference-scoped, locked, audited; convenor/author/attendee roles protected) |  | contract member/role-request/settings/track/deadline scenarios |  |
 | `backend-php/app/Modules/PlatformSettings/PlatformSettingsRoutes.php` | PlatformSettings | 44 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/PlatformSettings/PlatformSettingsService.php` | PlatformSettings | 72 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/PostConference/PostConferenceRoutes.php` | PostConference | 24 | not-reviewed |  |  |  |  |  |
@@ -175,15 +175,15 @@ Other: excluded 68, retired 275, test 323
 | `backend-php/app/Modules/Reports/ReportService.php` | Reports | 127 | earlier-partial | 2026-12-20 queries only (database review) | DBE-4 uncapped report CSV (Low, risk) |  | contract reports | plan step 26 |
 | `backend-php/app/Modules/Reviews/ReviewRoutes.php` | Reviews | 154 | full | every line read (audit batch 3; flows 2026-12-20) | Info: a declined/cancelled reviewer can still read the assignment detail (title, abstract, file list; downloads need an active assignment; Node parity); Info: single-reviewer manual reminders are not checked against the daily e-mail quota (remind-all is) |  | contract reviews scenarios; F1 query parity test (12-08) |  |
 | `backend-php/app/Modules/Reviews/ReviewService.php` | Reviews | 699 | full | every line read (audit batch 3; flows 2026-12-20) | Info: a declined/cancelled reviewer can still read the assignment detail (title, abstract, file list; downloads need an active assignment; Node parity); Info: single-reviewer manual reminders are not checked against the daily e-mail quota (remind-all is) |  | contract reviews scenarios; F1 query parity test (12-08) |  |
-| `backend-php/app/Modules/RoleRequests/RoleRequestRoutes.php` | RoleRequests | 43 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/RoleRequests/RoleRequestService.php` | RoleRequests | 174 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/RoleRequests/RoleRequestRoutes.php` | RoleRequests | 43 | full | every line read (audit batch 3) | none (conference-scoped, locked, audited; convenor/author/attendee roles protected) |  | contract member/role-request/settings/track/deadline scenarios |  |
+| `backend-php/app/Modules/RoleRequests/RoleRequestService.php` | RoleRequests | 174 | full | every line read (audit batch 3) | none (conference-scoped, locked, audited; convenor/author/attendee roles protected) |  | contract member/role-request/settings/track/deadline scenarios |  |
 | `backend-php/app/Modules/Schedule/ProgrammePdf.php` | Schedule | 67 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/Schedule/ScheduleRoutes.php` | Schedule | 87 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/Schedule/ScheduleService.php` | Schedule | 545 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/SessionTimer/SessionTimerRoutes.php` | SessionTimer | 29 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/SessionTimer/SessionTimerService.php` | SessionTimer | 49 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Settings/SettingsRoutes.php` | Settings | 68 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Settings/SettingsService.php` | Settings | 74 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Settings/SettingsRoutes.php` | Settings | 68 | full | every line read (audit batch 3) | none (conference-scoped, locked, audited; convenor/author/attendee roles protected) |  | contract member/role-request/settings/track/deadline scenarios |  |
+| `backend-php/app/Modules/Settings/SettingsService.php` | Settings | 74 | full | every line read (audit batch 3) | none (conference-scoped, locked, audited; convenor/author/attendee roles protected) |  | contract member/role-request/settings/track/deadline scenarios |  |
 | `backend-php/app/Modules/Speakers/SpeakerRoutes.php` | Speakers | 64 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/Speakers/SpeakerService.php` | Speakers | 121 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Storage/FileSend.php` | Storage | 108 | full | every line read (audit batch 2) | none (keys checked by assertSafeKey in every driver call; public area holds only re-encoded raster images; private files private, no-store) |  | contract file scenarios, security probe |  |
@@ -220,8 +220,8 @@ Other: excluded 68, retired 275, test 323
 | `backend-php/app/Support/Timezone.php` | Support | 75 | full | every line read (audit batch 2) | none (CSV formula escaping, random tokens, constant-time compare) |  | PHPUnit, contract |  |
 | `backend-php/app/Modules/Supporters/SupporterRoutes.php` | Supporters | 66 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/Supporters/SupporterService.php` | Supporters | 127 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Tracks/TrackRoutes.php` | Tracks | 50 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Tracks/TrackService.php` | Tracks | 113 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Tracks/TrackRoutes.php` | Tracks | 50 | full | every line read (audit batch 3) | none (conference-scoped, locked, audited; convenor/author/attendee roles protected) |  | contract member/role-request/settings/track/deadline scenarios |  |
+| `backend-php/app/Modules/Tracks/TrackService.php` | Tracks | 113 | full | every line read (audit batch 3) | none (conference-scoped, locked, audited; convenor/author/attendee roles protected) |  | contract member/role-request/settings/track/deadline scenarios |  |
 | `backend-php/app/Validation/AnySchema.php` | Validation | 20 | full | every line read (audit batch 2) | none; ObjectSchema drops undeclared keys (mass-assignment safe); Z::any() passes values through (checked per use in modules) |  | PHPUnit validation/contract schema parity |  |
 | `backend-php/app/Validation/ArraySchema.php` | Validation | 78 | full | every line read (audit batch 2) | none; ObjectSchema drops undeclared keys (mass-assignment safe); Z::any() passes values through (checked per use in modules) |  | PHPUnit validation/contract schema parity |  |
 | `backend-php/app/Validation/BooleanSchema.php` | Validation | 23 | full | every line read (audit batch 2) | none; ObjectSchema drops undeclared keys (mass-assignment safe); Z::any() passes values through (checked per use in modules) |  | PHPUnit validation/contract schema parity |  |

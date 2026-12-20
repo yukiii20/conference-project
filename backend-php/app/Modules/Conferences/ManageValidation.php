@@ -40,9 +40,18 @@ final class ManageValidation
                     'Enter a Nepal mobile number, e.g. 98XXXXXXXX or +97798XXXXXXXX.')
                 ->transform(static fn (string $value): ?string => Phone::normalize($value))->nullable()->optional(),
             'website_url' => self::formatted('~^https?://~i', 'Website must start with http:// or https://.'),
-            'start_date' => Z::string()->trim()->min(1)->optional(),
-            'end_date' => Z::string()->trim()->min(1)->optional(),
+            'start_date' => Z::string()->trim()->min(1)->refine(self::isCalendarDate(...), 'Enter the start date as YYYY-MM-DD.')->optional(),
+            'end_date' => Z::string()->trim()->min(1)->refine(self::isCalendarDate(...), 'Enter the end date as YYYY-MM-DD.')->optional(),
         ]);
+    }
+
+    /**
+     * A real calendar day as YYYY-MM-DD. Anything else used to reach the DATE column and come back as an unhandled MySQL
+     * error (500) instead of a field message (code review audit, CR-14). The date inputs always send this format.
+     */
+    public static function isCalendarDate(string $value): bool
+    {
+        return preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $value, $m) === 1 && checkdate((int) $m[2], (int) $m[3], (int) $m[1]);
     }
 
     private static function formatted(string $regex, string $message, ?callable $format = null): Schema

@@ -55,11 +55,16 @@ final class AdminRoutes
             'code' => Z::string()->trim()->toUpperCase()->regex('/^[A-Z0-9]{2,20}$/D', 'Use 2-20 uppercase letters or numbers.'),
             'slug' => Z::string()->trim()->toLowerCase()->min(2)->max(80)
                 ->regex('/^[a-z0-9]+(-[a-z0-9]+)*$/D', 'Use lowercase letters, numbers, and hyphens.'),
-            'start_date' => Z::string()->min(1, 'Start date is required.'),
-            'end_date' => Z::string()->min(1, 'End date is required.'),
+            'start_date' => Z::string()->min(1, 'Start date is required.')
+                ->refine(\App\Modules\Conferences\ManageValidation::isCalendarDate(...), 'Enter the start date as YYYY-MM-DD.'),
+            'end_date' => Z::string()->min(1, 'End date is required.')
+                ->refine(\App\Modules\Conferences\ManageValidation::isCalendarDate(...), 'Enter the end date as YYYY-MM-DD.'),
             'city' => Z::string()->trim()->max(120)->optional()->nullable(),
             'country' => Z::string()->trim()->toUpperCase()->length(2, 'Use a 2-letter country code, e.g. NP.'),
-            'timezone' => Z::string()->trim()->min(1)->max(60)->default('Asia/Kathmandu'),
+            // An unknown zone used to be stored (the check below fell back silently), after which every date calculation
+            // for the conference threw (attendance, reports, e-mails). Code review audit, CR-14.
+            'timezone' => Z::string()->trim()->min(1)->max(60)->default('Asia/Kathmandu')
+                ->refine(static fn (string $zone): bool => in_array($zone, \DateTimeZone::listIdentifiers(), true), 'Choose a valid time zone, e.g. Asia/Kathmandu.'),
         ])->superRefine(static function (array $data, Payload $payload): void {
             try {
                 $today = Timezone::localDateKey($data['timezone']);
