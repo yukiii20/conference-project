@@ -4,13 +4,13 @@
 
 | Scope | Files | Directly reviewed | % files | Lines | Lines reviewed | % lines | full | targeted | earlier-full | earlier-partial | not reviewed |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| backend | 243 | 210 | 86.4 % | 26293 | 21629 | 82.3 % | 183 | 17 | 10 | 1 | 32 |
+| backend | 243 | 224 | 92.2 % | 26293 | 22836 | 86.9 % | 197 | 17 | 10 | 1 | 18 |
 | frontend | 260 | 2 | 0.8 % | 45738 | 938 | 2.1 % | 0 | 0 | 2 | 4 | 254 |
 | database | 19 | 0 | 0.0 % | 3782 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 19 |
 | configuration | 8 | 0 | 0.0 % | 166 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 8 |
 | infrastructure | 27 | 0 | 0.0 % | 2626 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 27 |
 | automation | 26 | 0 | 0.0 % | 2218 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 26 |
-| **total active** | **583** | **212** | **36.4 %** | **80823** | **22567** | **27.9 %** | | | | | |
+| **total active** | **583** | **226** | **38.8 %** | **80823** | **23774** | **29.4 %** | | | | | |
 
 Other: excluded 68, retired 275, test 323
 
@@ -66,8 +66,8 @@ Other: excluded 68, retired 275, test 323
 | `backend-php/app/Modules/Certificates/CertificatePdf.php` | Certificates | 206 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/Certificates/CertificateRoutes.php` | Certificates | 131 | earlier-full | line by line, FINAL_ENGINEERING_REVIEW.md §4 (2026-12-19) | none open (B-1 fixed there) |  | feature API suite 198/199, PHPUnit | plan steps 12, 14-16 |
 | `backend-php/app/Modules/Certificates/CertificateService.php` | Certificates | 236 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Committees/CommitteeRoutes.php` | Committees | 95 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Committees/CommitteeService.php` | Committees | 183 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Committees/CommitteeRoutes.php` | Committees | 95 | full | every line read (audit batch 3) | Info: committee user-lookup lets staff with committee.manage confirm any active platform account by e-mail (name + e-mail; Node parity) |  | contract committee scenarios |  |
+| `backend-php/app/Modules/Committees/CommitteeService.php` | Committees | 183 | full | every line read (audit batch 3) | Info: committee user-lookup lets staff with committee.manage confirm any active platform account by e-mail (name + e-mail; Node parity) |  | contract committee scenarios |  |
 | `backend-php/app/Modules/Conferences/ConferenceRoutes.php` | Conferences | 35 | full | every line read (audit batch 3) | none (public queries exclude drafts and archived; shared cache holds public data only; image paths server-generated) |  | contract conference scenarios |  |
 | `backend-php/app/Modules/Conferences/ManageRoutes.php` | Conferences | 67 | full | every line read (audit batch 3) | none (public queries exclude drafts and archived; shared cache holds public data only; image paths server-generated) |  | contract conference scenarios |  |
 | `backend-php/app/Modules/Conferences/ManageService.php` | Conferences | 98 | full | every line read (audit batch 3) | none (public queries exclude drafts and archived; shared cache holds public data only; image paths server-generated) |  | contract conference scenarios |  |
@@ -147,13 +147,13 @@ Other: excluded 68, retired 275, test 323
 | `backend-php/app/Modules/Me/MeRoutes.php` | Me | 120 | full | every line read (audit batch 1) | CR-2 Medium: photo_path is client-settable (PATCH /api/auth/profile), and POST/DELETE /api/me/photo deleted the previous photo_path from public storage: any public file (conference logo, speaker photo, other avatars) could be deleted by a signed-in user | CR-2: only keys under avatars/<own user id>/ are deleted | contract 31-me-photo | plan steps 6, 21 |
 | `backend-php/app/Modules/Members/MemberRoutes.php` | Members | 77 | full | every line read (audit batch 3) | none (conference-scoped, locked, audited; convenor/author/attendee roles protected) |  | contract member/role-request/settings/track/deadline scenarios |  |
 | `backend-php/app/Modules/Members/MemberService.php` | Members | 150 | full | every line read (audit batch 3) | none (conference-scoped, locked, audited; convenor/author/attendee roles protected) |  | contract member/role-request/settings/track/deadline scenarios |  |
-| `backend-php/app/Modules/PlatformSettings/PlatformSettingsRoutes.php` | PlatformSettings | 44 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/PlatformSettings/PlatformSettingsService.php` | PlatformSettings | 72 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/PostConference/PostConferenceRoutes.php` | PostConference | 24 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/PostConference/PostConferenceService.php` | PostConference | 61 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/PlatformSettings/PlatformSettingsRoutes.php` | PlatformSettings | 44 | full | every line read (audit batch 3) | none |  | contract platform-settings/suggestion/post-conference/publication scenarios, verify-suggestions-effects.mjs |  |
+| `backend-php/app/Modules/PlatformSettings/PlatformSettingsService.php` | PlatformSettings | 72 | full | every line read (audit batch 3) | Info: the default support_email is a hard-coded Gmail address (public contact, not a secret; owner to confirm it is the intended project mailbox) |  | contract platform-settings scenarios | owner confirmation |
+| `backend-php/app/Modules/PostConference/PostConferenceRoutes.php` | PostConference | 24 | full | every line read (audit batch 3) | none |  | contract platform-settings/suggestion/post-conference/publication scenarios, verify-suggestions-effects.mjs |  |
+| `backend-php/app/Modules/PostConference/PostConferenceService.php` | PostConference | 61 | full | every line read (audit batch 3) | none |  | contract platform-settings/suggestion/post-conference/publication scenarios, verify-suggestions-effects.mjs |  |
 | `backend-php/app/Providers/AppServiceProvider.php` | Providers | 24 | full | every line read | none (empty provider) |  |  |  |
-| `backend-php/app/Modules/Publication/PublicationRoutes.php` | Publication | 57 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Publication/PublicationService.php` | Publication | 93 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Publication/PublicationRoutes.php` | Publication | 57 | full | every line read (audit batch 3) | none |  | contract platform-settings/suggestion/post-conference/publication scenarios, verify-suggestions-effects.mjs |  |
+| `backend-php/app/Modules/Publication/PublicationService.php` | Publication | 93 | full | every line read (audit batch 3) | none |  | contract platform-settings/suggestion/post-conference/publication scenarios, verify-suggestions-effects.mjs |  |
 | `backend-php/app/Modules/Registration/AttendanceAdmin.php` | Registration | 383 | full | every line read (2026-12-19 parts + audit batch 3 remainder) | B-1 (fixed bb73eff); none new |  | feature API suite | plan step 12 |
 | `backend-php/app/Modules/Registration/AttendanceTickets.php` | Registration | 169 | earlier-full | line by line, FINAL_ENGINEERING_REVIEW.md §4 (2026-12-19) | none open (B-1 fixed there) |  | feature API suite 198/199, PHPUnit | plan steps 12, 14-16 |
 | `backend-php/app/Modules/Registration/Fees.php` | Registration | 59 | full | every line read (audit batch 3) | none |  | contract registration/receipt/payment scenarios |  |
@@ -184,8 +184,8 @@ Other: excluded 68, retired 275, test 323
 | `backend-php/app/Modules/SessionTimer/SessionTimerService.php` | SessionTimer | 49 | full | every line read (audit batch 3) | none (ICS text escaped; feed needs 64-hex token; public views use the published schedule without online links; PDF strings escaped) |  | contract agenda/feed/session-timer/programme PDF scenarios |  |
 | `backend-php/app/Modules/Settings/SettingsRoutes.php` | Settings | 68 | full | every line read (audit batch 3) | none (conference-scoped, locked, audited; convenor/author/attendee roles protected) |  | contract member/role-request/settings/track/deadline scenarios |  |
 | `backend-php/app/Modules/Settings/SettingsService.php` | Settings | 74 | full | every line read (audit batch 3) | none (conference-scoped, locked, audited; convenor/author/attendee roles protected) |  | contract member/role-request/settings/track/deadline scenarios |  |
-| `backend-php/app/Modules/Speakers/SpeakerRoutes.php` | Speakers | 64 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Speakers/SpeakerService.php` | Speakers | 121 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Speakers/SpeakerRoutes.php` | Speakers | 64 | full | every line read (audit batch 3) | none (photos/logos under server keys; scoped and locked) |  | contract speaker/supporter scenarios |  |
+| `backend-php/app/Modules/Speakers/SpeakerService.php` | Speakers | 121 | full | every line read (audit batch 3) | none (photos/logos under server keys; scoped and locked) |  | contract speaker/supporter scenarios |  |
 | `backend-php/app/Storage/FileSend.php` | Storage | 108 | full | every line read (audit batch 2) | none (keys checked by assertSafeKey in every driver call; public area holds only re-encoded raster images; private files private, no-store) |  | contract file scenarios, security probe |  |
 | `backend-php/app/Storage/ImageOrientation.php` | Storage | 111 | full | every line read (audit batch 2) | none (keys checked by assertSafeKey in every driver call; public area holds only re-encoded raster images; private files private, no-store) |  | contract file scenarios, security probe |  |
 | `backend-php/app/Storage/LocalDriver.php` | Storage | 88 | full | every line read (audit batch 2) | none (keys checked by assertSafeKey in every driver call; public area holds only re-encoded raster images; private files private, no-store) |  | contract file scenarios, security probe |  |
@@ -202,8 +202,8 @@ Other: excluded 68, retired 275, test 323
 | `backend-php/app/Modules/Submissions/SubmissionFiles.php` | Submissions | 158 | full | every line read (audit batch 3) | none (magic-byte sniffing, server-generated private keys, versioning under lock, reviewer access only with an active assignment, anonymised names in blind modes) |  | contract 71-submission-files (concurrent uploads) |  |
 | `backend-php/app/Modules/Submissions/SubmissionRoutes.php` | Submissions | 112 | full | every line read (audit batch 3) | none (magic-byte sniffing, server-generated private keys, versioning under lock, reviewer access only with an active assignment, anonymised names in blind modes) |  | contract 71-submission-files (concurrent uploads) |  |
 | `backend-php/app/Modules/Submissions/SubmissionService.php` | Submissions | 401 | full | every line read (audit batch 3) | CR-9 Low (race): the per-author submission limit was counted without a lock, so simultaneous creates could exceed it; Info: review comments are shown to authors as soon as submitted when authors_see_review_comments (product setting, Node parity) | CR-9: author row locked (FOR UPDATE) before counting | contract submissions scenarios | plan steps 6, 21 |
-| `backend-php/app/Modules/Suggestions/SuggestionRoutes.php` | Suggestions | 76 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Suggestions/SuggestionService.php` | Suggestions | 124 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Suggestions/SuggestionRoutes.php` | Suggestions | 76 | full | every line read (audit batch 3) | none |  | contract platform-settings/suggestion/post-conference/publication scenarios, verify-suggestions-effects.mjs |  |
+| `backend-php/app/Modules/Suggestions/SuggestionService.php` | Suggestions | 124 | full | every line read (audit batch 3) | none |  | contract platform-settings/suggestion/post-conference/publication scenarios, verify-suggestions-effects.mjs |  |
 | `backend-php/app/Support/Audit.php` | Support | 43 | full | every line read (audit batch 2) | none (CSV formula escaping, random tokens, constant-time compare) |  | PHPUnit, contract |  |
 | `backend-php/app/Support/ConferenceEnded.php` | Support | 52 | full | every line read (audit batch 2) | CR-7 Info: a conference 'ends' at 24:00 Asia/Kathmandu on end_date, not in its own timezone (documented product rule, same in Node and src/lib/conferenceEnded.ts); affects only non-Nepal conferences on their last day |  | contract post-conference scenarios | owner decision if non-Nepal conferences are hosted |
 | `backend-php/app/Support/Crypto.php` | Support | 90 | full | every line read (audit batch 2) | none (CSV formula escaping, random tokens, constant-time compare) |  | PHPUnit, contract |  |
@@ -218,8 +218,8 @@ Other: excluded 68, retired 275, test 323
 | `backend-php/app/Support/RedisLiveCacheStore.php` | Support | 41 | full | every line read (audit batch 2) | none (CSV formula escaping, random tokens, constant-time compare) |  | PHPUnit, contract |  |
 | `backend-php/app/Support/SharedCache.php` | Support | 45 | full | every line read (audit batch 2) | none (CSV formula escaping, random tokens, constant-time compare) |  | PHPUnit, contract |  |
 | `backend-php/app/Support/Timezone.php` | Support | 75 | full | every line read (audit batch 2) | none (CSV formula escaping, random tokens, constant-time compare) |  | PHPUnit, contract |  |
-| `backend-php/app/Modules/Supporters/SupporterRoutes.php` | Supporters | 66 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Supporters/SupporterService.php` | Supporters | 127 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Supporters/SupporterRoutes.php` | Supporters | 66 | full | every line read (audit batch 3) | none (photos/logos under server keys; scoped and locked) |  | contract speaker/supporter scenarios |  |
+| `backend-php/app/Modules/Supporters/SupporterService.php` | Supporters | 127 | full | every line read (audit batch 3) | none (photos/logos under server keys; scoped and locked) |  | contract speaker/supporter scenarios |  |
 | `backend-php/app/Modules/Tracks/TrackRoutes.php` | Tracks | 50 | full | every line read (audit batch 3) | none (conference-scoped, locked, audited; convenor/author/attendee roles protected) |  | contract member/role-request/settings/track/deadline scenarios |  |
 | `backend-php/app/Modules/Tracks/TrackService.php` | Tracks | 113 | full | every line read (audit batch 3) | none (conference-scoped, locked, audited; convenor/author/attendee roles protected) |  | contract member/role-request/settings/track/deadline scenarios |  |
 | `backend-php/app/Validation/AnySchema.php` | Validation | 20 | full | every line read (audit batch 2) | none; ObjectSchema drops undeclared keys (mass-assignment safe); Z::any() passes values through (checked per use in modules) |  | PHPUnit validation/contract schema parity |  |
