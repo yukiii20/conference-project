@@ -75,7 +75,7 @@ final class AdminUserMutationRoutes
         if ($actor === $target) {
             throw new BadRequestError('You cannot anonymise your own account.');
         }
-        Db::tx($actor, static function (Connection $conn) use ($actor, $target, $context): void {
+        $photo = Db::tx($actor, static function (Connection $conn) use ($actor, $target, $context): ?string {
             $user = $conn->first(
                 'SELECT id, full_name, email, phone, institution, department, position, country, orcid, bio, photo_path, status
                  FROM users WHERE id = ? LIMIT 1 FOR UPDATE',
@@ -99,7 +99,17 @@ final class AdminUserMutationRoutes
                 'actorUserId' => $actor, 'action' => 'user.anonymize', 'entityType' => 'users', 'entityId' => $target,
                 'oldValues' => $user,
             ] + $context);
+            return is_string($user['photo_path']) ? $user['photo_path'] : null;
         });
+        // Clearing photo_path left the picture itself publicly served at /files/public/<key> (a URL earlier API answers
+        // exposed). Only the user's own uploaded avatar is deleted, after the commit (code review audit, CR-12).
+        if ($photo !== null && str_starts_with($photo, 'avatars/' . $target . '/') && !str_contains($photo, '..')) {
+            try {
+                \App\Storage\Storage::driver()->delete('public', $photo);
+            } catch (\Throwable $e) {
+                \App\Support\Log::error('Anonymised user photo could not be deleted', $e);
+            }
+        }
     }
 
     /** @param 'suspended'|'deactivated' $status @param 'user.suspend'|'user.deactivate' $action @param 'suspend'|'deactivate' $verb */
@@ -154,6 +164,12 @@ final class AdminUserMutationRoutes
             $user = $conn->first('SELECT id,status FROM users WHERE id=? LIMIT 1 FOR UPDATE', [$target]);
             if ($user === null) {
                 throw new NotFoundError('This user does not exist.');
+            }
+            // The same rule as lockAccount: otherwise any administrator could undo a super administrator's suspension
+            // of another administrator (code review audit, CR-13).
+            $isAdmin = $conn->first("SELECT 1 AS found FROM platform_user_roles WHERE user_id=? AND role_code='admin' LIMIT 1", [$target]) !== null;
+            if ($isAdmin && $target !== $actor && !AuthService::isSuperAdmin($actor)) {
+                throw new ForbiddenError('Only a super administrator can reactivate another administrator account.');
             }
             $conn->run("UPDATE users SET status='active',failed_login_count=0,locked_until=NULL WHERE id=?", [$target]);
             Audit::insert($conn, [

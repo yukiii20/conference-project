@@ -70,15 +70,15 @@ backend-php/app/Modules/AbstractBook/AbstractBookRoutes.php	backend	AbstractBook
 backend-php/app/Modules/AbstractBook/AbstractBookService.php	backend	AbstractBook	246	not-reviewed					
 backend-php/app/Modules/ActivityLog/ActivityLogRoutes.php	backend	ActivityLog	25	not-reviewed					
 backend-php/app/Modules/ActivityLog/ActivityLogService.php	backend	ActivityLog	22	not-reviewed					
-backend-php/app/Modules/Admin/AdminAuditLog.php	backend	Admin	72	not-reviewed					
-backend-php/app/Modules/Admin/AdminConferenceLifecycle.php	backend	Admin	117	not-reviewed					
-backend-php/app/Modules/Admin/AdminConvenors.php	backend	Admin	124	not-reviewed					
-backend-php/app/Modules/Admin/AdminDashboard.php	backend	Admin	58	not-reviewed					
-backend-php/app/Modules/Admin/AdminPlatformRoles.php	backend	Admin	122	not-reviewed					
-backend-php/app/Modules/Admin/AdminRoutes.php	backend	Admin	180	not-reviewed					
-backend-php/app/Modules/Admin/AdminUserMutationRoutes.php	backend	Admin	192	not-reviewed					
-backend-php/app/Modules/Admin/AdminUserRoutes.php	backend	Admin	69	not-reviewed					
-backend-php/app/Modules/Admin/SuperAdminProvisioner.php	backend	Admin	176	not-reviewed					
+backend-php/app/Modules/Admin/AdminAuditLog.php	backend	Admin	72	full	every line read (audit batch 3)	none (search escaped, page validated; role changes super-admin only, serialised, last-admin guards)		contract admin scenarios, SuperAdminPasswordPolicyTest	
+backend-php/app/Modules/Admin/AdminConferenceLifecycle.php	backend	Admin	117	full	every line read (audit batch 3)	none (search escaped, page validated; role changes super-admin only, serialised, last-admin guards)		contract admin scenarios, SuperAdminPasswordPolicyTest	
+backend-php/app/Modules/Admin/AdminConvenors.php	backend	Admin	124	full	every line read (audit batch 3)	none (search escaped, page validated; role changes super-admin only, serialised, last-admin guards)		contract admin scenarios, SuperAdminPasswordPolicyTest	
+backend-php/app/Modules/Admin/AdminDashboard.php	backend	Admin	58	full	every line read (audit batch 3)	none (search escaped, page validated; role changes super-admin only, serialised, last-admin guards)		contract admin scenarios, SuperAdminPasswordPolicyTest	
+backend-php/app/Modules/Admin/AdminPlatformRoles.php	backend	Admin	122	full	every line read (audit batch 3)	none (search escaped, page validated; role changes super-admin only, serialised, last-admin guards)		contract admin scenarios, SuperAdminPasswordPolicyTest	
+backend-php/app/Modules/Admin/AdminRoutes.php	backend	Admin	180	full	every line read (audit batch 3)	none (search escaped, page validated; role changes super-admin only, serialised, last-admin guards)		contract admin scenarios, SuperAdminPasswordPolicyTest	
+backend-php/app/Modules/Admin/AdminUserMutationRoutes.php	backend	Admin	192	full	every line read (audit batch 3)	CR-12 Low (privacy): anonymising a user cleared photo_path but left the photo publicly served; CR-13 Low (authorization): any administrator could reactivate an administrator a super administrator had locked (lockAccount requires a super admin); Info: anonymisation keeps the old values in the audit log (known P1)	CR-12: the user's own avatar deleted after commit; CR-13: same super-admin rule as lockAccount	contract 136-admin-user-lifecycle	plan steps 6, 21
+backend-php/app/Modules/Admin/AdminUserRoutes.php	backend	Admin	69	full	every line read (audit batch 3)	none (search escaped, page validated; role changes super-admin only, serialised, last-admin guards)		contract admin scenarios, SuperAdminPasswordPolicyTest	
+backend-php/app/Modules/Admin/SuperAdminProvisioner.php	backend	Admin	176	full	every line read (audit batch 3)	none (search escaped, page validated; role changes super-admin only, serialised, last-admin guards)		contract admin scenarios, SuperAdminPasswordPolicyTest	
 backend-php/app/Modules/Agenda/AgendaRoutes.php	backend	Agenda	32	not-reviewed					
 backend-php/app/Modules/Agenda/AgendaService.php	backend	Agenda	104	not-reviewed					
 backend-php/app/Modules/Agenda/Ics.php	backend	Agenda	61	not-reviewed					

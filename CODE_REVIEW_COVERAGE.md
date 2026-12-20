@@ -4,13 +4,13 @@
 
 | Scope | Files | Directly reviewed | % files | Lines | Lines reviewed | % lines | full | targeted | earlier-full | earlier-partial | not reviewed |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| backend | 243 | 158 | 65.0 % | 26293 | 16591 | 63.1 % | 131 | 17 | 10 | 5 | 80 |
+| backend | 243 | 167 | 68.7 % | 26293 | 17701 | 67.3 % | 140 | 17 | 10 | 5 | 71 |
 | frontend | 260 | 2 | 0.8 % | 45738 | 938 | 2.1 % | 0 | 0 | 2 | 4 | 254 |
 | database | 19 | 0 | 0.0 % | 3782 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 19 |
 | configuration | 8 | 0 | 0.0 % | 166 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 8 |
 | infrastructure | 27 | 0 | 0.0 % | 2626 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 27 |
 | automation | 26 | 0 | 0.0 % | 2218 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 26 |
-| **total active** | **583** | **160** | **27.4 %** | **80823** | **17529** | **21.7 %** | | | | | |
+| **total active** | **583** | **169** | **29.0 %** | **80823** | **18639** | **23.1 %** | | | | | |
 
 Other: excluded 68, retired 275, test 323
 
@@ -23,15 +23,15 @@ Other: excluded 68, retired 275, test 323
 | `backend-php/app/Modules/AbstractBook/AbstractBookService.php` | AbstractBook | 246 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/ActivityLog/ActivityLogRoutes.php` | ActivityLog | 25 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/ActivityLog/ActivityLogService.php` | ActivityLog | 22 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Admin/AdminAuditLog.php` | Admin | 72 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Admin/AdminConferenceLifecycle.php` | Admin | 117 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Admin/AdminConvenors.php` | Admin | 124 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Admin/AdminDashboard.php` | Admin | 58 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Admin/AdminPlatformRoles.php` | Admin | 122 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Admin/AdminRoutes.php` | Admin | 180 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Admin/AdminUserMutationRoutes.php` | Admin | 192 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Admin/AdminUserRoutes.php` | Admin | 69 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Admin/SuperAdminProvisioner.php` | Admin | 176 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Admin/AdminAuditLog.php` | Admin | 72 | full | every line read (audit batch 3) | none (search escaped, page validated; role changes super-admin only, serialised, last-admin guards) |  | contract admin scenarios, SuperAdminPasswordPolicyTest |  |
+| `backend-php/app/Modules/Admin/AdminConferenceLifecycle.php` | Admin | 117 | full | every line read (audit batch 3) | none (search escaped, page validated; role changes super-admin only, serialised, last-admin guards) |  | contract admin scenarios, SuperAdminPasswordPolicyTest |  |
+| `backend-php/app/Modules/Admin/AdminConvenors.php` | Admin | 124 | full | every line read (audit batch 3) | none (search escaped, page validated; role changes super-admin only, serialised, last-admin guards) |  | contract admin scenarios, SuperAdminPasswordPolicyTest |  |
+| `backend-php/app/Modules/Admin/AdminDashboard.php` | Admin | 58 | full | every line read (audit batch 3) | none (search escaped, page validated; role changes super-admin only, serialised, last-admin guards) |  | contract admin scenarios, SuperAdminPasswordPolicyTest |  |
+| `backend-php/app/Modules/Admin/AdminPlatformRoles.php` | Admin | 122 | full | every line read (audit batch 3) | none (search escaped, page validated; role changes super-admin only, serialised, last-admin guards) |  | contract admin scenarios, SuperAdminPasswordPolicyTest |  |
+| `backend-php/app/Modules/Admin/AdminRoutes.php` | Admin | 180 | full | every line read (audit batch 3) | none (search escaped, page validated; role changes super-admin only, serialised, last-admin guards) |  | contract admin scenarios, SuperAdminPasswordPolicyTest |  |
+| `backend-php/app/Modules/Admin/AdminUserMutationRoutes.php` | Admin | 192 | full | every line read (audit batch 3) | CR-12 Low (privacy): anonymising a user cleared photo_path but left the photo publicly served; CR-13 Low (authorization): any administrator could reactivate an administrator a super administrator had locked (lockAccount requires a super admin); Info: anonymisation keeps the old values in the audit log (known P1) | CR-12: the user's own avatar deleted after commit; CR-13: same super-admin rule as lockAccount | contract 136-admin-user-lifecycle | plan steps 6, 21 |
+| `backend-php/app/Modules/Admin/AdminUserRoutes.php` | Admin | 69 | full | every line read (audit batch 3) | none (search escaped, page validated; role changes super-admin only, serialised, last-admin guards) |  | contract admin scenarios, SuperAdminPasswordPolicyTest |  |
+| `backend-php/app/Modules/Admin/SuperAdminProvisioner.php` | Admin | 176 | full | every line read (audit batch 3) | none (search escaped, page validated; role changes super-admin only, serialised, last-admin guards) |  | contract admin scenarios, SuperAdminPasswordPolicyTest |  |
 | `backend-php/app/Modules/Agenda/AgendaRoutes.php` | Agenda | 32 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/Agenda/AgendaService.php` | Agenda | 104 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/Agenda/Ics.php` | Agenda | 61 | not-reviewed |  |  |  |  |  |
