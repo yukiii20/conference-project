@@ -676,3 +676,12 @@ Two of the three routes this reconciliation found with genuinely zero verificati
   matched row is the same and the answer identical. Only the access path changes (unique index instead of a conference scan).
 - Re-verification: PHPUnit (incl. `FailedLoginCounterTest`), the feature API suite and the contract scenarios for
   sign-in and check-in are in FINAL_CONFERENCE_FEATURES_TEST_PLAN.md (steps 6, 12, 21). **Not run yet** (memory).
+
+## Code review coverage audit (2026-12-20): intentional PHP-only differences
+
+- **Image pixel cap (CR-8).** `RasterImage::process` refuses images declaring more than 25 megapixels (400, "This image
+  has too many pixels…") before decoding; Node (sharp) accepted up to 268M pixels. GD holds decoded pixels in PHP memory,
+  so the old cap let one small upload exhaust a worker. Contract scenario 31 (8×4 PNG) is unaffected.
+- **Avatar deletion (CR-2), invitation verification (CR-3), change-password rate limit (CR-1).** Responses unchanged for
+  every contract scenario; DB effects differ only where Node was unsafe (deleting a foreign public file) or had no
+  equivalent (email verification is PHP-only; rate limits are off in test mode). Details: CODE_REVIEW_COVERAGE.md.

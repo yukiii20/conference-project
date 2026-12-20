@@ -6,65 +6,65 @@ path	scope	module	lines	status	method	issues	fixes	tests	pending
 .github/workflows/tick.yml	infrastructure	build / CI	41	not-reviewed					
 .gitignore	excluded	placeholders / font metrics	81	not-reviewed					
 Dockerfile	infrastructure	build / CI	83	not-reviewed					
-backend-php/.editorconfig	backend	bootstrap / config / entry	18	not-reviewed					
-backend-php/.env.example	backend	bootstrap / config / entry	118	not-reviewed					
-backend-php/.gitattributes	backend	bootstrap / config / entry	11	not-reviewed					
+backend-php/.editorconfig	backend	bootstrap / config / entry	18	targeted	scanned: stock Laravel config; debug default false; secrets only from env	none			
+backend-php/.env.example	backend	bootstrap / config / entry	118	targeted	scanned: stock Laravel config; debug default false; secrets only from env	none			
+backend-php/.gitattributes	backend	bootstrap / config / entry	11	targeted	scanned: stock Laravel config; debug default false; secrets only from env	none			
 backend-php/.gitignore	excluded	placeholders / font metrics	49	not-reviewed					
 backend-php/app/Auth/Session.php	backend	Auth	141	full	every line read (audit batch 1)	none		EmailVerificationPolicyTest	
 backend-php/app/Auth/SessionScope.php	backend	Auth	120	full	every line read (audit batch 1)	none		EmailVerificationPolicyTest	
 backend-php/app/Auth/SessionUser.php	backend	Auth	21	full	every line read (audit batch 1)	none		EmailVerificationPolicyTest	
-backend-php/app/Core/AppError.php	backend	Core	19	not-reviewed					
-backend-php/app/Core/BadRequestError.php	backend	Core	14	not-reviewed					
-backend-php/app/Core/BodyParseError.php	backend	Core	10	not-reviewed					
-backend-php/app/Core/ConflictError.php	backend	Core	13	not-reviewed					
-backend-php/app/Core/DbError.php	backend	Core	23	not-reviewed					
-backend-php/app/Core/Env.php	backend	Core	349	earlier-partial	2026-11-30 CODEBASE_AUDIT core read (not line by line); assertSafeKey 2026-12-19			PHPUnit, security probe 38/38	line-by-line read
-backend-php/app/Core/Errors.php	backend	Core	22	not-reviewed					
-backend-php/app/Core/ForbiddenError.php	backend	Core	13	not-reviewed					
-backend-php/app/Core/Js.php	backend	Core	21	not-reviewed					
-backend-php/app/Core/JsNumber.php	backend	Core	88	not-reviewed					
-backend-php/app/Core/JsString.php	backend	Core	86	not-reviewed					
-backend-php/app/Core/Json.php	backend	Core	120	not-reviewed					
-backend-php/app/Core/NotFoundError.php	backend	Core	13	not-reviewed					
-backend-php/app/Core/UnauthorizedError.php	backend	Core	13	not-reviewed					
-backend-php/app/Db/Connection.php	backend	Db	286	earlier-partial	2026-12-19 txRetry; 2026-12-20 connect/pool			PHPUnit DatabaseFoundationTest	remaining lines
-backend-php/app/Db/Db.php	backend	Db	163	earlier-partial	2026-12-19 txRetry; 2026-12-20 connect/pool			PHPUnit DatabaseFoundationTest	remaining lines
-backend-php/app/Db/Result.php	backend	Db	15	not-reviewed					
-backend-php/app/Email/DeliveryException.php	backend	Email	31	not-reviewed					
-backend-php/app/Email/EmailDelivery.php	backend	Email	266	earlier-partial	2026-11-30 CODEBASE_AUDIT core read (not line by line); assertSafeKey 2026-12-19			PHPUnit, security probe 38/38	line-by-line read
-backend-php/app/Email/EmailHealth.php	backend	Email	121	not-reviewed					
-backend-php/app/Email/EmailQueue.php	backend	Email	72	earlier-partial	2026-11-30 CODEBASE_AUDIT core read (not line by line); assertSafeKey 2026-12-19			PHPUnit, security probe 38/38	line-by-line read
-backend-php/app/Email/EmailQuota.php	backend	Email	52	not-reviewed					
-backend-php/app/Email/EmailRenderer.php	backend	Email	83	not-reviewed					
+backend-php/app/Core/AppError.php	backend	Core	19	full	every line read (audit batch 2)	none		PHPUnit (HttpFoundation, Database foundation)	
+backend-php/app/Core/BadRequestError.php	backend	Core	14	full	every line read (audit batch 2)	none		PHPUnit (HttpFoundation, Database foundation)	
+backend-php/app/Core/BodyParseError.php	backend	Core	10	full	every line read (audit batch 2)	none		PHPUnit (HttpFoundation, Database foundation)	
+backend-php/app/Core/ConflictError.php	backend	Core	13	full	every line read (audit batch 2)	none		PHPUnit (HttpFoundation, Database foundation)	
+backend-php/app/Core/DbError.php	backend	Core	23	full	every line read (audit batch 2)	none		PHPUnit (HttpFoundation, Database foundation)	
+backend-php/app/Core/Env.php	backend	Core	349	full	every line read (audit batch 2)	none		PHPUnit (HttpFoundation, Database foundation)	
+backend-php/app/Core/Errors.php	backend	Core	22	full	every line read (audit batch 2)	none		PHPUnit (HttpFoundation, Database foundation)	
+backend-php/app/Core/ForbiddenError.php	backend	Core	13	full	every line read (audit batch 2)	none		PHPUnit (HttpFoundation, Database foundation)	
+backend-php/app/Core/Js.php	backend	Core	21	full	every line read (audit batch 2)	none		PHPUnit (HttpFoundation, Database foundation)	
+backend-php/app/Core/JsNumber.php	backend	Core	88	full	every line read (audit batch 2)	none		PHPUnit (HttpFoundation, Database foundation)	
+backend-php/app/Core/JsString.php	backend	Core	86	full	every line read (audit batch 2)	none		PHPUnit (HttpFoundation, Database foundation)	
+backend-php/app/Core/Json.php	backend	Core	120	full	every line read (audit batch 2)	none		PHPUnit (HttpFoundation, Database foundation)	
+backend-php/app/Core/NotFoundError.php	backend	Core	13	full	every line read (audit batch 2)	none		PHPUnit (HttpFoundation, Database foundation)	
+backend-php/app/Core/UnauthorizedError.php	backend	Core	13	full	every line read (audit batch 2)	none		PHPUnit (HttpFoundation, Database foundation)	
+backend-php/app/Db/Connection.php	backend	Db	286	full	every line read (audit batch 2; tx/txRetry 2026-12-19)	none		DatabaseFoundationTest, FailedLoginCounterTest	
+backend-php/app/Db/Db.php	backend	Db	163	full	every line read (audit batch 2; tx/txRetry 2026-12-19)	none		DatabaseFoundationTest, FailedLoginCounterTest	
+backend-php/app/Db/Result.php	backend	Db	15	full	every line read (audit batch 2; tx/txRetry 2026-12-19)	none		DatabaseFoundationTest, FailedLoginCounterTest	
+backend-php/app/Email/DeliveryException.php	backend	Email	31	full	every line read (audit batch 2)	none (placeholder values HTML-escaped; links redacted after send/final failure; uncertain outcomes never retried; key redacted)		BrevoDeliveryTest, SmtpDeliveryTest, EmailSafetyTest, EmailRendererTest	
+backend-php/app/Email/EmailDelivery.php	backend	Email	266	full	every line read (audit batch 2)	none (placeholder values HTML-escaped; links redacted after send/final failure; uncertain outcomes never retried; key redacted)		BrevoDeliveryTest, SmtpDeliveryTest, EmailSafetyTest, EmailRendererTest	
+backend-php/app/Email/EmailHealth.php	backend	Email	121	full	every line read (audit batch 2)	none (placeholder values HTML-escaped; links redacted after send/final failure; uncertain outcomes never retried; key redacted)		BrevoDeliveryTest, SmtpDeliveryTest, EmailSafetyTest, EmailRendererTest	
+backend-php/app/Email/EmailQueue.php	backend	Email	72	full	every line read (audit batch 2)	none (placeholder values HTML-escaped; links redacted after send/final failure; uncertain outcomes never retried; key redacted)		BrevoDeliveryTest, SmtpDeliveryTest, EmailSafetyTest, EmailRendererTest	
+backend-php/app/Email/EmailQuota.php	backend	Email	52	full	every line read (audit batch 2)	none (placeholder values HTML-escaped; links redacted after send/final failure; uncertain outcomes never retried; key redacted)		BrevoDeliveryTest, SmtpDeliveryTest, EmailSafetyTest, EmailRendererTest	
+backend-php/app/Email/EmailRenderer.php	backend	Email	83	full	every line read (audit batch 2)	none (placeholder values HTML-escaped; links redacted after send/final failure; uncertain outcomes never retried; key redacted)		BrevoDeliveryTest, SmtpDeliveryTest, EmailSafetyTest, EmailRendererTest	
 backend-php/app/Email/EmailSafety.php	backend	Email	202	earlier-full	line by line, FINAL_ENGINEERING_REVIEW.md §4 (2026-12-19)	none open (B-1 fixed there)		feature API suite 198/199, PHPUnit	plan steps 12, 14-16
-backend-php/app/Email/InlineEmail.php	backend	Email	151	not-reviewed					
-backend-php/app/Http/AfterResponse.php	backend	Http	36	not-reviewed					
-backend-php/app/Http/Controllers/Controller.php	backend	Http	8	not-reviewed					
-backend-php/app/Http/Controllers/LegacyApiBridgeController.php	backend	Http	25	not-reviewed					
-backend-php/app/Http/CookieJar.php	backend	Http	54	earlier-partial	2026-11-30 CODEBASE_AUDIT core read (not line by line); assertSafeKey 2026-12-19			PHPUnit, security probe 38/38	line-by-line read
-backend-php/app/Http/ErrorHandler.php	backend	Http	78	not-reviewed					
-backend-php/app/Http/JsonObject.php	backend	Http	26	not-reviewed					
-backend-php/app/Http/Kernel.php	backend	Http	396	earlier-partial	2026-11-30 CODEBASE_AUDIT core read (not line by line); assertSafeKey 2026-12-19			PHPUnit, security probe 38/38	line-by-line read
-backend-php/app/Http/LegacyApiResponse.php	backend	Http	35	not-reviewed					
-backend-php/app/Http/Middleware/ConferenceEndedGuard.php	backend	Http	51	not-reviewed					
-backend-php/app/Http/Middleware/Guards.php	backend	Http	129	earlier-partial	2026-11-30 CODEBASE_AUDIT core read (not line by line); assertSafeKey 2026-12-19			PHPUnit, security probe 38/38	line-by-line read
+backend-php/app/Email/InlineEmail.php	backend	Email	151	full	every line read (audit batch 2)	none (placeholder values HTML-escaped; links redacted after send/final failure; uncertain outcomes never retried; key redacted)		BrevoDeliveryTest, SmtpDeliveryTest, EmailSafetyTest, EmailRendererTest	
+backend-php/app/Http/AfterResponse.php	backend	Http	36	full	every line read (audit batch 2)	none		CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38	
+backend-php/app/Http/Controllers/Controller.php	backend	Http	8	full	every line read (audit batch 2)	none		CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38	
+backend-php/app/Http/Controllers/LegacyApiBridgeController.php	backend	Http	25	full	every line read (audit batch 2)	none		CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38	
+backend-php/app/Http/CookieJar.php	backend	Http	54	full	every line read (audit batch 2)	none		CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38	
+backend-php/app/Http/ErrorHandler.php	backend	Http	78	full	every line read (audit batch 2)	none		CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38	
+backend-php/app/Http/JsonObject.php	backend	Http	26	full	every line read (audit batch 2)	none		CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38	
+backend-php/app/Http/Kernel.php	backend	Http	396	full	every line read (audit batch 2)	none		CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38	
+backend-php/app/Http/LegacyApiResponse.php	backend	Http	35	full	every line read (audit batch 2)	none		CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38	
+backend-php/app/Http/Middleware/ConferenceEndedGuard.php	backend	Http	51	full	every line read (audit batch 2)	none		CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38	
+backend-php/app/Http/Middleware/Guards.php	backend	Http	129	full	every line read (audit batch 2)	none		CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38	
 backend-php/app/Http/Middleware/RateLimit.php	backend	Http	170	full	every line read (audit batch 1)	CR-1 (new limiter)	CR-1		plan step 6
 backend-php/app/Http/Middleware/RateLimitStore.php	backend	Http	114	earlier-full	line by line, FINAL_ENGINEERING_REVIEW.md §4 (2026-12-19)	none open (B-1 fixed there)		feature API suite 198/199, PHPUnit	plan steps 12, 14-16
-backend-php/app/Http/Middleware/RunAfterResponse.php	backend	Http	27	not-reviewed					
-backend-php/app/Http/Middleware/Validate.php	backend	Http	35	not-reviewed					
-backend-php/app/Http/Output.php	backend	Http	69	not-reviewed					
-backend-php/app/Http/QueryString.php	backend	Http	101	not-reviewed					
-backend-php/app/Http/Req.php	backend	Http	156	not-reviewed					
-backend-php/app/Http/Res.php	backend	Http	93	not-reviewed					
-backend-php/app/Http/Router.php	backend	Http	136	not-reviewed					
-backend-php/app/Http/Routes.php	backend	Http	191	not-reviewed					
-backend-php/app/Http/TrustedOrigins.php	backend	Http	80	not-reviewed					
-backend-php/app/Http/UploadError.php	backend	Http	14	not-reviewed					
-backend-php/app/Http/UploadedFile.php	backend	Http	22	not-reviewed					
-backend-php/app/Jobs/EmailWorker.php	backend	Jobs	170	earlier-partial	2026-12-20 claim/loop (database review)	DBE-5 claim reads final failures (Informational)		PHPUnit Brevo/EmailSafety	plan step 24 (bench 18)
-backend-php/app/Jobs/ScheduleChangeEmails.php	backend	Jobs	59	not-reviewed					
+backend-php/app/Http/Middleware/RunAfterResponse.php	backend	Http	27	full	every line read (audit batch 2)	none		CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38	
+backend-php/app/Http/Middleware/Validate.php	backend	Http	35	full	every line read (audit batch 2)	none		CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38	
+backend-php/app/Http/Output.php	backend	Http	69	full	every line read (audit batch 2)	none		CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38	
+backend-php/app/Http/QueryString.php	backend	Http	101	full	every line read (audit batch 2)	none		CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38	
+backend-php/app/Http/Req.php	backend	Http	156	full	every line read (audit batch 2)	none		CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38	
+backend-php/app/Http/Res.php	backend	Http	93	full	every line read (audit batch 2)	none		CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38	
+backend-php/app/Http/Router.php	backend	Http	136	full	every line read (audit batch 2)	none		CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38	
+backend-php/app/Http/Routes.php	backend	Http	191	full	every line read (audit batch 2)	none		CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38	
+backend-php/app/Http/TrustedOrigins.php	backend	Http	80	full	every line read (audit batch 2)	none		CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38	
+backend-php/app/Http/UploadError.php	backend	Http	14	full	every line read (audit batch 2)	none		CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38	
+backend-php/app/Http/UploadedFile.php	backend	Http	22	full	every line read (audit batch 2)	none		CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38	
+backend-php/app/Jobs/EmailWorker.php	backend	Jobs	170	full	every line read (audit batch 2; claim loop 2026-12-20)	DBE-5 (Informational, earlier); tick lock is per instance, jobs idempotent (SKIP LOCKED claims, row locks)		InternalTickTest, EmailSafetyTest	plan step 24 (bench 18)
+backend-php/app/Jobs/ScheduleChangeEmails.php	backend	Jobs	59	full	every line read (audit batch 2; claim loop 2026-12-20)	DBE-5 (Informational, earlier); tick lock is per instance, jobs idempotent (SKIP LOCKED claims, row locks)		InternalTickTest, EmailSafetyTest	plan step 24 (bench 18)
 backend-php/app/Jobs/SessionCleanup.php	backend	Jobs	18	earlier-full	full read 2026-12-20 (database review)	DBE-6 full-scan daily DELETE (Informational)			plan step 24 (bench 19)
-backend-php/app/Jobs/TickRoutes.php	backend	Jobs	76	earlier-partial	2026-11-30 CODEBASE_AUDIT core read (not line by line); assertSafeKey 2026-12-19			PHPUnit, security probe 38/38	line-by-line read
+backend-php/app/Jobs/TickRoutes.php	backend	Jobs	76	full	every line read (audit batch 2; claim loop 2026-12-20)	DBE-5 (Informational, earlier); tick lock is per instance, jobs idempotent (SKIP LOCKED claims, row locks)		InternalTickTest, EmailSafetyTest	plan step 24 (bench 18)
 backend-php/app/Modules/AbstractBook/AbstractBookPdf.php	backend	AbstractBook	240	not-reviewed					
 backend-php/app/Modules/AbstractBook/AbstractBookRoutes.php	backend	AbstractBook	41	not-reviewed					
 backend-php/app/Modules/AbstractBook/AbstractBookService.php	backend	AbstractBook	246	not-reviewed					
@@ -190,63 +190,63 @@ backend-php/app/Modules/Supporters/SupporterRoutes.php	backend	Supporters	66	not
 backend-php/app/Modules/Supporters/SupporterService.php	backend	Supporters	127	not-reviewed					
 backend-php/app/Modules/Tracks/TrackRoutes.php	backend	Tracks	50	not-reviewed					
 backend-php/app/Modules/Tracks/TrackService.php	backend	Tracks	113	not-reviewed					
-backend-php/app/Providers/AppServiceProvider.php	backend	Providers	24	not-reviewed					
-backend-php/app/Storage/FileSend.php	backend	Storage	108	not-reviewed					
-backend-php/app/Storage/ImageOrientation.php	backend	Storage	111	not-reviewed					
-backend-php/app/Storage/LocalDriver.php	backend	Storage	88	not-reviewed					
-backend-php/app/Storage/PublicImage.php	backend	Storage	43	not-reviewed					
-backend-php/app/Storage/RasterImage.php	backend	Storage	66	not-reviewed					
-backend-php/app/Storage/S3Driver.php	backend	Storage	113	not-reviewed					
-backend-php/app/Storage/Storage.php	backend	Storage	104	earlier-partial	2026-11-30 CODEBASE_AUDIT core read (not line by line); assertSafeKey 2026-12-19			PHPUnit, security probe 38/38	line-by-line read
-backend-php/app/Storage/StorageDriver.php	backend	Storage	24	not-reviewed					
-backend-php/app/Storage/StoredObject.php	backend	Storage	26	not-reviewed					
-backend-php/app/Support/Audit.php	backend	Support	43	not-reviewed					
-backend-php/app/Support/ConferenceEnded.php	backend	Support	52	not-reviewed					
-backend-php/app/Support/Crypto.php	backend	Support	90	not-reviewed					
-backend-php/app/Support/Csv.php	backend	Support	28	not-reviewed					
-backend-php/app/Support/DateInput.php	backend	Support	35	not-reviewed					
+backend-php/app/Providers/AppServiceProvider.php	backend	Providers	24	full	every line read	none (empty provider)			
+backend-php/app/Storage/FileSend.php	backend	Storage	108	full	every line read (audit batch 2)	none (keys checked by assertSafeKey in every driver call; public area holds only re-encoded raster images; private files private, no-store)		contract file scenarios, security probe	
+backend-php/app/Storage/ImageOrientation.php	backend	Storage	111	full	every line read (audit batch 2)	none (keys checked by assertSafeKey in every driver call; public area holds only re-encoded raster images; private files private, no-store)		contract file scenarios, security probe	
+backend-php/app/Storage/LocalDriver.php	backend	Storage	88	full	every line read (audit batch 2)	none (keys checked by assertSafeKey in every driver call; public area holds only re-encoded raster images; private files private, no-store)		contract file scenarios, security probe	
+backend-php/app/Storage/PublicImage.php	backend	Storage	43	full	every line read (audit batch 2)	none (keys checked by assertSafeKey in every driver call; public area holds only re-encoded raster images; private files private, no-store)		contract file scenarios, security probe	
+backend-php/app/Storage/RasterImage.php	backend	Storage	66	full	every line read (audit batch 2)	CR-8 Medium (availability): images up to 268M pixels were decoded by GD (~4 B/pixel in PHP memory); a tiny high-compression PNG pushed a worker to memory_limit 512M and two concurrent uploads exceeded the 640 MB container (any signed-in user via /api/me/photo)	CR-8: refuse > 25 MP from the header before decoding	RasterImagePixelLimitTest, contract 31-me-photo	plan step 6; PARITY note
+backend-php/app/Storage/S3Driver.php	backend	Storage	113	full	every line read (audit batch 2)	none (keys checked by assertSafeKey in every driver call; public area holds only re-encoded raster images; private files private, no-store)		contract file scenarios, security probe	
+backend-php/app/Storage/Storage.php	backend	Storage	104	full	every line read (audit batch 2)	none (keys checked by assertSafeKey in every driver call; public area holds only re-encoded raster images; private files private, no-store)		contract file scenarios, security probe	
+backend-php/app/Storage/StorageDriver.php	backend	Storage	24	full	every line read (audit batch 2)	none (keys checked by assertSafeKey in every driver call; public area holds only re-encoded raster images; private files private, no-store)		contract file scenarios, security probe	
+backend-php/app/Storage/StoredObject.php	backend	Storage	26	full	every line read (audit batch 2)	none (keys checked by assertSafeKey in every driver call; public area holds only re-encoded raster images; private files private, no-store)		contract file scenarios, security probe	
+backend-php/app/Support/Audit.php	backend	Support	43	full	every line read (audit batch 2)	none (CSV formula escaping, random tokens, constant-time compare)		PHPUnit, contract	
+backend-php/app/Support/ConferenceEnded.php	backend	Support	52	full	every line read (audit batch 2)	CR-7 Info: a conference 'ends' at 24:00 Asia/Kathmandu on end_date, not in its own timezone (documented product rule, same in Node and src/lib/conferenceEnded.ts); affects only non-Nepal conferences on their last day		contract post-conference scenarios	owner decision if non-Nepal conferences are hosted
+backend-php/app/Support/Crypto.php	backend	Support	90	full	every line read (audit batch 2)	none (CSV formula escaping, random tokens, constant-time compare)		PHPUnit, contract	
+backend-php/app/Support/Csv.php	backend	Support	28	full	every line read (audit batch 2)	none (CSV formula escaping, random tokens, constant-time compare)		PHPUnit, contract	
+backend-php/app/Support/DateInput.php	backend	Support	35	full	every line read (audit batch 2)	none (CSV formula escaping, random tokens, constant-time compare)		PHPUnit, contract	
 backend-php/app/Support/LiveCache.php	backend	Support	123	earlier-partial	2026-12-19 error paths; 2026-12-20 keys/TTL			PHPUnit LiveCacheTest	plan step 9 (real Redis)
-backend-php/app/Support/LiveCacheStore.php	backend	Support	14	not-reviewed					
-backend-php/app/Support/Log.php	backend	Support	40	not-reviewed					
-backend-php/app/Support/MemoryLiveCacheStore.php	backend	Support	56	not-reviewed					
-backend-php/app/Support/Notifications.php	backend	Support	33	not-reviewed					
-backend-php/app/Support/Phone.php	backend	Support	22	not-reviewed					
-backend-php/app/Support/RedisLiveCacheStore.php	backend	Support	41	not-reviewed					
-backend-php/app/Support/SharedCache.php	backend	Support	45	not-reviewed					
-backend-php/app/Support/Timezone.php	backend	Support	75	not-reviewed					
-backend-php/app/Validation/AnySchema.php	backend	Validation	20	not-reviewed					
-backend-php/app/Validation/ArraySchema.php	backend	Validation	78	not-reviewed					
-backend-php/app/Validation/BooleanSchema.php	backend	Validation	23	not-reviewed					
-backend-php/app/Validation/CatchSchema.php	backend	Validation	26	not-reviewed					
-backend-php/app/Validation/DefaultSchema.php	backend	Validation	27	not-reviewed					
-backend-php/app/Validation/EnumSchema.php	backend	Validation	24	not-reviewed					
-backend-php/app/Validation/Messages.php	backend	Validation	115	not-reviewed					
-backend-php/app/Validation/NullableSchema.php	backend	Validation	23	not-reviewed					
-backend-php/app/Validation/NumberSchema.php	backend	Validation	106	not-reviewed					
-backend-php/app/Validation/ObjectSchema.php	backend	Validation	105	not-reviewed					
-backend-php/app/Validation/OptionalSchema.php	backend	Validation	28	not-reviewed					
-backend-php/app/Validation/Payload.php	backend	Validation	52	not-reviewed					
-backend-php/app/Validation/PipeSchema.php	backend	Validation	29	not-reviewed					
-backend-php/app/Validation/Schema.php	backend	Validation	173	not-reviewed					
-backend-php/app/Validation/StringSchema.php	backend	Validation	185	not-reviewed					
-backend-php/app/Validation/TransformSchema.php	backend	Validation	29	not-reviewed					
-backend-php/app/Validation/UnionSchema.php	backend	Validation	49	not-reviewed					
-backend-php/app/Validation/Z.php	backend	Validation	113	not-reviewed					
-backend-php/artisan	backend	bootstrap / config / entry	18	not-reviewed					
-backend-php/bootstrap/app.php	backend	bootstrap / config / entry	74	not-reviewed					
+backend-php/app/Support/LiveCacheStore.php	backend	Support	14	full	every line read (audit batch 2)	none (CSV formula escaping, random tokens, constant-time compare)		PHPUnit, contract	
+backend-php/app/Support/Log.php	backend	Support	40	full	every line read (audit batch 2)	none (CSV formula escaping, random tokens, constant-time compare)		PHPUnit, contract	
+backend-php/app/Support/MemoryLiveCacheStore.php	backend	Support	56	full	every line read (audit batch 2)	none (CSV formula escaping, random tokens, constant-time compare)		PHPUnit, contract	
+backend-php/app/Support/Notifications.php	backend	Support	33	full	every line read (audit batch 2)	none (CSV formula escaping, random tokens, constant-time compare)		PHPUnit, contract	
+backend-php/app/Support/Phone.php	backend	Support	22	full	every line read (audit batch 2)	none (CSV formula escaping, random tokens, constant-time compare)		PHPUnit, contract	
+backend-php/app/Support/RedisLiveCacheStore.php	backend	Support	41	full	every line read (audit batch 2)	none (CSV formula escaping, random tokens, constant-time compare)		PHPUnit, contract	
+backend-php/app/Support/SharedCache.php	backend	Support	45	full	every line read (audit batch 2)	none (CSV formula escaping, random tokens, constant-time compare)		PHPUnit, contract	
+backend-php/app/Support/Timezone.php	backend	Support	75	full	every line read (audit batch 2)	none (CSV formula escaping, random tokens, constant-time compare)		PHPUnit, contract	
+backend-php/app/Validation/AnySchema.php	backend	Validation	20	full	every line read (audit batch 2)	none; ObjectSchema drops undeclared keys (mass-assignment safe); Z::any() passes values through (checked per use in modules)		PHPUnit validation/contract schema parity	
+backend-php/app/Validation/ArraySchema.php	backend	Validation	78	full	every line read (audit batch 2)	none; ObjectSchema drops undeclared keys (mass-assignment safe); Z::any() passes values through (checked per use in modules)		PHPUnit validation/contract schema parity	
+backend-php/app/Validation/BooleanSchema.php	backend	Validation	23	full	every line read (audit batch 2)	none; ObjectSchema drops undeclared keys (mass-assignment safe); Z::any() passes values through (checked per use in modules)		PHPUnit validation/contract schema parity	
+backend-php/app/Validation/CatchSchema.php	backend	Validation	26	full	every line read (audit batch 2)	none; ObjectSchema drops undeclared keys (mass-assignment safe); Z::any() passes values through (checked per use in modules)		PHPUnit validation/contract schema parity	
+backend-php/app/Validation/DefaultSchema.php	backend	Validation	27	full	every line read (audit batch 2)	none; ObjectSchema drops undeclared keys (mass-assignment safe); Z::any() passes values through (checked per use in modules)		PHPUnit validation/contract schema parity	
+backend-php/app/Validation/EnumSchema.php	backend	Validation	24	full	every line read (audit batch 2)	none; ObjectSchema drops undeclared keys (mass-assignment safe); Z::any() passes values through (checked per use in modules)		PHPUnit validation/contract schema parity	
+backend-php/app/Validation/Messages.php	backend	Validation	115	targeted	issue-message formatting read (forIssue, parsedType)	none		contract error-shape comparisons	
+backend-php/app/Validation/NullableSchema.php	backend	Validation	23	full	every line read (audit batch 2)	none; ObjectSchema drops undeclared keys (mass-assignment safe); Z::any() passes values through (checked per use in modules)		PHPUnit validation/contract schema parity	
+backend-php/app/Validation/NumberSchema.php	backend	Validation	106	full	every line read (audit batch 2)	none; ObjectSchema drops undeclared keys (mass-assignment safe); Z::any() passes values through (checked per use in modules)		PHPUnit validation/contract schema parity	
+backend-php/app/Validation/ObjectSchema.php	backend	Validation	105	full	every line read (audit batch 2)	none; ObjectSchema drops undeclared keys (mass-assignment safe); Z::any() passes values through (checked per use in modules)		PHPUnit validation/contract schema parity	
+backend-php/app/Validation/OptionalSchema.php	backend	Validation	28	full	every line read (audit batch 2)	none; ObjectSchema drops undeclared keys (mass-assignment safe); Z::any() passes values through (checked per use in modules)		PHPUnit validation/contract schema parity	
+backend-php/app/Validation/Payload.php	backend	Validation	52	full	every line read (audit batch 2)	none; ObjectSchema drops undeclared keys (mass-assignment safe); Z::any() passes values through (checked per use in modules)		PHPUnit validation/contract schema parity	
+backend-php/app/Validation/PipeSchema.php	backend	Validation	29	full	every line read (audit batch 2)	none; ObjectSchema drops undeclared keys (mass-assignment safe); Z::any() passes values through (checked per use in modules)		PHPUnit validation/contract schema parity	
+backend-php/app/Validation/Schema.php	backend	Validation	173	full	every line read (audit batch 2)	none; ObjectSchema drops undeclared keys (mass-assignment safe); Z::any() passes values through (checked per use in modules)		PHPUnit validation/contract schema parity	
+backend-php/app/Validation/StringSchema.php	backend	Validation	185	full	every line read (audit batch 2)	none; ObjectSchema drops undeclared keys (mass-assignment safe); Z::any() passes values through (checked per use in modules)		PHPUnit validation/contract schema parity	
+backend-php/app/Validation/TransformSchema.php	backend	Validation	29	full	every line read (audit batch 2)	none; ObjectSchema drops undeclared keys (mass-assignment safe); Z::any() passes values through (checked per use in modules)		PHPUnit validation/contract schema parity	
+backend-php/app/Validation/UnionSchema.php	backend	Validation	49	full	every line read (audit batch 2)	none; ObjectSchema drops undeclared keys (mass-assignment safe); Z::any() passes values through (checked per use in modules)		PHPUnit validation/contract schema parity	
+backend-php/app/Validation/Z.php	backend	Validation	113	full	every line read (audit batch 2)	none; ObjectSchema drops undeclared keys (mass-assignment safe); Z::any() passes values through (checked per use in modules)		PHPUnit validation/contract schema parity	
+backend-php/artisan	backend	bootstrap / config / entry	18	targeted	scanned: stock Laravel config; debug default false; secrets only from env	none			
+backend-php/bootstrap/app.php	backend	bootstrap / config / entry	74	full	every line read (audit batch 2)	none (Laravel session/CSRF/cookie middleware removed on purpose; the compatibility kernel owns them; exceptions rendered by it, so APP_DEBUG cannot leak)		CompatibilityKernelTest	
 backend-php/bootstrap/cache/.gitignore	excluded	placeholders / font metrics	2	not-reviewed					
-backend-php/bootstrap/providers.php	backend	bootstrap / config / entry	7	not-reviewed					
-backend-php/composer.json	backend	bootstrap / config / entry	91	not-reviewed					
-backend-php/config/app.php	backend	bootstrap / config / entry	126	not-reviewed					
-backend-php/config/auth.php	backend	bootstrap / config / entry	117	not-reviewed					
-backend-php/config/cache.php	backend	bootstrap / config / entry	117	not-reviewed					
-backend-php/config/database.php	backend	bootstrap / config / entry	184	not-reviewed					
-backend-php/config/filesystems.php	backend	bootstrap / config / entry	80	not-reviewed					
-backend-php/config/logging.php	backend	bootstrap / config / entry	132	not-reviewed					
-backend-php/config/mail.php	backend	bootstrap / config / entry	118	not-reviewed					
-backend-php/config/queue.php	backend	bootstrap / config / entry	129	not-reviewed					
-backend-php/config/services.php	backend	bootstrap / config / entry	38	not-reviewed					
-backend-php/config/session.php	backend	bootstrap / config / entry	217	not-reviewed					
+backend-php/bootstrap/providers.php	backend	bootstrap / config / entry	7	full	every line read (audit batch 2)	none (Laravel session/CSRF/cookie middleware removed on purpose; the compatibility kernel owns them; exceptions rendered by it, so APP_DEBUG cannot leak)		CompatibilityKernelTest	
+backend-php/composer.json	backend	bootstrap / config / entry	91	targeted	scanned: stock Laravel config; debug default false; secrets only from env	none			
+backend-php/config/app.php	backend	bootstrap / config / entry	126	targeted	scanned: stock Laravel config; debug default false; secrets only from env	none			
+backend-php/config/auth.php	backend	bootstrap / config / entry	117	targeted	scanned: stock Laravel config; debug default false; secrets only from env	none			
+backend-php/config/cache.php	backend	bootstrap / config / entry	117	targeted	scanned: stock Laravel config; debug default false; secrets only from env	none			
+backend-php/config/database.php	backend	bootstrap / config / entry	184	targeted	scanned: stock Laravel config; debug default false; secrets only from env	none			
+backend-php/config/filesystems.php	backend	bootstrap / config / entry	80	targeted	scanned: stock Laravel config; debug default false; secrets only from env	none			
+backend-php/config/logging.php	backend	bootstrap / config / entry	132	targeted	scanned: stock Laravel config; debug default false; secrets only from env	none			
+backend-php/config/mail.php	backend	bootstrap / config / entry	118	targeted	scanned: stock Laravel config; debug default false; secrets only from env	none			
+backend-php/config/queue.php	backend	bootstrap / config / entry	129	targeted	scanned: stock Laravel config; debug default false; secrets only from env	none			
+backend-php/config/services.php	backend	bootstrap / config / entry	38	targeted	scanned: stock Laravel config; debug default false; secrets only from env	none			
+backend-php/config/session.php	backend	bootstrap / config / entry	217	targeted	scanned: stock Laravel config; debug default false; secrets only from env	none			
 backend-php/docker/entrypoint.sh	infrastructure	PHP image (nginx, FPM, supervisor)	20	not-reviewed					
 backend-php/docker/fpm-pool.conf	infrastructure	PHP image (nginx, FPM, supervisor)	13	not-reviewed					
 backend-php/docker/gateway.conf.template	infrastructure	PHP image (nginx, FPM, supervisor)	46	not-reviewed					
@@ -255,8 +255,8 @@ backend-php/docker/php.ini	infrastructure	PHP image (nginx, FPM, supervisor)	18	
 backend-php/docker/site.conf	infrastructure	PHP image (nginx, FPM, supervisor)	58	not-reviewed					
 backend-php/docker/supervisord.conf	infrastructure	PHP image (nginx, FPM, supervisor)	67	not-reviewed					
 backend-php/phpunit.xml	test	backend tests	57	not-reviewed					
-backend-php/public/.htaccess	backend	bootstrap / config / entry	25	not-reviewed					
-backend-php/public/index.php	backend	bootstrap / config / entry	12	not-reviewed					
+backend-php/public/.htaccess	backend	bootstrap / config / entry	25	full	every line read (audit batch 2)	none (Laravel session/CSRF/cookie middleware removed on purpose; the compatibility kernel owns them; exceptions rendered by it, so APP_DEBUG cannot leak)		CompatibilityKernelTest	
+backend-php/public/index.php	backend	bootstrap / config / entry	12	full	every line read (audit batch 2)	none (Laravel session/CSRF/cookie middleware removed on purpose; the compatibility kernel owns them; exceptions rendered by it, so APP_DEBUG cannot leak)		CompatibilityKernelTest	
 backend-php/resources/pdf-fonts/LICENSE	excluded	placeholders / font metrics	1	not-reviewed					
 backend-php/resources/pdf-fonts/README	excluded	placeholders / font metrics	12	not-reviewed					
 backend-php/resources/pdf-fonts/helvetica.json	excluded	placeholders / font metrics	1	not-reviewed					
@@ -267,8 +267,8 @@ backend-php/resources/pdf-fonts/times.json	excluded	placeholders / font metrics	
 backend-php/resources/pdf-fonts/timesb.json	excluded	placeholders / font metrics	1	not-reviewed					
 backend-php/resources/pdf-fonts/timesbi.json	excluded	placeholders / font metrics	1	not-reviewed					
 backend-php/resources/pdf-fonts/timesi.json	excluded	placeholders / font metrics	1	not-reviewed					
-backend-php/routes/console.php	backend	bootstrap / config / entry	277	not-reviewed					
-backend-php/routes/web.php	backend	bootstrap / config / entry	13	not-reviewed					
+backend-php/routes/console.php	backend	bootstrap / config / entry	277	targeted	operator commands read (database confirmation, hidden password prompt, test-mode refusal); worker loop read 2026-12-20	none		SuperAdminPasswordPolicyTest	
+backend-php/routes/web.php	backend	bootstrap / config / entry	13	full	every line read (audit batch 2)	none (Laravel session/CSRF/cookie middleware removed on purpose; the compatibility kernel owns them; exceptions rendered by it, so APP_DEBUG cannot leak)		CompatibilityKernelTest	
 backend-php/scripts/canonical_routes.json	excluded	generated inventory JSON	2210	not-reviewed					
 backend-php/scripts/check-route-inventory.php	test	migration/contract fixture and verification scripts	41	not-reviewed					
 backend-php/scripts/dev/smtp-sink.php	test	migration/contract fixture and verification scripts	103	not-reviewed					

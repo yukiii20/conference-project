@@ -4,13 +4,13 @@
 
 | Scope | Files | Directly reviewed | % files | Lines | Lines reviewed | % lines | full | targeted | earlier-full | earlier-partial | not reviewed |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| backend | 243 | 22 | 9.1 % | 26293 | 4255 | 16.2 % | 12 | 0 | 10 | 20 | 201 |
+| backend | 243 | 132 | 54.3 % | 26293 | 12774 | 48.6 % | 105 | 17 | 10 | 9 | 102 |
 | frontend | 260 | 2 | 0.8 % | 45738 | 938 | 2.1 % | 0 | 0 | 2 | 4 | 254 |
 | database | 19 | 0 | 0.0 % | 3782 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 19 |
 | configuration | 8 | 0 | 0.0 % | 166 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 8 |
 | infrastructure | 27 | 0 | 0.0 % | 2626 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 27 |
 | automation | 26 | 0 | 0.0 % | 2218 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 26 |
-| **total active** | **583** | **24** | **4.1 %** | **80823** | **5193** | **6.4 %** | | | | | |
+| **total active** | **583** | **134** | **23.0 %** | **80823** | **13712** | **17.0 %** | | | | | |
 
 Other: excluded 68, retired 275, test 323
 
@@ -74,35 +74,35 @@ Other: excluded 68, retired 275, test 323
 | `backend-php/app/Modules/Conferences/ManageValidation.php` | Conferences | 60 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/Conferences/PublicConferenceService.php` | Conferences | 79 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/Conferences/PublicExtrasRoutes.php` | Conferences | 51 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Core/AppError.php` | Core | 19 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Core/BadRequestError.php` | Core | 14 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Core/BodyParseError.php` | Core | 10 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Core/ConflictError.php` | Core | 13 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Core/DbError.php` | Core | 23 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Core/Env.php` | Core | 349 | earlier-partial | 2026-11-30 CODEBASE_AUDIT core read (not line by line); assertSafeKey 2026-12-19 |  |  | PHPUnit, security probe 38/38 | line-by-line read |
-| `backend-php/app/Core/Errors.php` | Core | 22 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Core/ForbiddenError.php` | Core | 13 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Core/Js.php` | Core | 21 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Core/JsNumber.php` | Core | 88 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Core/JsString.php` | Core | 86 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Core/Json.php` | Core | 120 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Core/NotFoundError.php` | Core | 13 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Core/UnauthorizedError.php` | Core | 13 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Core/AppError.php` | Core | 19 | full | every line read (audit batch 2) | none |  | PHPUnit (HttpFoundation, Database foundation) |  |
+| `backend-php/app/Core/BadRequestError.php` | Core | 14 | full | every line read (audit batch 2) | none |  | PHPUnit (HttpFoundation, Database foundation) |  |
+| `backend-php/app/Core/BodyParseError.php` | Core | 10 | full | every line read (audit batch 2) | none |  | PHPUnit (HttpFoundation, Database foundation) |  |
+| `backend-php/app/Core/ConflictError.php` | Core | 13 | full | every line read (audit batch 2) | none |  | PHPUnit (HttpFoundation, Database foundation) |  |
+| `backend-php/app/Core/DbError.php` | Core | 23 | full | every line read (audit batch 2) | none |  | PHPUnit (HttpFoundation, Database foundation) |  |
+| `backend-php/app/Core/Env.php` | Core | 349 | full | every line read (audit batch 2) | none |  | PHPUnit (HttpFoundation, Database foundation) |  |
+| `backend-php/app/Core/Errors.php` | Core | 22 | full | every line read (audit batch 2) | none |  | PHPUnit (HttpFoundation, Database foundation) |  |
+| `backend-php/app/Core/ForbiddenError.php` | Core | 13 | full | every line read (audit batch 2) | none |  | PHPUnit (HttpFoundation, Database foundation) |  |
+| `backend-php/app/Core/Js.php` | Core | 21 | full | every line read (audit batch 2) | none |  | PHPUnit (HttpFoundation, Database foundation) |  |
+| `backend-php/app/Core/JsNumber.php` | Core | 88 | full | every line read (audit batch 2) | none |  | PHPUnit (HttpFoundation, Database foundation) |  |
+| `backend-php/app/Core/JsString.php` | Core | 86 | full | every line read (audit batch 2) | none |  | PHPUnit (HttpFoundation, Database foundation) |  |
+| `backend-php/app/Core/Json.php` | Core | 120 | full | every line read (audit batch 2) | none |  | PHPUnit (HttpFoundation, Database foundation) |  |
+| `backend-php/app/Core/NotFoundError.php` | Core | 13 | full | every line read (audit batch 2) | none |  | PHPUnit (HttpFoundation, Database foundation) |  |
+| `backend-php/app/Core/UnauthorizedError.php` | Core | 13 | full | every line read (audit batch 2) | none |  | PHPUnit (HttpFoundation, Database foundation) |  |
 | `backend-php/app/Modules/Dashboard/DashboardRoutes.php` | Dashboard | 20 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/Dashboard/DashboardService.php` | Dashboard | 43 | earlier-full | full read 2026-12-20 (database review) | 16 small conference-scoped queries (accepted) |  |  |  |
-| `backend-php/app/Db/Connection.php` | Db | 286 | earlier-partial | 2026-12-19 txRetry; 2026-12-20 connect/pool |  |  | PHPUnit DatabaseFoundationTest | remaining lines |
-| `backend-php/app/Db/Db.php` | Db | 163 | earlier-partial | 2026-12-19 txRetry; 2026-12-20 connect/pool |  |  | PHPUnit DatabaseFoundationTest | remaining lines |
-| `backend-php/app/Db/Result.php` | Db | 15 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Db/Connection.php` | Db | 286 | full | every line read (audit batch 2; tx/txRetry 2026-12-19) | none |  | DatabaseFoundationTest, FailedLoginCounterTest |  |
+| `backend-php/app/Db/Db.php` | Db | 163 | full | every line read (audit batch 2; tx/txRetry 2026-12-19) | none |  | DatabaseFoundationTest, FailedLoginCounterTest |  |
+| `backend-php/app/Db/Result.php` | Db | 15 | full | every line read (audit batch 2; tx/txRetry 2026-12-19) | none |  | DatabaseFoundationTest, FailedLoginCounterTest |  |
 | `backend-php/app/Modules/Deadlines/DeadlineRoutes.php` | Deadlines | 48 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/Deadlines/DeadlineService.php` | Deadlines | 64 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Email/DeliveryException.php` | Email | 31 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Email/EmailDelivery.php` | Email | 266 | earlier-partial | 2026-11-30 CODEBASE_AUDIT core read (not line by line); assertSafeKey 2026-12-19 |  |  | PHPUnit, security probe 38/38 | line-by-line read |
-| `backend-php/app/Email/EmailHealth.php` | Email | 121 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Email/EmailQueue.php` | Email | 72 | earlier-partial | 2026-11-30 CODEBASE_AUDIT core read (not line by line); assertSafeKey 2026-12-19 |  |  | PHPUnit, security probe 38/38 | line-by-line read |
-| `backend-php/app/Email/EmailQuota.php` | Email | 52 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Email/EmailRenderer.php` | Email | 83 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Email/DeliveryException.php` | Email | 31 | full | every line read (audit batch 2) | none (placeholder values HTML-escaped; links redacted after send/final failure; uncertain outcomes never retried; key redacted) |  | BrevoDeliveryTest, SmtpDeliveryTest, EmailSafetyTest, EmailRendererTest |  |
+| `backend-php/app/Email/EmailDelivery.php` | Email | 266 | full | every line read (audit batch 2) | none (placeholder values HTML-escaped; links redacted after send/final failure; uncertain outcomes never retried; key redacted) |  | BrevoDeliveryTest, SmtpDeliveryTest, EmailSafetyTest, EmailRendererTest |  |
+| `backend-php/app/Email/EmailHealth.php` | Email | 121 | full | every line read (audit batch 2) | none (placeholder values HTML-escaped; links redacted after send/final failure; uncertain outcomes never retried; key redacted) |  | BrevoDeliveryTest, SmtpDeliveryTest, EmailSafetyTest, EmailRendererTest |  |
+| `backend-php/app/Email/EmailQueue.php` | Email | 72 | full | every line read (audit batch 2) | none (placeholder values HTML-escaped; links redacted after send/final failure; uncertain outcomes never retried; key redacted) |  | BrevoDeliveryTest, SmtpDeliveryTest, EmailSafetyTest, EmailRendererTest |  |
+| `backend-php/app/Email/EmailQuota.php` | Email | 52 | full | every line read (audit batch 2) | none (placeholder values HTML-escaped; links redacted after send/final failure; uncertain outcomes never retried; key redacted) |  | BrevoDeliveryTest, SmtpDeliveryTest, EmailSafetyTest, EmailRendererTest |  |
+| `backend-php/app/Email/EmailRenderer.php` | Email | 83 | full | every line read (audit batch 2) | none (placeholder values HTML-escaped; links redacted after send/final failure; uncertain outcomes never retried; key redacted) |  | BrevoDeliveryTest, SmtpDeliveryTest, EmailSafetyTest, EmailRendererTest |  |
 | `backend-php/app/Email/EmailSafety.php` | Email | 202 | earlier-full | line by line, FINAL_ENGINEERING_REVIEW.md §4 (2026-12-19) | none open (B-1 fixed there) |  | feature API suite 198/199, PHPUnit | plan steps 12, 14-16 |
-| `backend-php/app/Email/InlineEmail.php` | Email | 151 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Email/InlineEmail.php` | Email | 151 | full | every line read (audit batch 2) | none (placeholder values HTML-escaped; links redacted after send/final failure; uncertain outcomes never retried; key redacted) |  | BrevoDeliveryTest, SmtpDeliveryTest, EmailSafetyTest, EmailRendererTest |  |
 | `backend-php/app/Modules/EmailTemplates/EmailTemplateRoutes.php` | EmailTemplates | 36 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/EmailTemplates/EmailTemplateService.php` | EmailTemplates | 155 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/EmailWebhooks/EmailWebhookRoutes.php` | EmailWebhooks | 40 | earlier-partial | 2026-11-30 CODEBASE_AUDIT core read (not line by line); assertSafeKey 2026-12-19 |  |  | PHPUnit, security probe 38/38 | line-by-line read |
@@ -111,36 +111,36 @@ Other: excluded 68, retired 275, test 323
 | `backend-php/app/Modules/Emails/EmailRoutes.php` | Emails | 72 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/Feedback/FeedbackRoutes.php` | Feedback | 68 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/Feedback/FeedbackService.php` | Feedback | 217 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Http/AfterResponse.php` | Http | 36 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Http/Controllers/Controller.php` | Http | 8 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Http/Controllers/LegacyApiBridgeController.php` | Http | 25 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Http/CookieJar.php` | Http | 54 | earlier-partial | 2026-11-30 CODEBASE_AUDIT core read (not line by line); assertSafeKey 2026-12-19 |  |  | PHPUnit, security probe 38/38 | line-by-line read |
-| `backend-php/app/Http/ErrorHandler.php` | Http | 78 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Http/JsonObject.php` | Http | 26 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Http/Kernel.php` | Http | 396 | earlier-partial | 2026-11-30 CODEBASE_AUDIT core read (not line by line); assertSafeKey 2026-12-19 |  |  | PHPUnit, security probe 38/38 | line-by-line read |
-| `backend-php/app/Http/LegacyApiResponse.php` | Http | 35 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Http/Middleware/ConferenceEndedGuard.php` | Http | 51 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Http/Middleware/Guards.php` | Http | 129 | earlier-partial | 2026-11-30 CODEBASE_AUDIT core read (not line by line); assertSafeKey 2026-12-19 |  |  | PHPUnit, security probe 38/38 | line-by-line read |
+| `backend-php/app/Http/AfterResponse.php` | Http | 36 | full | every line read (audit batch 2) | none |  | CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38 |  |
+| `backend-php/app/Http/Controllers/Controller.php` | Http | 8 | full | every line read (audit batch 2) | none |  | CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38 |  |
+| `backend-php/app/Http/Controllers/LegacyApiBridgeController.php` | Http | 25 | full | every line read (audit batch 2) | none |  | CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38 |  |
+| `backend-php/app/Http/CookieJar.php` | Http | 54 | full | every line read (audit batch 2) | none |  | CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38 |  |
+| `backend-php/app/Http/ErrorHandler.php` | Http | 78 | full | every line read (audit batch 2) | none |  | CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38 |  |
+| `backend-php/app/Http/JsonObject.php` | Http | 26 | full | every line read (audit batch 2) | none |  | CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38 |  |
+| `backend-php/app/Http/Kernel.php` | Http | 396 | full | every line read (audit batch 2) | none |  | CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38 |  |
+| `backend-php/app/Http/LegacyApiResponse.php` | Http | 35 | full | every line read (audit batch 2) | none |  | CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38 |  |
+| `backend-php/app/Http/Middleware/ConferenceEndedGuard.php` | Http | 51 | full | every line read (audit batch 2) | none |  | CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38 |  |
+| `backend-php/app/Http/Middleware/Guards.php` | Http | 129 | full | every line read (audit batch 2) | none |  | CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38 |  |
 | `backend-php/app/Http/Middleware/RateLimit.php` | Http | 170 | full | every line read (audit batch 1) | CR-1 (new limiter) | CR-1 |  | plan step 6 |
 | `backend-php/app/Http/Middleware/RateLimitStore.php` | Http | 114 | earlier-full | line by line, FINAL_ENGINEERING_REVIEW.md §4 (2026-12-19) | none open (B-1 fixed there) |  | feature API suite 198/199, PHPUnit | plan steps 12, 14-16 |
-| `backend-php/app/Http/Middleware/RunAfterResponse.php` | Http | 27 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Http/Middleware/Validate.php` | Http | 35 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Http/Output.php` | Http | 69 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Http/QueryString.php` | Http | 101 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Http/Req.php` | Http | 156 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Http/Res.php` | Http | 93 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Http/Router.php` | Http | 136 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Http/Routes.php` | Http | 191 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Http/TrustedOrigins.php` | Http | 80 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Http/UploadError.php` | Http | 14 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Http/UploadedFile.php` | Http | 22 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Http/Middleware/RunAfterResponse.php` | Http | 27 | full | every line read (audit batch 2) | none |  | CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38 |  |
+| `backend-php/app/Http/Middleware/Validate.php` | Http | 35 | full | every line read (audit batch 2) | none |  | CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38 |  |
+| `backend-php/app/Http/Output.php` | Http | 69 | full | every line read (audit batch 2) | none |  | CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38 |  |
+| `backend-php/app/Http/QueryString.php` | Http | 101 | full | every line read (audit batch 2) | none |  | CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38 |  |
+| `backend-php/app/Http/Req.php` | Http | 156 | full | every line read (audit batch 2) | none |  | CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38 |  |
+| `backend-php/app/Http/Res.php` | Http | 93 | full | every line read (audit batch 2) | none |  | CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38 |  |
+| `backend-php/app/Http/Router.php` | Http | 136 | full | every line read (audit batch 2) | none |  | CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38 |  |
+| `backend-php/app/Http/Routes.php` | Http | 191 | full | every line read (audit batch 2) | none |  | CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38 |  |
+| `backend-php/app/Http/TrustedOrigins.php` | Http | 80 | full | every line read (audit batch 2) | none |  | CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38 |  |
+| `backend-php/app/Http/UploadError.php` | Http | 14 | full | every line read (audit batch 2) | none |  | CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38 |  |
+| `backend-php/app/Http/UploadedFile.php` | Http | 22 | full | every line read (audit batch 2) | none |  | CompatibilityKernelTest, OriginAndProxySecurityTest, HttpFoundationTest, security probe 38/38 |  |
 | `backend-php/app/Modules/Invitations/InvitationRoutes.php` | Invitations | 69 | full | every line read (audit batch 1) | none |  | EmailVerificationPolicyTest |  |
 | `backend-php/app/Modules/Invitations/InvitationService.php` | Invitations | 204 | full | every line read (audit batch 1) | CR-3 Medium: accepting a conference invitation did not mark the address verified, so an account created by the invitation was refused 'not confirmed' at its next sign-in | CR-3: EmailVerification::markVerified in the accept transaction | contract invitations scenarios, email-verify.mjs | plan steps 6, 21 |
 | `backend-php/app/Modules/Invitations/ManageInvitationService.php` | Invitations | 185 | full | every line read (audit batch 1) | none |  | EmailVerificationPolicyTest |  |
-| `backend-php/app/Jobs/EmailWorker.php` | Jobs | 170 | earlier-partial | 2026-12-20 claim/loop (database review) | DBE-5 claim reads final failures (Informational) |  | PHPUnit Brevo/EmailSafety | plan step 24 (bench 18) |
-| `backend-php/app/Jobs/ScheduleChangeEmails.php` | Jobs | 59 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Jobs/EmailWorker.php` | Jobs | 170 | full | every line read (audit batch 2; claim loop 2026-12-20) | DBE-5 (Informational, earlier); tick lock is per instance, jobs idempotent (SKIP LOCKED claims, row locks) |  | InternalTickTest, EmailSafetyTest | plan step 24 (bench 18) |
+| `backend-php/app/Jobs/ScheduleChangeEmails.php` | Jobs | 59 | full | every line read (audit batch 2; claim loop 2026-12-20) | DBE-5 (Informational, earlier); tick lock is per instance, jobs idempotent (SKIP LOCKED claims, row locks) |  | InternalTickTest, EmailSafetyTest | plan step 24 (bench 18) |
 | `backend-php/app/Jobs/SessionCleanup.php` | Jobs | 18 | earlier-full | full read 2026-12-20 (database review) | DBE-6 full-scan daily DELETE (Informational) |  |  | plan step 24 (bench 19) |
-| `backend-php/app/Jobs/TickRoutes.php` | Jobs | 76 | earlier-partial | 2026-11-30 CODEBASE_AUDIT core read (not line by line); assertSafeKey 2026-12-19 |  |  | PHPUnit, security probe 38/38 | line-by-line read |
+| `backend-php/app/Jobs/TickRoutes.php` | Jobs | 76 | full | every line read (audit batch 2; claim loop 2026-12-20) | DBE-5 (Informational, earlier); tick lock is per instance, jobs idempotent (SKIP LOCKED claims, row locks) |  | InternalTickTest, EmailSafetyTest | plan step 24 (bench 18) |
 | `backend-php/app/Modules/Live/LiveRoutes.php` | Live | 144 | earlier-full | line by line, FINAL_ENGINEERING_REVIEW.md §4 (2026-12-19) | none open (B-1 fixed there) |  | feature API suite 198/199, PHPUnit | plan steps 12, 14-16 |
 | `backend-php/app/Modules/Live/PollService.php` | Live | 315 | earlier-full | line by line, FINAL_ENGINEERING_REVIEW.md §4 (2026-12-19) | none open (B-1 fixed there) |  | feature API suite 198/199, PHPUnit | plan steps 12, 14-16 |
 | `backend-php/app/Modules/Live/SessionLiveSettings.php` | Live | 94 | earlier-partial | 2026-12-19: callbacks only |  |  | feature API suite | remaining lines |
@@ -151,7 +151,7 @@ Other: excluded 68, retired 275, test 323
 | `backend-php/app/Modules/PlatformSettings/PlatformSettingsService.php` | PlatformSettings | 72 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/PostConference/PostConferenceRoutes.php` | PostConference | 24 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/PostConference/PostConferenceService.php` | PostConference | 61 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Providers/AppServiceProvider.php` | Providers | 24 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Providers/AppServiceProvider.php` | Providers | 24 | full | every line read | none (empty provider) |  |  |  |
 | `backend-php/app/Modules/Publication/PublicationRoutes.php` | Publication | 57 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/Publication/PublicationService.php` | Publication | 93 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/Registration/AttendanceAdmin.php` | Registration | 383 | earlier-partial | 2026-12-19: parts (paging, export) | B-1 page overflow (fixed bb73eff) | B-1 | feature API suite (huge-page case) | remaining lines; plan step 12 |
@@ -186,15 +186,15 @@ Other: excluded 68, retired 275, test 323
 | `backend-php/app/Modules/Settings/SettingsService.php` | Settings | 74 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/Speakers/SpeakerRoutes.php` | Speakers | 64 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/Speakers/SpeakerService.php` | Speakers | 121 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Storage/FileSend.php` | Storage | 108 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Storage/ImageOrientation.php` | Storage | 111 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Storage/LocalDriver.php` | Storage | 88 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Storage/PublicImage.php` | Storage | 43 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Storage/RasterImage.php` | Storage | 66 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Storage/S3Driver.php` | Storage | 113 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Storage/Storage.php` | Storage | 104 | earlier-partial | 2026-11-30 CODEBASE_AUDIT core read (not line by line); assertSafeKey 2026-12-19 |  |  | PHPUnit, security probe 38/38 | line-by-line read |
-| `backend-php/app/Storage/StorageDriver.php` | Storage | 24 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Storage/StoredObject.php` | Storage | 26 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Storage/FileSend.php` | Storage | 108 | full | every line read (audit batch 2) | none (keys checked by assertSafeKey in every driver call; public area holds only re-encoded raster images; private files private, no-store) |  | contract file scenarios, security probe |  |
+| `backend-php/app/Storage/ImageOrientation.php` | Storage | 111 | full | every line read (audit batch 2) | none (keys checked by assertSafeKey in every driver call; public area holds only re-encoded raster images; private files private, no-store) |  | contract file scenarios, security probe |  |
+| `backend-php/app/Storage/LocalDriver.php` | Storage | 88 | full | every line read (audit batch 2) | none (keys checked by assertSafeKey in every driver call; public area holds only re-encoded raster images; private files private, no-store) |  | contract file scenarios, security probe |  |
+| `backend-php/app/Storage/PublicImage.php` | Storage | 43 | full | every line read (audit batch 2) | none (keys checked by assertSafeKey in every driver call; public area holds only re-encoded raster images; private files private, no-store) |  | contract file scenarios, security probe |  |
+| `backend-php/app/Storage/RasterImage.php` | Storage | 66 | full | every line read (audit batch 2) | CR-8 Medium (availability): images up to 268M pixels were decoded by GD (~4 B/pixel in PHP memory); a tiny high-compression PNG pushed a worker to memory_limit 512M and two concurrent uploads exceeded the 640 MB container (any signed-in user via /api/me/photo) | CR-8: refuse > 25 MP from the header before decoding | RasterImagePixelLimitTest, contract 31-me-photo | plan step 6; PARITY note |
+| `backend-php/app/Storage/S3Driver.php` | Storage | 113 | full | every line read (audit batch 2) | none (keys checked by assertSafeKey in every driver call; public area holds only re-encoded raster images; private files private, no-store) |  | contract file scenarios, security probe |  |
+| `backend-php/app/Storage/Storage.php` | Storage | 104 | full | every line read (audit batch 2) | none (keys checked by assertSafeKey in every driver call; public area holds only re-encoded raster images; private files private, no-store) |  | contract file scenarios, security probe |  |
+| `backend-php/app/Storage/StorageDriver.php` | Storage | 24 | full | every line read (audit batch 2) | none (keys checked by assertSafeKey in every driver call; public area holds only re-encoded raster images; private files private, no-store) |  | contract file scenarios, security probe |  |
+| `backend-php/app/Storage/StoredObject.php` | Storage | 26 | full | every line read (audit batch 2) | none (keys checked by assertSafeKey in every driver call; public area holds only re-encoded raster images; private files private, no-store) |  | contract file scenarios, security probe |  |
 | `backend-php/app/Modules/Submissions/DeadlineWindow.php` | Submissions | 39 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/Submissions/DocumentMetadata.php` | Submissions | 125 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/Submissions/SubmissionAuthors.php` | Submissions | 145 | not-reviewed |  |  |  |  |  |
@@ -204,63 +204,63 @@ Other: excluded 68, retired 275, test 323
 | `backend-php/app/Modules/Submissions/SubmissionService.php` | Submissions | 401 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/Suggestions/SuggestionRoutes.php` | Suggestions | 76 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/Suggestions/SuggestionService.php` | Suggestions | 124 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Support/Audit.php` | Support | 43 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Support/ConferenceEnded.php` | Support | 52 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Support/Crypto.php` | Support | 90 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Support/Csv.php` | Support | 28 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Support/DateInput.php` | Support | 35 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Support/Audit.php` | Support | 43 | full | every line read (audit batch 2) | none (CSV formula escaping, random tokens, constant-time compare) |  | PHPUnit, contract |  |
+| `backend-php/app/Support/ConferenceEnded.php` | Support | 52 | full | every line read (audit batch 2) | CR-7 Info: a conference 'ends' at 24:00 Asia/Kathmandu on end_date, not in its own timezone (documented product rule, same in Node and src/lib/conferenceEnded.ts); affects only non-Nepal conferences on their last day |  | contract post-conference scenarios | owner decision if non-Nepal conferences are hosted |
+| `backend-php/app/Support/Crypto.php` | Support | 90 | full | every line read (audit batch 2) | none (CSV formula escaping, random tokens, constant-time compare) |  | PHPUnit, contract |  |
+| `backend-php/app/Support/Csv.php` | Support | 28 | full | every line read (audit batch 2) | none (CSV formula escaping, random tokens, constant-time compare) |  | PHPUnit, contract |  |
+| `backend-php/app/Support/DateInput.php` | Support | 35 | full | every line read (audit batch 2) | none (CSV formula escaping, random tokens, constant-time compare) |  | PHPUnit, contract |  |
 | `backend-php/app/Support/LiveCache.php` | Support | 123 | earlier-partial | 2026-12-19 error paths; 2026-12-20 keys/TTL |  |  | PHPUnit LiveCacheTest | plan step 9 (real Redis) |
-| `backend-php/app/Support/LiveCacheStore.php` | Support | 14 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Support/Log.php` | Support | 40 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Support/MemoryLiveCacheStore.php` | Support | 56 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Support/Notifications.php` | Support | 33 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Support/Phone.php` | Support | 22 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Support/RedisLiveCacheStore.php` | Support | 41 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Support/SharedCache.php` | Support | 45 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Support/Timezone.php` | Support | 75 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Support/LiveCacheStore.php` | Support | 14 | full | every line read (audit batch 2) | none (CSV formula escaping, random tokens, constant-time compare) |  | PHPUnit, contract |  |
+| `backend-php/app/Support/Log.php` | Support | 40 | full | every line read (audit batch 2) | none (CSV formula escaping, random tokens, constant-time compare) |  | PHPUnit, contract |  |
+| `backend-php/app/Support/MemoryLiveCacheStore.php` | Support | 56 | full | every line read (audit batch 2) | none (CSV formula escaping, random tokens, constant-time compare) |  | PHPUnit, contract |  |
+| `backend-php/app/Support/Notifications.php` | Support | 33 | full | every line read (audit batch 2) | none (CSV formula escaping, random tokens, constant-time compare) |  | PHPUnit, contract |  |
+| `backend-php/app/Support/Phone.php` | Support | 22 | full | every line read (audit batch 2) | none (CSV formula escaping, random tokens, constant-time compare) |  | PHPUnit, contract |  |
+| `backend-php/app/Support/RedisLiveCacheStore.php` | Support | 41 | full | every line read (audit batch 2) | none (CSV formula escaping, random tokens, constant-time compare) |  | PHPUnit, contract |  |
+| `backend-php/app/Support/SharedCache.php` | Support | 45 | full | every line read (audit batch 2) | none (CSV formula escaping, random tokens, constant-time compare) |  | PHPUnit, contract |  |
+| `backend-php/app/Support/Timezone.php` | Support | 75 | full | every line read (audit batch 2) | none (CSV formula escaping, random tokens, constant-time compare) |  | PHPUnit, contract |  |
 | `backend-php/app/Modules/Supporters/SupporterRoutes.php` | Supporters | 66 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/Supporters/SupporterService.php` | Supporters | 127 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/Tracks/TrackRoutes.php` | Tracks | 50 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/Tracks/TrackService.php` | Tracks | 113 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Validation/AnySchema.php` | Validation | 20 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Validation/ArraySchema.php` | Validation | 78 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Validation/BooleanSchema.php` | Validation | 23 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Validation/CatchSchema.php` | Validation | 26 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Validation/DefaultSchema.php` | Validation | 27 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Validation/EnumSchema.php` | Validation | 24 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Validation/Messages.php` | Validation | 115 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Validation/NullableSchema.php` | Validation | 23 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Validation/NumberSchema.php` | Validation | 106 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Validation/ObjectSchema.php` | Validation | 105 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Validation/OptionalSchema.php` | Validation | 28 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Validation/Payload.php` | Validation | 52 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Validation/PipeSchema.php` | Validation | 29 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Validation/Schema.php` | Validation | 173 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Validation/StringSchema.php` | Validation | 185 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Validation/TransformSchema.php` | Validation | 29 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Validation/UnionSchema.php` | Validation | 49 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Validation/Z.php` | Validation | 113 | not-reviewed |  |  |  |  |  |
-| `backend-php/.editorconfig` | bootstrap / config / entry | 18 | not-reviewed |  |  |  |  |  |
-| `backend-php/.env.example` | bootstrap / config / entry | 118 | not-reviewed |  |  |  |  |  |
-| `backend-php/.gitattributes` | bootstrap / config / entry | 11 | not-reviewed |  |  |  |  |  |
-| `backend-php/artisan` | bootstrap / config / entry | 18 | not-reviewed |  |  |  |  |  |
-| `backend-php/bootstrap/app.php` | bootstrap / config / entry | 74 | not-reviewed |  |  |  |  |  |
-| `backend-php/bootstrap/providers.php` | bootstrap / config / entry | 7 | not-reviewed |  |  |  |  |  |
-| `backend-php/composer.json` | bootstrap / config / entry | 91 | not-reviewed |  |  |  |  |  |
-| `backend-php/config/app.php` | bootstrap / config / entry | 126 | not-reviewed |  |  |  |  |  |
-| `backend-php/config/auth.php` | bootstrap / config / entry | 117 | not-reviewed |  |  |  |  |  |
-| `backend-php/config/cache.php` | bootstrap / config / entry | 117 | not-reviewed |  |  |  |  |  |
-| `backend-php/config/database.php` | bootstrap / config / entry | 184 | not-reviewed |  |  |  |  |  |
-| `backend-php/config/filesystems.php` | bootstrap / config / entry | 80 | not-reviewed |  |  |  |  |  |
-| `backend-php/config/logging.php` | bootstrap / config / entry | 132 | not-reviewed |  |  |  |  |  |
-| `backend-php/config/mail.php` | bootstrap / config / entry | 118 | not-reviewed |  |  |  |  |  |
-| `backend-php/config/queue.php` | bootstrap / config / entry | 129 | not-reviewed |  |  |  |  |  |
-| `backend-php/config/services.php` | bootstrap / config / entry | 38 | not-reviewed |  |  |  |  |  |
-| `backend-php/config/session.php` | bootstrap / config / entry | 217 | not-reviewed |  |  |  |  |  |
-| `backend-php/public/.htaccess` | bootstrap / config / entry | 25 | not-reviewed |  |  |  |  |  |
-| `backend-php/public/index.php` | bootstrap / config / entry | 12 | not-reviewed |  |  |  |  |  |
-| `backend-php/routes/console.php` | bootstrap / config / entry | 277 | not-reviewed |  |  |  |  |  |
-| `backend-php/routes/web.php` | bootstrap / config / entry | 13 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Validation/AnySchema.php` | Validation | 20 | full | every line read (audit batch 2) | none; ObjectSchema drops undeclared keys (mass-assignment safe); Z::any() passes values through (checked per use in modules) |  | PHPUnit validation/contract schema parity |  |
+| `backend-php/app/Validation/ArraySchema.php` | Validation | 78 | full | every line read (audit batch 2) | none; ObjectSchema drops undeclared keys (mass-assignment safe); Z::any() passes values through (checked per use in modules) |  | PHPUnit validation/contract schema parity |  |
+| `backend-php/app/Validation/BooleanSchema.php` | Validation | 23 | full | every line read (audit batch 2) | none; ObjectSchema drops undeclared keys (mass-assignment safe); Z::any() passes values through (checked per use in modules) |  | PHPUnit validation/contract schema parity |  |
+| `backend-php/app/Validation/CatchSchema.php` | Validation | 26 | full | every line read (audit batch 2) | none; ObjectSchema drops undeclared keys (mass-assignment safe); Z::any() passes values through (checked per use in modules) |  | PHPUnit validation/contract schema parity |  |
+| `backend-php/app/Validation/DefaultSchema.php` | Validation | 27 | full | every line read (audit batch 2) | none; ObjectSchema drops undeclared keys (mass-assignment safe); Z::any() passes values through (checked per use in modules) |  | PHPUnit validation/contract schema parity |  |
+| `backend-php/app/Validation/EnumSchema.php` | Validation | 24 | full | every line read (audit batch 2) | none; ObjectSchema drops undeclared keys (mass-assignment safe); Z::any() passes values through (checked per use in modules) |  | PHPUnit validation/contract schema parity |  |
+| `backend-php/app/Validation/Messages.php` | Validation | 115 | targeted | issue-message formatting read (forIssue, parsedType) | none |  | contract error-shape comparisons |  |
+| `backend-php/app/Validation/NullableSchema.php` | Validation | 23 | full | every line read (audit batch 2) | none; ObjectSchema drops undeclared keys (mass-assignment safe); Z::any() passes values through (checked per use in modules) |  | PHPUnit validation/contract schema parity |  |
+| `backend-php/app/Validation/NumberSchema.php` | Validation | 106 | full | every line read (audit batch 2) | none; ObjectSchema drops undeclared keys (mass-assignment safe); Z::any() passes values through (checked per use in modules) |  | PHPUnit validation/contract schema parity |  |
+| `backend-php/app/Validation/ObjectSchema.php` | Validation | 105 | full | every line read (audit batch 2) | none; ObjectSchema drops undeclared keys (mass-assignment safe); Z::any() passes values through (checked per use in modules) |  | PHPUnit validation/contract schema parity |  |
+| `backend-php/app/Validation/OptionalSchema.php` | Validation | 28 | full | every line read (audit batch 2) | none; ObjectSchema drops undeclared keys (mass-assignment safe); Z::any() passes values through (checked per use in modules) |  | PHPUnit validation/contract schema parity |  |
+| `backend-php/app/Validation/Payload.php` | Validation | 52 | full | every line read (audit batch 2) | none; ObjectSchema drops undeclared keys (mass-assignment safe); Z::any() passes values through (checked per use in modules) |  | PHPUnit validation/contract schema parity |  |
+| `backend-php/app/Validation/PipeSchema.php` | Validation | 29 | full | every line read (audit batch 2) | none; ObjectSchema drops undeclared keys (mass-assignment safe); Z::any() passes values through (checked per use in modules) |  | PHPUnit validation/contract schema parity |  |
+| `backend-php/app/Validation/Schema.php` | Validation | 173 | full | every line read (audit batch 2) | none; ObjectSchema drops undeclared keys (mass-assignment safe); Z::any() passes values through (checked per use in modules) |  | PHPUnit validation/contract schema parity |  |
+| `backend-php/app/Validation/StringSchema.php` | Validation | 185 | full | every line read (audit batch 2) | none; ObjectSchema drops undeclared keys (mass-assignment safe); Z::any() passes values through (checked per use in modules) |  | PHPUnit validation/contract schema parity |  |
+| `backend-php/app/Validation/TransformSchema.php` | Validation | 29 | full | every line read (audit batch 2) | none; ObjectSchema drops undeclared keys (mass-assignment safe); Z::any() passes values through (checked per use in modules) |  | PHPUnit validation/contract schema parity |  |
+| `backend-php/app/Validation/UnionSchema.php` | Validation | 49 | full | every line read (audit batch 2) | none; ObjectSchema drops undeclared keys (mass-assignment safe); Z::any() passes values through (checked per use in modules) |  | PHPUnit validation/contract schema parity |  |
+| `backend-php/app/Validation/Z.php` | Validation | 113 | full | every line read (audit batch 2) | none; ObjectSchema drops undeclared keys (mass-assignment safe); Z::any() passes values through (checked per use in modules) |  | PHPUnit validation/contract schema parity |  |
+| `backend-php/.editorconfig` | bootstrap / config / entry | 18 | targeted | scanned: stock Laravel config; debug default false; secrets only from env | none |  |  |  |
+| `backend-php/.env.example` | bootstrap / config / entry | 118 | targeted | scanned: stock Laravel config; debug default false; secrets only from env | none |  |  |  |
+| `backend-php/.gitattributes` | bootstrap / config / entry | 11 | targeted | scanned: stock Laravel config; debug default false; secrets only from env | none |  |  |  |
+| `backend-php/artisan` | bootstrap / config / entry | 18 | targeted | scanned: stock Laravel config; debug default false; secrets only from env | none |  |  |  |
+| `backend-php/bootstrap/app.php` | bootstrap / config / entry | 74 | full | every line read (audit batch 2) | none (Laravel session/CSRF/cookie middleware removed on purpose; the compatibility kernel owns them; exceptions rendered by it, so APP_DEBUG cannot leak) |  | CompatibilityKernelTest |  |
+| `backend-php/bootstrap/providers.php` | bootstrap / config / entry | 7 | full | every line read (audit batch 2) | none (Laravel session/CSRF/cookie middleware removed on purpose; the compatibility kernel owns them; exceptions rendered by it, so APP_DEBUG cannot leak) |  | CompatibilityKernelTest |  |
+| `backend-php/composer.json` | bootstrap / config / entry | 91 | targeted | scanned: stock Laravel config; debug default false; secrets only from env | none |  |  |  |
+| `backend-php/config/app.php` | bootstrap / config / entry | 126 | targeted | scanned: stock Laravel config; debug default false; secrets only from env | none |  |  |  |
+| `backend-php/config/auth.php` | bootstrap / config / entry | 117 | targeted | scanned: stock Laravel config; debug default false; secrets only from env | none |  |  |  |
+| `backend-php/config/cache.php` | bootstrap / config / entry | 117 | targeted | scanned: stock Laravel config; debug default false; secrets only from env | none |  |  |  |
+| `backend-php/config/database.php` | bootstrap / config / entry | 184 | targeted | scanned: stock Laravel config; debug default false; secrets only from env | none |  |  |  |
+| `backend-php/config/filesystems.php` | bootstrap / config / entry | 80 | targeted | scanned: stock Laravel config; debug default false; secrets only from env | none |  |  |  |
+| `backend-php/config/logging.php` | bootstrap / config / entry | 132 | targeted | scanned: stock Laravel config; debug default false; secrets only from env | none |  |  |  |
+| `backend-php/config/mail.php` | bootstrap / config / entry | 118 | targeted | scanned: stock Laravel config; debug default false; secrets only from env | none |  |  |  |
+| `backend-php/config/queue.php` | bootstrap / config / entry | 129 | targeted | scanned: stock Laravel config; debug default false; secrets only from env | none |  |  |  |
+| `backend-php/config/services.php` | bootstrap / config / entry | 38 | targeted | scanned: stock Laravel config; debug default false; secrets only from env | none |  |  |  |
+| `backend-php/config/session.php` | bootstrap / config / entry | 217 | targeted | scanned: stock Laravel config; debug default false; secrets only from env | none |  |  |  |
+| `backend-php/public/.htaccess` | bootstrap / config / entry | 25 | full | every line read (audit batch 2) | none (Laravel session/CSRF/cookie middleware removed on purpose; the compatibility kernel owns them; exceptions rendered by it, so APP_DEBUG cannot leak) |  | CompatibilityKernelTest |  |
+| `backend-php/public/index.php` | bootstrap / config / entry | 12 | full | every line read (audit batch 2) | none (Laravel session/CSRF/cookie middleware removed on purpose; the compatibility kernel owns them; exceptions rendered by it, so APP_DEBUG cannot leak) |  | CompatibilityKernelTest |  |
+| `backend-php/routes/console.php` | bootstrap / config / entry | 277 | targeted | operator commands read (database confirmation, hidden password prompt, test-mode refusal); worker loop read 2026-12-20 | none |  | SuperAdminPasswordPolicyTest |  |
+| `backend-php/routes/web.php` | bootstrap / config / entry | 13 | full | every line read (audit batch 2) | none (Laravel session/CSRF/cookie middleware removed on purpose; the compatibility kernel owns them; exceptions rendered by it, so APP_DEBUG cannot leak) |  | CompatibilityKernelTest |  |
 
 ### frontend (260 files)
 

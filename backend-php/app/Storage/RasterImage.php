@@ -10,6 +10,9 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 /** Re-encodes supported raster uploads and optionally crops to a square. */
 final class RasterImage
 {
+    /** Decoded size limit; 25 MP covers ordinary 12-24 MP photos and bounds memory to about 100 MB per copy. */
+    public const MAX_PIXELS = 25_000_000;
+
     /** @return array{bytes:string,ext:string} */
     public static function process(UploadedFile $file, int $maxBytes, ?int $squareSize = null): array
     {
@@ -29,8 +32,14 @@ final class RasterImage
         if ($ext === null || $data === false) {
             throw new BadRequestError('Use a PNG, JPEG, or WEBP image.');
         }
-        if (($info[0] ?? 0) < 1 || ($info[1] ?? 0) < 1 || $info[0] * $info[1] > 268435456) {
+        if (($info[0] ?? 0) < 1 || ($info[1] ?? 0) < 1) {
             throw new BadRequestError('Use a PNG, JPEG, or WEBP image.');
+        }
+        // GD decodes to ~4 bytes per pixel in PHP memory (and rotation makes a second copy). A small, highly
+        // compressed file can declare 268M pixels (the old sharp-derived cap): each such upload drove a worker to
+        // memory_limit (512M) and two at once exceeded the 640 MB container (code review audit, CR-8).
+        if ($info[0] * $info[1] > self::MAX_PIXELS) {
+            throw new BadRequestError('This image has too many pixels. Use an image of at most 25 megapixels (for example 5000 × 5000).');
         }
         $source = @imagecreatefromstring($data);
         if ($source === false) {
