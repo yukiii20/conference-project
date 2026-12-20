@@ -35,6 +35,10 @@ rowhash() { # file with "table col1,col2,..." lines
   done < "$1" | q | sort
 }
 shape() { tr -d '\r' | grep -E '^(CREATE TABLE|  (KEY|UNIQUE KEY|PRIMARY KEY|CONSTRAINT|FULLTEXT KEY)|  `|\) ENGINE|/\*!50003 CREATE.*TRIGGER)' | sed -E 's/DEFINER=`[^`]*`@`[^`]*`/DEFINER=*/g'; }
+# Index lines in creation order differ between databases that got the same index at different times (live received
+# 2026-12-07's registrations_conf_registered_idx after its foreign-key indexes); MySQL lists non-unique keys in
+# creation order. Compare them as a sorted set per table; columns, primary key and constraints keep their order.
+keyset() { awk '/^CREATE TABLE/{t=$3} /^  (UNIQUE |FULLTEXT )?KEY /{sub(/,$/,""); print "KEY " t " " $0 | "sort"; next} {sub(/,$/,""); print}'; }
 canon() { awk '/^CREATE TABLE/{t=$3} /^  (UNIQUE |FULLTEXT )?KEY /{sub(/,$/,""); print "KEY " t " " $0 | "sort"; next} {sub(/,$/,""); print}' "$1"; }
 apply() { local s e; s=$(date +%s%N); q < "$1" >/dev/null || fail "$(basename "$1") did not apply"; e=$(date +%s%N); echo "  $(basename "$1"): OK in $(( (e - s) / 1000000 )) ms"; }
 
@@ -57,8 +61,8 @@ newvals=$(echo "SELECT (SELECT COUNT(*) FROM registrations WHERE ticket_revoked_
   + (SELECT COUNT(*) FROM session_questions WHERE is_highlighted<>0 OR answered_at IS NOT NULL OR status='pending')" | q)
 [ "$newvals" = 0 ] && echo '  new columns hold only their defaults on existing rows (historical certificates untouched)' || fail "$newvals existing rows have non-default new values"
 echo "  certificates still verifiable: $(echo "SELECT CONCAT(COUNT(*),' rows, ',COUNT(DISTINCT verification_token),' distinct verification ids, ',SUM(status='issued'),' issued') FROM certificates" | q)"
-diff <(shape < "$ROOT/database-schema/current_schema.sql") <(shape < "$W/new.sql") >/dev/null \
-  && echo '  schema == database-schema/current_schema.sql' || { diff <(shape < "$ROOT/database-schema/current_schema.sql") <(shape < "$W/new.sql") | head; fail 'schema differs from the schema file'; }
+diff <(shape < "$ROOT/database-schema/current_schema.sql" | keyset) <(shape < "$W/new.sql" | keyset) >/dev/null \
+  && echo '  schema == database-schema/current_schema.sql' || { diff <(shape < "$ROOT/database-schema/current_schema.sql" | keyset) <(shape < "$W/new.sql" | keyset) | head; fail 'schema differs from the schema file'; }
 echo "  CHECK TABLE: $(tables | paste -sd, - | sed 's/,/, /g; s/^/CHECK TABLE /; s/$/;/' | q | awk '$3=="status"{n++; if($4=="OK")ok++} END{print ok"/"n" OK"}')"
 
 echo "== rollback (reverse order)"

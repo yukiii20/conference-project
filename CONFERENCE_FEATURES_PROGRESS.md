@@ -471,3 +471,21 @@ scanner. New spec `e2e/responsiveDevices.spec.ts` (9 extra widths, 5 landscape/z
 44 tests per engine, not run). Test plan step 28 added (all three engines one at a time, manual emulated checks,
 screenshots, physical-device checklist). No physical-device claim. Nothing pushed or merged; no e-mail.
 **Exact next action:** unchanged: memory guard ≥ 4000 MB, then step 2; step 6 at ≥ 1.2 GB; step 28 after 14–16.
+
+## Checkpoint 17 (2026-12-20, in progress): final verification run (FINAL_CONFERENCE_FEATURES_TEST_PLAN.md)
+
+Resources at start: 4,973 MB free RAM, 69 GB free disk. HEAD 9c43651.
+
+| Step | Command | Result |
+|---|---|---|
+| 2 | `npx tsc -b --force` (+ `tsc --noEmit --strict` on e2e/responsiveDevices.spec.ts) | PASS, 0 errors |
+| 3 | `npm run lint` | PASS, 0 errors / 0 warnings |
+| 4 | `npm test` | PASS, 26 files / 164 tests |
+| 5 | `npm run build` | PASS; largest change ConvenorPage 291,034 → 312,926 B (+7.5 %), others < 2 % vs 12-09 |
+| 6 | `php -l` (261 files); `php -d extension=pdo_sqlite vendor/bin/phpunit` | 0 syntax errors; **111/111, 424 assertions**. Without `-d` 4 errors in FailedLoginCounterTest: the host php.ini does not enable pdo_sqlite (the DLL is present; CI setup-php and the php image include it). Environment note, not a code defect |
+| 8a | `npm audit --omit=dev`; `npm audit`; `composer audit` | prod 0; **dev: 1 critical (Vite dev server, GHSA-p4f5-76q4-ffq7)**; **composer: 32 advisories** (Symfony 7.4.24–26 html-sanitizer, http-foundation, http-kernel, mime, mailer, routing, error-handler; guzzle 7.18) published 12-10..17 → fixed by patch/minor updates, commit 86ef230; after: 0 / 0 / 0; tsc, lint, build, Vitest 164/164, PHPUnit 111/111 re-run PASS |
+| 7 | `docker build -t conference-cms:candidate .` (rebuilt after 86ef230, 48 s with cache; first build 18 min); gateway `--no-cache-filter gateway` | HEAD 86ef230; `conference-cms:candidate` sha256:218b82e22c47…, Symfony 7.4.27 inside; `conference-cms-gateway:candidate` sha256:63d843a5ee4c…; `:local`/`:previous` untouched |
+| 8b | Trivy 0.77.0 (pinned), HIGH/CRITICAL fixable | app candidate **0**; gateway candidate first 6 HIGH (busybox CVE-2026-124747, CVE-2026-38754: cached `apk upgrade` layer) → rebuilt uncached → **0**. Live images (read-only scan): `:local` 7 HIGH (debian), gateway `:local` 6 HIGH (busybox): fixed by releasing the candidate |
+| 9 | Redis integration (internal network, throwaway Redis) | up: 6/6 PASS (miss/hit, TTL 1999/2000 ms, lock released, forget, stampede 20 → 1 computation, no secrets in keys); down: 2/2 PASS (database value in 4 ms, forget does not throw) — needed dummy DB/SESSION/origin env vars because the image's production config validation runs first (harness note) |
+| — | Memory | after builds/scans the WSL VM held 5.0 GB (page cache), free 0.55 GB → `drop_caches` inside the Docker VM (no container or service stopped) → 3.8–4.3 GB free |
+| 10 | `feature-rehearsal.sh` on a copy of live backup 20261220-155918 (verified by the 15:59 task), network-less container | first run FAIL at "schema == current_schema.sql": only the **position** of `registrations_conf_registered_idx` differed (live got it from 2026-12-07 after its FK indexes; MySQL lists non-unique keys in creation order). Test-script defect: comparison made order-insensitive for index lines (as its rollback check already was); `db-changes.sh verify` was already set-based. Re-run **PASS** in 94 s: 71 tables restored, 5 changes 0.6–1.3 s each, existing data unchanged (row hashes), new tables empty, schema == file, CHECK TABLE 79/79, rollback → original definitions and CHECKSUM of all 71 tables identical, re-apply identical, backup round trip identical. Live has 0 registrations/certificates/questions |
