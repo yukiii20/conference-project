@@ -235,7 +235,7 @@ export function SupportersTab({ conferenceId }: { conferenceId: string }) {
                           onSaved={() => load()}
                           onRemoved={() => load()}
                         />
-                        <div className="min-w-[220px] flex-1 space-y-2">
+                        <div className="min-w-[min(220px,100%)] flex-1 space-y-2">
                           <Input
                             value={edit.name}
                             onChange={(e) => updateEdit(supporter.id, { name: e.target.value })}

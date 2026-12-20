@@ -118,7 +118,7 @@ export function IssueSection({ conferenceId, onIssued }: { conferenceId: string;
       <Card>
         <CardHeader title="Best paper (manual)" />
         <div className="mt-2 flex flex-wrap items-end gap-2">
-          <Select value={submissionId} onChange={(e) => setSubmissionId(e.target.value)} className="min-w-[240px] flex-1">
+          <Select value={submissionId} onChange={(e) => setSubmissionId(e.target.value)} className="min-w-[min(240px,100%)] flex-1">
             <option value="">Choose a submission</option>
             {submissions.map((s) => (
               <option key={s.id} value={s.id}>
@@ -136,7 +136,7 @@ export function IssueSection({ conferenceId, onIssued }: { conferenceId: string;
       <Card>
         <CardHeader title="Speaker (manual)" />
         <div className="mt-2 flex flex-wrap items-end gap-2">
-          <Select value={speakerId} onChange={(e) => setSpeakerId(e.target.value)} className="min-w-[240px] flex-1">
+          <Select value={speakerId} onChange={(e) => setSpeakerId(e.target.value)} className="min-w-[min(240px,100%)] flex-1">
             <option value="">Choose a speaker</option>
             {speakers.map((s) => (
               <option key={s.id} value={s.id}>

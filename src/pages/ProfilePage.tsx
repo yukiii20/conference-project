@@ -171,7 +171,7 @@ function ProfilePageInner() {
             {formError ? <Alert variant="danger">{formError}</Alert> : null}
 
             <FormField label="Email">
-              <p className="mt-1 rounded-md border border-border bg-page-bg px-3 py-2 text-text-muted">{user?.email}</p>
+              <p className="mt-1 rounded-md border border-border bg-page-bg px-3 py-2 text-text-muted wrap-anywhere">{user?.email}</p>
             </FormField>
             <p className="-mt-3 text-xs text-text-muted">Your sign-in email cannot be changed here.</p>
 

@@ -66,7 +66,7 @@ export function Modal({
         aria-labelledby={title ? titleId : undefined}
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
-        className={`relative flex max-h-[92vh] w-full animate-pop-in flex-col overflow-hidden rounded-t-2xl border border-border-soft bg-surface shadow-pop focus:outline-none sm:max-h-full sm:rounded-xl ${SIZE_CLASSES[size]}`}
+        className={`relative flex max-h-[92vh] max-sm:max-h-[92dvh] w-full animate-pop-in flex-col overflow-hidden rounded-t-2xl border border-border-soft bg-surface shadow-pop focus:outline-none sm:max-h-full sm:rounded-xl ${SIZE_CLASSES[size]}`}
       >
         <div className="overflow-y-auto p-6">
           {title ? (

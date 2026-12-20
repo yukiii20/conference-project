@@ -248,7 +248,7 @@ export function SessionManagePanel({
         <div className="mt-3 rounded-md border border-dashed border-border p-3">
           <p className="text-xs font-medium text-text-muted">Add an accepted paper</p>
           <div className="mt-1 flex flex-wrap items-end gap-2">
-            <Select aria-label="Accepted paper" value={paperId} onChange={(e) => setPaperId(e.target.value)} className="min-w-[200px] flex-1">
+            <Select aria-label="Accepted paper" value={paperId} onChange={(e) => setPaperId(e.target.value)} className="min-w-[min(200px,100%)] flex-1">
               <option value="">Choose a paper</option>
               {submissions.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -286,7 +286,7 @@ export function SessionManagePanel({
               value={speakerTitle}
               onChange={(e) => setSpeakerTitle(e.target.value)}
               placeholder="Talk title"
-              className="min-w-[160px] flex-1"
+              className="min-w-[min(160px,100%)] flex-1"
             />
             <Input
               type="number"

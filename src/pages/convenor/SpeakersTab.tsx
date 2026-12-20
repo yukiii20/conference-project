@@ -203,7 +203,7 @@ export function SpeakersTab({ conferenceId }: { conferenceId: string }) {
                     onSaved={() => load()}
                     onRemoved={() => load()}
                   />
-                  <div className="min-w-[220px] flex-1 space-y-2">
+                  <div className="min-w-[min(220px,100%)] flex-1 space-y-2">
                     <Input
                       value={edit.full_name}
                       onChange={(e) => updateEdit(speaker.id, { full_name: e.target.value })}

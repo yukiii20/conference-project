@@ -9,6 +9,7 @@ import {
   Clock,
   Keyboard,
   Search,
+  SwitchCamera,
   Upload,
   UserCheck,
   XCircle,
@@ -544,7 +545,19 @@ function ScanTab({ onDecoded, busy }: { onDecoded: (token: string) => void; busy
     setCameraOn(false)
   }
 
-  async function startCamera() {
+  // Rear camera by default (pointed at the attendee's phone); a tablet on a stand or a laptop may need the other one.
+  // A preference, not a requirement: a device with one camera uses it either way.
+  const [facing, setFacing] = useState<'environment' | 'user'>('environment')
+
+  function switchCamera() {
+    const next = facing === 'environment' ? 'user' : 'environment'
+    setFacing(next)
+    controlsRef.current?.stop()
+    controlsRef.current = null
+    void startCamera(next)
+  }
+
+  async function startCamera(facingMode: 'environment' | 'user' = facing) {
     setCameraMessage(null)
     scannedRef.current = false
     activeRef.current = true
@@ -553,7 +566,7 @@ function ScanTab({ onDecoded, busy }: { onDecoded: (token: string) => void; busy
       if (!readerRef.current) readerRef.current = new BrowserQRCodeReader()
       setCameraOn(true)
       const controls = await readerRef.current.decodeFromConstraints(
-        { video: { facingMode: 'environment' } },
+        { video: { facingMode } },
         videoRef.current!,
         (result) => {
           if (result && !scannedRef.current) {
@@ -608,11 +621,16 @@ function ScanTab({ onDecoded, busy }: { onDecoded: (token: string) => void; busy
           DOM node before startCamera ever calls decodeFromConstraints. */}
       <video ref={videoRef} className={`w-full max-w-sm rounded-md bg-black ${cameraOn ? '' : 'hidden'}`} muted autoPlay playsInline />
       {cameraOn ? (
-        <Button type="button" variant="secondary" size="sm" onClick={stopCamera} className="mt-2" iconLeft={<Icon icon={CameraOff} size={16} />}>
-          Stop camera
-        </Button>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <Button type="button" variant="secondary" size="sm" onClick={stopCamera} iconLeft={<Icon icon={CameraOff} size={16} />}>
+            Stop camera
+          </Button>
+          <Button type="button" variant="secondary" size="sm" onClick={switchCamera} iconLeft={<Icon icon={SwitchCamera} size={16} />}>
+            Switch camera
+          </Button>
+        </div>
       ) : (
-        <Button type="button" size="sm" onClick={startCamera} disabled={busy} iconLeft={<Icon icon={Camera} size={16} />}>
+        <Button type="button" size="sm" onClick={() => void startCamera()} disabled={busy} iconLeft={<Icon icon={Camera} size={16} />}>
           Start camera
         </Button>
       )}

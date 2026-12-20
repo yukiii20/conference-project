@@ -460,3 +460,14 @@ operations scripts (pattern/safety scans only).
 Nothing operational changed; nothing pushed or merged; no e-mail.
 **Exact next action:** memory guard ≥ 4000 MB, then FINAL_CONFERENCE_FEATURES_TEST_PLAN.md step 2 (`npx tsc -b`);
 step 6 (PHPUnit) as soon as ≥ 1.2 GB is free.
+
+## Checkpoint 16 (2026-12-20): responsive and cross-device audit (source review)
+
+RESPONSIVE_COMPATIBILITY_REPORT.md. Memory 1.14–1.16 GB, so no browser, tsc, lint or unit run; source review plus a
+syntax check (`ts.transpileModule`) of the changed files. Fixed: R-1 (Medium) phone dialogs use `dvh` so the title and ×
+stay on screen with the browser toolbar shown; R-2 minimum widths capped to the row in Speakers, Supporters,
+Certificates → Issue and Session panels; R-3 long email wraps on Profile; R-4 **Switch camera** on the check-in
+scanner. New spec `e2e/responsiveDevices.spec.ts` (9 extra widths, 5 landscape/zoom viewports, touch, stubbed camera;
+44 tests per engine, not run). Test plan step 28 added (all three engines one at a time, manual emulated checks,
+screenshots, physical-device checklist). No physical-device claim. Nothing pushed or merged; no e-mail.
+**Exact next action:** unchanged: memory guard ≥ 4000 MB, then step 2; step 6 at ≥ 1.2 GB; step 28 after 14–16.
