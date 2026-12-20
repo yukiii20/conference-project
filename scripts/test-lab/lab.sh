@@ -63,9 +63,12 @@ sync_code(){
 }
 
 # Fresh schema + reference rows + the browser-test seed, saved as a dump that tests restore from.
+# The account is recreated with its own database only: other lab scripts (feature-env, feature-backup, rollback
+# tests) add grants on their throwaway databases, and import-reference-data.php refuses an account that has any.
 seed_db(){ # verify|test
   use "$1"; (cd "$CODE/backend-php" && php scripts/verify-db/prepare-schema.php --definer="$DB_USER" --out=lab-schema.sql) || return 1
   root_sql -e "DROP DATABASE IF EXISTS $DB_NAME; CREATE DATABASE $DB_NAME CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+    DROP USER IF EXISTS '$DB_USER'@'localhost';
     CREATE USER IF NOT EXISTS '$DB_USER'@'localhost' IDENTIFIED BY '$DB_PASSWORD'; ALTER USER '$DB_USER'@'localhost' IDENTIFIED BY '$DB_PASSWORD'; GRANT ALL PRIVILEGES ON \`$DB_NAME\`.* TO '$DB_USER'@'localhost';" || return 1
   root_sql --default-character-set=utf8mb4 "$DB_NAME" < "$CODE/backend-php/storage/lab-schema.sql" || return 1
   (cd "$CODE/backend-php" && php scripts/import-reference-data.php) || return 1
