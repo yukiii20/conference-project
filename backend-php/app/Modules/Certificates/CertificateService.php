@@ -23,6 +23,22 @@ final class CertificateService
         return $row;
     }
 
+    /**
+     * signature_path is echoed back by the template editor, but only a path this service stored for this conference is
+     * kept. Before, any string was saved, and replacing or removing that signature deleted the named public file, for example
+     * another conference's logo or someone's avatar (code review audit, CR-19).
+     */
+    private static function ownSignaturePath(string $conference,mixed $path):?string
+    {
+        return is_string($path)&&str_starts_with($path,'certificates/'.$conference.'/signatures/')&&!str_contains($path,'..')?$path:null;
+    }
+    private static function cleanSignatories(string $conference,array $signatories):array
+    {
+        return array_map(static function(array $s)use($conference):array{
+            if(array_key_exists('signature_path',$s))$s['signature_path']=self::ownSignaturePath($conference,$s['signature_path']);
+            return $s;
+        },$signatories);
+    }
     public static function listTemplates(string $conference):array
     {
         $rows=Db::query('SELECT id,certificate_type,name,background_path,layout,signatories,is_active FROM certificate_templates WHERE conference_id=? ORDER BY certificate_type,created_at DESC',[$conference]);
@@ -35,7 +51,7 @@ final class CertificateService
             if($input['is_active'])$c->run('UPDATE certificate_templates SET is_active=FALSE WHERE conference_id=? AND certificate_type=? AND is_active=TRUE',[$conference,$input['certificate_type']]);
             $id=Crypto::uuid();
             $c->run('INSERT INTO certificate_templates(id,conference_id,certificate_type,name,layout,signatories,is_active) VALUES(?,?,?,?,?,?,?)',[
-                $id,$conference,$input['certificate_type'],$input['name'],json_encode($input['layout'],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR),json_encode($input['signatories'],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR),$input['is_active'],
+                $id,$conference,$input['certificate_type'],$input['name'],json_encode($input['layout'],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR),json_encode(self::cleanSignatories($conference,$input['signatories']),JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR),$input['is_active'],
             ]);
             Audit::insert($c,['actorUserId'=>$actor,'conferenceId'=>$conference,'action'=>'certificate_template.create','entityType'=>'certificate_templates','entityId'=>$id,'newValues'=>['certificate_type'=>$input['certificate_type'],'name'=>$input['name']],'ipAddress'=>$context['ipAddress']??null,'userAgent'=>$context['userAgent']??null]);
             return ['id'=>$id];
@@ -49,7 +65,7 @@ final class CertificateService
             if(!$current)throw new NotFoundError('This certificate template does not exist.');
             if($input['is_active'])$c->run('UPDATE certificate_templates SET is_active=FALSE WHERE conference_id=? AND certificate_type=? AND is_active=TRUE AND id<>?',[$conference,$input['certificate_type'],$id]);
             $c->run('UPDATE certificate_templates SET name=?,layout=?,signatories=?,is_active=? WHERE id=? AND conference_id=?',[
-                $input['name'],json_encode($input['layout'],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR),json_encode($input['signatories'],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR),$input['is_active'],$id,$conference,
+                $input['name'],json_encode($input['layout'],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR),json_encode(self::cleanSignatories($conference,$input['signatories']),JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR),$input['is_active'],$id,$conference,
             ]);
             Audit::insert($c,['actorUserId'=>$actor,'conferenceId'=>$conference,'action'=>'certificate_template.update','entityType'=>'certificate_templates','entityId'=>$id,'newValues'=>['name'=>$input['name'],'is_active'=>$input['is_active']],'ipAddress'=>$context['ipAddress']??null,'userAgent'=>$context['userAgent']??null]);
         });
@@ -205,7 +221,7 @@ final class CertificateService
     {
         $path='certificates/'.$conference.'/signatures/'.Crypto::uuid().'.'.$image['ext'];
         Db::tx($actor,static function(Connection $c)use($actor,$conference,$template,$index,$path,$image,$context):void{
-            $row=Db::pool()->first('SELECT signatories FROM certificate_templates WHERE id=? AND conference_id=? LIMIT 1',[$template,$conference]);
+            $row=$c->first('SELECT signatories FROM certificate_templates WHERE id=? AND conference_id=? LIMIT 1 FOR UPDATE',[$template,$conference]);
             if(!$row)throw new NotFoundError('This certificate template does not exist.');
             if($index<0||$index>1)throw new \App\Core\BadRequestError('There can only be two signatories.');
             $signatories=$row['signatories'];if(is_string($signatories))$signatories=json_decode($signatories,true)?:[];elseif(!is_array($signatories))$signatories=[];
@@ -213,7 +229,7 @@ final class CertificateService
             if($signatories[$index] instanceof \stdClass)$signatories[$index]=get_object_vars($signatories[$index]);
             $previous=$signatories[$index]['signature_path']??null;Storage::driver()->put('public',$path,$image['bytes']);$signatories[$index]['signature_path']=$path;
             $c->run('UPDATE certificate_templates SET signatories=? WHERE id=? AND conference_id=?',[json_encode($signatories,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR),$template,$conference]);
-            if($previous!==null)Storage::driver()->delete('public',$previous);
+            if(self::ownSignaturePath($conference,$previous)!==null)Storage::driver()->delete('public',$previous);
             Audit::insert($c,['actorUserId'=>$actor,'conferenceId'=>$conference,'action'=>'certificate_template.set_signature','entityType'=>'certificate_templates','entityId'=>$template,'ipAddress'=>$context['ipAddress']??null,'userAgent'=>$context['userAgent']??null]);
         });
     }
@@ -221,7 +237,7 @@ final class CertificateService
     public static function removeSignature(string $actor,string $conference,string $template,int $index,array $context=[]):void
     {
         Db::tx($actor,static function(Connection $c)use($actor,$conference,$template,$index,$context):void{
-            $row=Db::pool()->first('SELECT signatories FROM certificate_templates WHERE id=? AND conference_id=? LIMIT 1',[$template,$conference]);
+            $row=$c->first('SELECT signatories FROM certificate_templates WHERE id=? AND conference_id=? LIMIT 1 FOR UPDATE',[$template,$conference]);
             if(!$row)throw new NotFoundError('This certificate template does not exist.');
             if($index<0||$index>1)throw new \App\Core\BadRequestError('There can only be two signatories.');
             $signatories=$row['signatories'];if(is_string($signatories))$signatories=json_decode($signatories,true)?:[];elseif(!is_array($signatories))$signatories=[];
@@ -229,7 +245,7 @@ final class CertificateService
             if($signatories[$index] instanceof \stdClass)$signatories[$index]=get_object_vars($signatories[$index]);
             $previous=$signatories[$index]['signature_path']??null;$signatories[$index]['signature_path']=null;
             $c->run('UPDATE certificate_templates SET signatories=? WHERE id=? AND conference_id=?',[json_encode($signatories,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR),$template,$conference]);
-            if($previous!==null)Storage::driver()->delete('public',$previous);
+            if(self::ownSignaturePath($conference,$previous)!==null)Storage::driver()->delete('public',$previous);
             Audit::insert($c,['actorUserId'=>$actor,'conferenceId'=>$conference,'action'=>'certificate_template.remove_signature','entityType'=>'certificate_templates','entityId'=>$template,'ipAddress'=>$context['ipAddress']??null,'userAgent'=>$context['userAgent']??null]);
         });
     }

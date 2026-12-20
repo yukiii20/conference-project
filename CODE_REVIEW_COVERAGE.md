@@ -4,13 +4,13 @@
 
 | Scope | Files | Directly reviewed | % files | Lines | Lines reviewed | % lines | full | targeted | earlier-full | earlier-partial | not reviewed |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| backend | 243 | 224 | 92.2 % | 26293 | 22836 | 86.9 % | 197 | 17 | 10 | 1 | 18 |
+| backend | 243 | 233 | 95.9 % | 26293 | 24396 | 92.8 % | 204 | 19 | 10 | 1 | 9 |
 | frontend | 260 | 2 | 0.8 % | 45738 | 938 | 2.1 % | 0 | 0 | 2 | 4 | 254 |
 | database | 19 | 0 | 0.0 % | 3782 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 19 |
 | configuration | 8 | 0 | 0.0 % | 166 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 8 |
 | infrastructure | 27 | 0 | 0.0 % | 2626 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 27 |
 | automation | 26 | 0 | 0.0 % | 2218 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 26 |
-| **total active** | **583** | **226** | **38.8 %** | **80823** | **23774** | **29.4 %** | | | | | |
+| **total active** | **583** | **235** | **40.3 %** | **80823** | **25334** | **31.3 %** | | | | | |
 
 Other: excluded 68, retired 275, test 323
 
@@ -18,9 +18,9 @@ Other: excluded 68, retired 275, test 323
 
 | File | Module | Lines | Status | Method | Issues discovered | Fixes applied | Related tests | Pending verification |
 |---|---|---:|---|---|---|---|---|---|
-| `backend-php/app/Modules/AbstractBook/AbstractBookPdf.php` | AbstractBook | 240 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/AbstractBook/AbstractBookRoutes.php` | AbstractBook | 41 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/AbstractBook/AbstractBookService.php` | AbstractBook | 246 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/AbstractBook/AbstractBookPdf.php` | AbstractBook | 240 | targeted | TCPDF rendering of the grouped data read for injection/size issues (text cells only) | none |  | contract abstract-book PDF |  |
+| `backend-php/app/Modules/AbstractBook/AbstractBookRoutes.php` | AbstractBook | 41 | full | every line read (audit batch 3) | Info: session sub-headings in the book are formatted in Asia/Kathmandu, not the conference time zone |  | contract abstract-book scenarios |  |
+| `backend-php/app/Modules/AbstractBook/AbstractBookService.php` | AbstractBook | 246 | full | every line read (audit batch 3) | Info: session sub-headings in the book are formatted in Asia/Kathmandu, not the conference time zone |  | contract abstract-book scenarios |  |
 | `backend-php/app/Modules/ActivityLog/ActivityLogRoutes.php` | ActivityLog | 25 | full | every line read (audit batch 3) | none |  | contract activity-log scenarios |  |
 | `backend-php/app/Modules/ActivityLog/ActivityLogService.php` | ActivityLog | 22 | full | every line read (audit batch 3) | none |  | contract activity-log scenarios |  |
 | `backend-php/app/Modules/Admin/AdminAuditLog.php` | Admin | 72 | full | every line read (audit batch 3) | none (search escaped, page validated; role changes super-admin only, serialised, last-admin guards) |  | contract admin scenarios, SuperAdminPasswordPolicyTest |  |
@@ -57,15 +57,15 @@ Other: excluded 68, retired 275, test 323
 | `backend-php/app/Modules/Auth/AuthService.php` | Auth | 703 | full | every line read (audit batch 1) | DBE-1 lost update (fixed 7226705); CR-5 Info: any platform admin is super admin while no super_admin exists (bootstrap by design); CR-6 Info: forgot-password does DB+email work only for existing accounts (timing; rate-limited 5/15 min per IP and e-mail) | DBE-1 | FailedLoginCounterTest, LoginTimingTest, contract 10-auth | plan step 6 |
 | `backend-php/app/Modules/Auth/AuthValidation.php` | Auth | 228 | full | every line read (audit batch 1) | CR-4 Info: PATCH /api/auth/profile turns an omitted text field into NULL (Node contract; the frontend uses /api/me/profile, which keeps omitted fields) |  | PasswordLengthPolicyTest |  |
 | `backend-php/app/Modules/Auth/EmailVerification.php` | Auth | 187 | full | every line read (audit batch 1) | none |  | EmailVerificationPolicyTest |  |
-| `backend-php/app/Modules/Badges/BadgeRoutes.php` | Badges | 39 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Badges/BadgeService.php` | Badges | 143 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Badges/BadgeRoutes.php` | Badges | 39 | full | every line read (audit batch 3) | Info: badges selected by ids are not limited to confirmed registrations (check-in still refuses them); the 'speaker' role filter can never match (no such member role; Node parity) |  | contract registration-badges scenarios |  |
+| `backend-php/app/Modules/Badges/BadgeService.php` | Badges | 143 | full | every line read (audit batch 3) | Info: badges selected by ids are not limited to confirmed registrations (check-in still refuses them); the 'speaker' role filter can never match (no such member role; Node parity) |  | contract registration-badges scenarios |  |
 | `backend-php/app/Modules/BulkEmail/BulkEmailRoutes.php` | BulkEmail | 43 | full | every line read (audit batch 3) | Info: convenors can override platform templates for their conference (incl. verification/invitation bodies; sanitised allow-list); Info: createDraft returns the newest draft id of the conference (two drafts in the same millisecond could swap ids) |  | contract email-template and bulk-email scenarios, verify-bulk-email-effects.mjs |  |
 | `backend-php/app/Modules/BulkEmail/BulkEmailService.php` | BulkEmail | 185 | full | every line read (audit batch 3) | Info: convenors can override platform templates for their conference (incl. verification/invitation bodies; sanitised allow-list); Info: createDraft returns the newest draft id of the conference (two drafts in the same millisecond could swap ids) |  | contract email-template and bulk-email scenarios, verify-bulk-email-effects.mjs |  |
-| `backend-php/app/Modules/Certificates/CertificateEligibility.php` | Certificates | 130 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Certificates/CertificateIssuanceService.php` | Certificates | 279 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Certificates/CertificatePdf.php` | Certificates | 206 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Certificates/CertificateRoutes.php` | Certificates | 131 | earlier-full | line by line, FINAL_ENGINEERING_REVIEW.md §4 (2026-12-19) | none open (B-1 fixed there) |  | feature API suite 198/199, PHPUnit | plan steps 12, 14-16 |
-| `backend-php/app/Modules/Certificates/CertificateService.php` | Certificates | 236 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Certificates/CertificateEligibility.php` | Certificates | 130 | full | every line read (audit batch 3) | Info: PDFs are written inside the issuing transaction (a rollback leaves orphaned private files); whole-conference generation runs in one long transaction holding the certificate counter |  | feature API suite (simultaneous issuance), verify-certificate-issuance.mjs |  |
+| `backend-php/app/Modules/Certificates/CertificateIssuanceService.php` | Certificates | 279 | full | every line read (audit batch 3) | Info: PDFs are written inside the issuing transaction (a rollback leaves orphaned private files); whole-conference generation runs in one long transaction holding the certificate counter |  | feature API suite (simultaneous issuance), verify-certificate-issuance.mjs |  |
+| `backend-php/app/Modules/Certificates/CertificatePdf.php` | Certificates | 206 | targeted | asset loading (public area only), text via TCPDF cells, verification link/local band read | none |  | PdfFontsTest, pdf-qr.mjs | plan step 18 (PDF checklist) |
+| `backend-php/app/Modules/Certificates/CertificateRoutes.php` | Certificates | 131 | earlier-full | line by line 2026-12-19; signature_path schema re-read in audit batch 3 (CR-19 is enforced in the service) | CR-19 (see CertificateService) |  | feature API suite |  |
+| `backend-php/app/Modules/Certificates/CertificateService.php` | Certificates | 236 | full | every line read (audit batch 3) | CR-19 Medium (integrity, cross-conference): template create/update stored any client-sent signatories[].signature_path, and replacing/removing that signature deleted the named public file (another conference's logo, any avatar); signature updates read the template outside the transaction (lost update) | CR-19: only paths under certificates/<conference>/signatures/ are kept or deleted; template row read FOR UPDATE on the transaction connection | contract certificate-template scenarios, verify-certificate-template-assets.php | plan steps 6, 21 |
 | `backend-php/app/Modules/Committees/CommitteeRoutes.php` | Committees | 95 | full | every line read (audit batch 3) | Info: committee user-lookup lets staff with committee.manage confirm any active platform account by e-mail (name + e-mail; Node parity) |  | contract committee scenarios |  |
 | `backend-php/app/Modules/Committees/CommitteeService.php` | Committees | 183 | full | every line read (audit batch 3) | Info: committee user-lookup lets staff with committee.manage confirm any active platform account by e-mail (name + e-mail; Node parity) |  | contract committee scenarios |  |
 | `backend-php/app/Modules/Conferences/ConferenceRoutes.php` | Conferences | 35 | full | every line read (audit batch 3) | none (public queries exclude drafts and archived; shared cache holds public data only; image paths server-generated) |  | contract conference scenarios |  |
