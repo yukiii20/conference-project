@@ -949,32 +949,32 @@ server/tests/tracks.test.ts	retired	Node reference API (contract only)	73	not-re
 server/tests/trustProxy.test.ts	retired	Node reference API (contract only)	19	not-reviewed					
 server/tsconfig.json	retired	Node reference API (contract only)	19	not-reviewed					
 server/vitest.config.ts	retired	Node reference API (contract only)	11	not-reviewed					
-src/App.tsx	frontend	app shell	288	not-reviewed					
-src/components/AppShell.tsx	frontend	components	432	not-reviewed					
+src/App.tsx	frontend	app shell	288	targeted	route table read (every portal behind a guard; public pages listed)	none		e2e	
+src/components/AppShell.tsx	frontend	components	432	targeted	risk sinks read in context (React elements only; JSON-LD serialised by lib/jsonLd; window.open sets opener=null; storage holds UI preferences/timer state only; page_url shown as text)	none		e2e	
 src/components/AppShellSkeleton.tsx	frontend	components	36	not-reviewed					
 src/components/Avatar.tsx	frontend	components	28	not-reviewed					
 src/components/CommandPalette.test.ts	test	frontend unit tests	37	not-reviewed					
 src/components/CommandPalette.tsx	frontend	components	188	not-reviewed					
 src/components/ConferenceBadgeAnimation.tsx	frontend	components	344	not-reviewed					
 src/components/ConferenceEndedNotice.tsx	frontend	components	11	not-reviewed					
-src/components/ConferenceSwitcher.tsx	frontend	components	190	not-reviewed					
-src/components/EmailLogTab.tsx	frontend	components	740	not-reviewed					
+src/components/ConferenceSwitcher.tsx	frontend	components	190	targeted	risk sinks read in context (React elements only; JSON-LD serialised by lib/jsonLd; window.open sets opener=null; storage holds UI preferences/timer state only; page_url shown as text)	none		e2e	
+src/components/EmailLogTab.tsx	frontend	components	740	targeted	risk sinks read in context: e-mail previews are sandbox='' srcDoc iframes; PDF preview is a re-typed blob; map iframe is a staff-set https URL (cross-origin, no sandbox: Info)	Info: the venue map iframe has no sandbox attribute (location_map_url is https-only and set by the convenor)		e2e	
 src/components/ErrorBoundary.tsx	frontend	components	58	not-reviewed					
 src/components/FileViewerModal.tsx	frontend	components	133	full	every line read (audit batch 4)	CR-21 Medium (stored XSS, one click): docx-preview copied every hyperlink target of an author's Word file into href outside React; with no script-src in the page CSP a javascript: link ran in the convenor's/reviewer's session when clicked. PDFs are re-typed application/pdf, images use <img>	CR-21: only http(s)/mailto/# links kept, external links open without opener	docxLinks.test.ts	plan steps 2-4, 14-16 (manual: preview a DOCX with a javascript: link)
 src/components/HelpMenu.tsx	frontend	components	71	not-reviewed					
-src/components/ImageUpload.tsx	frontend	components	294	not-reviewed					
-src/components/Markdown.tsx	frontend	components	76	not-reviewed					
+src/components/ImageUpload.tsx	frontend	components	294	targeted	upload/remove requests, size/type checks, preview URL lifecycle read	CR-24 Low (admin view-as): the only two writes outside the API client did not send X-Admin-View-As, so an administrator in read-only 'View as' could change or remove images; Info: they do not clear the 20 s GET cache	CR-24: view-as header added to both requests	e2e admin view-as	plan steps 2-4, 14
+src/components/Markdown.tsx	frontend	components	76	targeted	risk sinks read in context (React elements only; JSON-LD serialised by lib/jsonLd; window.open sets opener=null; storage holds UI preferences/timer state only; page_url shown as text)	none		e2e	
 src/components/NotificationBell.tsx	frontend	components	152	not-reviewed					
 src/components/PageLoading.tsx	frontend	components	10	not-reviewed					
 src/components/PlatformAnalyticsTab.tsx	frontend	components	151	not-reviewed					
 src/components/PortalHeader.tsx	frontend	components	141	not-reviewed					
-src/components/ProtectedRoute.tsx	frontend	components	55	not-reviewed					
+src/components/ProtectedRoute.tsx	frontend	components	55	full	every line read (audit batch 4)	none (display guards only; the server enforces every permission; idle sign-out cleans up listeners/timers; next= limited to /super-admin)		e2e super-admin, Vitest superAdminGuard	
 src/components/SafeImage.tsx	frontend	components	41	not-reviewed					
 src/components/ScrollToTop.tsx	frontend	components	18	not-reviewed					
 src/components/SessionExpiredNotice.tsx	frontend	components	66	not-reviewed					
 src/components/SlowRequestBanner.tsx	frontend	components	27	not-reviewed					
-src/components/SuggestionsAdminTab.tsx	frontend	components	468	not-reviewed					
-src/components/SuperAdminRoute.tsx	frontend	components	246	not-reviewed					
+src/components/SuggestionsAdminTab.tsx	frontend	components	468	targeted	risk sinks read in context (React elements only; JSON-LD serialised by lib/jsonLd; window.open sets opener=null; storage holds UI preferences/timer state only; page_url shown as text)	none		e2e	
+src/components/SuperAdminRoute.tsx	frontend	components	246	full	every line read (audit batch 4)	none (display guards only; the server enforces every permission; idle sign-out cleans up listeners/timers; next= limited to /super-admin)		e2e super-admin, Vitest superAdminGuard	
 src/components/abstractBook/usePublicAbstractBook.ts	frontend	components	28	not-reviewed					
 src/components/agenda/StarButton.tsx	frontend	components	46	not-reviewed					
 src/components/agenda/useAgendaStars.ts	frontend	components	65	not-reviewed					
@@ -1006,7 +1006,7 @@ src/components/landing/LandingHeader.tsx	frontend	components	168	not-reviewed
 src/components/landing/Reveal.tsx	frontend	components	102	not-reviewed					
 src/components/landing/SuggestionBox.tsx	frontend	components	211	not-reviewed					
 src/components/landing/home/CommunitySection.tsx	frontend	components	104	not-reviewed					
-src/components/landing/home/ConferenceDiscovery.tsx	frontend	components	328	not-reviewed					
+src/components/landing/home/ConferenceDiscovery.tsx	frontend	components	328	targeted	risk sinks read in context (React elements only; JSON-LD serialised by lib/jsonLd; window.open sets opener=null; storage holds UI preferences/timer state only; page_url shown as text)	none		e2e	
 src/components/landing/home/ContactSection.tsx	frontend	components	79	not-reviewed					
 src/components/landing/home/HomeHero.tsx	frontend	components	312	not-reviewed					
 src/components/landing/home/JourneyTimeline.tsx	frontend	components	116	not-reviewed					
@@ -1017,12 +1017,12 @@ src/components/landing/home/homeData.ts	frontend	components	134	not-reviewed
 src/components/live/PollManager.tsx	frontend	components	247	earlier-partial	2026-12-19 moderation/poll forms (depth not recorded)			e2e conferenceFeatures	line-by-line read
 src/components/submissions/AudienceConsentCard.tsx	frontend	components	85	not-reviewed					
 src/components/superAdminGuard.test.ts	test	frontend unit tests	34	not-reviewed					
-src/components/superAdminGuard.ts	frontend	components	46	not-reviewed					
+src/components/superAdminGuard.ts	frontend	components	46	full	every line read (audit batch 4)	none (display guards only; the server enforces every permission; idle sign-out cleans up listeners/timers; next= limited to /super-admin)		e2e super-admin, Vitest superAdminGuard	
 src/components/ui/Alert.tsx	frontend	components	33	not-reviewed					
 src/components/ui/Badge.tsx	frontend	components	20	not-reviewed					
 src/components/ui/Button.tsx	frontend	components	84	not-reviewed					
 src/components/ui/Card.tsx	frontend	components	29	not-reviewed					
-src/components/ui/DataTable.tsx	frontend	components	767	not-reviewed					
+src/components/ui/DataTable.tsx	frontend	components	767	targeted	risk sinks read in context (React elements only; JSON-LD serialised by lib/jsonLd; window.open sets opener=null; storage holds UI preferences/timer state only; page_url shown as text)	none		e2e	
 src/components/ui/EmptyState.tsx	frontend	components	58	not-reviewed					
 src/components/ui/FormField.test.ts	test	frontend unit tests	41	not-reviewed					
 src/components/ui/FormField.tsx	frontend	components	70	not-reviewed					
@@ -1104,38 +1104,38 @@ src/lib/useLivePoll.test.ts	test	frontend unit tests	27	not-reviewed
 src/lib/useLivePoll.ts	frontend	lib	131	earlier-full	line by line 2026-12-19 (F-2 fixed there)	F-2 double polling (fixed bb73eff)	F-2	useLivePoll.test.ts	plan steps 2-4
 src/lib/validation.test.ts	test	frontend unit tests	28	not-reviewed					
 src/lib/validation.ts	frontend	lib	870	targeted	schemas compared with the server (name, e-mail, phone, password incl. 72-byte rule, tracks, rooms, sessions, fees, payments, certificate templates)	Info: some client limits are stricter than the server (e.g. track name 150 vs 200); server is authoritative		Vitest validation.test.ts, schema parity tests	plan step 4
-src/main.tsx	frontend	app shell	34	not-reviewed					
-src/pages/AcceptInvitationPage.tsx	frontend	pages	249	not-reviewed					
+src/main.tsx	frontend	app shell	34	full	every line read (audit batch 4)	none (display guards only; the server enforces every permission; idle sign-out cleans up listeners/timers; next= limited to /super-admin)		e2e super-admin, Vitest superAdminGuard	
+src/pages/AcceptInvitationPage.tsx	frontend	pages	249	targeted	token handling read (token from URL sent in body/encoded path; no storage; navigation targets fixed)	Info: the conference invitation token is in a URL path (GET /api/invitations/:token; Node parity)		e2e auth/invitation specs	
 src/pages/AdminViewAsPage.tsx	frontend	pages	69	not-reviewed					
-src/pages/ChangePasswordPage.tsx	frontend	pages	173	not-reviewed					
-src/pages/ConferencePage.tsx	frontend	pages	868	not-reviewed					
+src/pages/ChangePasswordPage.tsx	frontend	pages	173	targeted	token handling read (token from URL sent in body/encoded path; no storage; navigation targets fixed)	Info: the conference invitation token is in a URL path (GET /api/invitations/:token; Node parity)		e2e auth/invitation specs	
+src/pages/ConferencePage.tsx	frontend	pages	868	targeted	risk sinks read in context: e-mail previews are sandbox='' srcDoc iframes; PDF preview is a re-typed blob; map iframe is a staff-set https URL (cross-origin, no sandbox: Info)	Info: the venue map iframe has no sandbox attribute (location_map_url is https-only and set by the convenor)		e2e	
 src/pages/ConvenorPage.tsx	frontend	pages	274	not-reviewed					
-src/pages/ForgotPasswordPage.tsx	frontend	pages	89	not-reviewed					
-src/pages/HomePage.tsx	frontend	pages	472	not-reviewed					
+src/pages/ForgotPasswordPage.tsx	frontend	pages	89	targeted	token handling read (token from URL sent in body/encoded path; no storage; navigation targets fixed)	Info: the conference invitation token is in a URL path (GET /api/invitations/:token; Node parity)		e2e auth/invitation specs	
+src/pages/HomePage.tsx	frontend	pages	472	targeted	risk sinks read in context (React elements only; JSON-LD serialised by lib/jsonLd; window.open sets opener=null; storage holds UI preferences/timer state only; page_url shown as text)	none		e2e	
 src/pages/LiveDisplayPage.tsx	frontend	pages	111	not-reviewed					
 src/pages/LoginPage.tsx	frontend	pages	32	not-reviewed					
 src/pages/NotFoundPage.tsx	frontend	pages	29	not-reviewed					
 src/pages/PortalPage.tsx	frontend	pages	248	not-reviewed					
 src/pages/PrivacyPage.tsx	frontend	pages	120	not-reviewed					
-src/pages/ProfilePage.tsx	frontend	pages	276	not-reviewed					
+src/pages/ProfilePage.tsx	frontend	pages	276	targeted	token handling read (token from URL sent in body/encoded path; no storage; navigation targets fixed)	Info: the conference invitation token is in a URL path (GET /api/invitations/:token; Node parity)		e2e auth/invitation specs	
 src/pages/QaModeratePage.tsx	frontend	pages	287	earlier-partial	2026-12-19 moderation/poll forms (depth not recorded)			e2e conferenceFeatures	line-by-line read
-src/pages/ResetPasswordPage.tsx	frontend	pages	144	not-reviewed					
-src/pages/SessionTimerPage.tsx	frontend	pages	420	not-reviewed					
-src/pages/SetPasswordPage.tsx	frontend	pages	130	not-reviewed					
+src/pages/ResetPasswordPage.tsx	frontend	pages	144	targeted	token handling read (token from URL sent in body/encoded path; no storage; navigation targets fixed)	Info: the conference invitation token is in a URL path (GET /api/invitations/:token; Node parity)		e2e auth/invitation specs	
+src/pages/SessionTimerPage.tsx	frontend	pages	420	targeted	route params, API calls and pending-mark queue read	CR-23 Low (client-side path traversal): the decoded route params went unencoded into API paths, so a crafted timer link could point the chair's PATCH at another path	CR-23: params accepted only as UUIDs	e2e session timer	plan steps 2-4, 14
+src/pages/SetPasswordPage.tsx	frontend	pages	130	targeted	token handling read (token from URL sent in body/encoded path; no storage; navigation targets fixed)	Info: the conference invitation token is in a URL path (GET /api/invitations/:token; Node parity)		e2e auth/invitation specs	
 src/pages/SignupPage.tsx	frontend	pages	32	not-reviewed					
-src/pages/SuperAdminLoginPage.tsx	frontend	pages	345	not-reviewed					
+src/pages/SuperAdminLoginPage.tsx	frontend	pages	345	targeted	token handling read (token from URL sent in body/encoded path; no storage; navigation targets fixed)	Info: the conference invitation token is in a URL path (GET /api/invitations/:token; Node parity)		e2e auth/invitation specs	
 src/pages/SuperAdminPage.tsx	frontend	pages	247	not-reviewed					
 src/pages/TeamPage.tsx	frontend	pages	247	not-reviewed					
 src/pages/TermsPage.tsx	frontend	pages	106	not-reviewed					
-src/pages/TicketPage.tsx	frontend	pages	348	not-reviewed					
-src/pages/VerifyCertificatePage.tsx	frontend	pages	200	not-reviewed					
-src/pages/VerifyEmailPage.tsx	frontend	pages	115	not-reviewed					
+src/pages/TicketPage.tsx	frontend	pages	348	targeted	risk sinks read in context (React elements only; JSON-LD serialised by lib/jsonLd; window.open sets opener=null; storage holds UI preferences/timer state only; page_url shown as text)	none		e2e	
+src/pages/VerifyCertificatePage.tsx	frontend	pages	200	targeted	token handling read (token from URL sent in body/encoded path; no storage; navigation targets fixed)	Info: the conference invitation token is in a URL path (GET /api/invitations/:token; Node parity)		e2e auth/invitation specs	
+src/pages/VerifyEmailPage.tsx	frontend	pages	115	targeted	token handling read (token from URL sent in body/encoded path; no storage; navigation targets fixed)	Info: the conference invitation token is in a URL path (GET /api/invitations/:token; Node parity)		e2e auth/invitation specs	
 src/pages/author/SubmissionDetail.tsx	frontend	pages/author	958	not-reviewed					
 src/pages/author/SubmissionsList.tsx	frontend	pages/author	98	not-reviewed					
 src/pages/conference/ArchiveSection.tsx	frontend	pages/conference	194	not-reviewed					
 src/pages/conference/ConferenceNav.tsx	frontend	pages/conference	574	not-reviewed					
 src/pages/conference/PublicationSection.tsx	frontend	pages/conference	77	not-reviewed					
-src/pages/conference/ReceiptUpload.tsx	frontend	pages/conference	159	not-reviewed					
+src/pages/conference/ReceiptUpload.tsx	frontend	pages/conference	159	targeted	token handling read (token from URL sent in body/encoded path; no storage; navigation targets fixed)	Info: the conference invitation token is in a URL path (GET /api/invitations/:token; Node parity)		e2e auth/invitation specs	
 src/pages/conference/RegistrationPanel.tsx	frontend	pages/conference	410	not-reviewed					
 src/pages/conference/types.ts	frontend	pages/conference	113	not-reviewed					
 src/pages/conferenceAuth/ConferenceForgotPasswordPage.tsx	frontend	pages/conferenceAuth	9	not-reviewed					
@@ -1150,7 +1150,7 @@ src/pages/convenor/AudienceFeedbackPanel.tsx	frontend	pages/convenor	290	not-rev
 src/pages/convenor/AudienceReportCard.tsx	frontend	pages/convenor	77	not-reviewed					
 src/pages/convenor/AudienceTab.tsx	frontend	pages/convenor	298	not-reviewed					
 src/pages/convenor/AutoAssignTab.tsx	frontend	pages/convenor	233	not-reviewed					
-src/pages/convenor/BulkEmailTab.tsx	frontend	pages/convenor	501	not-reviewed					
+src/pages/convenor/BulkEmailTab.tsx	frontend	pages/convenor	501	targeted	risk sinks read in context: e-mail previews are sandbox='' srcDoc iframes; PDF preview is a re-typed blob; map iframe is a staff-set https URL (cross-origin, no sandbox: Info)	Info: the venue map iframe has no sandbox attribute (location_map_url is https-only and set by the convenor)		e2e	
 src/pages/convenor/CertificatesTab.tsx	frontend	pages/convenor	19	not-reviewed					
 src/pages/convenor/CommitteesTab.tsx	frontend	pages/convenor	353	not-reviewed					
 src/pages/convenor/ConferenceDetailsTab.tsx	frontend	pages/convenor	410	not-reviewed					
@@ -1158,15 +1158,15 @@ src/pages/convenor/ConferenceReportTab.tsx	frontend	pages/convenor	199	not-revie
 src/pages/convenor/ConvenorSidebar.tsx	frontend	pages/convenor	88	not-reviewed					
 src/pages/convenor/DashboardTab.tsx	frontend	pages/convenor	686	not-reviewed					
 src/pages/convenor/DirtyGuard.tsx	frontend	pages/convenor	151	not-reviewed					
-src/pages/convenor/EmailTemplatesTab.tsx	frontend	pages/convenor	167	not-reviewed					
+src/pages/convenor/EmailTemplatesTab.tsx	frontend	pages/convenor	167	targeted	risk sinks read in context: e-mail previews are sandbox='' srcDoc iframes; PDF preview is a re-typed blob; map iframe is a staff-set https URL (cross-origin, no sandbox: Info)	Info: the venue map iframe has no sandbox attribute (location_map_url is https-only and set by the convenor)		e2e	
 src/pages/convenor/FeedbackSurveyTab.tsx	frontend	pages/convenor	504	not-reviewed					
 src/pages/convenor/FeedbackTab.tsx	frontend	pages/convenor	36	not-reviewed					
 src/pages/convenor/KeyDatesTab.tsx	frontend	pages/convenor	237	not-reviewed					
-src/pages/convenor/LocationTab.tsx	frontend	pages/convenor	183	not-reviewed					
+src/pages/convenor/LocationTab.tsx	frontend	pages/convenor	183	targeted	risk sinks read in context: e-mail previews are sandbox='' srcDoc iframes; PDF preview is a re-typed blob; map iframe is a staff-set https URL (cross-origin, no sandbox: Info)	Info: the venue map iframe has no sandbox attribute (location_map_url is https-only and set by the convenor)		e2e	
 src/pages/convenor/LogoTab.tsx	frontend	pages/convenor	276	not-reviewed					
 src/pages/convenor/MembersTab.tsx	frontend	pages/convenor	565	not-reviewed					
 src/pages/convenor/PaperPublication.tsx	frontend	pages/convenor	143	not-reviewed					
-src/pages/convenor/PostConferenceEmailTab.tsx	frontend	pages/convenor	248	not-reviewed					
+src/pages/convenor/PostConferenceEmailTab.tsx	frontend	pages/convenor	248	targeted	risk sinks read in context: e-mail previews are sandbox='' srcDoc iframes; PDF preview is a re-typed blob; map iframe is a staff-set https URL (cross-origin, no sandbox: Info)	Info: the venue map iframe has no sandbox attribute (location_map_url is https-only and set by the convenor)		e2e	
 src/pages/convenor/ProgrammeTab.tsx	frontend	pages/convenor	18	not-reviewed					
 src/pages/convenor/PublicationInfoTab.tsx	frontend	pages/convenor	133	not-reviewed					
 src/pages/convenor/ReportsTab.tsx	frontend	pages/convenor	48	not-reviewed					
@@ -1183,7 +1183,7 @@ src/pages/convenor/certificates/IssueSection.tsx	frontend	pages/convenor	154	not
 src/pages/convenor/certificates/IssuedListSection.tsx	frontend	pages/convenor	286	not-reviewed					
 src/pages/convenor/certificates/ManualIssueSection.tsx	frontend	pages/convenor	132	not-reviewed					
 src/pages/convenor/certificates/TemplatesSection.tsx	frontend	pages/convenor	312	not-reviewed					
-src/pages/convenor/certificates/editorParts.tsx	frontend	pages/convenor	90	not-reviewed					
+src/pages/convenor/certificates/editorParts.tsx	frontend	pages/convenor	90	targeted	risk sinks read in context: e-mail previews are sandbox='' srcDoc iframes; PDF preview is a re-typed blob; map iframe is a staff-set https URL (cross-origin, no sandbox: Info)	Info: the venue map iframe has no sandbox attribute (location_map_url is https-only and set by the convenor)		e2e	
 src/pages/convenor/certificates/shared.ts	frontend	pages/convenor	131	not-reviewed					
 src/pages/convenor/dashboard/DashboardCharts.tsx	frontend	pages/convenor	40	not-reviewed					
 src/pages/convenor/dashboard/PostConferenceReminder.tsx	frontend	pages/convenor	46	not-reviewed					
@@ -1214,7 +1214,7 @@ src/pages/portal/PortalSidebar.tsx	frontend	pages/portal	108	not-reviewed
 src/pages/portal/audience/AudienceFeedbackTab.tsx	frontend	pages/portal	253	not-reviewed					
 src/pages/portal/audience/MaterialsTab.tsx	frontend	pages/portal	114	not-reviewed					
 src/pages/portal/audience/PollCard.tsx	frontend	pages/portal	172	earlier-partial	2026-12-19 moderation/poll forms (depth not recorded)			e2e conferenceFeatures	line-by-line read
-src/pages/portal/audience/ProgrammeTab.tsx	frontend	pages/portal	291	not-reviewed					
+src/pages/portal/audience/ProgrammeTab.tsx	frontend	pages/portal	291	targeted	risk sinks read in context (React elements only; JSON-LD serialised by lib/jsonLd; window.open sets opener=null; storage holds UI preferences/timer state only; page_url shown as text)	none		e2e	
 src/pages/portal/audience/QaTab.tsx	frontend	pages/portal	299	earlier-partial	2026-12-19 moderation/poll forms (depth not recorded)			e2e conferenceFeatures	line-by-line read
 src/pages/portal/audience/SpeakersTab.tsx	frontend	pages/portal	130	not-reviewed					
 src/pages/portal/sections/AuthorSection.tsx	frontend	pages/portal	104	not-reviewed					

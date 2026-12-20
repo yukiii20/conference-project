@@ -38,6 +38,7 @@ const COLOURS: Record<TimerColour, { fg: string; label: string }> = {
 }
 
 const PENDING_MARKS_KEY = 'session-timer-pending-marks'
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 type PendingMark = { conferenceId: string; sessionId: string; presentationId: string }
 
@@ -128,7 +129,11 @@ function useScreenAwake(): 'wake-lock' | 'video' | 'unsupported' {
 
 /** Full-screen talk timer for a session chair (or the convenor): big numbers, green/amber/red, keyboard shortcuts, works offline once loaded. */
 export function SessionTimerPage() {
-  const { conferenceId = '', sessionId = '' } = useParams<{ conferenceId: string; sessionId: string }>()
+  const params = useParams<{ conferenceId: string; sessionId: string }>()
+  // Ids only: the router decodes the URL, and these values go into API paths unencoded, so a crafted link
+  // ("..%2F..") could otherwise point the chair's requests at another endpoint (code review audit, CR-23).
+  const conferenceId = UUID_PATTERN.test(params.conferenceId ?? '') ? params.conferenceId! : ''
+  const sessionId = UUID_PATTERN.test(params.sessionId ?? '') ? params.sessionId! : ''
   const { showToast } = useToast()
   const [data, setData] = useState<TimerData | null>(null)
   const [error, setError] = useState<string | null>(null)

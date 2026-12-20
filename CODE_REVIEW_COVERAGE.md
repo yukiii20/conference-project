@@ -5,12 +5,12 @@
 | Scope | Files | Directly reviewed | % files | Lines | Lines reviewed | % lines | full | targeted | earlier-full | earlier-partial | not reviewed |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | backend | 243 | 243 | 100.0 % | 26403 | 26403 | 100.0 % | 214 | 19 | 10 | 0 | 0 |
-| frontend | 261 | 39 | 14.9 % | 45786 | 4582 | 10.0 % | 28 | 9 | 2 | 4 | 218 |
+| frontend | 261 | 72 | 27.6 % | 45786 | 14014 | 30.6 % | 32 | 38 | 2 | 4 | 185 |
 | database | 19 | 0 | 0.0 % | 3782 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 19 |
 | configuration | 8 | 0 | 0.0 % | 166 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 8 |
 | infrastructure | 27 | 0 | 0.0 % | 2626 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 27 |
 | automation | 26 | 0 | 0.0 % | 2218 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 26 |
-| **total active** | **584** | **282** | **48.3 %** | **80981** | **30985** | **38.3 %** | | | | | |
+| **total active** | **584** | **315** | **53.9 %** | **80981** | **40417** | **49.9 %** | | | | | |
 
 Other: excluded 68, retired 275, test 327
 
@@ -267,34 +267,34 @@ Other: excluded 68, retired 275, test 327
 | File | Module | Lines | Status | Method | Issues discovered | Fixes applied | Related tests | Pending verification |
 |---|---|---:|---|---|---|---|---|---|
 | `index.html` | app shell | 40 | not-reviewed |  |  |  |  |  |
-| `src/App.tsx` | app shell | 288 | not-reviewed |  |  |  |  |  |
+| `src/App.tsx` | app shell | 288 | targeted | route table read (every portal behind a guard; public pages listed) | none |  | e2e |  |
 | `src/index.css` | app shell | 617 | not-reviewed |  |  |  |  |  |
-| `src/main.tsx` | app shell | 34 | not-reviewed |  |  |  |  |  |
+| `src/main.tsx` | app shell | 34 | full | every line read (audit batch 4) | none (display guards only; the server enforces every permission; idle sign-out cleans up listeners/timers; next= limited to /super-admin) |  | e2e super-admin, Vitest superAdminGuard |  |
 | `src/vite-env.d.ts` | app shell | 9 | not-reviewed |  |  |  |  |  |
-| `src/components/AppShell.tsx` | components | 432 | not-reviewed |  |  |  |  |  |
+| `src/components/AppShell.tsx` | components | 432 | targeted | risk sinks read in context (React elements only; JSON-LD serialised by lib/jsonLd; window.open sets opener=null; storage holds UI preferences/timer state only; page_url shown as text) | none |  | e2e |  |
 | `src/components/AppShellSkeleton.tsx` | components | 36 | not-reviewed |  |  |  |  |  |
 | `src/components/Avatar.tsx` | components | 28 | not-reviewed |  |  |  |  |  |
 | `src/components/CommandPalette.tsx` | components | 188 | not-reviewed |  |  |  |  |  |
 | `src/components/ConferenceBadgeAnimation.tsx` | components | 344 | not-reviewed |  |  |  |  |  |
 | `src/components/ConferenceEndedNotice.tsx` | components | 11 | not-reviewed |  |  |  |  |  |
-| `src/components/ConferenceSwitcher.tsx` | components | 190 | not-reviewed |  |  |  |  |  |
-| `src/components/EmailLogTab.tsx` | components | 740 | not-reviewed |  |  |  |  |  |
+| `src/components/ConferenceSwitcher.tsx` | components | 190 | targeted | risk sinks read in context (React elements only; JSON-LD serialised by lib/jsonLd; window.open sets opener=null; storage holds UI preferences/timer state only; page_url shown as text) | none |  | e2e |  |
+| `src/components/EmailLogTab.tsx` | components | 740 | targeted | risk sinks read in context: e-mail previews are sandbox='' srcDoc iframes; PDF preview is a re-typed blob; map iframe is a staff-set https URL (cross-origin, no sandbox: Info) | Info: the venue map iframe has no sandbox attribute (location_map_url is https-only and set by the convenor) |  | e2e |  |
 | `src/components/ErrorBoundary.tsx` | components | 58 | not-reviewed |  |  |  |  |  |
 | `src/components/FileViewerModal.tsx` | components | 133 | full | every line read (audit batch 4) | CR-21 Medium (stored XSS, one click): docx-preview copied every hyperlink target of an author's Word file into href outside React; with no script-src in the page CSP a javascript: link ran in the convenor's/reviewer's session when clicked. PDFs are re-typed application/pdf, images use <img> | CR-21: only http(s)/mailto/# links kept, external links open without opener | docxLinks.test.ts | plan steps 2-4, 14-16 (manual: preview a DOCX with a javascript: link) |
 | `src/components/HelpMenu.tsx` | components | 71 | not-reviewed |  |  |  |  |  |
-| `src/components/ImageUpload.tsx` | components | 294 | not-reviewed |  |  |  |  |  |
-| `src/components/Markdown.tsx` | components | 76 | not-reviewed |  |  |  |  |  |
+| `src/components/ImageUpload.tsx` | components | 294 | targeted | upload/remove requests, size/type checks, preview URL lifecycle read | CR-24 Low (admin view-as): the only two writes outside the API client did not send X-Admin-View-As, so an administrator in read-only 'View as' could change or remove images; Info: they do not clear the 20 s GET cache | CR-24: view-as header added to both requests | e2e admin view-as | plan steps 2-4, 14 |
+| `src/components/Markdown.tsx` | components | 76 | targeted | risk sinks read in context (React elements only; JSON-LD serialised by lib/jsonLd; window.open sets opener=null; storage holds UI preferences/timer state only; page_url shown as text) | none |  | e2e |  |
 | `src/components/NotificationBell.tsx` | components | 152 | not-reviewed |  |  |  |  |  |
 | `src/components/PageLoading.tsx` | components | 10 | not-reviewed |  |  |  |  |  |
 | `src/components/PlatformAnalyticsTab.tsx` | components | 151 | not-reviewed |  |  |  |  |  |
 | `src/components/PortalHeader.tsx` | components | 141 | not-reviewed |  |  |  |  |  |
-| `src/components/ProtectedRoute.tsx` | components | 55 | not-reviewed |  |  |  |  |  |
+| `src/components/ProtectedRoute.tsx` | components | 55 | full | every line read (audit batch 4) | none (display guards only; the server enforces every permission; idle sign-out cleans up listeners/timers; next= limited to /super-admin) |  | e2e super-admin, Vitest superAdminGuard |  |
 | `src/components/SafeImage.tsx` | components | 41 | not-reviewed |  |  |  |  |  |
 | `src/components/ScrollToTop.tsx` | components | 18 | not-reviewed |  |  |  |  |  |
 | `src/components/SessionExpiredNotice.tsx` | components | 66 | not-reviewed |  |  |  |  |  |
 | `src/components/SlowRequestBanner.tsx` | components | 27 | not-reviewed |  |  |  |  |  |
-| `src/components/SuggestionsAdminTab.tsx` | components | 468 | not-reviewed |  |  |  |  |  |
-| `src/components/SuperAdminRoute.tsx` | components | 246 | not-reviewed |  |  |  |  |  |
+| `src/components/SuggestionsAdminTab.tsx` | components | 468 | targeted | risk sinks read in context (React elements only; JSON-LD serialised by lib/jsonLd; window.open sets opener=null; storage holds UI preferences/timer state only; page_url shown as text) | none |  | e2e |  |
+| `src/components/SuperAdminRoute.tsx` | components | 246 | full | every line read (audit batch 4) | none (display guards only; the server enforces every permission; idle sign-out cleans up listeners/timers; next= limited to /super-admin) |  | e2e super-admin, Vitest superAdminGuard |  |
 | `src/components/abstractBook/usePublicAbstractBook.ts` | components | 28 | not-reviewed |  |  |  |  |  |
 | `src/components/agenda/StarButton.tsx` | components | 46 | not-reviewed |  |  |  |  |  |
 | `src/components/agenda/useAgendaStars.ts` | components | 65 | not-reviewed |  |  |  |  |  |
@@ -326,7 +326,7 @@ Other: excluded 68, retired 275, test 327
 | `src/components/landing/Reveal.tsx` | components | 102 | not-reviewed |  |  |  |  |  |
 | `src/components/landing/SuggestionBox.tsx` | components | 211 | not-reviewed |  |  |  |  |  |
 | `src/components/landing/home/CommunitySection.tsx` | components | 104 | not-reviewed |  |  |  |  |  |
-| `src/components/landing/home/ConferenceDiscovery.tsx` | components | 328 | not-reviewed |  |  |  |  |  |
+| `src/components/landing/home/ConferenceDiscovery.tsx` | components | 328 | targeted | risk sinks read in context (React elements only; JSON-LD serialised by lib/jsonLd; window.open sets opener=null; storage holds UI preferences/timer state only; page_url shown as text) | none |  | e2e |  |
 | `src/components/landing/home/ContactSection.tsx` | components | 79 | not-reviewed |  |  |  |  |  |
 | `src/components/landing/home/HomeHero.tsx` | components | 312 | not-reviewed |  |  |  |  |  |
 | `src/components/landing/home/JourneyTimeline.tsx` | components | 116 | not-reviewed |  |  |  |  |  |
@@ -336,12 +336,12 @@ Other: excluded 68, retired 275, test 327
 | `src/components/landing/home/homeData.ts` | components | 134 | not-reviewed |  |  |  |  |  |
 | `src/components/live/PollManager.tsx` | components | 247 | earlier-partial | 2026-12-19 moderation/poll forms (depth not recorded) |  |  | e2e conferenceFeatures | line-by-line read |
 | `src/components/submissions/AudienceConsentCard.tsx` | components | 85 | not-reviewed |  |  |  |  |  |
-| `src/components/superAdminGuard.ts` | components | 46 | not-reviewed |  |  |  |  |  |
+| `src/components/superAdminGuard.ts` | components | 46 | full | every line read (audit batch 4) | none (display guards only; the server enforces every permission; idle sign-out cleans up listeners/timers; next= limited to /super-admin) |  | e2e super-admin, Vitest superAdminGuard |  |
 | `src/components/ui/Alert.tsx` | components | 33 | not-reviewed |  |  |  |  |  |
 | `src/components/ui/Badge.tsx` | components | 20 | not-reviewed |  |  |  |  |  |
 | `src/components/ui/Button.tsx` | components | 84 | not-reviewed |  |  |  |  |  |
 | `src/components/ui/Card.tsx` | components | 29 | not-reviewed |  |  |  |  |  |
-| `src/components/ui/DataTable.tsx` | components | 767 | not-reviewed |  |  |  |  |  |
+| `src/components/ui/DataTable.tsx` | components | 767 | targeted | risk sinks read in context (React elements only; JSON-LD serialised by lib/jsonLd; window.open sets opener=null; storage holds UI preferences/timer state only; page_url shown as text) | none |  | e2e |  |
 | `src/components/ui/EmptyState.tsx` | components | 58 | not-reviewed |  |  |  |  |  |
 | `src/components/ui/FormField.tsx` | components | 70 | not-reviewed |  |  |  |  |  |
 | `src/components/ui/Icon.tsx` | components | 31 | not-reviewed |  |  |  |  |  |
@@ -401,37 +401,37 @@ Other: excluded 68, retired 275, test 327
 | `src/lib/useLatestRequest.ts` | lib | 22 | full | every line read (audit batch 4) | none (effects cancel their requests; object URLs revoked; meta tag removed on unmount) |  | Vitest unit tests |  |
 | `src/lib/useLivePoll.ts` | lib | 131 | earlier-full | line by line 2026-12-19 (F-2 fixed there) | F-2 double polling (fixed bb73eff) | F-2 | useLivePoll.test.ts | plan steps 2-4 |
 | `src/lib/validation.ts` | lib | 870 | targeted | schemas compared with the server (name, e-mail, phone, password incl. 72-byte rule, tracks, rooms, sessions, fees, payments, certificate templates) | Info: some client limits are stricter than the server (e.g. track name 150 vs 200); server is authoritative |  | Vitest validation.test.ts, schema parity tests | plan step 4 |
-| `src/pages/AcceptInvitationPage.tsx` | pages | 249 | not-reviewed |  |  |  |  |  |
+| `src/pages/AcceptInvitationPage.tsx` | pages | 249 | targeted | token handling read (token from URL sent in body/encoded path; no storage; navigation targets fixed) | Info: the conference invitation token is in a URL path (GET /api/invitations/:token; Node parity) |  | e2e auth/invitation specs |  |
 | `src/pages/AdminViewAsPage.tsx` | pages | 69 | not-reviewed |  |  |  |  |  |
-| `src/pages/ChangePasswordPage.tsx` | pages | 173 | not-reviewed |  |  |  |  |  |
-| `src/pages/ConferencePage.tsx` | pages | 868 | not-reviewed |  |  |  |  |  |
+| `src/pages/ChangePasswordPage.tsx` | pages | 173 | targeted | token handling read (token from URL sent in body/encoded path; no storage; navigation targets fixed) | Info: the conference invitation token is in a URL path (GET /api/invitations/:token; Node parity) |  | e2e auth/invitation specs |  |
+| `src/pages/ConferencePage.tsx` | pages | 868 | targeted | risk sinks read in context: e-mail previews are sandbox='' srcDoc iframes; PDF preview is a re-typed blob; map iframe is a staff-set https URL (cross-origin, no sandbox: Info) | Info: the venue map iframe has no sandbox attribute (location_map_url is https-only and set by the convenor) |  | e2e |  |
 | `src/pages/ConvenorPage.tsx` | pages | 274 | not-reviewed |  |  |  |  |  |
-| `src/pages/ForgotPasswordPage.tsx` | pages | 89 | not-reviewed |  |  |  |  |  |
-| `src/pages/HomePage.tsx` | pages | 472 | not-reviewed |  |  |  |  |  |
+| `src/pages/ForgotPasswordPage.tsx` | pages | 89 | targeted | token handling read (token from URL sent in body/encoded path; no storage; navigation targets fixed) | Info: the conference invitation token is in a URL path (GET /api/invitations/:token; Node parity) |  | e2e auth/invitation specs |  |
+| `src/pages/HomePage.tsx` | pages | 472 | targeted | risk sinks read in context (React elements only; JSON-LD serialised by lib/jsonLd; window.open sets opener=null; storage holds UI preferences/timer state only; page_url shown as text) | none |  | e2e |  |
 | `src/pages/LiveDisplayPage.tsx` | pages | 111 | not-reviewed |  |  |  |  |  |
 | `src/pages/LoginPage.tsx` | pages | 32 | not-reviewed |  |  |  |  |  |
 | `src/pages/NotFoundPage.tsx` | pages | 29 | not-reviewed |  |  |  |  |  |
 | `src/pages/PortalPage.tsx` | pages | 248 | not-reviewed |  |  |  |  |  |
 | `src/pages/PrivacyPage.tsx` | pages | 120 | not-reviewed |  |  |  |  |  |
-| `src/pages/ProfilePage.tsx` | pages | 276 | not-reviewed |  |  |  |  |  |
+| `src/pages/ProfilePage.tsx` | pages | 276 | targeted | token handling read (token from URL sent in body/encoded path; no storage; navigation targets fixed) | Info: the conference invitation token is in a URL path (GET /api/invitations/:token; Node parity) |  | e2e auth/invitation specs |  |
 | `src/pages/QaModeratePage.tsx` | pages | 287 | earlier-partial | 2026-12-19 moderation/poll forms (depth not recorded) |  |  | e2e conferenceFeatures | line-by-line read |
-| `src/pages/ResetPasswordPage.tsx` | pages | 144 | not-reviewed |  |  |  |  |  |
-| `src/pages/SessionTimerPage.tsx` | pages | 420 | not-reviewed |  |  |  |  |  |
-| `src/pages/SetPasswordPage.tsx` | pages | 130 | not-reviewed |  |  |  |  |  |
+| `src/pages/ResetPasswordPage.tsx` | pages | 144 | targeted | token handling read (token from URL sent in body/encoded path; no storage; navigation targets fixed) | Info: the conference invitation token is in a URL path (GET /api/invitations/:token; Node parity) |  | e2e auth/invitation specs |  |
+| `src/pages/SessionTimerPage.tsx` | pages | 420 | targeted | route params, API calls and pending-mark queue read | CR-23 Low (client-side path traversal): the decoded route params went unencoded into API paths, so a crafted timer link could point the chair's PATCH at another path | CR-23: params accepted only as UUIDs | e2e session timer | plan steps 2-4, 14 |
+| `src/pages/SetPasswordPage.tsx` | pages | 130 | targeted | token handling read (token from URL sent in body/encoded path; no storage; navigation targets fixed) | Info: the conference invitation token is in a URL path (GET /api/invitations/:token; Node parity) |  | e2e auth/invitation specs |  |
 | `src/pages/SignupPage.tsx` | pages | 32 | not-reviewed |  |  |  |  |  |
-| `src/pages/SuperAdminLoginPage.tsx` | pages | 345 | not-reviewed |  |  |  |  |  |
+| `src/pages/SuperAdminLoginPage.tsx` | pages | 345 | targeted | token handling read (token from URL sent in body/encoded path; no storage; navigation targets fixed) | Info: the conference invitation token is in a URL path (GET /api/invitations/:token; Node parity) |  | e2e auth/invitation specs |  |
 | `src/pages/SuperAdminPage.tsx` | pages | 247 | not-reviewed |  |  |  |  |  |
 | `src/pages/TeamPage.tsx` | pages | 247 | not-reviewed |  |  |  |  |  |
 | `src/pages/TermsPage.tsx` | pages | 106 | not-reviewed |  |  |  |  |  |
-| `src/pages/TicketPage.tsx` | pages | 348 | not-reviewed |  |  |  |  |  |
-| `src/pages/VerifyCertificatePage.tsx` | pages | 200 | not-reviewed |  |  |  |  |  |
-| `src/pages/VerifyEmailPage.tsx` | pages | 115 | not-reviewed |  |  |  |  |  |
+| `src/pages/TicketPage.tsx` | pages | 348 | targeted | risk sinks read in context (React elements only; JSON-LD serialised by lib/jsonLd; window.open sets opener=null; storage holds UI preferences/timer state only; page_url shown as text) | none |  | e2e |  |
+| `src/pages/VerifyCertificatePage.tsx` | pages | 200 | targeted | token handling read (token from URL sent in body/encoded path; no storage; navigation targets fixed) | Info: the conference invitation token is in a URL path (GET /api/invitations/:token; Node parity) |  | e2e auth/invitation specs |  |
+| `src/pages/VerifyEmailPage.tsx` | pages | 115 | targeted | token handling read (token from URL sent in body/encoded path; no storage; navigation targets fixed) | Info: the conference invitation token is in a URL path (GET /api/invitations/:token; Node parity) |  | e2e auth/invitation specs |  |
 | `src/pages/author/SubmissionDetail.tsx` | pages/author | 958 | not-reviewed |  |  |  |  |  |
 | `src/pages/author/SubmissionsList.tsx` | pages/author | 98 | not-reviewed |  |  |  |  |  |
 | `src/pages/conference/ArchiveSection.tsx` | pages/conference | 194 | not-reviewed |  |  |  |  |  |
 | `src/pages/conference/ConferenceNav.tsx` | pages/conference | 574 | not-reviewed |  |  |  |  |  |
 | `src/pages/conference/PublicationSection.tsx` | pages/conference | 77 | not-reviewed |  |  |  |  |  |
-| `src/pages/conference/ReceiptUpload.tsx` | pages/conference | 159 | not-reviewed |  |  |  |  |  |
+| `src/pages/conference/ReceiptUpload.tsx` | pages/conference | 159 | targeted | token handling read (token from URL sent in body/encoded path; no storage; navigation targets fixed) | Info: the conference invitation token is in a URL path (GET /api/invitations/:token; Node parity) |  | e2e auth/invitation specs |  |
 | `src/pages/conference/RegistrationPanel.tsx` | pages/conference | 410 | not-reviewed |  |  |  |  |  |
 | `src/pages/conference/types.ts` | pages/conference | 113 | not-reviewed |  |  |  |  |  |
 | `src/pages/conferenceAuth/ConferenceForgotPasswordPage.tsx` | pages/conferenceAuth | 9 | not-reviewed |  |  |  |  |  |
@@ -446,7 +446,7 @@ Other: excluded 68, retired 275, test 327
 | `src/pages/convenor/AudienceReportCard.tsx` | pages/convenor | 77 | not-reviewed |  |  |  |  |  |
 | `src/pages/convenor/AudienceTab.tsx` | pages/convenor | 298 | not-reviewed |  |  |  |  |  |
 | `src/pages/convenor/AutoAssignTab.tsx` | pages/convenor | 233 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/BulkEmailTab.tsx` | pages/convenor | 501 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/BulkEmailTab.tsx` | pages/convenor | 501 | targeted | risk sinks read in context: e-mail previews are sandbox='' srcDoc iframes; PDF preview is a re-typed blob; map iframe is a staff-set https URL (cross-origin, no sandbox: Info) | Info: the venue map iframe has no sandbox attribute (location_map_url is https-only and set by the convenor) |  | e2e |  |
 | `src/pages/convenor/CertificatesTab.tsx` | pages/convenor | 19 | not-reviewed |  |  |  |  |  |
 | `src/pages/convenor/CommitteesTab.tsx` | pages/convenor | 353 | not-reviewed |  |  |  |  |  |
 | `src/pages/convenor/ConferenceDetailsTab.tsx` | pages/convenor | 410 | not-reviewed |  |  |  |  |  |
@@ -454,15 +454,15 @@ Other: excluded 68, retired 275, test 327
 | `src/pages/convenor/ConvenorSidebar.tsx` | pages/convenor | 88 | not-reviewed |  |  |  |  |  |
 | `src/pages/convenor/DashboardTab.tsx` | pages/convenor | 686 | not-reviewed |  |  |  |  |  |
 | `src/pages/convenor/DirtyGuard.tsx` | pages/convenor | 151 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/EmailTemplatesTab.tsx` | pages/convenor | 167 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/EmailTemplatesTab.tsx` | pages/convenor | 167 | targeted | risk sinks read in context: e-mail previews are sandbox='' srcDoc iframes; PDF preview is a re-typed blob; map iframe is a staff-set https URL (cross-origin, no sandbox: Info) | Info: the venue map iframe has no sandbox attribute (location_map_url is https-only and set by the convenor) |  | e2e |  |
 | `src/pages/convenor/FeedbackSurveyTab.tsx` | pages/convenor | 504 | not-reviewed |  |  |  |  |  |
 | `src/pages/convenor/FeedbackTab.tsx` | pages/convenor | 36 | not-reviewed |  |  |  |  |  |
 | `src/pages/convenor/KeyDatesTab.tsx` | pages/convenor | 237 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/LocationTab.tsx` | pages/convenor | 183 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/LocationTab.tsx` | pages/convenor | 183 | targeted | risk sinks read in context: e-mail previews are sandbox='' srcDoc iframes; PDF preview is a re-typed blob; map iframe is a staff-set https URL (cross-origin, no sandbox: Info) | Info: the venue map iframe has no sandbox attribute (location_map_url is https-only and set by the convenor) |  | e2e |  |
 | `src/pages/convenor/LogoTab.tsx` | pages/convenor | 276 | not-reviewed |  |  |  |  |  |
 | `src/pages/convenor/MembersTab.tsx` | pages/convenor | 565 | not-reviewed |  |  |  |  |  |
 | `src/pages/convenor/PaperPublication.tsx` | pages/convenor | 143 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/PostConferenceEmailTab.tsx` | pages/convenor | 248 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/PostConferenceEmailTab.tsx` | pages/convenor | 248 | targeted | risk sinks read in context: e-mail previews are sandbox='' srcDoc iframes; PDF preview is a re-typed blob; map iframe is a staff-set https URL (cross-origin, no sandbox: Info) | Info: the venue map iframe has no sandbox attribute (location_map_url is https-only and set by the convenor) |  | e2e |  |
 | `src/pages/convenor/ProgrammeTab.tsx` | pages/convenor | 18 | not-reviewed |  |  |  |  |  |
 | `src/pages/convenor/PublicationInfoTab.tsx` | pages/convenor | 133 | not-reviewed |  |  |  |  |  |
 | `src/pages/convenor/ReportsTab.tsx` | pages/convenor | 48 | not-reviewed |  |  |  |  |  |
@@ -479,7 +479,7 @@ Other: excluded 68, retired 275, test 327
 | `src/pages/convenor/certificates/IssuedListSection.tsx` | pages/convenor | 286 | not-reviewed |  |  |  |  |  |
 | `src/pages/convenor/certificates/ManualIssueSection.tsx` | pages/convenor | 132 | not-reviewed |  |  |  |  |  |
 | `src/pages/convenor/certificates/TemplatesSection.tsx` | pages/convenor | 312 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/certificates/editorParts.tsx` | pages/convenor | 90 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/certificates/editorParts.tsx` | pages/convenor | 90 | targeted | risk sinks read in context: e-mail previews are sandbox='' srcDoc iframes; PDF preview is a re-typed blob; map iframe is a staff-set https URL (cross-origin, no sandbox: Info) | Info: the venue map iframe has no sandbox attribute (location_map_url is https-only and set by the convenor) |  | e2e |  |
 | `src/pages/convenor/certificates/shared.ts` | pages/convenor | 131 | not-reviewed |  |  |  |  |  |
 | `src/pages/convenor/dashboard/DashboardCharts.tsx` | pages/convenor | 40 | not-reviewed |  |  |  |  |  |
 | `src/pages/convenor/dashboard/PostConferenceReminder.tsx` | pages/convenor | 46 | not-reviewed |  |  |  |  |  |
@@ -509,7 +509,7 @@ Other: excluded 68, retired 275, test 327
 | `src/pages/portal/audience/AudienceFeedbackTab.tsx` | pages/portal | 253 | not-reviewed |  |  |  |  |  |
 | `src/pages/portal/audience/MaterialsTab.tsx` | pages/portal | 114 | not-reviewed |  |  |  |  |  |
 | `src/pages/portal/audience/PollCard.tsx` | pages/portal | 172 | earlier-partial | 2026-12-19 moderation/poll forms (depth not recorded) |  |  | e2e conferenceFeatures | line-by-line read |
-| `src/pages/portal/audience/ProgrammeTab.tsx` | pages/portal | 291 | not-reviewed |  |  |  |  |  |
+| `src/pages/portal/audience/ProgrammeTab.tsx` | pages/portal | 291 | targeted | risk sinks read in context (React elements only; JSON-LD serialised by lib/jsonLd; window.open sets opener=null; storage holds UI preferences/timer state only; page_url shown as text) | none |  | e2e |  |
 | `src/pages/portal/audience/QaTab.tsx` | pages/portal | 299 | earlier-partial | 2026-12-19 moderation/poll forms (depth not recorded) |  |  | e2e conferenceFeatures | line-by-line read |
 | `src/pages/portal/audience/SpeakersTab.tsx` | pages/portal | 130 | not-reviewed |  |  |  |  |  |
 | `src/pages/portal/sections/AuthorSection.tsx` | pages/portal | 104 | not-reviewed |  |  |  |  |  |

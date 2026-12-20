@@ -1,10 +1,20 @@
 import { useRef, useState } from 'react'
 import { publicImageUrl } from '../lib/storage'
 import { useIsAdminViewAsReadOnly } from '../lib/adminViewAsContext'
+import { isAdminViewAs } from '../lib/api'
 import { ConfirmDialog } from './ui/Modal'
 import { Alert, Button } from './ui'
 
 const DEFAULT_ACCEPT = ['image/png', 'image/jpeg', 'image/webp']
+
+/**
+ * These two requests do not go through the shared API client, so they add the read-only view-as header themselves:
+ * the server refuses writes only when it is present, and without it an administrator in "View as" could change images
+ * (code review audit, CR-24).
+ */
+function viewAsHeaders(): Record<string, string> | undefined {
+  return isAdminViewAs() ? { 'X-Admin-View-As': '1' } : undefined
+}
 
 type ImageUploadProps = {
   /** Lowercase noun used in button text and messages, e.g. "logo", "banner", "photo". */
@@ -111,7 +121,7 @@ export function ImageUpload({
 
       const formData = new FormData()
       formData.append('file', uploadFile)
-      const res = await fetch(uploadUrl, { method: 'POST', body: formData, credentials: 'include' })
+      const res = await fetch(uploadUrl, { method: 'POST', body: formData, credentials: 'include', headers: viewAsHeaders() })
       const data = await parseJsonSafely(res)
       if (!res.ok || !data?.path) {
         throw new Error(data?.error?.message ?? 'Upload failed. Please try again.')
@@ -143,7 +153,7 @@ export function ImageUpload({
     setRemoving(true)
 
     try {
-      const res = await fetch(removeUrl, { method: 'DELETE', credentials: 'include' })
+      const res = await fetch(removeUrl, { method: 'DELETE', credentials: 'include', headers: viewAsHeaders() })
       const data = await parseJsonSafely(res)
       if (!res.ok) {
         throw new Error(data?.error?.message ?? 'Could not remove this image.')
