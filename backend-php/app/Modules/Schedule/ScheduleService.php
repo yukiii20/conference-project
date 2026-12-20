@@ -369,6 +369,13 @@ final class ScheduleService
         return [$start,$end,$mode,$mode==='in_person'?null:$url];
     }
 
+    /** slot_id's foreign key is not scoped by conference (rooms and tracks are), so another conference's slot was accepted
+     *  (code review audit, CR-16). */
+    private static function assertSlotInConference(Connection $conn,string $conference,?string $slot):void
+    {
+        if($slot!==null&&!$conn->first('SELECT 1 FROM schedule_slots WHERE id=? AND conference_id=? LIMIT 1',[$slot,$conference]))
+            throw new BadRequestError('Please fix the highlighted fields.',['slot_id'=>'Choose a time slot of this conference.']);
+    }
     private static function assertSessionWithinDates(Connection $conn,string $conference,DateTimeImmutable $start,DateTimeImmutable $end):void
     {
         $row=$conn->first('SELECT start_date,end_date,timezone FROM conferences WHERE id=? AND deleted_at IS NULL LIMIT 1',[$conference]);
@@ -392,7 +399,7 @@ final class ScheduleService
     {
         [$start,$end,$mode,$url]=self::validateSessionInput($input);
         return Db::tx($actor,static function(Connection $conn)use($actor,$conference,$input,$start,$end,$mode,$url):array{
-            self::assertSessionWithinDates($conn,$conference,$start,$end);
+            self::assertSessionWithinDates($conn,$conference,$start,$end);self::assertSlotInConference($conn,$conference,$input['slot_id']??null);
             $conn->run('INSERT INTO conference_sessions (conference_id,room_id,track_id,slot_id,title,session_type,description,starts_at,ends_at,status,delivery_mode,online_url,online_instructions) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)',
                 [$conference,$input['room_id'],$input['track_id'],$input['slot_id']??null,$input['title'],$input['session_type'],$input['description']??null,$start,$end,$input['status'],$mode,$url,$input['online_instructions']??null]);
             $row=$conn->first('SELECT id FROM conference_sessions WHERE conference_id=? ORDER BY created_at DESC LIMIT 1',[$conference]);
@@ -408,7 +415,7 @@ final class ScheduleService
         Db::tx($actor,static function(Connection $conn)use($actor,$conference,$session,$input,$start,$end,$mode,$url):void{
             $current=$conn->first('SELECT id,title,session_type,description,track_id,room_id,slot_id,starts_at,ends_at,status,delivery_mode,online_url,online_instructions FROM conference_sessions WHERE id=? AND conference_id=? LIMIT 1 FOR UPDATE',[$session,$conference]);
             if(!$current)throw new NotFoundError('This session does not exist.');
-            self::assertSessionWithinDates($conn,$conference,$start,$end);
+            self::assertSessionWithinDates($conn,$conference,$start,$end);self::assertSlotInConference($conn,$conference,$input['slot_id']??null);
             $after=$input;$after['starts_at']=$start;$after['ends_at']=$end;$after['delivery_mode']=$mode;$after['online_url']=$url;
             self::recordAudienceScheduleChange($conn,$conference,$session,$actor,$current,$after);
             $changed=$current['room_id']!==$input['room_id']||Crypto::toMs($current['starts_at'])!==Crypto::toMs($start)||Crypto::toMs($current['ends_at'])!==Crypto::toMs($end);
@@ -520,10 +527,13 @@ final class ScheduleService
         });
     }
 
-    public static function markPresentation(string $actor,string $conference,string $presentation,string $status):void
+    /** The presentation must belong to the session the caller was authorised for: a chair is allowed only their own
+     *  session, and checking the session in the path but not the presentation let them mark any session's talks
+     *  (code review audit, CR-17). */
+    public static function markPresentation(string $actor,string $conference,string $session,string $presentation,string $status):void
     {
-        Db::tx($actor,static function(Connection $conn)use($actor,$conference,$presentation,$status):void{
-            $current=$conn->first('SELECT id,submission_id,status FROM presentations WHERE id=? AND conference_id=? LIMIT 1 FOR UPDATE',[$presentation,$conference]);
+        Db::tx($actor,static function(Connection $conn)use($actor,$conference,$session,$presentation,$status):void{
+            $current=$conn->first('SELECT id,submission_id,status FROM presentations WHERE id=? AND conference_id=? AND session_id=? LIMIT 1 FOR UPDATE',[$presentation,$conference,$session]);
             if(!$current)throw new NotFoundError('This presentation does not exist.');
             $conn->run('UPDATE presentations SET status=?,marked_by=?,marked_at=NOW(3) WHERE id=?',[$status,$actor,$presentation]);
             if($status==='presented'&&$current['submission_id']){

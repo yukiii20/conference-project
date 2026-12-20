@@ -685,3 +685,10 @@ Two of the three routes this reconciliation found with genuinely zero verificati
 - **Avatar deletion (CR-2), invitation verification (CR-3), change-password rate limit (CR-1).** Responses unchanged for
   every contract scenario; DB effects differ only where Node was unsafe (deleting a foreign public file) or had no
   equivalent (email verification is PHP-only; rate limits are off in test mode). Details: CODE_REVIEW_COVERAGE.md.
+- **Further intentional differences from the same audit** (the Node reference has each original behaviour): CR-11 a
+  removed attendee cannot re-register through `POST /:id/register` (403); CR-14 conference time zone must be a known
+  identifier and dates real `YYYY-MM-DD` days (400 instead of a stored bad zone / a 500); CR-15 analytics ranges must be real
+  dates and at most 3 years (400); CR-17 a presentation can be marked only through its own session (404 otherwise);
+  CR-18 `GET /api/announcements/public` lists only announcements addressed to everyone (`audience` contains `all`) from
+  published, non-archived conferences — Node lists every published announcement, so scenario 100's first step can differ
+  when a fixture holds a restricted announcement. Recorded in CODE_REVIEW_COVERAGE.md; contract re-run is plan step 21.

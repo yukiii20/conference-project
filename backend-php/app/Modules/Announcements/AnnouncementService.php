@@ -32,10 +32,15 @@ final class AnnouncementService
 
     public static function publicList(int $limit): array
     {
+        // Public (no sign-in): only announcements addressed to everyone, from published, non-archived conferences — the
+        // same rule as the conference page (PublicConferenceService). It used to list every published announcement,
+        // including ones meant only for reviewers, staff or the audience (code review audit, CR-18).
         return Db::query("SELECT a.id, a.title, a.body, a.publish_at, a.created_at,
                 c.name AS conference_name, c.slug AS conference_slug
             FROM announcements a JOIN conferences c ON c.id = a.conference_id
-            WHERE a.status = 'published' ORDER BY a.created_at DESC LIMIT ?", [$limit]);
+            WHERE a.status = 'published' AND JSON_CONTAINS(a.audience, '\"all\"')
+              AND c.status <> 'draft' AND c.deleted_at IS NULL
+            ORDER BY a.created_at DESC LIMIT ?", [$limit]);
     }
 
     public static function create(string $actor, string $conference, array $input): array

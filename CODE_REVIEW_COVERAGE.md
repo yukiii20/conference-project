@@ -4,13 +4,13 @@
 
 | Scope | Files | Directly reviewed | % files | Lines | Lines reviewed | % lines | full | targeted | earlier-full | earlier-partial | not reviewed |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| backend | 243 | 200 | 82.3 % | 26293 | 20378 | 77.5 % | 173 | 17 | 10 | 2 | 41 |
+| backend | 243 | 210 | 86.4 % | 26293 | 21629 | 82.3 % | 183 | 17 | 10 | 1 | 32 |
 | frontend | 260 | 2 | 0.8 % | 45738 | 938 | 2.1 % | 0 | 0 | 2 | 4 | 254 |
 | database | 19 | 0 | 0.0 % | 3782 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 19 |
 | configuration | 8 | 0 | 0.0 % | 166 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 8 |
 | infrastructure | 27 | 0 | 0.0 % | 2626 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 27 |
 | automation | 26 | 0 | 0.0 % | 2218 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 26 |
-| **total active** | **583** | **202** | **34.6 %** | **80823** | **21316** | **26.4 %** | | | | | |
+| **total active** | **583** | **212** | **36.4 %** | **80823** | **22567** | **27.9 %** | | | | | |
 
 Other: excluded 68, retired 275, test 323
 
@@ -32,15 +32,15 @@ Other: excluded 68, retired 275, test 323
 | `backend-php/app/Modules/Admin/AdminUserMutationRoutes.php` | Admin | 192 | full | every line read (audit batch 3) | CR-12 Low (privacy): anonymising a user cleared photo_path but left the photo publicly served; CR-13 Low (authorization): any administrator could reactivate an administrator a super administrator had locked (lockAccount requires a super admin); Info: anonymisation keeps the old values in the audit log (known P1) | CR-12: the user's own avatar deleted after commit; CR-13: same super-admin rule as lockAccount | contract 136-admin-user-lifecycle | plan steps 6, 21 |
 | `backend-php/app/Modules/Admin/AdminUserRoutes.php` | Admin | 69 | full | every line read (audit batch 3) | none (search escaped, page validated; role changes super-admin only, serialised, last-admin guards) |  | contract admin scenarios, SuperAdminPasswordPolicyTest |  |
 | `backend-php/app/Modules/Admin/SuperAdminProvisioner.php` | Admin | 176 | full | every line read (audit batch 3) | none (search escaped, page validated; role changes super-admin only, serialised, last-admin guards) |  | contract admin scenarios, SuperAdminPasswordPolicyTest |  |
-| `backend-php/app/Modules/Agenda/AgendaRoutes.php` | Agenda | 32 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Agenda/AgendaService.php` | Agenda | 104 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Agenda/Ics.php` | Agenda | 61 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Agenda/AgendaRoutes.php` | Agenda | 32 | full | every line read (audit batch 3) | none (ICS text escaped; feed needs 64-hex token; public views use the published schedule without online links; PDF strings escaped) |  | contract agenda/feed/session-timer/programme PDF scenarios |  |
+| `backend-php/app/Modules/Agenda/AgendaService.php` | Agenda | 104 | full | every line read (audit batch 3) | none (ICS text escaped; feed needs 64-hex token; public views use the published schedule without online links; PDF strings escaped) |  | contract agenda/feed/session-timer/programme PDF scenarios |  |
+| `backend-php/app/Modules/Agenda/Ics.php` | Agenda | 61 | full | every line read (audit batch 3) | none (ICS text escaped; feed needs 64-hex token; public views use the published schedule without online links; PDF strings escaped) |  | contract agenda/feed/session-timer/programme PDF scenarios |  |
 | `backend-php/app/Modules/Analytics/AnalyticsExport.php` | Analytics | 77 | full | every line read (audit batch 3) | none (TCPDF/XLSX from aggregates only; strings written as text) |  | contract analytics XLSX/PDF scenarios |  |
 | `backend-php/app/Modules/Analytics/AnalyticsPdf.php` | Analytics | 92 | full | every line read (audit batch 3) | none (TCPDF/XLSX from aggregates only; strings written as text) |  | contract analytics XLSX/PDF scenarios |  |
 | `backend-php/app/Modules/Analytics/AnalyticsRoutes.php` | Analytics | 57 | full | every line read (audit batch 3) | CR-15 Low (availability/validation): the analytics date range was unbounded (one array entry per day; 0001..9999 built millions and exhausted the worker) and an impossible date (2026-13-45) threw (500) | CR-15: real calendar dates required; range capped at 3 years (1,096 days) | contract 106-platform-analytics | plan steps 6, 21 |
 | `backend-php/app/Modules/Analytics/AnalyticsService.php` | Analytics | 109 | full | every line read (audit batch 3) | CR-15 Low (availability/validation): the analytics date range was unbounded (one array entry per day; 0001..9999 built millions and exhausted the worker) and an impossible date (2026-13-45) threw (500) | CR-15: real calendar dates required; range capped at 3 years (1,096 days) | contract 106-platform-analytics | plan steps 6, 21 |
-| `backend-php/app/Modules/Announcements/AnnouncementRoutes.php` | Announcements | 83 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Announcements/AnnouncementService.php` | Announcements | 194 | earlier-partial | 2026-12-20 publishDue / review flows / counters (database review) |  |  |  | remaining lines |
+| `backend-php/app/Modules/Announcements/AnnouncementRoutes.php` | Announcements | 83 | full | every line read (audit batch 3) | none |  | contract 100-announcements |  |
+| `backend-php/app/Modules/Announcements/AnnouncementService.php` | Announcements | 194 | full | every line read (audit batch 3) | CR-18 Medium (data exposure): the public announcement feed (no sign-in, home page) listed every published announcement of every conference, including ones addressed only to reviewers, staff or the audience, and those of draft/archived conferences | CR-18: public feed limited to audience 'all' of published, non-archived conferences (same rule as the conference page) | contract 100-announcements | plan steps 6, 21; PARITY note |
 | `backend-php/app/Modules/Archive/ArchiveRoutes.php` | Archive | 76 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/Archive/ArchiveService.php` | Archive | 159 | not-reviewed |  |  |  |  |  |
 | `backend-php/app/Modules/Audience/AudienceContent.php` | Audience | 272 | not-reviewed |  |  |  |  |  |
@@ -177,11 +177,11 @@ Other: excluded 68, retired 275, test 323
 | `backend-php/app/Modules/Reviews/ReviewService.php` | Reviews | 699 | full | every line read (audit batch 3; flows 2026-12-20) | Info: a declined/cancelled reviewer can still read the assignment detail (title, abstract, file list; downloads need an active assignment; Node parity); Info: single-reviewer manual reminders are not checked against the daily e-mail quota (remind-all is) |  | contract reviews scenarios; F1 query parity test (12-08) |  |
 | `backend-php/app/Modules/RoleRequests/RoleRequestRoutes.php` | RoleRequests | 43 | full | every line read (audit batch 3) | none (conference-scoped, locked, audited; convenor/author/attendee roles protected) |  | contract member/role-request/settings/track/deadline scenarios |  |
 | `backend-php/app/Modules/RoleRequests/RoleRequestService.php` | RoleRequests | 174 | full | every line read (audit batch 3) | none (conference-scoped, locked, audited; convenor/author/attendee roles protected) |  | contract member/role-request/settings/track/deadline scenarios |  |
-| `backend-php/app/Modules/Schedule/ProgrammePdf.php` | Schedule | 67 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Schedule/ScheduleRoutes.php` | Schedule | 87 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/Schedule/ScheduleService.php` | Schedule | 545 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/SessionTimer/SessionTimerRoutes.php` | SessionTimer | 29 | not-reviewed |  |  |  |  |  |
-| `backend-php/app/Modules/SessionTimer/SessionTimerService.php` | SessionTimer | 49 | not-reviewed |  |  |  |  |  |
+| `backend-php/app/Modules/Schedule/ProgrammePdf.php` | Schedule | 67 | full | every line read (audit batch 3) | none (ICS text escaped; feed needs 64-hex token; public views use the published schedule without online links; PDF strings escaped) |  | contract agenda/feed/session-timer/programme PDF scenarios |  |
+| `backend-php/app/Modules/Schedule/ScheduleRoutes.php` | Schedule | 87 | full | every line read (audit batch 3) | CR-16 Low (cross-conference isolation): a session could reference another conference's time slot (slot FK not scoped by conference); CR-17 Low/Medium (authorization): a session chair could mark presentations of other sessions as presented/absent (route checked the path session, the service ignored it), which moves papers to 'presented' | CR-16: slot must belong to the conference; CR-17: presentation must belong to the authorised session | contract 90-schedule-resources, 149 session attendance | plan steps 6, 21 |
+| `backend-php/app/Modules/Schedule/ScheduleService.php` | Schedule | 545 | full | every line read (audit batch 3) | CR-16 Low (cross-conference isolation): a session could reference another conference's time slot (slot FK not scoped by conference); CR-17 Low/Medium (authorization): a session chair could mark presentations of other sessions as presented/absent (route checked the path session, the service ignored it), which moves papers to 'presented' | CR-16: slot must belong to the conference; CR-17: presentation must belong to the authorised session | contract 90-schedule-resources, 149 session attendance | plan steps 6, 21 |
+| `backend-php/app/Modules/SessionTimer/SessionTimerRoutes.php` | SessionTimer | 29 | full | every line read (audit batch 3) | none (ICS text escaped; feed needs 64-hex token; public views use the published schedule without online links; PDF strings escaped) |  | contract agenda/feed/session-timer/programme PDF scenarios |  |
+| `backend-php/app/Modules/SessionTimer/SessionTimerService.php` | SessionTimer | 49 | full | every line read (audit batch 3) | none (ICS text escaped; feed needs 64-hex token; public views use the published schedule without online links; PDF strings escaped) |  | contract agenda/feed/session-timer/programme PDF scenarios |  |
 | `backend-php/app/Modules/Settings/SettingsRoutes.php` | Settings | 68 | full | every line read (audit batch 3) | none (conference-scoped, locked, audited; convenor/author/attendee roles protected) |  | contract member/role-request/settings/track/deadline scenarios |  |
 | `backend-php/app/Modules/Settings/SettingsService.php` | Settings | 74 | full | every line read (audit batch 3) | none (conference-scoped, locked, audited; convenor/author/attendee roles protected) |  | contract member/role-request/settings/track/deadline scenarios |  |
 | `backend-php/app/Modules/Speakers/SpeakerRoutes.php` | Speakers | 64 | not-reviewed |  |  |  |  |  |
