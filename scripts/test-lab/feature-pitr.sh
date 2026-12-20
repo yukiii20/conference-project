@@ -69,7 +69,15 @@ t0=$(date +%s.%N)
 echo "CREATE DATABASE $DB2 CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci" | q
 docker exec $NAME sh -c "MYSQL_PWD=\$MYSQL_ROOT_PASSWORD mysql -uroot $DB2 < /tmp/backup.sql"
 FILES=$(docker exec $NAME sh -c "cd /var/lib/mysql && ls binlog.[0-9]* | awk -v s='$FILE' -v e='$STOPFILE' '\$0>=s && \$0<=e' | tr '\n' ' '")
-docker exec $NAME sh -c "cd /var/lib/mysql && mysqlbinlog --start-position=$START --stop-position=$STOP --rewrite-db='$DB->$DB2' $FILES | MYSQL_PWD=\$MYSQL_ROOT_PASSWORD mysql -uroot"
+# The mysql:8.0 image has no mysqlbinlog (as pitr-test.sh notes): the binary logs are copied out and decoded with
+# the same 8.0 version from MySQL Server for Windows (its file decoder only; the Windows MySQL service is not
+# touched), then replayed into the container. A decode or replay error stops the drill.
+[ -x "$BIN/mysqlbinlog.exe" ] || fail "mysqlbinlog not found in $BIN (set MYSQL_BIN=...)"
+mkdir -p "$W/binlog"; for f in $FILES; do docker cp "$NAME:/var/lib/mysql/$f" "$(cygpath -w "$W/binlog/$f")" >/dev/null; done
+mapfile -t wfiles < <(for f in $FILES; do cygpath -w "$W/binlog/$f"; done)
+"$BIN/mysqlbinlog.exe" --start-position=$START --stop-position=$STOP --rewrite-db="$DB->$DB2" "${wfiles[@]}" > "$W/replay.sql" || fail 'binary log decode failed'
+echo "  replay: $(grep -c -E '^BINLOG|^### ' "$W/replay.sql" || true) row-event lines decoded from $(echo $FILES | wc -w) file(s)"
+docker exec -i $NAME sh -c "MYSQL_PWD=\$MYSQL_ROOT_PASSWORD mysql -uroot" < "$W/replay.sql" || fail 'replay failed'
 echo "  restore + replay: $(awk -v a="$t0" -v b="$(date +%s.%N)" 'BEGIN { printf "%.1f s", b - a }')"
 sums $DB2 > "$W/recovered.txt"; meta $DB2 > "$W/meta-recovered.txt"
 diff "$W/expected.txt" "$W/recovered.txt" >/dev/null && echo "  every table's checksum == the state just before the accident ($(wc -l < "$W/expected.txt") tables)" || { diff "$W/expected.txt" "$W/recovered.txt" | head; fail 'recovered data differs'; }
