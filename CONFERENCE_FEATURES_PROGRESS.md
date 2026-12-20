@@ -455,7 +455,7 @@ CODE_REVIEW_COVERAGE.md (generated from docs/code-review/coverage.tsv). Active s
 frontend 72/261, infrastructure 21/27, configuration 4/8, database 1/19 (change files: automated evidence only),
 automation 0/26 (safety scan). 327 test files listed separately. Residual: 185 frontend pages/components and the
 operations scripts (pattern/safety scans only).
-24 findings: 7 Medium (CR-2, 3, 8, 18, 19, 21, and CR-10/CR-17 Low–Medium), 13 Low, 4 Informational; **20 fixed**
+24 findings: 6 Medium (CR-2, 3, 8, 18, 19, 21), 2 Low–Medium (CR-10, 17), 12 Low, 4 Informational; **20 fixed**
 (commits 9b5bff0 … final). Only `php -l` ran (memory 0.6–0.9 GB). Test plan updated (step 6 → 111, manual checks in 17).
 Nothing operational changed; nothing pushed or merged; no e-mail.
 **Exact next action:** memory guard ≥ 4000 MB, then FINAL_CONFERENCE_FEATURES_TEST_PLAN.md step 2 (`npx tsc -b`);
