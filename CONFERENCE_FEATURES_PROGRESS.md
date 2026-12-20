@@ -439,3 +439,11 @@ database, container, PHPUnit, EXPLAIN or benchmark was started. Report: FINAL_DA
   read-only live configuration snapshot).
 **Exact next action:** memory guard ≥ 4000 MB, then FINAL_CONFERENCE_FEATURES_TEST_PLAN.md step 2; step 6 (PHPUnit,
 light) as soon as ≥ 1.2 GB is free.
+
+## Checkpoint 14 (2026-12-20, in progress): code review coverage audit
+
+State is in `docs/code-review/coverage.tsv` (one row per file; regenerate CODE_REVIEW_COVERAGE.md with
+`python scripts/docs/code-review-coverage.py render`). Backend complete (243/243 files directly reviewed). Fixes so far
+CR-1…CR-20 (php -l only; PHPUnit/contract pending, plan steps 6 and 21), one commit per batch (9b5bff0 … 3a4b25e).
+**Resume:** frontend `src/` (lib, components, pages), then configuration, infrastructure, automation, then the final
+summary in docs/code-review/header.md and the test-plan update. Memory stayed below 1.2 GB: no tests were run.
