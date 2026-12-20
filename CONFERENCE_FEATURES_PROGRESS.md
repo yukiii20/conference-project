@@ -447,3 +447,16 @@ State is in `docs/code-review/coverage.tsv` (one row per file; regenerate CODE_R
 CR-1…CR-20 (php -l only; PHPUnit/contract pending, plan steps 6 and 21), one commit per batch (9b5bff0 … 3a4b25e).
 **Resume:** frontend `src/` (lib, components, pages), then configuration, infrastructure, automation, then the final
 summary in docs/code-review/header.md and the test-plan update. Memory stayed below 1.2 GB: no tests were run.
+
+## Checkpoint 15 (2026-12-20): code review coverage audit complete; development frozen
+
+CODE_REVIEW_COVERAGE.md (generated from docs/code-review/coverage.tsv). Active scope 584 files / 80,981 lines:
+**341 files (58.4 %) directly reviewed, 44,512 lines (55.0 %)**; 27,932 lines read in full. Backend 243/243 (100 %),
+frontend 72/261, infrastructure 21/27, configuration 4/8, database 1/19 (change files: automated evidence only),
+automation 0/26 (safety scan). 327 test files listed separately. Residual: 185 frontend pages/components and the
+operations scripts (pattern/safety scans only).
+24 findings: 7 Medium (CR-2, 3, 8, 18, 19, 21, and CR-10/CR-17 Low–Medium), 13 Low, 4 Informational; **20 fixed**
+(commits 9b5bff0 … final). Only `php -l` ran (memory 0.6–0.9 GB). Test plan updated (step 6 → 111, manual checks in 17).
+Nothing operational changed; nothing pushed or merged; no e-mail.
+**Exact next action:** memory guard ≥ 4000 MB, then FINAL_CONFERENCE_FEATURES_TEST_PLAN.md step 2 (`npx tsc -b`);
+step 6 (PHPUnit) as soon as ≥ 1.2 GB is free.

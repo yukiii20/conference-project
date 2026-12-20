@@ -1,18 +1,160 @@
-# Code review coverage
+# Code review coverage (file by file)
 
-(in progress)
+Audit date 2026-12-20, branch `conference-features` (local; nothing pushed or merged). It records which source files have
+and have not received a direct code review, and what each review found and fixed. Per-file state lives in
+`docs/code-review/coverage.tsv`; this file is generated from it by `python scripts/docs/code-review-coverage.py render`.
+
+**Resources:** the computer had 0.6–0.9 GB free memory throughout, below the 1.2 GB floor for even light test runs.
+Every fix was checked with `php -l` (backend) only. **No PHPUnit, tsc, ESLint, Vitest, contract or browser run was
+possible.** All of them are pending in FINAL_CONFERENCE_FEATURES_TEST_PLAN.md (steps 2–6, 12, 14–16, 21).
+
+## Scope and method
+
+- **Active scope** (the percentage below): backend runtime (`backend-php/app`, bootstrap, config, routes, entry), frontend
+  runtime (`src/`, `index.html`), database (`database-schema/`), configuration, infrastructure (Docker, compose, CI,
+  monitoring) and Docker operations automation.
+- **Listed separately, not in the percentage:** test code (327 files: PHPUnit, Playwright, Vitest, lab and contract
+  tooling).
+- **Excluded:** retired code (`server/`, Node/VPS deployment files, `start.bat`), the stopped XAMPP fallback, generated
+  JSON, reference data, fonts and placeholders, documentation and the demo-video tooling, plus `node_modules`, `vendor`,
+  build output and backups (not tracked). Counts: excluded 68, retired 275, test 327.
+- **Status values:**
+  - `full`: every line read in this audit.
+  - `targeted`: security- and data-relevant code located by search and read in context. Applies to long UI files and
+    configuration; the remainder was not read.
+  - `earlier-full`: a line-by-line review documented earlier (2026-12-19 or 2026-12-20), with the file unchanged since
+    apart from noted fixes.
+  - `earlier-partial`: an earlier review covered only parts.
+  - `not-reviewed`: covered only by a pattern or safety scan, or by automated evidence.
+
+  Only `full`, `targeted` and `earlier-full` count as **directly reviewed**. A passing test or scanner never counts.
+
+## Coverage
 
 | Scope | Files | Directly reviewed | % files | Lines | Lines reviewed | % lines | full | targeted | earlier-full | earlier-partial | not reviewed |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | backend | 243 | 243 | 100.0 % | 26403 | 26403 | 100.0 % | 214 | 19 | 10 | 0 | 0 |
 | frontend | 261 | 72 | 27.6 % | 45786 | 14014 | 30.6 % | 32 | 38 | 2 | 4 | 185 |
-| database | 19 | 0 | 0.0 % | 3782 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 19 |
-| configuration | 8 | 0 | 0.0 % | 166 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 8 |
-| infrastructure | 27 | 0 | 0.0 % | 2626 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 27 |
-| automation | 26 | 0 | 0.0 % | 2218 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 26 |
-| **total active** | **584** | **315** | **53.9 %** | **80981** | **40417** | **49.9 %** | | | | | |
+| database | 19 | 1 | 5.3 % | 3782 | 2925 | 77.3 % | 0 | 1 | 0 | 18 | 0 |
+| configuration | 8 | 4 | 50.0 % | 166 | 99 | 59.6 % | 4 | 0 | 0 | 0 | 4 |
+| infrastructure | 27 | 21 | 77.8 % | 2626 | 1071 | 40.8 % | 13 | 8 | 0 | 1 | 5 |
+| automation | 26 | 0 | 0.0 % | 2218 | 0 | 0.0 % | 0 | 0 | 0 | 1 | 25 |
+| **total active** | **584** | **341** | **58.4 %** | **80981** | **44512** | **55.0 %** | | | | | |
 
-Other: excluded 68, retired 275, test 327
+Of the directly reviewed lines, **27,932 were read in full** (34.5 % of active lines). 16,580 were targeted reads.
+By scope:
+
+| Scope | Files directly reviewed |
+|---|---|
+| Backend | **243 of 243 (100 %)**; 214 in full |
+| Frontend | 72 of 261 (27.6 %): all of `src/lib`, the guards, auth/token pages, the upload/viewer components, every page with an HTML/iframe/storage/open sink |
+| Infrastructure | 21 of 27 |
+| Configuration | 4 of 8 |
+| Database | 1 of 19 (the schema; the change files are covered by automated rehearsal evidence only) |
+| Automation | 0 of 26 (safety scan only) |
+
+**Residual (not reviewed):**
+- 185 frontend pages and components (30,767 lines), covered by a pattern scan only. The scan checked: no HTML sinks; no
+  writes outside the API client; no unencoded route parameters in API paths; balanced listeners, intervals, observers
+  and object URLs. React 19.3 also blocks `javascript:` URLs.
+- The operations scripts (`scalable.ps1`, `cms-common.ps1`, `db-hardening.ps1` and others), covered by a safety scan only.
+- The 15 database change files, covered by checksums, rehearsal and round-trip evidence.
+
+These are the remaining review risk; frontend authorization is display-only (the server enforces it).
+
+## Findings (24; fixes applied for 20)
+
+| ID | Severity | File(s) | Defect | Fix |
+|---|---|---|---|---|
+| CR-2 | Medium | Me/MeRoutes | `photo_path` is client-settable; replacing or removing a photo deleted the named public file (any logo, speaker photo or avatar) | delete only `avatars/<own id>/…` |
+| CR-3 | Medium | Invitations/InvitationService | accepting an invitation did not verify the address, so a new account was refused at its next sign-in | `markVerified` in the accept transaction |
+| CR-8 | Medium | Storage/RasterImage | 268M-pixel cap: a small PNG could exhaust worker memory (two at once over the container limit) | refuse > 25 MP before decoding |
+| CR-18 | Medium | Announcements/AnnouncementService | public announcement feed (home page, no sign-in) listed announcements addressed only to reviewers, staff or the audience, and those of draft/archived conferences | audience `all`, published, non-archived only |
+| CR-19 | Medium | Certificates/CertificateService | template `signature_path` accepted any key; replacing or removing a signature deleted that public file (cross-conference); lost update on signatures | own-prefix keys only; template row `FOR UPDATE` |
+| CR-21 | Medium | FileViewerModal (+ lib/docxLinks) | stored XSS on click: `javascript:` links in an author's Word file ran in a convenor's or reviewer's session (page CSP has no `script-src`) | only http(s)/mailto/# links kept |
+| CR-10 | Low/Medium | Submissions/DocumentMetadata | Office metadata stripping decompressed every part with no size check (zip bomb) | refuse parts > 64 MB |
+| CR-17 | Low/Medium | Schedule/ScheduleService, Routes | a session chair could mark other sessions' talks presented or absent (changes paper status) | presentation must belong to the authorised session |
+| CR-1 | Low | AuthRoutes, RateLimit | `/change-password` had no rate limit | 10 per 15 min per user |
+| CR-9 | Low | Submissions/SubmissionService | per-author submission limit could be exceeded by simultaneous creates | author row `FOR UPDATE` |
+| CR-11 | Low | Registration/RegistrationCore | a removed attendee could re-register through `POST /:id/register` and get a ticket | refusal on every path |
+| CR-12 | Low | Admin/AdminUserMutationRoutes | anonymisation left the user's photo publicly served | own avatar deleted after commit |
+| CR-13 | Low | Admin/AdminUserMutationRoutes | any administrator could reactivate an administrator a super administrator had locked | same super-admin rule as locking |
+| CR-14 | Low | AdminRoutes, ManageValidation | unknown time zone stored (later 500s); impossible dates gave 500 | known zone, real `YYYY-MM-DD` |
+| CR-15 | Low | Analytics/AnalyticsRoutes, Service | unbounded date range (memory) and impossible dates (500) | real dates, ≤ 3 years |
+| CR-16 | Low | Schedule/ScheduleService | a session could reference another conference's slot (FK not composite) | slot checked against the conference |
+| CR-20 | Low | Audience/AudienceReport | "certificate eligible" ignored required sessions | same evidence as issuance |
+| CR-22 | Low | lib/authContext | sign-out left the offline ticket copy (QR credential) on shared devices | sign-out clears saved tickets |
+| CR-23 | Low | pages/SessionTimerPage | decoded route params in API paths (client-side path traversal) | UUID-only params |
+| CR-24 | Low | components/ImageUpload | the only writes outside the API client lacked the view-as header, so read-only view-as could change images | header added |
+| CR-4 | Info | Auth/AuthValidation | `PATCH /api/auth/profile` clears omitted text fields (Node contract; the UI uses `/api/me/profile`) | none |
+| CR-5 | Info | Auth/AuthService | any platform admin is super admin while no super_admin exists (bootstrap) | none |
+| CR-6 | Info | Auth/AuthService | forgot-password timing differs for existing accounts (rate-limited) | none |
+| CR-7 | Info | Support/ConferenceEnded | conferences end at midnight Nepal time, not in their own zone (documented rule) | owner decision |
+
+Further informational notes (not defects requiring change) are in the per-file rows:
+- `email.read` can retry failed email
+- committee user lookup by email
+- `support_email` hard-coded default
+- floating Caddy tag
+- no `script-src` in the page CSP
+- the internal fpm-status relay
+- badge `ids` filter not limited to confirmed registrations
+- abstract-book time zone
+- orphaned PDFs on rollback
+
+Behavioural differences from the Node reference are recorded in PARITY_REPORT.md (CR-1, 2, 3, 8, 11, 14, 15, 17, 18).
+
+**Regression tests added** (not yet run):
+- `FailedLoginCounterTest` (DBE-1, earlier)
+- `OwnAvatarGuardTest`
+- `RasterImagePixelLimitTest`
+- `src/lib/docxLinks.test.ts`
+- `src/lib/forgetSavedTickets.test.ts`
+
+## Critical workflows traced across layers
+
+1. **Sign-in and sessions.** Hashed cookie session (`Session`) → `Guards`/`SessionScope` (conference-bound paths) →
+   permission → audit. Gaps found: rate limit CR-1; invitation verification CR-3.
+2. **Submission to decision.** Upload (type sniffed, metadata stripped, private key) → reviewer download (active
+   assignment, blind names) → decision (row lock) → `EmailQueue` → worker (`SKIP LOCKED` claim, quota) → provider.
+   Gaps found: CR-9, CR-10.
+3. **Registration to certificate.** Counter-numbered registration → QR ticket → check-in (`txRetry`, unique keys) →
+   LiveCache summary (Redis, falls back to MySQL) → eligibility → PDF in private storage → public verification
+   (rate-limited). Gaps found: CR-11, CR-20, CR-22.
+4. **Live Q&A and polls.** Write → `LiveCache::forget` after commit; 2 s shared entries holding approved/aggregate data
+   only (reviewed 12-19, re-checked).
+5. **Public images.** `RasterImage` re-encode → public bucket → `/files/public` (no SVG). Gaps found: CR-2, CR-8,
+   CR-12, CR-19.
+6. **Admin view-as.** Header on every client write → refused by the kernel. Gap found: CR-24.
+7. **Programme.** Sessions and chairs → presentation marking. Gaps found: CR-16, CR-17, CR-23.
+8. **Public data.** Conference page, announcement feed, abstracts, archive. Gap found: CR-18.
+
+## Dependencies (audited separately)
+
+Direct dependencies:
+- frontend: React 19.3, react-router-dom 7.18, zod 4, docx-preview 0.3.6, zxing, recharts
+- backend: Laravel 12, TCPDF 7, php-qrcode 6, PhpSpreadsheet 5, symfony/html-sanitizer 7.4, flysystem-s3 3
+
+docx-preview does not sanitise hyperlink targets; CR-21 handles that in the app.
+
+Not run (memory/network): `composer audit`, `npm audit --omit=dev`, and Trivy on fresh images (plan step 8). Last
+recorded results: composer audit 0, npm audit 0 (12-02/12-08). Images were pinned 12-19 (A-2); the production Caddy
+image is not pinned.
+
+## Pending verification (all fixes)
+
+| Fix | Check | Plan step |
+|---|---|---|
+| backend fixes | PHPUnit (expected 108 + 3 new tests = 111) | 6 |
+| backend fixes | feature API suite | 12 |
+| backend fixes | contract suite with the PARITY notes | 21 |
+| frontend fixes | `npx tsc -b`, `npm run lint`, `npm test` | 2–4 |
+| all | browser specs | 14–16 |
+| CR-21 | preview a DOCX containing a `javascript:` link | 17 (manual) |
+| CR-8 | upload a > 25 MP image | 17 (manual) |
+| CR-24 | change an image in view-as (expect 403) | 17 (manual) |
+
+## Per-file table
 
 ### backend (243 files)
 
@@ -266,104 +408,104 @@ Other: excluded 68, retired 275, test 327
 
 | File | Module | Lines | Status | Method | Issues discovered | Fixes applied | Related tests | Pending verification |
 |---|---|---:|---|---|---|---|---|---|
-| `index.html` | app shell | 40 | not-reviewed |  |  |  |  |  |
+| `index.html` | app shell | 40 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
 | `src/App.tsx` | app shell | 288 | targeted | route table read (every portal behind a guard; public pages listed) | none |  | e2e |  |
-| `src/index.css` | app shell | 617 | not-reviewed |  |  |  |  |  |
+| `src/index.css` | app shell | 617 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
 | `src/main.tsx` | app shell | 34 | full | every line read (audit batch 4) | none (display guards only; the server enforces every permission; idle sign-out cleans up listeners/timers; next= limited to /super-admin) |  | e2e super-admin, Vitest superAdminGuard |  |
-| `src/vite-env.d.ts` | app shell | 9 | not-reviewed |  |  |  |  |  |
+| `src/vite-env.d.ts` | app shell | 9 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
 | `src/components/AppShell.tsx` | components | 432 | targeted | risk sinks read in context (React elements only; JSON-LD serialised by lib/jsonLd; window.open sets opener=null; storage holds UI preferences/timer state only; page_url shown as text) | none |  | e2e |  |
-| `src/components/AppShellSkeleton.tsx` | components | 36 | not-reviewed |  |  |  |  |  |
-| `src/components/Avatar.tsx` | components | 28 | not-reviewed |  |  |  |  |  |
-| `src/components/CommandPalette.tsx` | components | 188 | not-reviewed |  |  |  |  |  |
-| `src/components/ConferenceBadgeAnimation.tsx` | components | 344 | not-reviewed |  |  |  |  |  |
-| `src/components/ConferenceEndedNotice.tsx` | components | 11 | not-reviewed |  |  |  |  |  |
+| `src/components/AppShellSkeleton.tsx` | components | 36 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/Avatar.tsx` | components | 28 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/CommandPalette.tsx` | components | 188 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/ConferenceBadgeAnimation.tsx` | components | 344 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/ConferenceEndedNotice.tsx` | components | 11 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
 | `src/components/ConferenceSwitcher.tsx` | components | 190 | targeted | risk sinks read in context (React elements only; JSON-LD serialised by lib/jsonLd; window.open sets opener=null; storage holds UI preferences/timer state only; page_url shown as text) | none |  | e2e |  |
 | `src/components/EmailLogTab.tsx` | components | 740 | targeted | risk sinks read in context: e-mail previews are sandbox='' srcDoc iframes; PDF preview is a re-typed blob; map iframe is a staff-set https URL (cross-origin, no sandbox: Info) | Info: the venue map iframe has no sandbox attribute (location_map_url is https-only and set by the convenor) |  | e2e |  |
-| `src/components/ErrorBoundary.tsx` | components | 58 | not-reviewed |  |  |  |  |  |
+| `src/components/ErrorBoundary.tsx` | components | 58 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
 | `src/components/FileViewerModal.tsx` | components | 133 | full | every line read (audit batch 4) | CR-21 Medium (stored XSS, one click): docx-preview copied every hyperlink target of an author's Word file into href outside React; with no script-src in the page CSP a javascript: link ran in the convenor's/reviewer's session when clicked. PDFs are re-typed application/pdf, images use <img> | CR-21: only http(s)/mailto/# links kept, external links open without opener | docxLinks.test.ts | plan steps 2-4, 14-16 (manual: preview a DOCX with a javascript: link) |
-| `src/components/HelpMenu.tsx` | components | 71 | not-reviewed |  |  |  |  |  |
+| `src/components/HelpMenu.tsx` | components | 71 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
 | `src/components/ImageUpload.tsx` | components | 294 | targeted | upload/remove requests, size/type checks, preview URL lifecycle read | CR-24 Low (admin view-as): the only two writes outside the API client did not send X-Admin-View-As, so an administrator in read-only 'View as' could change or remove images; Info: they do not clear the 20 s GET cache | CR-24: view-as header added to both requests | e2e admin view-as | plan steps 2-4, 14 |
 | `src/components/Markdown.tsx` | components | 76 | targeted | risk sinks read in context (React elements only; JSON-LD serialised by lib/jsonLd; window.open sets opener=null; storage holds UI preferences/timer state only; page_url shown as text) | none |  | e2e |  |
-| `src/components/NotificationBell.tsx` | components | 152 | not-reviewed |  |  |  |  |  |
-| `src/components/PageLoading.tsx` | components | 10 | not-reviewed |  |  |  |  |  |
-| `src/components/PlatformAnalyticsTab.tsx` | components | 151 | not-reviewed |  |  |  |  |  |
-| `src/components/PortalHeader.tsx` | components | 141 | not-reviewed |  |  |  |  |  |
+| `src/components/NotificationBell.tsx` | components | 152 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/PageLoading.tsx` | components | 10 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/PlatformAnalyticsTab.tsx` | components | 151 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/PortalHeader.tsx` | components | 141 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
 | `src/components/ProtectedRoute.tsx` | components | 55 | full | every line read (audit batch 4) | none (display guards only; the server enforces every permission; idle sign-out cleans up listeners/timers; next= limited to /super-admin) |  | e2e super-admin, Vitest superAdminGuard |  |
-| `src/components/SafeImage.tsx` | components | 41 | not-reviewed |  |  |  |  |  |
-| `src/components/ScrollToTop.tsx` | components | 18 | not-reviewed |  |  |  |  |  |
-| `src/components/SessionExpiredNotice.tsx` | components | 66 | not-reviewed |  |  |  |  |  |
-| `src/components/SlowRequestBanner.tsx` | components | 27 | not-reviewed |  |  |  |  |  |
+| `src/components/SafeImage.tsx` | components | 41 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/ScrollToTop.tsx` | components | 18 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/SessionExpiredNotice.tsx` | components | 66 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/SlowRequestBanner.tsx` | components | 27 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
 | `src/components/SuggestionsAdminTab.tsx` | components | 468 | targeted | risk sinks read in context (React elements only; JSON-LD serialised by lib/jsonLd; window.open sets opener=null; storage holds UI preferences/timer state only; page_url shown as text) | none |  | e2e |  |
 | `src/components/SuperAdminRoute.tsx` | components | 246 | full | every line read (audit batch 4) | none (display guards only; the server enforces every permission; idle sign-out cleans up listeners/timers; next= limited to /super-admin) |  | e2e super-admin, Vitest superAdminGuard |  |
-| `src/components/abstractBook/usePublicAbstractBook.ts` | components | 28 | not-reviewed |  |  |  |  |  |
-| `src/components/agenda/StarButton.tsx` | components | 46 | not-reviewed |  |  |  |  |  |
-| `src/components/agenda/useAgendaStars.ts` | components | 65 | not-reviewed |  |  |  |  |  |
-| `src/components/analytics/ChartPrimitives.tsx` | components | 199 | not-reviewed |  |  |  |  |  |
-| `src/components/attendance/AttendanceDashboard.tsx` | components | 32 | not-reviewed |  |  |  |  |  |
-| `src/components/attendance/AttendanceInsights.tsx` | components | 451 | not-reviewed |  |  |  |  |  |
+| `src/components/abstractBook/usePublicAbstractBook.ts` | components | 28 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/agenda/StarButton.tsx` | components | 46 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/agenda/useAgendaStars.ts` | components | 65 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/analytics/ChartPrimitives.tsx` | components | 199 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/attendance/AttendanceDashboard.tsx` | components | 32 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/attendance/AttendanceInsights.tsx` | components | 451 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
 | `src/components/attendance/CheckInPanel.tsx` | components | 807 | earlier-full | line by line 2026-12-19 (F-1 fixed there) | F-1 camera left on (fixed bb73eff) | F-1 | e2e checkinMethods | plan steps 2-4, 14-16, 20 |
-| `src/components/attendance/FeesSection.tsx` | components | 257 | not-reviewed |  |  |  |  |  |
-| `src/components/attendance/PaymentSettingsSection.tsx` | components | 133 | not-reviewed |  |  |  |  |  |
-| `src/components/attendance/PaymentsModal.tsx` | components | 258 | not-reviewed |  |  |  |  |  |
-| `src/components/attendance/PrintBadgesPanel.tsx` | components | 184 | not-reviewed |  |  |  |  |  |
-| `src/components/attendance/RecentCheckins.tsx` | components | 54 | not-reviewed |  |  |  |  |  |
-| `src/components/attendance/RegistrationsList.tsx` | components | 491 | not-reviewed |  |  |  |  |  |
-| `src/components/audience/AcceptedAbstractsList.tsx` | components | 126 | not-reviewed |  |  |  |  |  |
-| `src/components/audience/CertificateProgressCard.tsx` | components | 91 | not-reviewed |  |  |  |  |  |
-| `src/components/audience/PublicAcceptedAbstracts.tsx` | components | 35 | not-reviewed |  |  |  |  |  |
-| `src/components/auth/AudienceCategoryPicker.tsx` | components | 144 | not-reviewed |  |  |  |  |  |
-| `src/components/auth/AuthShell.tsx` | components | 87 | not-reviewed |  |  |  |  |  |
-| `src/components/auth/ConferenceAuthShell.tsx` | components | 354 | not-reviewed |  |  |  |  |  |
-| `src/components/auth/ConferenceChooser.tsx` | components | 169 | not-reviewed |  |  |  |  |  |
-| `src/components/auth/SignInForm.tsx` | components | 172 | not-reviewed |  |  |  |  |  |
-| `src/components/auth/SignUpForm.tsx` | components | 549 | not-reviewed |  |  |  |  |  |
-| `src/components/feedback/GiveFeedbackCard.tsx` | components | 36 | not-reviewed |  |  |  |  |  |
-| `src/components/feedback/useMyFeedback.ts` | components | 34 | not-reviewed |  |  |  |  |  |
-| `src/components/landing/BackToTopButton.tsx` | components | 34 | not-reviewed |  |  |  |  |  |
-| `src/components/landing/FaqAccordion.tsx` | components | 55 | not-reviewed |  |  |  |  |  |
-| `src/components/landing/LandingFooter.tsx` | components | 143 | not-reviewed |  |  |  |  |  |
-| `src/components/landing/LandingHeader.tsx` | components | 168 | not-reviewed |  |  |  |  |  |
-| `src/components/landing/Reveal.tsx` | components | 102 | not-reviewed |  |  |  |  |  |
-| `src/components/landing/SuggestionBox.tsx` | components | 211 | not-reviewed |  |  |  |  |  |
-| `src/components/landing/home/CommunitySection.tsx` | components | 104 | not-reviewed |  |  |  |  |  |
+| `src/components/attendance/FeesSection.tsx` | components | 257 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/attendance/PaymentSettingsSection.tsx` | components | 133 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/attendance/PaymentsModal.tsx` | components | 258 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/attendance/PrintBadgesPanel.tsx` | components | 184 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/attendance/RecentCheckins.tsx` | components | 54 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/attendance/RegistrationsList.tsx` | components | 491 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/audience/AcceptedAbstractsList.tsx` | components | 126 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/audience/CertificateProgressCard.tsx` | components | 91 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/audience/PublicAcceptedAbstracts.tsx` | components | 35 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/auth/AudienceCategoryPicker.tsx` | components | 144 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/auth/AuthShell.tsx` | components | 87 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/auth/ConferenceAuthShell.tsx` | components | 354 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/auth/ConferenceChooser.tsx` | components | 169 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/auth/SignInForm.tsx` | components | 172 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/auth/SignUpForm.tsx` | components | 549 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/feedback/GiveFeedbackCard.tsx` | components | 36 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/feedback/useMyFeedback.ts` | components | 34 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/landing/BackToTopButton.tsx` | components | 34 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/landing/FaqAccordion.tsx` | components | 55 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/landing/LandingFooter.tsx` | components | 143 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/landing/LandingHeader.tsx` | components | 168 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/landing/Reveal.tsx` | components | 102 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/landing/SuggestionBox.tsx` | components | 211 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/landing/home/CommunitySection.tsx` | components | 104 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
 | `src/components/landing/home/ConferenceDiscovery.tsx` | components | 328 | targeted | risk sinks read in context (React elements only; JSON-LD serialised by lib/jsonLd; window.open sets opener=null; storage holds UI preferences/timer state only; page_url shown as text) | none |  | e2e |  |
-| `src/components/landing/home/ContactSection.tsx` | components | 79 | not-reviewed |  |  |  |  |  |
-| `src/components/landing/home/HomeHero.tsx` | components | 312 | not-reviewed |  |  |  |  |  |
-| `src/components/landing/home/JourneyTimeline.tsx` | components | 116 | not-reviewed |  |  |  |  |  |
-| `src/components/landing/home/NewsAndDates.tsx` | components | 126 | not-reviewed |  |  |  |  |  |
-| `src/components/landing/home/ProductShowcase.tsx` | components | 259 | not-reviewed |  |  |  |  |  |
-| `src/components/landing/home/RolesSection.tsx` | components | 170 | not-reviewed |  |  |  |  |  |
-| `src/components/landing/home/homeData.ts` | components | 134 | not-reviewed |  |  |  |  |  |
+| `src/components/landing/home/ContactSection.tsx` | components | 79 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/landing/home/HomeHero.tsx` | components | 312 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/landing/home/JourneyTimeline.tsx` | components | 116 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/landing/home/NewsAndDates.tsx` | components | 126 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/landing/home/ProductShowcase.tsx` | components | 259 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/landing/home/RolesSection.tsx` | components | 170 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/landing/home/homeData.ts` | components | 134 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
 | `src/components/live/PollManager.tsx` | components | 247 | earlier-partial | 2026-12-19 moderation/poll forms (depth not recorded) |  |  | e2e conferenceFeatures | line-by-line read |
-| `src/components/submissions/AudienceConsentCard.tsx` | components | 85 | not-reviewed |  |  |  |  |  |
+| `src/components/submissions/AudienceConsentCard.tsx` | components | 85 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
 | `src/components/superAdminGuard.ts` | components | 46 | full | every line read (audit batch 4) | none (display guards only; the server enforces every permission; idle sign-out cleans up listeners/timers; next= limited to /super-admin) |  | e2e super-admin, Vitest superAdminGuard |  |
-| `src/components/ui/Alert.tsx` | components | 33 | not-reviewed |  |  |  |  |  |
-| `src/components/ui/Badge.tsx` | components | 20 | not-reviewed |  |  |  |  |  |
-| `src/components/ui/Button.tsx` | components | 84 | not-reviewed |  |  |  |  |  |
-| `src/components/ui/Card.tsx` | components | 29 | not-reviewed |  |  |  |  |  |
+| `src/components/ui/Alert.tsx` | components | 33 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/ui/Badge.tsx` | components | 20 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/ui/Button.tsx` | components | 84 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/ui/Card.tsx` | components | 29 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
 | `src/components/ui/DataTable.tsx` | components | 767 | targeted | risk sinks read in context (React elements only; JSON-LD serialised by lib/jsonLd; window.open sets opener=null; storage holds UI preferences/timer state only; page_url shown as text) | none |  | e2e |  |
-| `src/components/ui/EmptyState.tsx` | components | 58 | not-reviewed |  |  |  |  |  |
-| `src/components/ui/FormField.tsx` | components | 70 | not-reviewed |  |  |  |  |  |
-| `src/components/ui/Icon.tsx` | components | 31 | not-reviewed |  |  |  |  |  |
-| `src/components/ui/Input.tsx` | components | 88 | not-reviewed |  |  |  |  |  |
-| `src/components/ui/Menu.tsx` | components | 222 | not-reviewed |  |  |  |  |  |
-| `src/components/ui/Modal.tsx` | components | 213 | not-reviewed |  |  |  |  |  |
-| `src/components/ui/PageHeader.tsx` | components | 23 | not-reviewed |  |  |  |  |  |
-| `src/components/ui/PasswordInput.tsx` | components | 43 | not-reviewed |  |  |  |  |  |
-| `src/components/ui/Popover.tsx` | components | 101 | not-reviewed |  |  |  |  |  |
-| `src/components/ui/Spinner.tsx` | components | 37 | not-reviewed |  |  |  |  |  |
-| `src/components/ui/StatCard.tsx` | components | 80 | not-reviewed |  |  |  |  |  |
-| `src/components/ui/Table.tsx` | components | 135 | not-reviewed |  |  |  |  |  |
-| `src/components/ui/Tabs.tsx` | components | 49 | not-reviewed |  |  |  |  |  |
-| `src/components/ui/Toast.tsx` | components | 92 | not-reviewed |  |  |  |  |  |
-| `src/components/ui/Tooltip.tsx` | components | 80 | not-reviewed |  |  |  |  |  |
-| `src/components/ui/UploadProgress.tsx` | components | 39 | not-reviewed |  |  |  |  |  |
-| `src/components/ui/dismissGuard.ts` | components | 19 | not-reviewed |  |  |  |  |  |
-| `src/components/ui/icons.tsx` | components | 54 | not-reviewed |  |  |  |  |  |
-| `src/components/ui/index.ts` | components | 22 | not-reviewed |  |  |  |  |  |
-| `src/components/ui/overlay.ts` | components | 222 | not-reviewed |  |  |  |  |  |
-| `src/content/site.ts` | content | 217 | not-reviewed |  |  |  |  |  |
-| `src/content/team.ts` | content | 26 | not-reviewed |  |  |  |  |  |
+| `src/components/ui/EmptyState.tsx` | components | 58 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/ui/FormField.tsx` | components | 70 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/ui/Icon.tsx` | components | 31 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/ui/Input.tsx` | components | 88 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/ui/Menu.tsx` | components | 222 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/ui/Modal.tsx` | components | 213 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/ui/PageHeader.tsx` | components | 23 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/ui/PasswordInput.tsx` | components | 43 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/ui/Popover.tsx` | components | 101 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/ui/Spinner.tsx` | components | 37 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/ui/StatCard.tsx` | components | 80 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/ui/Table.tsx` | components | 135 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/ui/Tabs.tsx` | components | 49 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/ui/Toast.tsx` | components | 92 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/ui/Tooltip.tsx` | components | 80 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/ui/UploadProgress.tsx` | components | 39 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/ui/dismissGuard.ts` | components | 19 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/ui/icons.tsx` | components | 54 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/ui/index.ts` | components | 22 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/components/ui/overlay.ts` | components | 222 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/content/site.ts` | content | 217 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/content/team.ts` | content | 26 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
 | `src/lib/adminViewAsContext.tsx` | lib | 17 | full | every line read (audit batch 4) | none (effects cancel their requests; object URLs revoked; meta tag removed on unmount) |  | Vitest unit tests |  |
 | `src/lib/api.ts` | lib | 300 | full | every line read (audit batch 4) | none (cookies only, no tokens in JS; view-as header on every write incl. uploads; GET cache cleared on every write, sign-in/out and 401; markdown links restricted to http(s)/mailto; JSON-LD escaped) |  | Vitest api/markdown/jsonLd tests | plan steps 2-4 |
 | `src/lib/audienceFiles.ts` | lib | 23 | full | every line read (audit batch 4) | none (effects cancel their requests; object URLs revoked; meta tag removed on unmount) |  | Vitest unit tests |  |
@@ -402,231 +544,231 @@ Other: excluded 68, retired 275, test 327
 | `src/lib/useLivePoll.ts` | lib | 131 | earlier-full | line by line 2026-12-19 (F-2 fixed there) | F-2 double polling (fixed bb73eff) | F-2 | useLivePoll.test.ts | plan steps 2-4 |
 | `src/lib/validation.ts` | lib | 870 | targeted | schemas compared with the server (name, e-mail, phone, password incl. 72-byte rule, tracks, rooms, sessions, fees, payments, certificate templates) | Info: some client limits are stricter than the server (e.g. track name 150 vs 200); server is authoritative |  | Vitest validation.test.ts, schema parity tests | plan step 4 |
 | `src/pages/AcceptInvitationPage.tsx` | pages | 249 | targeted | token handling read (token from URL sent in body/encoded path; no storage; navigation targets fixed) | Info: the conference invitation token is in a URL path (GET /api/invitations/:token; Node parity) |  | e2e auth/invitation specs |  |
-| `src/pages/AdminViewAsPage.tsx` | pages | 69 | not-reviewed |  |  |  |  |  |
+| `src/pages/AdminViewAsPage.tsx` | pages | 69 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
 | `src/pages/ChangePasswordPage.tsx` | pages | 173 | targeted | token handling read (token from URL sent in body/encoded path; no storage; navigation targets fixed) | Info: the conference invitation token is in a URL path (GET /api/invitations/:token; Node parity) |  | e2e auth/invitation specs |  |
 | `src/pages/ConferencePage.tsx` | pages | 868 | targeted | risk sinks read in context: e-mail previews are sandbox='' srcDoc iframes; PDF preview is a re-typed blob; map iframe is a staff-set https URL (cross-origin, no sandbox: Info) | Info: the venue map iframe has no sandbox attribute (location_map_url is https-only and set by the convenor) |  | e2e |  |
-| `src/pages/ConvenorPage.tsx` | pages | 274 | not-reviewed |  |  |  |  |  |
+| `src/pages/ConvenorPage.tsx` | pages | 274 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
 | `src/pages/ForgotPasswordPage.tsx` | pages | 89 | targeted | token handling read (token from URL sent in body/encoded path; no storage; navigation targets fixed) | Info: the conference invitation token is in a URL path (GET /api/invitations/:token; Node parity) |  | e2e auth/invitation specs |  |
 | `src/pages/HomePage.tsx` | pages | 472 | targeted | risk sinks read in context (React elements only; JSON-LD serialised by lib/jsonLd; window.open sets opener=null; storage holds UI preferences/timer state only; page_url shown as text) | none |  | e2e |  |
-| `src/pages/LiveDisplayPage.tsx` | pages | 111 | not-reviewed |  |  |  |  |  |
-| `src/pages/LoginPage.tsx` | pages | 32 | not-reviewed |  |  |  |  |  |
-| `src/pages/NotFoundPage.tsx` | pages | 29 | not-reviewed |  |  |  |  |  |
-| `src/pages/PortalPage.tsx` | pages | 248 | not-reviewed |  |  |  |  |  |
-| `src/pages/PrivacyPage.tsx` | pages | 120 | not-reviewed |  |  |  |  |  |
+| `src/pages/LiveDisplayPage.tsx` | pages | 111 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/LoginPage.tsx` | pages | 32 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/NotFoundPage.tsx` | pages | 29 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/PortalPage.tsx` | pages | 248 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/PrivacyPage.tsx` | pages | 120 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
 | `src/pages/ProfilePage.tsx` | pages | 276 | targeted | token handling read (token from URL sent in body/encoded path; no storage; navigation targets fixed) | Info: the conference invitation token is in a URL path (GET /api/invitations/:token; Node parity) |  | e2e auth/invitation specs |  |
 | `src/pages/QaModeratePage.tsx` | pages | 287 | earlier-partial | 2026-12-19 moderation/poll forms (depth not recorded) |  |  | e2e conferenceFeatures | line-by-line read |
 | `src/pages/ResetPasswordPage.tsx` | pages | 144 | targeted | token handling read (token from URL sent in body/encoded path; no storage; navigation targets fixed) | Info: the conference invitation token is in a URL path (GET /api/invitations/:token; Node parity) |  | e2e auth/invitation specs |  |
 | `src/pages/SessionTimerPage.tsx` | pages | 420 | targeted | route params, API calls and pending-mark queue read | CR-23 Low (client-side path traversal): the decoded route params went unencoded into API paths, so a crafted timer link could point the chair's PATCH at another path | CR-23: params accepted only as UUIDs | e2e session timer | plan steps 2-4, 14 |
 | `src/pages/SetPasswordPage.tsx` | pages | 130 | targeted | token handling read (token from URL sent in body/encoded path; no storage; navigation targets fixed) | Info: the conference invitation token is in a URL path (GET /api/invitations/:token; Node parity) |  | e2e auth/invitation specs |  |
-| `src/pages/SignupPage.tsx` | pages | 32 | not-reviewed |  |  |  |  |  |
+| `src/pages/SignupPage.tsx` | pages | 32 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
 | `src/pages/SuperAdminLoginPage.tsx` | pages | 345 | targeted | token handling read (token from URL sent in body/encoded path; no storage; navigation targets fixed) | Info: the conference invitation token is in a URL path (GET /api/invitations/:token; Node parity) |  | e2e auth/invitation specs |  |
-| `src/pages/SuperAdminPage.tsx` | pages | 247 | not-reviewed |  |  |  |  |  |
-| `src/pages/TeamPage.tsx` | pages | 247 | not-reviewed |  |  |  |  |  |
-| `src/pages/TermsPage.tsx` | pages | 106 | not-reviewed |  |  |  |  |  |
+| `src/pages/SuperAdminPage.tsx` | pages | 247 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/TeamPage.tsx` | pages | 247 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/TermsPage.tsx` | pages | 106 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
 | `src/pages/TicketPage.tsx` | pages | 348 | targeted | risk sinks read in context (React elements only; JSON-LD serialised by lib/jsonLd; window.open sets opener=null; storage holds UI preferences/timer state only; page_url shown as text) | none |  | e2e |  |
 | `src/pages/VerifyCertificatePage.tsx` | pages | 200 | targeted | token handling read (token from URL sent in body/encoded path; no storage; navigation targets fixed) | Info: the conference invitation token is in a URL path (GET /api/invitations/:token; Node parity) |  | e2e auth/invitation specs |  |
 | `src/pages/VerifyEmailPage.tsx` | pages | 115 | targeted | token handling read (token from URL sent in body/encoded path; no storage; navigation targets fixed) | Info: the conference invitation token is in a URL path (GET /api/invitations/:token; Node parity) |  | e2e auth/invitation specs |  |
-| `src/pages/author/SubmissionDetail.tsx` | pages/author | 958 | not-reviewed |  |  |  |  |  |
-| `src/pages/author/SubmissionsList.tsx` | pages/author | 98 | not-reviewed |  |  |  |  |  |
-| `src/pages/conference/ArchiveSection.tsx` | pages/conference | 194 | not-reviewed |  |  |  |  |  |
-| `src/pages/conference/ConferenceNav.tsx` | pages/conference | 574 | not-reviewed |  |  |  |  |  |
-| `src/pages/conference/PublicationSection.tsx` | pages/conference | 77 | not-reviewed |  |  |  |  |  |
+| `src/pages/author/SubmissionDetail.tsx` | pages/author | 958 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/author/SubmissionsList.tsx` | pages/author | 98 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/conference/ArchiveSection.tsx` | pages/conference | 194 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/conference/ConferenceNav.tsx` | pages/conference | 574 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/conference/PublicationSection.tsx` | pages/conference | 77 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
 | `src/pages/conference/ReceiptUpload.tsx` | pages/conference | 159 | targeted | token handling read (token from URL sent in body/encoded path; no storage; navigation targets fixed) | Info: the conference invitation token is in a URL path (GET /api/invitations/:token; Node parity) |  | e2e auth/invitation specs |  |
-| `src/pages/conference/RegistrationPanel.tsx` | pages/conference | 410 | not-reviewed |  |  |  |  |  |
-| `src/pages/conference/types.ts` | pages/conference | 113 | not-reviewed |  |  |  |  |  |
-| `src/pages/conferenceAuth/ConferenceForgotPasswordPage.tsx` | pages/conferenceAuth | 9 | not-reviewed |  |  |  |  |  |
-| `src/pages/conferenceAuth/ConferenceLoginPage.tsx` | pages/conferenceAuth | 102 | not-reviewed |  |  |  |  |  |
-| `src/pages/conferenceAuth/ConferenceSignupPage.tsx` | pages/conferenceAuth | 235 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/AbstractBookTab.tsx` | pages/convenor | 217 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/ActivityLogTab.tsx` | pages/convenor | 168 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/AnalyticsTab.tsx` | pages/convenor | 203 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/AnnouncementsTab.tsx` | pages/convenor | 281 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/AttendanceTab.tsx` | pages/convenor | 231 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/AudienceFeedbackPanel.tsx` | pages/convenor | 290 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/AudienceReportCard.tsx` | pages/convenor | 77 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/AudienceTab.tsx` | pages/convenor | 298 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/AutoAssignTab.tsx` | pages/convenor | 233 | not-reviewed |  |  |  |  |  |
+| `src/pages/conference/RegistrationPanel.tsx` | pages/conference | 410 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/conference/types.ts` | pages/conference | 113 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/conferenceAuth/ConferenceForgotPasswordPage.tsx` | pages/conferenceAuth | 9 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/conferenceAuth/ConferenceLoginPage.tsx` | pages/conferenceAuth | 102 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/conferenceAuth/ConferenceSignupPage.tsx` | pages/conferenceAuth | 235 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/AbstractBookTab.tsx` | pages/convenor | 217 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/ActivityLogTab.tsx` | pages/convenor | 168 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/AnalyticsTab.tsx` | pages/convenor | 203 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/AnnouncementsTab.tsx` | pages/convenor | 281 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/AttendanceTab.tsx` | pages/convenor | 231 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/AudienceFeedbackPanel.tsx` | pages/convenor | 290 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/AudienceReportCard.tsx` | pages/convenor | 77 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/AudienceTab.tsx` | pages/convenor | 298 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/AutoAssignTab.tsx` | pages/convenor | 233 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
 | `src/pages/convenor/BulkEmailTab.tsx` | pages/convenor | 501 | targeted | risk sinks read in context: e-mail previews are sandbox='' srcDoc iframes; PDF preview is a re-typed blob; map iframe is a staff-set https URL (cross-origin, no sandbox: Info) | Info: the venue map iframe has no sandbox attribute (location_map_url is https-only and set by the convenor) |  | e2e |  |
-| `src/pages/convenor/CertificatesTab.tsx` | pages/convenor | 19 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/CommitteesTab.tsx` | pages/convenor | 353 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/ConferenceDetailsTab.tsx` | pages/convenor | 410 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/ConferenceReportTab.tsx` | pages/convenor | 199 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/ConvenorSidebar.tsx` | pages/convenor | 88 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/DashboardTab.tsx` | pages/convenor | 686 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/DirtyGuard.tsx` | pages/convenor | 151 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/CertificatesTab.tsx` | pages/convenor | 19 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/CommitteesTab.tsx` | pages/convenor | 353 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/ConferenceDetailsTab.tsx` | pages/convenor | 410 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/ConferenceReportTab.tsx` | pages/convenor | 199 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/ConvenorSidebar.tsx` | pages/convenor | 88 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/DashboardTab.tsx` | pages/convenor | 686 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/DirtyGuard.tsx` | pages/convenor | 151 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
 | `src/pages/convenor/EmailTemplatesTab.tsx` | pages/convenor | 167 | targeted | risk sinks read in context: e-mail previews are sandbox='' srcDoc iframes; PDF preview is a re-typed blob; map iframe is a staff-set https URL (cross-origin, no sandbox: Info) | Info: the venue map iframe has no sandbox attribute (location_map_url is https-only and set by the convenor) |  | e2e |  |
-| `src/pages/convenor/FeedbackSurveyTab.tsx` | pages/convenor | 504 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/FeedbackTab.tsx` | pages/convenor | 36 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/KeyDatesTab.tsx` | pages/convenor | 237 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/FeedbackSurveyTab.tsx` | pages/convenor | 504 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/FeedbackTab.tsx` | pages/convenor | 36 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/KeyDatesTab.tsx` | pages/convenor | 237 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
 | `src/pages/convenor/LocationTab.tsx` | pages/convenor | 183 | targeted | risk sinks read in context: e-mail previews are sandbox='' srcDoc iframes; PDF preview is a re-typed blob; map iframe is a staff-set https URL (cross-origin, no sandbox: Info) | Info: the venue map iframe has no sandbox attribute (location_map_url is https-only and set by the convenor) |  | e2e |  |
-| `src/pages/convenor/LogoTab.tsx` | pages/convenor | 276 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/MembersTab.tsx` | pages/convenor | 565 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/PaperPublication.tsx` | pages/convenor | 143 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/LogoTab.tsx` | pages/convenor | 276 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/MembersTab.tsx` | pages/convenor | 565 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/PaperPublication.tsx` | pages/convenor | 143 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
 | `src/pages/convenor/PostConferenceEmailTab.tsx` | pages/convenor | 248 | targeted | risk sinks read in context: e-mail previews are sandbox='' srcDoc iframes; PDF preview is a re-typed blob; map iframe is a staff-set https URL (cross-origin, no sandbox: Info) | Info: the venue map iframe has no sandbox attribute (location_map_url is https-only and set by the convenor) |  | e2e |  |
-| `src/pages/convenor/ProgrammeTab.tsx` | pages/convenor | 18 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/PublicationInfoTab.tsx` | pages/convenor | 133 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/ReportsTab.tsx` | pages/convenor | 48 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/ReviewSettingsTab.tsx` | pages/convenor | 336 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/ReviewersTab.tsx` | pages/convenor | 149 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/RoleRequestsTab.tsx` | pages/convenor | 190 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/SessionTimerSettings.tsx` | pages/convenor | 153 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/SpeakersTab.tsx` | pages/convenor | 325 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/SubmissionDetailPanel.tsx` | pages/convenor | 419 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/SubmissionsTab.tsx` | pages/convenor | 171 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/SupportersTab.tsx` | pages/convenor | 365 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/TracksTab.tsx` | pages/convenor | 234 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/certificates/IssueSection.tsx` | pages/convenor | 154 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/certificates/IssuedListSection.tsx` | pages/convenor | 286 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/certificates/ManualIssueSection.tsx` | pages/convenor | 132 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/certificates/TemplatesSection.tsx` | pages/convenor | 312 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/ProgrammeTab.tsx` | pages/convenor | 18 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/PublicationInfoTab.tsx` | pages/convenor | 133 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/ReportsTab.tsx` | pages/convenor | 48 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/ReviewSettingsTab.tsx` | pages/convenor | 336 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/ReviewersTab.tsx` | pages/convenor | 149 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/RoleRequestsTab.tsx` | pages/convenor | 190 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/SessionTimerSettings.tsx` | pages/convenor | 153 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/SpeakersTab.tsx` | pages/convenor | 325 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/SubmissionDetailPanel.tsx` | pages/convenor | 419 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/SubmissionsTab.tsx` | pages/convenor | 171 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/SupportersTab.tsx` | pages/convenor | 365 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/TracksTab.tsx` | pages/convenor | 234 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/certificates/IssueSection.tsx` | pages/convenor | 154 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/certificates/IssuedListSection.tsx` | pages/convenor | 286 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/certificates/ManualIssueSection.tsx` | pages/convenor | 132 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/certificates/TemplatesSection.tsx` | pages/convenor | 312 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
 | `src/pages/convenor/certificates/editorParts.tsx` | pages/convenor | 90 | targeted | risk sinks read in context: e-mail previews are sandbox='' srcDoc iframes; PDF preview is a re-typed blob; map iframe is a staff-set https URL (cross-origin, no sandbox: Info) | Info: the venue map iframe has no sandbox attribute (location_map_url is https-only and set by the convenor) |  | e2e |  |
-| `src/pages/convenor/certificates/shared.ts` | pages/convenor | 131 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/dashboard/DashboardCharts.tsx` | pages/convenor | 40 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/dashboard/PostConferenceReminder.tsx` | pages/convenor | 46 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/dashboard/types.ts` | pages/convenor | 72 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/keyDatesPayload.ts` | pages/convenor | 47 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/programme/RoomsSection.tsx` | pages/convenor | 211 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/programme/SessionManagePanel.tsx` | pages/convenor | 325 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/programme/SessionsSection.tsx` | pages/convenor | 546 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/programme/TimeSlotsSection.tsx` | pages/convenor | 239 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/programme/WarningsPanel.tsx` | pages/convenor | 47 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/programme/shared.ts` | pages/convenor | 116 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/sections/CommunicationSection.tsx` | pages/convenor | 66 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/sections/EventSection.tsx` | pages/convenor | 32 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/sections/PapersSection.tsx` | pages/convenor | 31 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/sections/PeopleSection.tsx` | pages/convenor | 36 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/sections/ScheduleBasicsSection.tsx` | pages/convenor | 17 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/sections/SetupSection.tsx` | pages/convenor | 31 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/sections/TabbedSection.tsx` | pages/convenor | 61 | not-reviewed |  |  |  |  |  |
-| `src/pages/convenor/sidebarConfig.ts` | pages/convenor | 111 | not-reviewed |  |  |  |  |  |
-| `src/pages/portal/DashboardTab.tsx` | pages/portal | 291 | not-reviewed |  |  |  |  |  |
-| `src/pages/portal/GiveFeedbackTab.tsx` | pages/portal | 244 | not-reviewed |  |  |  |  |  |
-| `src/pages/portal/MyAgendaTab.tsx` | pages/portal | 377 | not-reviewed |  |  |  |  |  |
-| `src/pages/portal/MyCertificatesTab.tsx` | pages/portal | 135 | not-reviewed |  |  |  |  |  |
-| `src/pages/portal/MyTicketTab.tsx` | pages/portal | 24 | not-reviewed |  |  |  |  |  |
-| `src/pages/portal/NotificationsTab.tsx` | pages/portal | 99 | not-reviewed |  |  |  |  |  |
-| `src/pages/portal/PortalSidebar.tsx` | pages/portal | 108 | not-reviewed |  |  |  |  |  |
-| `src/pages/portal/audience/AudienceFeedbackTab.tsx` | pages/portal | 253 | not-reviewed |  |  |  |  |  |
-| `src/pages/portal/audience/MaterialsTab.tsx` | pages/portal | 114 | not-reviewed |  |  |  |  |  |
+| `src/pages/convenor/certificates/shared.ts` | pages/convenor | 131 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/dashboard/DashboardCharts.tsx` | pages/convenor | 40 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/dashboard/PostConferenceReminder.tsx` | pages/convenor | 46 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/dashboard/types.ts` | pages/convenor | 72 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/keyDatesPayload.ts` | pages/convenor | 47 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/programme/RoomsSection.tsx` | pages/convenor | 211 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/programme/SessionManagePanel.tsx` | pages/convenor | 325 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/programme/SessionsSection.tsx` | pages/convenor | 546 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/programme/TimeSlotsSection.tsx` | pages/convenor | 239 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/programme/WarningsPanel.tsx` | pages/convenor | 47 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/programme/shared.ts` | pages/convenor | 116 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/sections/CommunicationSection.tsx` | pages/convenor | 66 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/sections/EventSection.tsx` | pages/convenor | 32 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/sections/PapersSection.tsx` | pages/convenor | 31 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/sections/PeopleSection.tsx` | pages/convenor | 36 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/sections/ScheduleBasicsSection.tsx` | pages/convenor | 17 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/sections/SetupSection.tsx` | pages/convenor | 31 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/sections/TabbedSection.tsx` | pages/convenor | 61 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/convenor/sidebarConfig.ts` | pages/convenor | 111 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/portal/DashboardTab.tsx` | pages/portal | 291 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/portal/GiveFeedbackTab.tsx` | pages/portal | 244 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/portal/MyAgendaTab.tsx` | pages/portal | 377 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/portal/MyCertificatesTab.tsx` | pages/portal | 135 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/portal/MyTicketTab.tsx` | pages/portal | 24 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/portal/NotificationsTab.tsx` | pages/portal | 99 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/portal/PortalSidebar.tsx` | pages/portal | 108 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/portal/audience/AudienceFeedbackTab.tsx` | pages/portal | 253 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/portal/audience/MaterialsTab.tsx` | pages/portal | 114 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
 | `src/pages/portal/audience/PollCard.tsx` | pages/portal | 172 | earlier-partial | 2026-12-19 moderation/poll forms (depth not recorded) |  |  | e2e conferenceFeatures | line-by-line read |
 | `src/pages/portal/audience/ProgrammeTab.tsx` | pages/portal | 291 | targeted | risk sinks read in context (React elements only; JSON-LD serialised by lib/jsonLd; window.open sets opener=null; storage holds UI preferences/timer state only; page_url shown as text) | none |  | e2e |  |
 | `src/pages/portal/audience/QaTab.tsx` | pages/portal | 299 | earlier-partial | 2026-12-19 moderation/poll forms (depth not recorded) |  |  | e2e conferenceFeatures | line-by-line read |
-| `src/pages/portal/audience/SpeakersTab.tsx` | pages/portal | 130 | not-reviewed |  |  |  |  |  |
-| `src/pages/portal/sections/AuthorSection.tsx` | pages/portal | 104 | not-reviewed |  |  |  |  |  |
-| `src/pages/portal/sections/ReviewerSection.tsx` | pages/portal | 63 | not-reviewed |  |  |  |  |  |
-| `src/pages/portal/sections/SessionChairSection.tsx` | pages/portal | 229 | not-reviewed |  |  |  |  |  |
-| `src/pages/portal/sections/StaffSection.tsx` | pages/portal | 102 | not-reviewed |  |  |  |  |  |
-| `src/pages/portal/sidebarConfig.ts` | pages/portal | 106 | not-reviewed |  |  |  |  |  |
-| `src/pages/reviewer/AssignmentsList.tsx` | pages/reviewer | 163 | not-reviewed |  |  |  |  |  |
-| `src/pages/reviewer/BidOnPapersTab.tsx` | pages/reviewer | 184 | not-reviewed |  |  |  |  |  |
-| `src/pages/reviewer/ReviewForm.tsx` | pages/reviewer | 270 | not-reviewed |  |  |  |  |  |
-| `src/pages/superAdmin/AdminsTab.tsx` | pages/superAdmin | 186 | not-reviewed |  |  |  |  |  |
-| `src/pages/superAdmin/ConferencesTab.tsx` | pages/superAdmin | 674 | not-reviewed |  |  |  |  |  |
-| `src/pages/superAdmin/ConvenorTabs.tsx` | pages/superAdmin | 357 | not-reviewed |  |  |  |  |  |
-| `src/pages/superAdmin/DashboardTab.tsx` | pages/superAdmin | 177 | not-reviewed |  |  |  |  |  |
-| `src/pages/superAdmin/PlatformSettingsTab.tsx` | pages/superAdmin | 201 | not-reviewed |  |  |  |  |  |
-| `src/pages/superAdmin/UsersTab.tsx` | pages/superAdmin | 288 | not-reviewed |  |  |  |  |  |
-| `src/pages/superAdmin/shared.ts` | pages/superAdmin | 120 | not-reviewed |  |  |  |  |  |
+| `src/pages/portal/audience/SpeakersTab.tsx` | pages/portal | 130 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/portal/sections/AuthorSection.tsx` | pages/portal | 104 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/portal/sections/ReviewerSection.tsx` | pages/portal | 63 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/portal/sections/SessionChairSection.tsx` | pages/portal | 229 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/portal/sections/StaffSection.tsx` | pages/portal | 102 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/portal/sidebarConfig.ts` | pages/portal | 106 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/reviewer/AssignmentsList.tsx` | pages/reviewer | 163 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/reviewer/BidOnPapersTab.tsx` | pages/reviewer | 184 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/reviewer/ReviewForm.tsx` | pages/reviewer | 270 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/superAdmin/AdminsTab.tsx` | pages/superAdmin | 186 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/superAdmin/ConferencesTab.tsx` | pages/superAdmin | 674 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/superAdmin/ConvenorTabs.tsx` | pages/superAdmin | 357 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/superAdmin/DashboardTab.tsx` | pages/superAdmin | 177 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/superAdmin/PlatformSettingsTab.tsx` | pages/superAdmin | 201 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/superAdmin/UsersTab.tsx` | pages/superAdmin | 288 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
+| `src/pages/superAdmin/shared.ts` | pages/superAdmin | 120 | not-reviewed | pattern scan only (audit batch 4): no HTML sinks, no writes outside the API client, no unencoded route params in API paths, listeners/intervals/observers/object URLs balanced; React 19 blocks javascript: URLs | not read line by line |  | e2e / Vitest where present | direct review (frontend residual) |
 
 ### database (19 files)
 
 | File | Module | Lines | Status | Method | Issues discovered | Fixes applied | Related tests | Pending verification |
 |---|---|---:|---|---|---|---|---|---|
-| `database-schema/app-privileges.txt` | schema and changes | 8 | not-reviewed |  |  |  |  |  |
-| `database-schema/changes/2026-12-07_query_indexes.rollback.sql` | schema and changes | 6 | not-reviewed |  |  |  |  |  |
-| `database-schema/changes/2026-12-07_query_indexes.sql` | schema and changes | 25 | not-reviewed |  |  |  |  |  |
-| `database-schema/changes/2026-12-08_log_indexes.rollback.sql` | schema and changes | 4 | not-reviewed |  |  |  |  |  |
-| `database-schema/changes/2026-12-08_log_indexes.sql` | schema and changes | 26 | not-reviewed |  |  |  |  |  |
-| `database-schema/changes/2026-12-15_archive.sql` | schema and changes | 53 | not-reviewed |  |  |  |  |  |
-| `database-schema/changes/2026-12-15_attendance.rollback.sql` | schema and changes | 46 | not-reviewed |  |  |  |  |  |
-| `database-schema/changes/2026-12-15_attendance.sql` | schema and changes | 93 | not-reviewed |  |  |  |  |  |
-| `database-schema/changes/2026-12-15_certificates.rollback.sql` | schema and changes | 47 | not-reviewed |  |  |  |  |  |
-| `database-schema/changes/2026-12-15_certificates.sql` | schema and changes | 61 | not-reviewed |  |  |  |  |  |
-| `database-schema/changes/2026-12-15_feature_indexes.rollback.sql` | schema and changes | 22 | not-reviewed |  |  |  |  |  |
-| `database-schema/changes/2026-12-15_feature_indexes.sql` | schema and changes | 32 | not-reviewed |  |  |  |  |  |
-| `database-schema/changes/2026-12-15_live_qa_polls.rollback.sql` | schema and changes | 53 | not-reviewed |  |  |  |  |  |
-| `database-schema/changes/2026-12-15_live_qa_polls.sql` | schema and changes | 150 | not-reviewed |  |  |  |  |  |
-| `database-schema/changes/2026-12-16_schema_changes.rollback.sql` | schema and changes | 4 | not-reviewed |  |  |  |  |  |
-| `database-schema/changes/2026-12-16_schema_changes.sql` | schema and changes | 19 | not-reviewed |  |  |  |  |  |
-| `database-schema/changes/MANIFEST` | schema and changes | 10 | not-reviewed |  |  |  |  |  |
-| `database-schema/changes/STATES` | schema and changes | 198 | not-reviewed |  |  |  |  |  |
-| `database-schema/current_schema.sql` | schema and changes | 2925 | not-reviewed |  |  |  |  |  |
+| `database-schema/app-privileges.txt` | schema and changes | 8 | earlier-partial | reviewed when written (12-07..12-16); verified by checksums, rehearsal, data-preserving rollback 14/14 and runner 18/18 (automated evidence, not a line-by-line re-read) |  |  | feature-rehearsal.sh, feature-rollback-test.sh, db-changes-test.sh, app-privileges-check.sh | plan steps 10, 13b |
+| `database-schema/changes/2026-12-07_query_indexes.rollback.sql` | schema and changes | 6 | earlier-partial | reviewed when written (12-07..12-16); verified by checksums, rehearsal, data-preserving rollback 14/14 and runner 18/18 (automated evidence, not a line-by-line re-read) |  |  | feature-rehearsal.sh, feature-rollback-test.sh, db-changes-test.sh, app-privileges-check.sh | plan steps 10, 13b |
+| `database-schema/changes/2026-12-07_query_indexes.sql` | schema and changes | 25 | earlier-partial | reviewed when written (12-07..12-16); verified by checksums, rehearsal, data-preserving rollback 14/14 and runner 18/18 (automated evidence, not a line-by-line re-read) |  |  | feature-rehearsal.sh, feature-rollback-test.sh, db-changes-test.sh, app-privileges-check.sh | plan steps 10, 13b |
+| `database-schema/changes/2026-12-08_log_indexes.rollback.sql` | schema and changes | 4 | earlier-partial | reviewed when written (12-07..12-16); verified by checksums, rehearsal, data-preserving rollback 14/14 and runner 18/18 (automated evidence, not a line-by-line re-read) |  |  | feature-rehearsal.sh, feature-rollback-test.sh, db-changes-test.sh, app-privileges-check.sh | plan steps 10, 13b |
+| `database-schema/changes/2026-12-08_log_indexes.sql` | schema and changes | 26 | earlier-partial | reviewed when written (12-07..12-16); verified by checksums, rehearsal, data-preserving rollback 14/14 and runner 18/18 (automated evidence, not a line-by-line re-read) |  |  | feature-rehearsal.sh, feature-rollback-test.sh, db-changes-test.sh, app-privileges-check.sh | plan steps 10, 13b |
+| `database-schema/changes/2026-12-15_archive.sql` | schema and changes | 53 | earlier-partial | reviewed when written (12-07..12-16); verified by checksums, rehearsal, data-preserving rollback 14/14 and runner 18/18 (automated evidence, not a line-by-line re-read) |  |  | feature-rehearsal.sh, feature-rollback-test.sh, db-changes-test.sh, app-privileges-check.sh | plan steps 10, 13b |
+| `database-schema/changes/2026-12-15_attendance.rollback.sql` | schema and changes | 46 | earlier-partial | reviewed when written (12-07..12-16); verified by checksums, rehearsal, data-preserving rollback 14/14 and runner 18/18 (automated evidence, not a line-by-line re-read) |  |  | feature-rehearsal.sh, feature-rollback-test.sh, db-changes-test.sh, app-privileges-check.sh | plan steps 10, 13b |
+| `database-schema/changes/2026-12-15_attendance.sql` | schema and changes | 93 | earlier-partial | reviewed when written (12-07..12-16); verified by checksums, rehearsal, data-preserving rollback 14/14 and runner 18/18 (automated evidence, not a line-by-line re-read) |  |  | feature-rehearsal.sh, feature-rollback-test.sh, db-changes-test.sh, app-privileges-check.sh | plan steps 10, 13b |
+| `database-schema/changes/2026-12-15_certificates.rollback.sql` | schema and changes | 47 | earlier-partial | reviewed when written (12-07..12-16); verified by checksums, rehearsal, data-preserving rollback 14/14 and runner 18/18 (automated evidence, not a line-by-line re-read) |  |  | feature-rehearsal.sh, feature-rollback-test.sh, db-changes-test.sh, app-privileges-check.sh | plan steps 10, 13b |
+| `database-schema/changes/2026-12-15_certificates.sql` | schema and changes | 61 | earlier-partial | reviewed when written (12-07..12-16); verified by checksums, rehearsal, data-preserving rollback 14/14 and runner 18/18 (automated evidence, not a line-by-line re-read) |  |  | feature-rehearsal.sh, feature-rollback-test.sh, db-changes-test.sh, app-privileges-check.sh | plan steps 10, 13b |
+| `database-schema/changes/2026-12-15_feature_indexes.rollback.sql` | schema and changes | 22 | earlier-partial | reviewed when written (12-07..12-16); verified by checksums, rehearsal, data-preserving rollback 14/14 and runner 18/18 (automated evidence, not a line-by-line re-read) |  |  | feature-rehearsal.sh, feature-rollback-test.sh, db-changes-test.sh, app-privileges-check.sh | plan steps 10, 13b |
+| `database-schema/changes/2026-12-15_feature_indexes.sql` | schema and changes | 32 | earlier-partial | reviewed when written (12-07..12-16); verified by checksums, rehearsal, data-preserving rollback 14/14 and runner 18/18 (automated evidence, not a line-by-line re-read) |  |  | feature-rehearsal.sh, feature-rollback-test.sh, db-changes-test.sh, app-privileges-check.sh | plan steps 10, 13b |
+| `database-schema/changes/2026-12-15_live_qa_polls.rollback.sql` | schema and changes | 53 | earlier-partial | reviewed when written (12-07..12-16); verified by checksums, rehearsal, data-preserving rollback 14/14 and runner 18/18 (automated evidence, not a line-by-line re-read) |  |  | feature-rehearsal.sh, feature-rollback-test.sh, db-changes-test.sh, app-privileges-check.sh | plan steps 10, 13b |
+| `database-schema/changes/2026-12-15_live_qa_polls.sql` | schema and changes | 150 | earlier-partial | reviewed when written (12-07..12-16); verified by checksums, rehearsal, data-preserving rollback 14/14 and runner 18/18 (automated evidence, not a line-by-line re-read) |  |  | feature-rehearsal.sh, feature-rollback-test.sh, db-changes-test.sh, app-privileges-check.sh | plan steps 10, 13b |
+| `database-schema/changes/2026-12-16_schema_changes.rollback.sql` | schema and changes | 4 | earlier-partial | reviewed when written (12-07..12-16); verified by checksums, rehearsal, data-preserving rollback 14/14 and runner 18/18 (automated evidence, not a line-by-line re-read) |  |  | feature-rehearsal.sh, feature-rollback-test.sh, db-changes-test.sh, app-privileges-check.sh | plan steps 10, 13b |
+| `database-schema/changes/2026-12-16_schema_changes.sql` | schema and changes | 19 | earlier-partial | reviewed when written (12-07..12-16); verified by checksums, rehearsal, data-preserving rollback 14/14 and runner 18/18 (automated evidence, not a line-by-line re-read) |  |  | feature-rehearsal.sh, feature-rollback-test.sh, db-changes-test.sh, app-privileges-check.sh | plan steps 10, 13b |
+| `database-schema/changes/MANIFEST` | schema and changes | 10 | earlier-partial | reviewed when written (12-07..12-16); verified by checksums, rehearsal, data-preserving rollback 14/14 and runner 18/18 (automated evidence, not a line-by-line re-read) |  |  | feature-rehearsal.sh, feature-rollback-test.sh, db-changes-test.sh, app-privileges-check.sh | plan steps 10, 13b |
+| `database-schema/changes/STATES` | schema and changes | 198 | earlier-partial | reviewed when written (12-07..12-16); verified by checksums, rehearsal, data-preserving rollback 14/14 and runner 18/18 (automated evidence, not a line-by-line re-read) |  |  | feature-rehearsal.sh, feature-rollback-test.sh, db-changes-test.sh, app-privileges-check.sh | plan steps 10, 13b |
+| `database-schema/current_schema.sql` | schema and changes | 2925 | targeted | static analysis 2026-12-20 (all 318 indexes, 164 FKs, collations) + audit FK checks per module | Info: conference_sessions.slot_id FK is not scoped by conference (rooms/tracks are composite); enforced in code by CR-16, a composite FK would need an approved schema change; DBE-3 unused indexes (earlier) |  | schema counts, MANIFEST checksums | schema change only with approval (not proposed now) |
 
 ### configuration (8 files)
 
 | File | Module | Lines | Status | Method | Issues discovered | Fixes applied | Related tests | Pending verification |
 |---|---|---:|---|---|---|---|---|---|
-| `.env.example` | frontend build / repo | 6 | not-reviewed |  |  |  |  |  |
-| `.gitattributes` | frontend build / repo | 9 | not-reviewed |  |  |  |  |  |
-| `eslint.config.js` | frontend build / repo | 18 | not-reviewed |  |  |  |  |  |
-| `package.json` | frontend build / repo | 45 | not-reviewed |  |  |  |  |  |
-| `tsconfig.app.json` | frontend build / repo | 23 | not-reviewed |  |  |  |  |  |
-| `tsconfig.json` | frontend build / repo | 7 | not-reviewed |  |  |  |  |  |
-| `tsconfig.node.json` | frontend build / repo | 19 | not-reviewed |  |  |  |  |  |
-| `vite.config.ts` | frontend build / repo | 39 | not-reviewed |  |  |  |  |  |
+| `.env.example` | frontend build / repo | 6 | full | every line read (audit batch 5) | none (no env files in the build context; expose_php/display_errors off; config cache 600; fixed FastCGI script; only GET/HEAD retried; security headers on pages) |  | image build (plan step 7), Trivy (step 8) | plan steps 7-8 |
+| `.gitattributes` | frontend build / repo | 9 | full | every line read (audit batch 5) | none (no env files in the build context; expose_php/display_errors off; config cache 600; fixed FastCGI script; only GET/HEAD retried; security headers on pages) |  | image build (plan step 7), Trivy (step 8) | plan steps 7-8 |
+| `eslint.config.js` | frontend build / repo | 18 | not-reviewed | safety scan only (audit batch 5): no secrets echoed or passed on command lines, no Invoke-Expression/eval, deletions limited to temp folders and backup retention; live/3306 guards present where relevant | not read line by line |  |  | direct review (operations scripts residual) |
+| `package.json` | frontend build / repo | 45 | full | every line read (audit batch 5) | none (no env files in the build context; expose_php/display_errors off; config cache 600; fixed FastCGI script; only GET/HEAD retried; security headers on pages) |  | image build (plan step 7), Trivy (step 8) | plan steps 7-8 |
+| `tsconfig.app.json` | frontend build / repo | 23 | not-reviewed | safety scan only (audit batch 5): no secrets echoed or passed on command lines, no Invoke-Expression/eval, deletions limited to temp folders and backup retention; live/3306 guards present where relevant | not read line by line |  |  | direct review (operations scripts residual) |
+| `tsconfig.json` | frontend build / repo | 7 | not-reviewed | safety scan only (audit batch 5): no secrets echoed or passed on command lines, no Invoke-Expression/eval, deletions limited to temp folders and backup retention; live/3306 guards present where relevant | not read line by line |  |  | direct review (operations scripts residual) |
+| `tsconfig.node.json` | frontend build / repo | 19 | not-reviewed | safety scan only (audit batch 5): no secrets echoed or passed on command lines, no Invoke-Expression/eval, deletions limited to temp folders and backup retention; live/3306 guards present where relevant | not read line by line |  |  | direct review (operations scripts residual) |
+| `vite.config.ts` | frontend build / repo | 39 | full | every line read (audit batch 5) | none (no env files in the build context; expose_php/display_errors off; config cache 600; fixed FastCGI script; only GET/HEAD retried; security headers on pages) |  | image build (plan step 7), Trivy (step 8) | plan steps 7-8 |
 
 ### infrastructure (27 files)
 
 | File | Module | Lines | Status | Method | Issues discovered | Fixes applied | Related tests | Pending verification |
 |---|---|---:|---|---|---|---|---|---|
-| `backend-php/docker/entrypoint.sh` | PHP image (nginx, FPM, supervisor) | 20 | not-reviewed |  |  |  |  |  |
-| `backend-php/docker/fpm-pool.conf` | PHP image (nginx, FPM, supervisor) | 13 | not-reviewed |  |  |  |  |  |
-| `backend-php/docker/gateway.conf.template` | PHP image (nginx, FPM, supervisor) | 46 | not-reviewed |  |  |  |  |  |
-| `backend-php/docker/nginx.conf` | PHP image (nginx, FPM, supervisor) | 9 | not-reviewed |  |  |  |  |  |
-| `backend-php/docker/php.ini` | PHP image (nginx, FPM, supervisor) | 18 | not-reviewed |  |  |  |  |  |
-| `backend-php/docker/site.conf` | PHP image (nginx, FPM, supervisor) | 58 | not-reviewed |  |  |  |  |  |
-| `backend-php/docker/supervisord.conf` | PHP image (nginx, FPM, supervisor) | 67 | not-reviewed |  |  |  |  |  |
-| `deploy/backup.sh` | backup.sh | 86 | not-reviewed |  |  |  |  |  |
-| `.dockerignore` | build / CI | 25 | not-reviewed |  |  |  |  |  |
-| `.github/workflows/ci.yml` | build / CI | 100 | not-reviewed |  |  |  |  |  |
-| `.github/workflows/tick.yml` | build / CI | 41 | not-reviewed |  |  |  |  |  |
-| `Dockerfile` | build / CI | 83 | not-reviewed |  |  |  |  |  |
-| `deploy/github-tick-workflow.yml` | github-tick-workflow.yml | 41 | not-reviewed |  |  |  |  |  |
-| `deploy/production/cms.sh` | production | 291 | not-reviewed |  |  |  |  |  |
-| `deploy/production/compose.production.yaml` | production | 78 | not-reviewed |  |  |  |  |  |
-| `deploy/production/production.env.example` | production | 56 | not-reviewed |  |  |  |  |  |
-| `deploy/scalable/compare-data.sh` | scalable | 27 | not-reviewed |  |  |  |  |  |
-| `deploy/scalable/compose.yaml` | scalable | 284 | not-reviewed |  |  |  |  |  |
-| `deploy/scalable/live.yaml` | scalable | 25 | not-reviewed |  |  |  |  |  |
-| `deploy/scalable/monitoring/alert-rules-database.proposed.yml` | scalable | 60 | not-reviewed |  |  |  |  |  |
-| `deploy/scalable/monitoring/alert-rules.yml` | scalable | 86 | not-reviewed |  |  |  |  |  |
-| `deploy/scalable/monitoring/dashboard.json` | scalable | 1043 | not-reviewed |  |  |  |  |  |
-| `deploy/scalable/monitoring/dashboards.yml` | scalable | 2 | not-reviewed |  |  |  |  |  |
-| `deploy/scalable/monitoring/datasources.yml` | scalable | 4 | not-reviewed |  |  |  |  |  |
-| `deploy/scalable/monitoring/docker-stats.php` | scalable | 35 | not-reviewed |  |  |  |  |  |
-| `deploy/scalable/monitoring/log-exporter.yml` | scalable | 8 | not-reviewed |  |  |  |  |  |
-| `deploy/scalable/monitoring/prometheus.yml` | scalable | 20 | not-reviewed |  |  |  |  |  |
+| `backend-php/docker/entrypoint.sh` | PHP image (nginx, FPM, supervisor) | 20 | full | every line read (audit batch 5) | none (no env files in the build context; expose_php/display_errors off; config cache 600; fixed FastCGI script; only GET/HEAD retried; security headers on pages) |  | image build (plan step 7), Trivy (step 8) | plan steps 7-8 |
+| `backend-php/docker/fpm-pool.conf` | PHP image (nginx, FPM, supervisor) | 13 | full | every line read (audit batch 5) | none (no env files in the build context; expose_php/display_errors off; config cache 600; fixed FastCGI script; only GET/HEAD retried; security headers on pages) |  | image build (plan step 7), Trivy (step 8) | plan steps 7-8 |
+| `backend-php/docker/gateway.conf.template` | PHP image (nginx, FPM, supervisor) | 46 | full | every line read (audit batch 5) | Info: the page CSP has no script-src (defence in depth for CR-21-type issues; adding one needs browser testing); Info: the internal :8081 fpm-status relay accepts any IPv4 target (not published; private network only) |  | scalable-test.mjs (loopback-only ports) | recommendation: script-src CSP after browser tests |
+| `backend-php/docker/nginx.conf` | PHP image (nginx, FPM, supervisor) | 9 | full | every line read (audit batch 5) | none (no env files in the build context; expose_php/display_errors off; config cache 600; fixed FastCGI script; only GET/HEAD retried; security headers on pages) |  | image build (plan step 7), Trivy (step 8) | plan steps 7-8 |
+| `backend-php/docker/php.ini` | PHP image (nginx, FPM, supervisor) | 18 | full | every line read (audit batch 5) | none (no env files in the build context; expose_php/display_errors off; config cache 600; fixed FastCGI script; only GET/HEAD retried; security headers on pages) |  | image build (plan step 7), Trivy (step 8) | plan steps 7-8 |
+| `backend-php/docker/site.conf` | PHP image (nginx, FPM, supervisor) | 58 | full | every line read (audit batch 5) | Info: the page CSP has no script-src (defence in depth for CR-21-type issues; adding one needs browser testing); Info: the internal :8081 fpm-status relay accepts any IPv4 target (not published; private network only) |  | scalable-test.mjs (loopback-only ports) | recommendation: script-src CSP after browser tests |
+| `backend-php/docker/supervisord.conf` | PHP image (nginx, FPM, supervisor) | 67 | not-reviewed | safety scan only (audit batch 5): no secrets echoed or passed on command lines, no Invoke-Expression/eval, deletions limited to temp folders and backup retention; live/3306 guards present where relevant | not read line by line |  |  | direct review (operations scripts residual) |
+| `deploy/backup.sh` | backup.sh | 86 | not-reviewed | safety scan only (audit batch 5): no secrets echoed or passed on command lines, no Invoke-Expression/eval, deletions limited to temp folders and backup retention; live/3306 guards present where relevant | not read line by line |  |  | direct review (operations scripts residual) |
+| `.dockerignore` | build / CI | 25 | full | every line read (audit batch 5) | none (no env files in the build context; expose_php/display_errors off; config cache 600; fixed FastCGI script; only GET/HEAD retried; security headers on pages) |  | image build (plan step 7), Trivy (step 8) | plan steps 7-8 |
+| `.github/workflows/ci.yml` | build / CI | 100 | full | every line read (audit batch 5) | none (pull_request not pull_request_target; read-only permissions; secrets via env/header); Info: tick.yml targets the retired Render deployment and skips without secrets |  |  |  |
+| `.github/workflows/tick.yml` | build / CI | 41 | full | every line read (audit batch 5) | none (pull_request not pull_request_target; read-only permissions; secrets via env/header); Info: tick.yml targets the retired Render deployment and skips without secrets |  |  |  |
+| `Dockerfile` | build / CI | 83 | full | every line read (audit batch 5) | none (no env files in the build context; expose_php/display_errors off; config cache 600; fixed FastCGI script; only GET/HEAD retried; security headers on pages) |  | image build (plan step 7), Trivy (step 8) | plan steps 7-8 |
+| `deploy/github-tick-workflow.yml` | github-tick-workflow.yml | 41 | not-reviewed | safety scan only (audit batch 5): no secrets echoed or passed on command lines, no Invoke-Expression/eval, deletions limited to temp folders and backup retention; live/3306 guards present where relevant | not read line by line |  |  | direct review (operations scripts residual) |
+| `deploy/production/cms.sh` | production | 291 | earlier-partial | 2026-12-19: monitor/secrets commands (A-5, A-6); audit batch 5 safety scan (MYSQL_PWD inside the container, never argv; strict mode) |  |  | bash -n | Linux rehearsal (plan Linux checks) |
+| `deploy/production/compose.production.yaml` | production | 78 | full | every line read (audit batch 5) | Info: the production Caddy image is a floating tag (caddy:2-alpine), unlike the other pinned images (A-2) |  | docker compose config (12-19) | pin before public deployment |
+| `deploy/production/production.env.example` | production | 56 | targeted | secret fields checked (placeholders only; filled by cms.sh secrets) | none |  |  |  |
+| `deploy/scalable/compare-data.sh` | scalable | 27 | not-reviewed | safety scan only (audit batch 5): no secrets echoed or passed on command lines, no Invoke-Expression/eval, deletions limited to temp folders and backup retention; live/3306 guards present where relevant | not read line by line |  |  | direct review (operations scripts residual) |
+| `deploy/scalable/compose.yaml` | scalable | 284 | targeted | service definitions, networks, privileges, published ports, MySQL/Redis flags read; monitoring profile read 2026-12-19 | none (loopback-only ports, internal networks, cap_drop ALL, no-new-privileges, secrets from env) |  | docker compose config |  |
+| `deploy/scalable/live.yaml` | scalable | 25 | full | every line read (audit batch 5) | Info: the production Caddy image is a floating tag (caddy:2-alpine), unlike the other pinned images (A-2) |  | docker compose config (12-19) | pin before public deployment |
+| `deploy/scalable/monitoring/alert-rules-database.proposed.yml` | scalable | 60 | targeted | rule/scrape configuration read (database proposals 2026-12-20; rules promtool OK 12-16) | none |  | promtool (12-16), YAML parse (12-20) | plan steps 18b/18c |
+| `deploy/scalable/monitoring/alert-rules.yml` | scalable | 86 | targeted | rule/scrape configuration read (database proposals 2026-12-20; rules promtool OK 12-16) | none |  | promtool (12-16), YAML parse (12-20) | plan steps 18b/18c |
+| `deploy/scalable/monitoring/dashboard.json` | scalable | 1043 | not-reviewed | safety scan only (audit batch 5): no secrets echoed or passed on command lines, no Invoke-Expression/eval, deletions limited to temp folders and backup retention; live/3306 guards present where relevant | not read line by line |  |  | direct review (operations scripts residual) |
+| `deploy/scalable/monitoring/dashboards.yml` | scalable | 2 | targeted | rule/scrape configuration read (database proposals 2026-12-20; rules promtool OK 12-16) | none |  | promtool (12-16), YAML parse (12-20) | plan steps 18b/18c |
+| `deploy/scalable/monitoring/datasources.yml` | scalable | 4 | targeted | rule/scrape configuration read (database proposals 2026-12-20; rules promtool OK 12-16) | none |  | promtool (12-16), YAML parse (12-20) | plan steps 18b/18c |
+| `deploy/scalable/monitoring/docker-stats.php` | scalable | 35 | full | every line read (audit batch 5) | none (reads container stats through the read-only socket proxy; numbers only) |  |  |  |
+| `deploy/scalable/monitoring/log-exporter.yml` | scalable | 8 | targeted | rule/scrape configuration read (database proposals 2026-12-20; rules promtool OK 12-16) | none |  | promtool (12-16), YAML parse (12-20) | plan steps 18b/18c |
+| `deploy/scalable/monitoring/prometheus.yml` | scalable | 20 | targeted | rule/scrape configuration read (database proposals 2026-12-20; rules promtool OK 12-16) | none |  | promtool (12-16), YAML parse (12-20) | plan steps 18b/18c |
 
 ### automation (26 files)
 
 | File | Module | Lines | Status | Method | Issues discovered | Fixes applied | Related tests | Pending verification |
 |---|---|---:|---|---|---|---|---|---|
-| `backup-live.bat` | operations scripts | 4 | not-reviewed |  |  |  |  |  |
-| `email-live.bat` | operations scripts | 4 | not-reviewed |  |  |  |  |  |
-| `logs-live.bat` | operations scripts | 4 | not-reviewed |  |  |  |  |  |
-| `restart-live.bat` | operations scripts | 4 | not-reviewed |  |  |  |  |  |
-| `restart-scalable.bat` | operations scripts | 4 | not-reviewed |  |  |  |  |  |
-| `scripts/backup-scalable.ps1` | operations scripts | 2 | not-reviewed |  |  |  |  |  |
-| `scripts/cms-common.ps1` | operations scripts | 635 | not-reviewed |  |  |  |  |  |
-| `scripts/cms-monitor.ps1` | operations scripts | 197 | not-reviewed |  |  |  |  |  |
-| `scripts/db-changes.sh` | operations scripts | 189 | not-reviewed |  |  |  |  |  |
-| `scripts/db-hardening.ps1` | operations scripts | 321 | not-reviewed |  |  |  |  |  |
-| `scripts/install-desktop-shortcuts.ps1` | operations scripts | 36 | not-reviewed |  |  |  |  |  |
-| `scripts/install-live-autostart.ps1` | operations scripts | 26 | not-reviewed |  |  |  |  |  |
-| `scripts/install-live-backup-task.ps1` | operations scripts | 36 | not-reviewed |  |  |  |  |  |
-| `scripts/launch-hidden.vbs` | operations scripts | 21 | not-reviewed |  |  |  |  |  |
-| `scripts/live-autostart.ps1` | operations scripts | 33 | not-reviewed |  |  |  |  |  |
-| `scripts/live-backup-task.ps1` | operations scripts | 46 | not-reviewed |  |  |  |  |  |
-| `scripts/open-grafana.ps1` | operations scripts | 27 | not-reviewed |  |  |  |  |  |
-| `scripts/restore-scalable.ps1` | operations scripts | 2 | not-reviewed |  |  |  |  |  |
-| `scripts/scalable.ps1` | operations scripts | 600 | not-reviewed |  |  |  |  |  |
-| `scripts/scale-app.ps1` | operations scripts | 3 | not-reviewed |  |  |  |  |  |
-| `start-live.bat` | operations scripts | 4 | not-reviewed |  |  |  |  |  |
-| `start-scalable.bat` | operations scripts | 4 | not-reviewed |  |  |  |  |  |
-| `status-live.bat` | operations scripts | 4 | not-reviewed |  |  |  |  |  |
-| `status-scalable.bat` | operations scripts | 4 | not-reviewed |  |  |  |  |  |
-| `stop-live.bat` | operations scripts | 4 | not-reviewed |  |  |  |  |  |
-| `stop-scalable.bat` | operations scripts | 4 | not-reviewed |  |  |  |  |  |
+| `backup-live.bat` | operations scripts | 4 | not-reviewed | safety scan only (audit batch 5): no secrets echoed or passed on command lines, no Invoke-Expression/eval, deletions limited to temp folders and backup retention; live/3306 guards present where relevant | not read line by line |  |  | direct review (operations scripts residual) |
+| `email-live.bat` | operations scripts | 4 | not-reviewed | safety scan only (audit batch 5): no secrets echoed or passed on command lines, no Invoke-Expression/eval, deletions limited to temp folders and backup retention; live/3306 guards present where relevant | not read line by line |  |  | direct review (operations scripts residual) |
+| `logs-live.bat` | operations scripts | 4 | not-reviewed | safety scan only (audit batch 5): no secrets echoed or passed on command lines, no Invoke-Expression/eval, deletions limited to temp folders and backup retention; live/3306 guards present where relevant | not read line by line |  |  | direct review (operations scripts residual) |
+| `restart-live.bat` | operations scripts | 4 | not-reviewed | safety scan only (audit batch 5): no secrets echoed or passed on command lines, no Invoke-Expression/eval, deletions limited to temp folders and backup retention; live/3306 guards present where relevant | not read line by line |  |  | direct review (operations scripts residual) |
+| `restart-scalable.bat` | operations scripts | 4 | not-reviewed | safety scan only (audit batch 5): no secrets echoed or passed on command lines, no Invoke-Expression/eval, deletions limited to temp folders and backup retention; live/3306 guards present where relevant | not read line by line |  |  | direct review (operations scripts residual) |
+| `scripts/backup-scalable.ps1` | operations scripts | 2 | not-reviewed | safety scan only (audit batch 5): no secrets echoed or passed on command lines, no Invoke-Expression/eval, deletions limited to temp folders and backup retention; live/3306 guards present where relevant | not read line by line |  |  | direct review (operations scripts residual) |
+| `scripts/cms-common.ps1` | operations scripts | 635 | not-reviewed | safety scan only (audit batch 5): no secrets echoed or passed on command lines, no Invoke-Expression/eval, deletions limited to temp folders and backup retention; live/3306 guards present where relevant | not read line by line |  |  | direct review (operations scripts residual) |
+| `scripts/cms-monitor.ps1` | operations scripts | 197 | not-reviewed | safety scan only (audit batch 5): no secrets echoed or passed on command lines, no Invoke-Expression/eval, deletions limited to temp folders and backup retention; live/3306 guards present where relevant | not read line by line |  |  | direct review (operations scripts residual) |
+| `scripts/db-changes.sh` | operations scripts | 189 | earlier-partial | 2026-12-16: runner behaviour (db-changes-test.sh 18/18); audit batch 5 safety scan |  |  | db-changes-test.sh | plan step 13b |
+| `scripts/db-hardening.ps1` | operations scripts | 321 | not-reviewed | safety scan only (audit batch 5): no secrets echoed or passed on command lines, no Invoke-Expression/eval, deletions limited to temp folders and backup retention; live/3306 guards present where relevant | not read line by line |  |  | direct review (operations scripts residual) |
+| `scripts/install-desktop-shortcuts.ps1` | operations scripts | 36 | not-reviewed | safety scan only (audit batch 5): no secrets echoed or passed on command lines, no Invoke-Expression/eval, deletions limited to temp folders and backup retention; live/3306 guards present where relevant | not read line by line |  |  | direct review (operations scripts residual) |
+| `scripts/install-live-autostart.ps1` | operations scripts | 26 | not-reviewed | safety scan only (audit batch 5): no secrets echoed or passed on command lines, no Invoke-Expression/eval, deletions limited to temp folders and backup retention; live/3306 guards present where relevant | not read line by line |  |  | direct review (operations scripts residual) |
+| `scripts/install-live-backup-task.ps1` | operations scripts | 36 | not-reviewed | safety scan only (audit batch 5): no secrets echoed or passed on command lines, no Invoke-Expression/eval, deletions limited to temp folders and backup retention; live/3306 guards present where relevant | not read line by line |  |  | direct review (operations scripts residual) |
+| `scripts/launch-hidden.vbs` | operations scripts | 21 | not-reviewed | safety scan only (audit batch 5): no secrets echoed or passed on command lines, no Invoke-Expression/eval, deletions limited to temp folders and backup retention; live/3306 guards present where relevant | not read line by line |  |  | direct review (operations scripts residual) |
+| `scripts/live-autostart.ps1` | operations scripts | 33 | not-reviewed | safety scan only (audit batch 5): no secrets echoed or passed on command lines, no Invoke-Expression/eval, deletions limited to temp folders and backup retention; live/3306 guards present where relevant | not read line by line |  |  | direct review (operations scripts residual) |
+| `scripts/live-backup-task.ps1` | operations scripts | 46 | not-reviewed | safety scan only (audit batch 5): no secrets echoed or passed on command lines, no Invoke-Expression/eval, deletions limited to temp folders and backup retention; live/3306 guards present where relevant | not read line by line |  |  | direct review (operations scripts residual) |
+| `scripts/open-grafana.ps1` | operations scripts | 27 | not-reviewed | safety scan only (audit batch 5): no secrets echoed or passed on command lines, no Invoke-Expression/eval, deletions limited to temp folders and backup retention; live/3306 guards present where relevant | not read line by line |  |  | direct review (operations scripts residual) |
+| `scripts/restore-scalable.ps1` | operations scripts | 2 | not-reviewed | safety scan only (audit batch 5): no secrets echoed or passed on command lines, no Invoke-Expression/eval, deletions limited to temp folders and backup retention; live/3306 guards present where relevant | not read line by line |  |  | direct review (operations scripts residual) |
+| `scripts/scalable.ps1` | operations scripts | 600 | not-reviewed | safety scan only (audit batch 5): no secrets echoed or passed on command lines, no Invoke-Expression/eval, deletions limited to temp folders and backup retention; live/3306 guards present where relevant | not read line by line |  |  | direct review (operations scripts residual) |
+| `scripts/scale-app.ps1` | operations scripts | 3 | not-reviewed | safety scan only (audit batch 5): no secrets echoed or passed on command lines, no Invoke-Expression/eval, deletions limited to temp folders and backup retention; live/3306 guards present where relevant | not read line by line |  |  | direct review (operations scripts residual) |
+| `start-live.bat` | operations scripts | 4 | not-reviewed | safety scan only (audit batch 5): no secrets echoed or passed on command lines, no Invoke-Expression/eval, deletions limited to temp folders and backup retention; live/3306 guards present where relevant | not read line by line |  |  | direct review (operations scripts residual) |
+| `start-scalable.bat` | operations scripts | 4 | not-reviewed | safety scan only (audit batch 5): no secrets echoed or passed on command lines, no Invoke-Expression/eval, deletions limited to temp folders and backup retention; live/3306 guards present where relevant | not read line by line |  |  | direct review (operations scripts residual) |
+| `status-live.bat` | operations scripts | 4 | not-reviewed | safety scan only (audit batch 5): no secrets echoed or passed on command lines, no Invoke-Expression/eval, deletions limited to temp folders and backup retention; live/3306 guards present where relevant | not read line by line |  |  | direct review (operations scripts residual) |
+| `status-scalable.bat` | operations scripts | 4 | not-reviewed | safety scan only (audit batch 5): no secrets echoed or passed on command lines, no Invoke-Expression/eval, deletions limited to temp folders and backup retention; live/3306 guards present where relevant | not read line by line |  |  | direct review (operations scripts residual) |
+| `stop-live.bat` | operations scripts | 4 | not-reviewed | safety scan only (audit batch 5): no secrets echoed or passed on command lines, no Invoke-Expression/eval, deletions limited to temp folders and backup retention; live/3306 guards present where relevant | not read line by line |  |  | direct review (operations scripts residual) |
+| `stop-scalable.bat` | operations scripts | 4 | not-reviewed | safety scan only (audit batch 5): no secrets echoed or passed on command lines, no Invoke-Expression/eval, deletions limited to temp folders and backup retention; live/3306 guards present where relevant | not read line by line |  |  | direct review (operations scripts residual) |
 
 ### test (327 files)
 

@@ -49,6 +49,17 @@ Then (12-20, FINAL_DATABASE_ENGINEERING_REPORT.md §4): `backend-php/app/Modules
 `deploy/scalable/monitoring/alert-rules-database.proposed.yml`. Only `php -l` / `bash -n` / YAML parsing ran (0.64–0.94 GB
 free). Steps 6 (now **108** expected), 7, 12, 21, 18c and 24–27 cover them.
 
+Then (12-20, code review coverage audit, CODE_REVIEW_COVERAGE.md): fixes CR-1…CR-24 in 28 backend files and
+`src/lib/authContext.tsx`, `src/lib/docxLinks.ts` (new), `src/components/FileViewerModal.tsx`, `src/components/ImageUpload.tsx`,
+`src/pages/SessionTimerPage.tsx`; new tests `OwnAvatarGuardTest`, `RasterImagePixelLimitTest`, `src/lib/docxLinks.test.ts`,
+`src/lib/forgetSavedTickets.test.ts`. Only `php -l` ran. Steps 2–4 (tsc/lint/Vitest incl. 2 new test files), 6 (111),
+7, 12, 14–16, 21 cover them. **Manual additions to step 17:** (a) preview a DOCX whose hyperlink is `javascript:alert(1)` in
+the convenor submission viewer: the link must not run (CR-21); (b) upload a 6000×6000 PNG as a profile photo: 400 "25
+megapixels" (CR-8); (c) as an admin in View as, try to change a conference logo: 403 (CR-24); (d) sign out on the ticket
+page and reopen it offline: no ticket shown (CR-22). **Step 21 note:** contract scenario 100's first step may differ from
+Node by design (CR-18, PARITY_REPORT.md). **Residual review** (not a test): 185 frontend pages/components and the
+operations scripts were covered by pattern/safety scans only (CODE_REVIEW_COVERAGE.md "Residual").
+
 ## Memory guard (before every heavy step)
 
 ```bash
@@ -68,7 +79,7 @@ needed (`bash scripts/test-lab/lab.sh down`).
 | 3 | Frontend lint | `npm run lint` | 0 errors, 0 warnings | ~1 GB |
 | 4 | Frontend unit tests | `npm test` | all pass (162 + any new) | ~1 GB |
 | 5 | Production frontend build | `npm run build` | build succeeds; `src/index.css` used; no size jump > 10 % per chunk vs. the 12-09 build | ~1.5 GB |
-| 6 | PHP regression | `cd backend-php && php vendor/bin/phpunit` | **108/108** (104 + `FailedLoginCounterTest` 4, added 12-20) | light |
+| 6 | PHP regression | `cd backend-php && php vendor/bin/phpunit` | **111/111** (104 + `FailedLoginCounterTest` 4 + `OwnAvatarGuardTest` 1 + `RasterImagePixelLimitTest` 2, added 12-20) | light |
 | 7 | Candidate images | `docker build -t conference-cms:candidate .` and `docker build --target gateway -t conference-cms-gateway:candidate .`; record `docker image inspect --format '{{.Id}}'` for both and `git rev-parse HEAD` | both build; ids recorded; `:local` untouched | ~3 GB, 10–20 min |
 | 8 | Dependency and image scans | `cd backend-php && composer audit`; `npm audit --omit=dev`; `docker run --rm -v //var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 image --severity HIGH,CRITICAL --ignore-unfixed conference-cms:candidate` (and the gateway image) | 0 advisories; 0 fixable HIGH/CRITICAL | ~1 GB, network |
 | 9 | Redis integration (LiveCache) | `docker network create cms-lc-$$ --internal`; `docker run -d --rm --name lab-redis --network cms-lc-$$ redis:7-alpine`; `docker run --rm --network cms-lc-$$ -e REDIS_HOST=lab-redis -v "$(cygpath -w "$PWD/backend-php/tests/cache"):/var/www/html/tests/cache:ro" --entrypoint php conference-cms:candidate tests/cache/redis-integration.php up` (tests are not in the image: mounted read-only; the image has pcntl and redis), then stop `lab-redis` and run `… redis-integration.php down`; remove the network | every line PASS (miss/hit, expiry, forget, lock released, stampede: 1 of 20 computes; Redis down → computed, no error) | ~300 MB |

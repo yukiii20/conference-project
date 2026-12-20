@@ -136,7 +136,7 @@ def render():
             esc = lambda v: (v or '').replace('|', '\\|')
             tables.append(f"| `{r['path']}` | {esc(r['module'])} | {r['lines']} | {r['status']} | {esc(r['method'])} | {esc(r['issues'])} | {esc(r['fixes'])} | {esc(r['tests'])} | {esc(r['pending'])} |")
     head = open(os.path.join(ROOT, 'docs', 'code-review', 'header.md'), encoding='utf8').read()
-    body = head.replace('{{SUMMARY}}', summary).replace('{{OTHER}}', other_s)
+    body = head.replace('{{SUMMARY}}', summary).replace('{{OTHER}}', other_s).replace('{{TESTS}}', str(sum(1 for r in rows.values() if r['scope'] == 'test')))
     with open(OUT, 'w', encoding='utf8', newline='\n') as f:
         f.write(body.rstrip() + '\n' + '\n'.join(tables) + '\n')
     print(f'active {tot_f} files, directly reviewed {tot_d} ({pct(tot_d, tot_f)}); lines {tot_ld}/{tot_l} ({pct(tot_ld, tot_l)})')
