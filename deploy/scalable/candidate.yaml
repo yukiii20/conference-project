@@ -1,0 +1,10 @@
+# Test copy (project cms-scalable) only: run the release candidate images instead of :local. Never used with live.yaml.
+services:
+  gateway:
+    image: conference-cms-gateway:candidate
+  app:
+    image: conference-cms:candidate
+  worker:
+    image: conference-cms:candidate
+  scheduler:
+    image: conference-cms:candidate

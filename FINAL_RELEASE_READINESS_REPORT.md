@@ -26,6 +26,27 @@ heavy stages could not start (see "Stop point"). Production readiness is **not**
 
 ## Stop point and exact next commands
 
+**2026-12-21 ~14:45 (checkpoint 21, HEAD after this commit):** done since the owner closed Chrome and Edge: candidate
+images rebuilt and scanned (0/0), Unicode certificates verified in the image, affected specs in Chromium/Firefox,
+**WebKit 25/25**, **contract 87/88 (+ documented 71)**, test copy migrated with the runner (7/7) and feature grants
+(73/24), candidate on two replicas: balancing, failover, crash recovery, shared Redis limits and Redis outage, worker and
+scheduler recovery. **Not started (memory):** available memory plateaued at 3.7–3.8 GB with the test copy running
+(VS Code ≈ 2.6 GB, WSL VM ≈ 1.9 GB) even after pausing the idle worker, scheduler and mail catcher. The test copy is
+stopped (data kept in its volumes; migrated, with the feature grants). Remaining, in order, each after confirming ≥ 4 GB:
+
+```powershell
+# start the test copy on the candidate images (test copy only; deploy/scalable/candidate.yaml, never with live.yaml)
+docker compose -p cms-scalable --env-file "$env:LOCALAPPDATA\ConferenceCMS\scalable\scalable.env" -f deploy\scalable\compose.yaml -f deploy\scalable\candidate.yaml up -d --no-build
+# 13. load test, 10 / 25 / 50 / 100 / 250 people (never 500); results in %LOCALAPPDATA%\ConferenceCMS\scalable\load-results.csv
+powershell -File scriptsun-load-tests.ps1 -Label candidate-20261221 -Levels 10,25,50,100,250
+# 14. monitoring: add --profile alerts to the compose command above (log-exporter first, then the rest, as cms.sh monitor
+#     alerts does); check Prometheus targets and the 15 rules, Grafana on port 3001, then 18c (promtool on
+#     deploy/scalable/monitoring/alert-rules-database.proposed.yml); then remove the profile
+```
+
+Then FINAL_CONFERENCE_FEATURES_TEST_PLAN.md steps 24–26 (benchmarks B/C/D, unused indexes, report export memory) and
+the Linux rehearsal in WSL Ubuntu (`CMS_REHEARSAL=1`, its own project names; the same Docker engine as live).
+
 **2026-12-21 (checkpoint 20, HEAD b8e1a86):** available memory 2.1–2.7 GB (the owner's Chrome ≈ 1.4 GB and Edge ≈ 0.7 GB
 are open again and were not closed; VS Code ≈ 2.7 GB). Done light: read-only live account check (PASS), the
 unprintable-name guard (FV-12), the QR decoder fix (FV-11). Heavy stages not started. **Next, when ≥ 4 GB is available:**
