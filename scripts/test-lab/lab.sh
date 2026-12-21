@@ -110,8 +110,11 @@ e2e(){
     restore_db verify || { echo "FAIL ${E2E_BROWSERS:-chromium} $name: database restore or LAB_SCHEMA_CHANGES failed" | tee -a "$results"; return 1; }
     rm -rf "$LAB/mail/$name"
     (cd "$CODE/backend-php" && php scripts/dev/smtp-sink.php --port=1027 --dir="$(cygpath -m "$LAB/mail/$name")" > "$LAB/logs/sink.log" 2>&1 &)
-    (cd "$CODE/backend-php" && php "${PHPINI[@]}" -S 127.0.0.1:4300 -t public public/index.php > "$LAB/logs/api-e2e.log" 2>&1 &)
-    (cd "$ROOT" && VITE_API_PROXY_TARGET=http://127.0.0.1:4300 npx vite preview --outDir "$(cygpath -m "$LAB/dist")" --port 5273 --strictPort --host localhost > "$LAB/logs/preview.log" 2>&1 &)
+    # Per-spec server logs, each ending with the server's exit status (2026-12-21: two runs lost these servers
+    # mid-spec with no error in the shared, overwritten logs; this keeps the evidence if it happens again).
+    local srv="$LAB/logs/servers$tag"; mkdir -p "$srv"
+    (cd "$CODE/backend-php" && { php "${PHPINI[@]}" -S 127.0.0.1:4300 -t public public/index.php; echo "[$(date +%T)] api exited with status $?"; } > "$srv/$name-api.log" 2>&1 &)
+    (cd "$ROOT" && { VITE_API_PROXY_TARGET=http://127.0.0.1:4300 npx vite preview --outDir "$(cygpath -m "$LAB/dist")" --port 5273 --strictPort --host localhost; echo "[$(date +%T)] preview exited with status $?"; } > "$srv/$name-preview.log" 2>&1 &)
     wait_http http://localhost:5273/api/conferences/e2e-conf || return 1
     (cd "$ROOT" && npx playwright test --workers=1 --reporter=list --output "$(cygpath -m "$LAB/pw$tag/$name")" "\b$name\.spec\.ts") > "$LAB/logs/e2e$tag-$name.log" 2>&1
     local rc=$?
