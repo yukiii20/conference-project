@@ -26,6 +26,14 @@ heavy stages could not start (see "Stop point"). Production readiness is **not**
 
 ## Stop point and exact next commands
 
+**2026-12-21 (checkpoint 20, HEAD b8e1a86):** available memory 2.1–2.7 GB (the owner's Chrome ≈ 1.4 GB and Edge ≈ 0.7 GB
+are open again and were not closed; VS Code ≈ 2.7 GB). Done light: read-only live account check (PASS), the
+unprintable-name guard (FV-12), the QR decoder fix (FV-11). Heavy stages not started. **Next, when ≥ 4 GB is available:**
+rebuild both candidate images (the app code and frontend changed: `docker build -t conference-cms:candidate .`,
+`docker build --target gateway -t conference-cms-gateway:candidate .`), Trivy, certificate tests in the image; then
+`checkinMethods` and `conferenceFeatures` again in Chromium and Firefox (QR decoder change), then WebKit, contract and
+the Docker/Linux stages below.
+
 **2026-12-21 ~08:00 (checkpoint 19):** after closing Chrome (owner-approved) and the Firefox run, available memory
 stayed at 3.4–3.7 GB for 15 minutes; VS Code (this session) holds ≈ 2.5 GB. WebKit, the contract suite and the Docker
 test-copy stages need ≥ 4 GB and were not started. Freeing about 0.5 GB more (for example restarting VS Code after this
@@ -144,6 +152,8 @@ All recorded with times in CONFERENCE_FEATURES_PROGRESS.md, checkpoint 17. Summa
 | FV-8 | application | certificate PDFs used the base-14 fonts (Windows-1252): any other letter, e.g. "Ānanda Śrī", ṣ ṇ ū, Vietnamese, Devanagari, printed as "?". The documented limit said Devanagari only. The Node version behaved the same | **fixed (owner-approved):** `UnicodePdf`, bundled Noto fonts (SIL OFL 1.1), Devanagari shaped by HarfBuzz `hb-shape` (the PDF library cannot shape it), per-glyph ToUnicode + ActualText, two-line wrapping of very long names; Windows-1252 text unchanged | CertificateUnicodeTest 7/7 in the image (host 6 + 1 skip); 11 synthetic samples: extraction 11/11 (pypdf, pdfminer), fingerprints 11/11, QR 11/11 (php-qrcode reader; ZXing-js 10/11), PDFium and pdf.js visual check; API 199/199; Trivy 0 |
 | FV-9 | CI | `check-route-inventory.php` (CI "PHP API" job) failed with 34 unexpected routes: the 12-15 feature routes were never added to its documented list. CI would have failed on this branch and after the merge | the 34 routes (all in CONFERENCE_FEATURES_ARCHITECTURE.md §3) listed | exit 0 in the main tree and the merged worktree |
 | FV-10 | test environment (open, cause not determined) | twice in 50 spec-file runs (Chromium notifications 12-20, Firefox feedback 12-21) the lab's API (`php -S`) and Vite preview servers stopped answering at the start of a spec and then refused connections, with no error logged; no Windows crash or resource-exhaustion event; not reproduced in 6 isolated reruns | per-spec server logs with exit status added to `lab.sh` for the next occurrence; production uses nginx + PHP-FPM, not these servers | evidence in CONFERENCE_FEATURES_PROGRESS.md checkpoint 19 |
+| FV-11 | application (fixed) | the check-in decoder ZXing-JS 0.23 read only 192/200 server-made ticket PNGs and 184/200 certificate QR codes (finder patterns not found); the codes are valid (ZBar 400/400, php-qrcode). "Upload QR image" failed for about 1 in 25 downloaded tickets | `qrDecode.ts` retries in pure-barcode mode → 200/200 and 200/200; 3 failing tickets as Vitest fixtures; same in `pdf-qr.mjs`. Live camera frames: physical test with ≥ 30 tickets | Vitest 170/170; API 201/201 |
+| FV-12 | application (fixed) | a certificate could be made with "?" in place of letters for scripts without a bundled font (Bengali, Tamil, Arabic, CJK, …) | refused with a 400 before anything is stored; bulk generation skips and lists such recipients; the convenor page names them | PHPUnit, API suite +2 |
 
 No application defect was found by the tests run in this phase. The 24 code-review fixes and 4 responsive fixes from
 12-20 (CR-1…24, R-1…4) are now covered by PHPUnit, Vitest, tsc, ESLint, the API suite and Chromium. Firefox, WebKit
@@ -160,7 +170,7 @@ nginx with PHP-FPM.
 | 1 | Frontend type check, lint, unit tests, build | **PASS** | above |
 | 2 | Frontend dependency audit | **PASS** | 0 after FV-1 |
 | 3 | Browser console errors, loading/empty/error states, validation, unsaved changes, duplicate submission | **PASS (Chromium, Firefox)**; WebKit **BLOCKED** | usabilityAudit, uxResilience, unsavedChanges, main in both engines |
-| 4 | PHP syntax, PHPUnit | **PASS** | `php -l` 0 errors; PHPUnit 117/117 on the host (1 skip: no hb-shape on Windows), certificate tests 7/7 in the image |
+| 4 | PHP syntax, PHPUnit | **PASS** | `php -l` 0 errors; PHPUnit 119/119 on the host (1 skip: no hb-shape on Windows); certificate shaping tests 7/7 in the image (before the 12-21 guard; re-run in the rebuilt image pending) |
 | 5 | API integration, auth/session, RBAC, cross-conference isolation, validation, upload security | **PASS** | API suite 199/199, PHPUnit, Chromium specs |
 | 6 | API contract regression (Node/PHP) | **BLOCKED** | not run (memory) |
 | 7 | Background worker and scheduler | **PARTIAL** | the lab worker sent every queued test e-mail to the sink after each spec; the scheduler and worker containers on the candidate were not run |
@@ -170,15 +180,15 @@ nginx with PHP-FPM.
 | 11 | Query plans and benchmarks at 10k/50k/100k (steps 24–26) | **BLOCKED** | not run this phase; 12-15 EXPLAIN evidence only |
 | 12 | Concurrency, duplicate prevention | **PASS (lab)** | API suite concurrency cases; 12-15 250-user lab run (0 deadlocks) |
 | 13 | Database permissions definition | **PASS** | app-privileges-check |
-| 14 | Restricted root and monitoring accounts on live | **not re-checked** | last read-only check 12-11 (PRODUCTION_READINESS_PROGRESS.md) |
+| 14 | Restricted root and monitoring accounts on live | **PASS (read-only, 2026-12-21)** | app UPDATE 70 / DELETE 21 (73/24 after the approved feature grants), monitor PROCESS + REPLICATION CLIENT, grafana 8 columns, no root@'%', owner locked, binlog ON/ROW/14 d/sync 1/flush 1 |
 | 15 | Backup restore, PITR | **PASS (lab, today's live backup copy)** | above |
-| 16 | Candidate images built, scanned | **PASS** | app `conference-cms:candidate` sha256:1426f873242e… (HEAD 3d7e8b9 app code, hb-shape 6.0.0), gateway sha256:63d843a5ee4c… (frontend unchanged since); Trivy 0 HIGH/CRITICAL fixable for both |
+| 16 | Candidate images built, scanned | **BLOCKED (rebuild needed)** | the 12-21 08:00 images (app sha256:1426f873242e…, Trivy 0) predate the unprintable-name guard and the QR decoder fix (b8e1a86); a rebuild and rescan are needed (memory) |
 | 17 | Gateway, both FPM replicas, load balancing, failover, restart/recovery, limits, network isolation, monitoring (18b/18c) | **BLOCKED** | test copy on the candidate not run |
 | 18 | Redis rate limits and cache across replicas; Redis/MySQL/storage outages | **PARTIAL** | LiveCache up/down PASS; multi-replica and outage tests blocked |
 | 19 | Load tests 10/25/50/100/250 on the isolated environment | **BLOCKED** | not run this phase (memory); previous 250-user lab result 12-15 |
-| 20 | QR attendance (valid/invalid/duplicate/revoked/reissued/wrong conference/window/corrections/exports/concurrency) | **PASS (API + Chromium)** | API suite; checkinMethods; conferenceFeatures |
+| 20 | QR attendance (valid/invalid/duplicate/revoked/reissued/wrong conference/window/corrections/exports/concurrency) | **PASS (API + Chromium, Firefox)**; FV-11 fixed for uploaded images (decoder 200/200); live camera: physical test with ≥ 30 tickets | API suite 201/201; checkinMethods; Vitest fixtures |
 | 21 | Camera permission, start/stop, cleanup, switch | **PASS (emulated: Chromium, Firefox; stubbed camera)**; physical **BLOCKED** | responsiveDevices; physical checklist ACCEPTANCE_TEST_PACK.md §2 |
-| 22 | Certificates: eligibility, generation, verification, revocation, reissue, fingerprint, rate limit | **PASS (API)** | API suite (incl. demo 1–18, enumeration 429) |
+| 22 | Certificates: eligibility, generation, verification, revocation, reissue, fingerprint, rate limit | **PASS (API)** | API suite 201/201, incl. refusal of unprintable names (400, nothing stored, no number used) and bulk generation reporting them |
 | 23 | Certificate PDF visual inspection (step 18) | **PASS (automated and emulated)**; manual items open | after FV-8: correct rendering of English, romanised Nepali, Nepali and Hindi Devanagari, Spanish, Vietnamese, German, Greek, Cyrillic, mixed script and a two-line long name in two readers (PDFium, pdf.js); text extraction, QR, IDs, fingerprints, revocation and reissue chain. **Manual:** printing at 100 % on paper, phone scan of a printed QR, Acrobat |
 | 24 | Live Q&A and polls | **PASS (API + Chromium and Firefox audience spec)** | API suite 199/199; audience spec |
 | 25 | E-mail workflows in the catcher | **PASS (lab sink)** for the flows the specs cover; retry, daily limits, provider outage and worker recovery as in EMAIL_TEST_REPORT.md (not re-run) | 49 caught messages |
