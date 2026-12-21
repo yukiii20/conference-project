@@ -1,8 +1,9 @@
 # Final release readiness report
 
-Date 2026-12-20/21, branch `conference-features` (local; nothing pushed, merged, released or deployed; no live
+Date 2026-12-20/21, updated 2026-12-21 (checkpoint 18), branch `conference-features` (local; nothing pushed, merged, released or deployed; no live
 migration, no live permission change, no real e-mail). HEAD at the time of writing: see `git log -1`; the verified
-code state is **86ef230** (application) plus test-lab/test-spec commits 2f2dacd, 417a368, 1d8b142, 34d06ca, 5d0ecb5.
+code state is **86ef230** (application) plus test-lab/test-spec commits 2f2dacd, 417a368, 1d8b142, 34d06ca, 5d0ecb5, and
+the CI route-inventory fix f9b28de (no application code).
 
 ## Decision
 
@@ -11,17 +12,25 @@ it found were fixed and re-verified. But several mandatory stages are still inco
 
 - the Firefox and WebKit browser suites
 - the contract regression
-- the Docker test copy on the candidate image (migration through the runner, replicas, failover, load tests)
-- branch integration
-- certificate PDF inspection
+- the Docker test copy on the candidate image (migration through the runner, replicas, failover, Redis across
+  replicas, monitoring, load tests, benchmarks)
 - the Linux rehearsal
 - physical devices and user acceptance
 
-Memory ran out during the Firefox suite (see "Stop point"). Production readiness is **not** claimed.
+Done on 2026-12-21: reseed, certificate PDF inspection (automated part), branch integration (CI defect FV-9 fixed),
+acceptance pack. A **release issue needs the owner's decision**: FV-8, names with letters outside Windows-1252
+print as "?" on certificates.
+
+Free memory stayed at 2.3–2.7 GB on 2026-12-21: the owner's Chrome holds about 1.4 GB and VS Code about 1.7 GB, so
+heavy stages could not start (see "Stop point"). Production readiness is **not** claimed.
 
 ## Stop point and exact next commands
 
-The Firefox suite was stopped by Claude Code for critically low system memory, and the computer had also slept for
+**2026-12-21:** the lab was reseeded at 06:36 (conference 12-21..12-24) and the Firefox progress was archived, so the
+Firefox run starts from the first spec. Reseed again if it starts on a later day. Heavy stages wait for ≥ 4 GB free:
+closing Chrome (about 1.4 GB) would be enough, but only with the owner's approval.
+
+**Earlier (2026-12-20/21):** the Firefox suite was stopped by Claude Code for critically low system memory, and the computer had also slept for
 7 h during the run. 6/7 spec files had passed; bulkEmail failed with the worker exiting `0xC0000142` (no resources),
 which is not a result. Free memory after cleanup was 3.2–3.8 GB, below the 4 GB floor. The lab database is stopped.
 
@@ -37,7 +46,8 @@ bash scripts/test-lab/lab.sh contract                       # step 21 (88 scenar
 ```
 
 After a reseed, rerun the 6 passed Firefox files as well: delete `%LOCALAPPDATA%\ConferenceCMS\test-lab\e2e-passed-firefox.txt`.
-Then follow FINAL_CONFERENCE_FEATURES_TEST_PLAN.md steps 11b, 13b, 17–18c, 20, 22, 24–28 and the Linux checks.
+Then follow FINAL_CONFERENCE_FEATURES_TEST_PLAN.md steps 11b, 13b, 17, 18b, 18c, 20, 24–28 and the Linux checks (step 22
+is done).
 
 ## Totals (this phase, executed and counted)
 
@@ -98,6 +108,13 @@ All recorded with times in CONFERENCE_FEATURES_PROGRESS.md, checkpoint 17. Summa
   - unsavedChanges, uxResilience, usabilityAudit, and lifecycle specs main/portal/convenorPortal/submissions/registration/programme/notifications/reviewBidding
   - 49 e-mails caught locally by the lab's SMTP sink in the final passing runs; none left the computer.
 
+**Added 2026-12-21 (checkpoint 18):**
+- lab reseed PASS
+- certificate PDF inspection (4 PDFs, QR decode, SHA-256)
+- branch integration: clean merge; on the merged tree npm ci, tsc, lint, build, Vitest 164/164, PHPUnit 111/111, `php -l`, composer validate and audit, route inventory (after FV-9) and compose config
+- Node reference tsc and lint
+- ACCEPTANCE_TEST_PACK.md
+
 ## Defects found and fixed in this phase
 
 | ID | Kind | Defect | Fix | Verified by |
@@ -109,6 +126,8 @@ All recorded with times in CONFERENCE_FEATURES_PROGRESS.md, checkpoint 17. Summa
 | FV-5 | test tooling (important) | lab browser runs silently skipped the four feature schema changes (tracking table not dropped; restore errors ignored). Every browser run since 12-16 had been on a partial schema | table dropped; restore or schema error stops the run | Chromium 25/25 on the full schema |
 | FV-6 | test tooling | the lab reseed was refused by the reference importer's safety check (account had grants on other lab databases); the stale 12-11 seed made the conference dates past | the lab account is recreated per seed | reseed PASS |
 | FV-7 | test defect | spec expected the live pages' own 401 text; the routes redirect to sign-in first (since 12-15) | assert the redirect and the API's 401 | 6/6 |
+| FV-8 | **application (open)** | certificate PDFs use the base-14 fonts (Windows-1252): any other letter, e.g. "Ānanda Śrī" or ṣ ṇ ū and Devanagari, prints as "?". The documented limit said Devanagari only. The Node version behaved the same | **not fixed: owner decision.** Bundle a Unicode serif and sans font (licence, slightly different look for such names) or accept and document | step 18 inspection; evidence `docs/evidence/certificates/` |
+| FV-9 | CI | `check-route-inventory.php` (CI "PHP API" job) failed with 34 unexpected routes: the 12-15 feature routes were never added to its documented list. CI would have failed on this branch and after the merge | the 34 routes (all in CONFERENCE_FEATURES_ARCHITECTURE.md §3) listed | exit 0 in the main tree and the merged worktree |
 
 No application defect was found by the tests run in this phase. The 24 code-review fixes and 4 responsive fixes from
 12-20 (CR-1…24, R-1…4) are now covered by PHPUnit, Vitest, tsc, ESLint, the API suite and Chromium. Firefox, WebKit
@@ -144,15 +163,15 @@ nginx with PHP-FPM.
 | 20 | QR attendance (valid/invalid/duplicate/revoked/reissued/wrong conference/window/corrections/exports/concurrency) | **PASS (API + Chromium)** | API suite; checkinMethods; conferenceFeatures |
 | 21 | Camera permission, start/stop, cleanup, switch | **PASS (emulated, Chromium, stubbed camera)**; physical **BLOCKED** | responsiveDevices; physical checklist below |
 | 22 | Certificates: eligibility, generation, verification, revocation, reissue, fingerprint, rate limit | **PASS (API)** | API suite (incl. demo 1–18, enumeration 429) |
-| 23 | Certificate PDF visual inspection (step 18) | **BLOCKED** | not done |
+| 23 | Certificate PDF visual inspection (step 18) | **FAIL (FV-8, owner decision)**; otherwise PASS | 4 certificates (participation v1/v2, presentation, reviewer v2) rendered and inspected: layout, wording, demo band, QR decodes to `/verify/<ID>`, ID = token, SHA-256 = `content_sha256`, correction chain. Letters outside Windows-1252 print as "?". Manual: second reader, phone scan, print at 100 % |
 | 24 | Live Q&A and polls | **PASS (API + Chromium audience)** | API suite; audience spec |
 | 25 | E-mail workflows in the catcher | **PASS (lab sink)** for the flows the specs cover; retry, daily limits, provider outage and worker recovery as in EMAIL_TEST_REPORT.md (not re-run) | 49 caught messages |
 | 26 | Responsive 320–2560 px, landscape, zoom approximation, touch | **PASS (Chromium emulated)**; Firefox and WebKit **BLOCKED**; manual screenshots **BLOCKED** | responsive and responsiveDevices |
 | 27 | Full conference lifecycle | **PASS (Chromium specs)**; contract **BLOCKED** | main, portal, convenorPortal, submissions, reviewBidding, registration, programme, audience, badges, abstractBook |
 | 28 | Security regression | **PASS (automated)** | API suite security and enumeration cases; secret scan of commits (no credentials, no env files) |
 | 29 | Linux deployment rehearsal | **BLOCKED** | needs a Linux machine or VM |
-| 30 | Branch integration in a worktree; CI configuration | **BLOCKED** | not run (step 22) |
-| 31 | Physical devices, UAT | **BLOCKED** | testers |
+| 30 | Branch integration in a worktree; CI configuration | **PASS** (after FV-9) | clean merge into php-backend (fast-forward possible); merged tree: npm ci, tsc, lint, build, Vitest 164/164, PHPUnit 111/111, php -l, composer validate/audit, route inventory, compose config; Node reference tsc and lint |
+| 31 | Physical devices, UAT | **BLOCKED** (prepared) | ACCEPTANCE_TEST_PACK.md; testers needed |
 
 ## Browser compatibility matrix
 
@@ -174,7 +193,7 @@ Steps 24–26 and the k6 profiles at 10/25/50/100/250 users on the test copy rem
 ## Remaining limitations
 
 - Physical devices and real Safari are untested.
-- Devanagari names don't render in the PDFs.
+- Names with letters outside Windows-1252 (Latin Extended such as Ā ī Ś ṣ, and Devanagari) print as "?" in PDFs (FV-8).
 - The member and audience lists load everybody at once.
 - The conference end time uses Nepal time (CR-7).
 - The role-chip contrast is 4.28:1.
@@ -185,7 +204,8 @@ Steps 24–26 and the k6 profiles at 10/25/50/100/250 users on the test copy rem
 ## Physical-device and user-acceptance tests required
 
 - RESPONSIVE_COMPATIBILITY_REPORT.md §8: 17 points × iPhone Safari, iPad Safari, Android Chrome, Samsung Internet, Edge.
-- QR_ATTENDANCE_GUIDE.md "Physical phone-camera test" (8 points, including Switch camera).
+- ACCEPTANCE_TEST_PACK.md brings these together with a sign-off table.
+- QR_ATTENDANCE_GUIDE.md "Physical phone-camera test" (9 points, including Switch camera).
 - UAT_GUIDE.md / UAT_ROLE_INSTRUCTIONS.md with the testers, recorded in UAT_TRACKER.xlsx.
 
 ## Required approvals (none requested or used)
@@ -196,6 +216,7 @@ Steps 24–26 and the k6 profiles at 10/25/50/100/250 users on the test copy rem
 4. `scripts\db-hardening.ps1 -Live feature-grants -Apply`.
 5. The live application update with the verified candidate image.
 6. Public deployment: domain, server, Brevo domain authentication, and `APP_URL` set to the public HTTPS address before real certificates are issued.
+7. FV-8: bundle a Unicode font for certificate and badge PDFs, or accept the limit in writing.
 
 ## Release steps (only after every BLOCKED item above passes and the approvals are given)
 
