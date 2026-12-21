@@ -101,4 +101,6 @@ Checklist (UAT copy with the feature candidate, synthetic accounts only):
 5. Deny the camera permission (browser site settings), reload: the permission message appears and **Enter ticket code** works.
 6. Switch to aeroplane mode, scan: **No connection**, nothing recorded; reconnect and scan: checked in once.
 7. Leave the scanner page while the camera is starting: the camera light goes off (fixed 2026-12-16).
-8. Record phone model, browser and result in UAT_TRACKER.xlsx (C-2, Q-2). Do not write a result before doing it.
+8. With the camera on, tap **Switch camera**: the other camera starts (front ↔ rear) and still scans; **Stop camera**
+   turns the camera light off (added 2026-12-20, R-4).
+9. Record phone model, browser and result in UAT_TRACKER.xlsx (C-2, Q-2). Do not write a result before doing it.

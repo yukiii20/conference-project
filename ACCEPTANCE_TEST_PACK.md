@@ -1,0 +1,81 @@
+# Acceptance test pack (physical devices and team UAT)
+
+Prepared 2026-12-21. Automated and emulated tests can't replace these checks. Only people with the devices, and
+testers who did not build the system, can do them. **Nothing here has been done yet.** Write a result only after
+doing the check.
+
+## Before you start
+
+- **Where:** the UAT test copy (`http://localhost:8090`, synthetic data) with the release candidate image. Never the
+  live copy, never real accounts, never a public tunnel.
+- **Accounts:** UAT_GUIDE.md §3 (synthetic `@example.com` accounts).
+- **Phones and the camera:** the camera needs a secure context. Use `adb reverse tcp:8090 tcp:8090` (Android over
+  USB) or the Caddy rehearsal's local HTTPS (QR_ATTENDANCE_GUIDE.md "Physical phone-camera test").
+- **Results:** UAT_TRACKER.xlsx (one row per check, device and browser) and UAT_FEEDBACK_TEMPLATE.md (one per tester).
+- **E-mail:** the test copy's mail catcher (`http://localhost:8026`); nothing is sent outside.
+
+## 1. Physical devices (RESPONSIVE_COMPATIBILITY_REPORT.md §8)
+
+Run the 17 points on each device you have.
+
+| Device | Browser | Who | Date | Result |
+|---|---|---|---|---|
+| iPhone (SE or small) | Safari | | | |
+| iPhone (standard or large) | Safari | | | |
+| iPad (Mini, Air or Pro) | Safari | | | |
+| Android phone (small, ~360 px) | Chrome | | | |
+| Android phone (large) or Samsung Galaxy | Chrome and Samsung Internet | | | |
+| Android tablet | Chrome | | | |
+| Windows laptop | Edge and Chrome | | | |
+| MacBook | Safari | | | |
+| Desktop with a large or ultrawide monitor | any | | | |
+| Projector or TV at 1920×1080 | projector page | | | |
+
+## 2. Phone camera at the check-in desk (QR_ATTENDANCE_GUIDE.md, 9 points)
+
+At least one Android phone and one iPhone. The checks cover:
+- permission and refusal
+- the first and the repeated scan
+- printed tickets in dim light
+- revoked and reissued tickets
+- aeroplane mode
+- leaving the page while the camera starts
+- **Switch camera** (front ↔ rear) and **Stop camera**
+
+Record in UAT_TRACKER.xlsx C-2 / Q-2.
+
+## 3. Certificates (CERTIFICATE_VERIFICATION_GUIDE.md, PDF inspection checklist)
+
+The automated part was done on 2026-12-21. Still manual:
+- open a certificate in a second PDF reader (Acrobat or another)
+- scan its QR with a phone camera
+- print at 100 % on A4 and scan the printed QR
+- a certificate with signatories and a logo configured
+
+**Known issue FV-8 (owner decision needed):** names with letters outside Windows-1252 print as "?", for example
+"Ānanda Śrī" or names with ṣ, ṇ, ū, and Devanagari. Testers should try such a name and record the result. Don't
+issue real certificates to such names until this is decided.
+
+## 4. Team UAT (UAT_GUIDE.md §5, UAT_ROLE_INSTRUCTIONS.md)
+
+Every scenario of the full conference lifecycle, each role used by at least one person who did not build the system:
+- visitor, author, reviewer, convenor, manager, staff, session chair, audience and administrator
+- creating and configuring the conference; submissions and reviews; decisions and revisions; registration
+- the programme, check-in, Q&A, polls and the projector
+- certificates; notifications; reports; archiving
+
+UAT passes when UAT_GUIDE.md §8 is met:
+- every scenario has been run
+- no open Critical or High bug
+- every Medium and Low bug is fixed or accepted in writing
+- the owner has signed the summary
+
+## 5. Sign-off
+
+| Item | Done by | Date | Signature |
+|---|---|---|---|
+| Physical devices (§1) | | | |
+| Phone camera (§2) | | | |
+| Certificates, manual points (§3); FV-8 decision | | | |
+| Team UAT (§4) | | | |
+| Owner acceptance | | | |
