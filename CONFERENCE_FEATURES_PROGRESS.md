@@ -588,3 +588,15 @@ other apps untouched): available 3.85 → **4.28 GB**.
 catcher paused for the load test: still < 4 GB after 15 min). Load test, monitoring, benchmarks and the Linux rehearsal
 not started. Test copy stopped (volumes kept: migrated 7/7, grants 73/24); `deploy/scalable/candidate.yaml` added (test
 copy only) so the same setup restarts with one command. Exact next commands: FINAL_RELEASE_READINESS_REPORT.md "Stop point".
+
+## Checkpoint 22 (2026-12-21): load, resilience
+
+Available 4,175 MB at start; candidate images reused (no app/image change since 4d2a106); test copy started with
+`deploy/scalable/candidate.yaml` (still 7/7, CHECK TABLE OK).
+
+| Step | Command | Result |
+|---|---|---|
+| 13 / 19 | `& .\scripts\run-load-tests.ps1 -Label candidate-20261221 -Levels 10,25,50,100,250` (adds the 10k data set) | run 1: 20 / 51 / 103 / 205 / 507 req/s, p95 34–38 ms, but **1.4–1.6 % errors at every level** → investigated: all failures were `POST …/submissions` 409 `conference_ended` (gateway log 536 × 409; reproduced): the test copy's synthetic e2e-conf ran 12-11..14. Correct guard behaviour, stale fixture, not a regression. Fixture made current (12-21..24, test copy only) |
+| 13 / 19 | rerun `-Label candidate-20261221-current` + `-repeat 250,250` | **0 % errors at every level**: 10: 20.4 req/s p95 36 / p99 47 ms; 25: 51.6, 34 / 44; 50: 101.9, 24 / 31; 100: 210, 26 / 34; 250: 484.1, 121 / 175 (repeats 499.7 req/s p95 116 / p99 185 and 505.6, 65 / 120). App CPU 129–616 %, app memory 106–155 MB, MySQL CPU 14–365 %, host free ≥ 2.5 GB. vs 12-09 candidate: equal throughput and errors; p95/p99 ≤ 100 users equal or better; at 250 the tail varies 65–121 ms (12-09: 48–59 ms; baseline repeat 234 ms). Server-side per type at 250: slowdown spread over all request types (reads p95 86–107 ms), not the CR-9 author lock (draft p95 123 ms). Recorded as variance under host CPU contention (k6, VS Code, stack on one machine); durable binlog (sync 1, enabled 12-11 after the 12-09 baseline) is a likely contributor. No functional regression |
+| R-MySQL | test-copy MySQL stopped and started | pages fast generic 500 (≤ 0.03 s, no internals), health 503, no container crash; MySQL healthy ~8 s, **10/10 200 immediately**; registrations 8000 / submissions 3295 / email_logs 50002 unchanged, CHECK TABLE 5/5 OK, no new or duplicate email or registration; worker logged 2 batch errors during the outage, heartbeat and batches resumed after (11:16:43). A new email stayed queued because the daily limit (300) was used by the 50,000 synthetic "sent" rows of the load data set (correct quota stop; sending verified before the load data) |
+| R-storage | test-copy object storage stopped and started | upload during the outage: generic 500 in 0.1 s, **no partial record** (photo_path unchanged), pages 200; after restart the same upload succeeded and `/files/public/…` served 200 image/png; log names the S3 PutObject failure |
