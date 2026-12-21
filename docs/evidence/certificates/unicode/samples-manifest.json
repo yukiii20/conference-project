@@ -1,0 +1,105 @@
+{
+    "shaper": "/usr/local/bin/hb-shape",
+    "app_url": "http://localhost:5274",
+    "files": [
+        {
+            "file": "01-english.pdf",
+            "name": "Chandan Bikram Silwal",
+            "type": "participation",
+            "number": "SAMPLE-001",
+            "verification_id": "tiNNLqDWAivmPbgNe4DiIQl_5KRp3ET-",
+            "sha256": "c391e42c3d1355c372f70a8598261f9f29992dc03d187744a78d01c03129ac03",
+            "bytes": 84705
+        },
+        {
+            "file": "02-romanised-nepali.pdf",
+            "name": "Ānanda Śrī",
+            "type": "participation",
+            "number": "SAMPLE-002",
+            "verification_id": "v6gxAvVA7iizgXMi1syfdF7HydxrBXHL",
+            "sha256": "a77c9f63692177748ad7a04e403226e64d0bd1661c4bf1da6af9cbcf4b9d537f",
+            "bytes": 113851
+        },
+        {
+            "file": "03-nepali-devanagari.pdf",
+            "name": "चन्दन विक्रम सिलवाल",
+            "type": "participation",
+            "number": "SAMPLE-003",
+            "verification_id": "tQ2Tz3NDTIMyCIa6npAkxF6d_JT6DoDs",
+            "sha256": "bb5e321a7017cdf6e90ddfcc40c4319a8d461b1d67eaa1163f78224408aa668e",
+            "bytes": 85432
+        },
+        {
+            "file": "04-hindi-devanagari.pdf",
+            "name": "श्रीमती प्रियंका त्रिपाठी",
+            "type": "reviewer",
+            "number": "SAMPLE-004",
+            "verification_id": "bmGGNg6zJrAjU7Ak5nuCKTGCeEaKO8Ak",
+            "sha256": "2fe3d717a111f2b35e334b8ebe11b2b489078b3473add47f38ee8bb539a615e4",
+            "bytes": 85833
+        },
+        {
+            "file": "05-spanish.pdf",
+            "name": "José García",
+            "type": "presentation",
+            "number": "SAMPLE-005",
+            "verification_id": "nJsTRGzZbvsTDN4r7Q_NG7jDE0WcqZFg",
+            "sha256": "b80bf69be8978c0b89348d35cc4ba8dfb99f2639cc228290e20038fda3d465c4",
+            "bytes": 84689
+        },
+        {
+            "file": "06-vietnamese.pdf",
+            "name": "Nguyễn Văn An",
+            "type": "participation",
+            "number": "SAMPLE-006",
+            "verification_id": "SurwxIDAqMgG0w0lHMmERenfY0Nvrd5y",
+            "sha256": "34238b081bc6a48679a061a92b7dd9215472ab4d74c92e8df422f8d4cc047a51",
+            "bytes": 114167
+        },
+        {
+            "file": "07-german.pdf",
+            "name": "Zoë Müller",
+            "type": "participation",
+            "number": "SAMPLE-007",
+            "verification_id": "KFYca2j8qHXiPD54MuwE6d6I_JfKB0IL",
+            "sha256": "e112dd9b75f88fdeaf909de7df568d9f0ac6d4b600c8db8bc4d3b9dd27d35a31",
+            "bytes": 84695
+        },
+        {
+            "file": "08-greek-cyrillic.pdf",
+            "name": "Γιώργος Παπαδόπουλος · Анна Иванова",
+            "type": "participation",
+            "number": "SAMPLE-008",
+            "verification_id": "JsyhRqr7JFAGPR8AyFHPJM2yci7eMef_",
+            "sha256": "eb1ea066a046b9e30c2a956c5fd4caf8ad3f697de9fbd13a9123ab761c4d738c",
+            "bytes": 116683
+        },
+        {
+            "file": "09-long-name.pdf",
+            "name": "Ānanda Śrī Maharjan-Bhattarai de la Peña Müller Shrestha Rajbhandari Joshi",
+            "type": "reviewer",
+            "number": "SAMPLE-009",
+            "verification_id": "AFWjB2R38dfOVXneZYGB42hR9dTZ2C39",
+            "sha256": "09b17f7b3aa87e14ee23a1f2633f8bb53aebc5d690996e98bc48296845c0640f",
+            "bytes": 114268
+        },
+        {
+            "file": "10-mixed-script.pdf",
+            "name": "Chandan Silwal (चन्दन सिलवाल)",
+            "type": "participation",
+            "number": "SAMPLE-010",
+            "verification_id": "H6CKtR61-av2OSM_Q8vhVFlHttQqkJGx",
+            "sha256": "9d9a56f5aed78e56a8dd4d8baefb7b7cb50ee6248d7a7dd16a0e3cf98d34c66e",
+            "bytes": 114494
+        },
+        {
+            "file": "11-sans-devanagari.pdf",
+            "name": "चन्दन विक्रम सिलवाल",
+            "type": "participation",
+            "number": "SAMPLE-011",
+            "verification_id": "iyn43phn6docy4d0X-P652hZPoRV3KMe",
+            "sha256": "c4f32e8c26b8bc9e982e22789e5e9680f6911566c767da0a9eaf380530e29619",
+            "bytes": 47023
+        }
+    ]
+}

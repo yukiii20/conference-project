@@ -58,8 +58,10 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-          extensions: bcmath, curl, fileinfo, gd, intl, mbstring, openssl, pdo_mysql, zip
+          extensions: bcmath, curl, fileinfo, gd, intl, mbstring, openssl, pdo_mysql, pdo_sqlite, zip
           coverage: none
+      # hb-shape: Devanagari shaping on certificates (UnicodePdf); without it those tests are skipped.
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libharfbuzz-bin
       - run: composer validate --no-check-publish
       - run: composer install --no-interaction --no-progress --prefer-dist
       - name: Lint every PHP source file

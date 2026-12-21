@@ -10,3 +10,9 @@ The font files and data are distributed under the terms in the LICENSE file, inc
 For further information please consult the original documentation at the link above.
 
 SPDX-License-Identifier: APAFML
+
+# Noto fonts (2026-12-21)
+
+The noto*.json / noto*.z / noto*.ctg.z files are definitions of the Noto fonts (SIL Open Font License 1.1), converted
+with tc-lib-pdf-font's Import (TrueTypeUnicode) from the files listed in ../fonts/noto/README.md, where the licences
+(OFL-latin-greek-cyrillic.txt, OFL-devanagari.txt) and SHA-256 checksums of the source TTFs are kept.

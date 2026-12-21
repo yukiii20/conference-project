@@ -20,6 +20,12 @@ COPY --from=web /app/dist /var/www/web
 COPY backend-php/docker/site.conf /etc/nginx/cms-site.conf
 COPY backend-php/docker/gateway.conf.template /etc/nginx/templates/default.conf.template
 
+# HarfBuzz's shaper for Devanagari text on certificates (2026-12-21, UnicodePdf.php). Only the hb-shape program is
+# taken from this stage: its package also brings a renderer with cairo and X11 libraries the image does not need.
+# Same Debian release as the final stage, so hb-shape matches its libharfbuzz0b.
+FROM debian:bookworm-slim AS hbshape
+RUN apt-get update && apt-get install -y --no-install-recommends libharfbuzz-bin && rm -rf /var/lib/apt/lists/*
+
 FROM php:8.3-fpm-bookworm
 # curl, mbstring, openssl and fileinfo are already built into the base image. The extensions are compiled
 # here, then the compiler, the -dev headers (with linux-libc-dev, the source of most fixable image findings)
@@ -42,12 +48,15 @@ RUN set -eux; \
         | sort -u | xargs -r dpkg-query --search | cut -d: -f1 | sort -u | xargs -r apt-mark manual; \
     # libc6-dev by name: $PHPIZE_DEPS lists it as the virtual "libc-dev", which purge cannot resolve.
     apt-get purge -y --auto-remove -o APT::AutoRemove::RecommendsImportant=false $PHPIZE_DEPS libc6-dev; \
-    apt-get install -y --no-install-recommends nginx qpdf supervisor unzip; \
+    apt-get install -y --no-install-recommends nginx qpdf supervisor unzip libharfbuzz0b; \
     rm -rf /var/lib/apt/lists/* /tmp/pear; \
     for ext in apcu redis gd intl zip pdo_mysql bcmath pcntl; do php -m | grep -qx "$ext"; done
 
 # Security updates released since the base image was published.
 RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
+
+COPY --from=hbshape /usr/bin/hb-shape /usr/local/bin/hb-shape
+RUN hb-shape --version
 
 COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 

@@ -7,3 +7,6 @@ backend-php/docker/* text eol=lf
 database-schema/changes/MANIFEST text eol=lf
 database-schema/changes/STATES text eol=lf
 database-schema/app-privileges.txt text eol=lf
+# Bundled fonts for certificate PDFs (2026-12-21): binary, never converted.
+*.ttf binary
+backend-php/resources/pdf-fonts/*.z binary

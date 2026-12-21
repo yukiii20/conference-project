@@ -522,3 +522,24 @@ WSL VM 1.4 GB): heavy stages (Firefox, WebKit, contract, Docker test copy: repli
 monitoring 18b/18c, benchmarks 24–27, load, Linux rehearsal in WSL Ubuntu) not started. Report updated (FV-8 open, FV-9
 fixed; requirements 23, 30, 31 updated). **Exact next command when ≥ 4 GB is free:** see FINAL_RELEASE_READINESS_REPORT.md
 "Stop point" (reseed if a new day, then `E2E_BROWSERS=firefox bash scripts/test-lab/lab.sh e2e`).
+
+## Checkpoint 19 (2026-12-21): owner approvals; Unicode certificate text (FV-8 fixed)
+
+Owner approved closing Chrome (closed with window-close requests, no force-kill: 2.6 → 3.9 GB free) and bundling a
+Unicode font. **Library finding:** TCPDF 7 / tc-lib renders Unicode and embeds TrueType, but does not shape
+Devanagari (only reorders pre-base vowel signs; no conjuncts, reph, half forms). Fix:
+- `UnicodePdf` (extends TCPDF): text outside Windows-1252 in Noto (OFL 1.1, 10 fonts, 3.2 MB definitions + 4 Devanagari
+  TTFs in `backend-php/resources/fonts/noto/` with licences and checksums); Devanagari shaped by HarfBuzz `hb-shape`
+  (argument vector, code points, 10 s limit; glyphs written via tc-lib's GID encoding with fixed per-glyph ToUnicode,
+  logical order, ActualText); Windows-1252 text keeps Times/Helvetica (existing certificates unchanged); names too long
+  at 20 pt wrap to two lines; one font for all lines of a name. Image: `libharfbuzz0b` + `hb-shape` copied from a
+  bookworm stage (not the cairo/X11 renderer); CI: `libharfbuzz-bin`, `pdo_sqlite`.
+- Verified: PHPUnit host 117/117 (1 skip: no hb-shape on Windows) and in the image 7/7 certificate tests incl. shaping;
+  11 synthetic samples rendered in the image (`scripts/certificate-samples.php`): text extraction pypdf + pdfminer 11/11
+  (all characters; extractors may add a space after a pre-base vowel, ActualText carries the exact text), fingerprints
+  11/11, A4 landscape 841.89 × 595.28 pt, 1 page, QR → `/verify/<ID>`: php-qrcode reader 11/11, ZXing-js 10/11 (one
+  token's pattern not detected by ZXing-js; valid code); visual check in Chromium (PDFium) and Firefox (pdf.js): English,
+  romanised Nepali, Nepali and Hindi Devanagari (conjuncts, reph, matras correct), Spanish, Vietnamese, German, Greek and
+  Cyrillic, long name (two lines), mixed script, sans layout. Feature API 199/199 again; manual + reissue with a
+  Unicode name through the API: file SHA-256 = `content_sha256` for v1 and v2, PDF text correct.
+- Still manual: printing at 100 % on paper, a phone scan, Acrobat. Not covered: Bengali, Tamil, Arabic, CJK (print "?").

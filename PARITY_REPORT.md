@@ -692,3 +692,9 @@ Two of the three routes this reconciliation found with genuinely zero verificati
   CR-18 `GET /api/announcements/public` lists only announcements addressed to everyone (`audience` contains `all`) from
   published, non-archived conferences — Node lists every published announcement, so scenario 100's first step can differ
   when a fixture holds a restricted announcement. Recorded in CODE_REVIEW_COVERAGE.md; contract re-run is plan step 21.
+- **Certificate text outside Windows-1252 (FV-8, 2026-12-21, owner-approved).** Node (PDFKit standard fonts) and the
+  earlier PHP renderer printed such letters as malformed bytes or "?". Certificate PDFs now draw that text in the bundled
+  Noto fonts (OFL 1.1), Devanagari shaped by HarfBuzz `hb-shape`; text inside Windows-1252 is unchanged. A name too long
+  for one line at 20 pt now wraps to two lines instead of being compressed. Certificate PDFs were already a known
+  layout difference in the contract comparison (byte-level PDFs are not compared). Badges, the abstract book and report
+  PDFs still use the base-14 fonts.

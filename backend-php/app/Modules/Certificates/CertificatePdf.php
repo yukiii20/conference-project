@@ -25,6 +25,8 @@ final class CertificatePdf
         'session_chair' => 'of Appreciation', 'staff' => 'of Appreciation', 'best_paper' => 'of Excellence',
     ];
     private const INK = '#1F2328';
+    /** While the name is laid out: true when any part of it needs Noto, so every line of it uses the same font. */
+    private static bool $unicodeName = false;
 
     /**
      * @param array{name?:array{y?:float|int,font_size?:float|int,color?:string},texts?:array<string,string>,colors?:array<string,string>,show?:array<string,bool>,font?:string} $layout
@@ -32,7 +34,8 @@ final class CertificatePdf
      */
     public static function render(string $recipient, string $conference, string $type, string $number, string $token, mixed $issuedAt, ?string $logoPath, ?string $backgroundPath, ?string $primaryColor, array $layout, array $signatories): string
     {
-        $pdf = new \TCPDF('L', 'mm', 'A4', true, 'UTF-8', false);
+        // UnicodePdf: text outside Windows-1252 (Ā, ễ, Devanagari, ...) in Noto instead of "?" (FV-8, 2026-12-21).
+        $pdf = new UnicodePdf('L', 'mm', 'A4', true, 'UTF-8', false);
         $pdf->setPrintHeader(false);
         $pdf->setPrintFooter(false);
         $pdf->SetMargins(0, 0, 0);
@@ -114,9 +117,21 @@ final class CertificatePdf
         $nameLayout = array_merge(['y'=>260,'font_size'=>48,'color'=>'#1A1A1A'], $layout['name'] ?? []);
         $nameY = max($point((float)$nameLayout['y']), $subY + $point(52));
         if ($show['intro']) self::cell($pdf, $text('intro'), $point(110), $nameY - $point(28), $w - $point(220), 13, $font, 'I', $bodyColor, 'C');
-        $nameSize = self::fit($pdf, $recipient, (float)$nameLayout['font_size'], 20, $w - $point(220), $font, $styles['name']);
-        self::cell($pdf, $recipient, $point(110), $nameY, $w - $point(220), $nameSize, $font, $styles['name'], self::hex($nameLayout['color']) ? $nameLayout['color'] : self::INK, 'C');
-        $ruleY = $nameY + $point($nameSize * 1.12 + 6);
+        $nameW = $w - $point(220);
+        $nameColor = self::hex($nameLayout['color']) ? $nameLayout['color'] : self::INK;
+        // A name too long for one line even at the smallest size goes on two lines (split at the space that balances
+        // them) instead of being squeezed (2026-12-21); every other name keeps the one-line layout.
+        self::$unicodeName = UnicodePdf::needsUnicode($recipient);
+        try {
+            $nameLines = self::measure($pdf, $recipient, 20, $font, $styles['name']) > $nameW ? self::splitName($pdf, $recipient, $font, $styles['name']) : [$recipient];
+            $nameSize = min(array_map(static fn (string $line): float => self::fit($pdf, $line, (float) $nameLayout['font_size'], 20, $nameW, $font, $styles['name']), $nameLines));
+            foreach ($nameLines as $i => $line) {
+                self::cell($pdf, $line, $point(110), $nameY + $point($i * $nameSize * 1.12), $nameW, $nameSize, $font, $styles['name'], $nameColor, 'C');
+            }
+        } finally {
+            self::$unicodeName = false; // never carried into the next certificate of this worker
+        }
+        $ruleY = $nameY + $point($nameSize * 1.12 * count($nameLines) + 6);
         self::ornamentRule($pdf, $cx, $ruleY, $point(190), $accent);
         self::cell($pdf, $text('wording'), $point(120), $ruleY + $point(14), $w - $point(240), 13.5, $font, '', $bodyColor, 'C');
         self::cell($pdf, $text('event'), $point(120), $ruleY + $point(34), $w - $point(240), 16, $font, 'B', $frame, 'C');
@@ -180,6 +195,10 @@ final class CertificatePdf
 
     private static function cell(\TCPDF $pdf,string $text,float $x,float $y,float $width,float $size,string $font,string $style,string $color,string $align='L',float $spacing=0):void
     {
+        if ($pdf instanceof UnicodePdf && (self::$unicodeName || UnicodePdf::needsUnicode($text))) {
+            $pdf->drawText($text, $x, $y, $width, $size, $font, $style, self::rgb($color), $align, $spacing);
+            return;
+        }
         $pdf->SetFont($font, $style, $size);
         $pdf->SetTextColor(...self::rgb($color));
         $pdf->setCellPaddings(0, 0, 0, 0);
@@ -193,8 +212,22 @@ final class CertificatePdf
         $pdf->Cell($width, $size * 25.4 / 72, $text, 0, 0, $align, false, '', 1, false, 'T', 'M');
         $pdf->setFontSpacing(0);
     }
-    private static function measure(\TCPDF $pdf,string $text,float $size,string $font,string $style,float $spacing=0):float{$pdf->SetFont($font,$style,$size);return $pdf->GetStringWidth($text,$font,$style,$size)+max(0,mb_strlen($text)-1)*$spacing*25.4/72;}
+    private static function measure(\TCPDF $pdf,string $text,float $size,string $font,string $style,float $spacing=0):float{if($pdf instanceof UnicodePdf&&(self::$unicodeName||UnicodePdf::needsUnicode($text)))return $pdf->textWidth($text,$font,$style,$size,$spacing);$pdf->SetFont($font,$style,$size);return $pdf->GetStringWidth($text,$font,$style,$size)+max(0,mb_strlen($text)-1)*$spacing*25.4/72;}
     private static function fit(\TCPDF $pdf,string $text,float $size,float $min,float $maxWidth,string $font,string $style,float $spacing=0):float{while($size>$min&&self::measure($pdf,$text,$size,$font,$style,$spacing)>$maxWidth)$size-=1;return $size;}
+    /** @return list<string> one or two lines: split at the space whose halves differ least in width. */
+    private static function splitName(\TCPDF $pdf, string $name, string $font, string $style): array
+    {
+        $words = preg_split('/\s+/u', trim($name)) ?: [];
+        if (count($words) < 2) return [$name];
+        $best = null;
+        for ($i = 1; $i < count($words); $i++) {
+            $a = implode(' ', array_slice($words, 0, $i));
+            $b = implode(' ', array_slice($words, $i));
+            $diff = abs(self::measure($pdf, $a, 20, $font, $style) - self::measure($pdf, $b, 20, $font, $style));
+            if ($best === null || $diff < $best[0]) $best = [$diff, $a, $b];
+        }
+        return [$best[1], $best[2]];
+    }
     private static function hex(?string $s):bool{return is_string($s)&&preg_match('/^#[0-9A-Fa-f]{6}$/',$s)===1;}
     /** @return array{int,int,int} */ private static function rgb(?string $hex):array{$v=ltrim($hex??'#000000','#');return [hexdec(substr($v,0,2)),hexdec(substr($v,2,2)),hexdec(substr($v,4,2))];}
     private static function diamond(\TCPDF $p,float $x,float $y,float $r,string $color):void{$p->SetFillColor(...self::rgb($color));$p->Polygon([$x,$y-$r,$x+$r,$y,$x,$y+$r,$x-$r,$y],'F');}

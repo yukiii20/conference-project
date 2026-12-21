@@ -83,10 +83,20 @@ accented name (FEAT-C0012), rendered in Chromium's PDF viewer.
 | Point | Result |
 |---|---|
 | 1 | A4 landscape, nothing cut off, in Chromium's PDF viewer. A **second reader** (Acrobat or another) not checked: manual |
-| 2 | Type wording correct for all three types ("of participation / presentation / appreciation"; "has participated in / presented a paper at / served as a reviewer for"); conference name correct; long name fits on one line (size reduced automatically). **FAIL for names with letters outside Windows-1252**: "Ānanda Śrī …" printed as "?nanda ?r? …" (ñ, ü correct). The base-14 PDF fonts cover Windows-1252 only, so every other letter (ā ī ū ś ṣ ṇ ṭ ḍ …, and Devanagari) prints as "?"; the Node version had the same limit (PARITY_REPORT.md). No signatories or logo were configured in the fixture: not checked |
+| 2 | Type wording correct for all three types ("of participation / presentation / appreciation"; "has participated in / presented a paper at / served as a reviewer for"); conference name correct; long name fits on one line (size reduced automatically). **FAIL for names with letters outside Windows-1252** (fixed the same day, see "Unicode names" below): "Ānanda Śrī …" printed as "?nanda ?r? …" (ñ, ü correct). The base-14 PDF fonts cover Windows-1252 only, so every other letter (ā ī ū ś ṣ ṇ ṭ ḍ …, and Devanagari) prints as "?"; the Node version had the same limit (PARITY_REPORT.md). No signatories or logo were configured in the fixture: not checked |
 | 3 | Verification ID printed in full = the database token; the QR decodes (`scripts/test-lab/pdf-qr.mjs`, ZXing) to `<APP_URL>/verify/<ID>` for all four. Phone-camera decoding: manual |
 | 4 | Band "LOCAL DEMONSTRATION CERTIFICATE - NOT PUBLICLY VERIFIABLE" present on the lab address; `isLocalBase`: band for http, localhost, .local, private IPs; no band for public `https://` hosts |
 | 5 | The correction has a new number and ID; the old certificate is revoked "Replaced by a corrected certificate: …" |
 | 6 | SHA-256 of each file = `content_sha256` (all four) |
 | 7 | Printing at 100 %: manual |
 
+
+## Unicode names (2026-12-21, FV-8)
+
+Text that fits Windows-1252 keeps Times/Helvetica (existing certificates look the same). Any other text — Latin
+Extended (Ā ī Ś ṣ), Vietnamese, Greek, Cyrillic, Devanagari (Nepali, Hindi) — is drawn in the bundled Noto fonts
+(`backend-php/resources/fonts/noto/README.md`, SIL OFL 1.1); Devanagari is shaped by HarfBuzz (`hb-shape`, in the
+application image) so conjuncts and vowel signs are correct. Copying the name from the PDF gives the original letters.
+A name too long for one line at 20 pt is split over two lines. Scripts without a bundled font (Bengali, Tamil, Arabic,
+Chinese, …) still print as "?". Synthetic samples: `php scripts/certificate-samples.php <folder>` (inside the image for
+Devanagari shaping); regression tests: `tests/Unit/CertificateUnicodeTest.php`.
