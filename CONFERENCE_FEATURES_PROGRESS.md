@@ -560,3 +560,14 @@ session). Light stages first.
 | guard | "never issue a corrupted name" | `UnicodePdf::unprintable()` (coverage read from the bundled fonts' own tables, serif ∩ sans), `UnprintableTextError` (400), check in `CertificatePdf::render` and before `issue()` takes a number; bulk generate and best paper skip and report `unprintable` (key only when non-empty); convenor page shows the names. Tests: PHPUnit 119/119 (1 skip), new cases supported/unsupported scripts, refusal, conference name; API suite +2 (manual issue 400 with no row and no number used; bulk generation reports the person, issues the others) → **201/201**; Vitest note 3 tests |
 | FV-11 | QR decoding | the API suite's certificate QR check failed once (random token). Investigation: the embedded QR is valid (php-qrcode reader exact; ZBar `zbarimg` 400/400 of 200 server ticket + 200 certificate codes), but **ZXing-JS 0.23 (the app's own check-in decoder) read only 192/200 server ticket PNGs and 184/200 certificate codes** (finder not found 22, checksum 1, format 1); its PURE_BARCODE mode reads all. Application defect in "Upload QR image" check-in (about 1 in 25 downloaded ticket PNGs). Fix: `qrDecode.ts` retries in pure-barcode mode → app decoder **200/200 and 200/200**; 3 failing server tickets kept as Vitest fixtures; `pdf-qr.mjs` same fallback (samples 11/11). The **live camera path** cannot use pure mode (frames are not pure images): physical test with many tickets (ACCEPTANCE_TEST_PACK.md §2) |
 | docs | CERTIFICATE_VERIFICATION_GUIDE.md "Unicode names" | supported scripts; refused scripts and how each path answers; badges, abstract book and reports still base-14 |
+
+## Checkpoint 21 (2026-12-21): owner closed-browser approval; heavy stages
+
+Chrome closed (window close), Edge windows and its 9 background processes closed (owner-approved; msedgewebview2 of
+other apps untouched): available 3.85 → **4.28 GB**.
+
+| Step | Command | Result |
+|---|---|---|
+| 1 | `docker build -t conference-cms:candidate .`; `docker build --target gateway --no-cache-filter gateway -t conference-cms-gateway:candidate .` (HEAD 4d2a106) | app sha256:4bbb28695c94…, gateway sha256:ecff521e5ccc…; both contain the 12-21 code (UnprintableTextError, hb-shape 6.0.0; convenor bundle with the "cannot print" note) |
+| 2 | Trivy 0.77.0 HIGH/CRITICAL fixable | **0 / 0** |
+| 3 | certificate tests and samples inside the app image | CertificateUnicodeTest + PdfFontsTest **9/9** (incl. Devanagari shaping, refusals); 11 samples: text extraction 11/11, QR 11/11; visual identical to the verified rendering |
