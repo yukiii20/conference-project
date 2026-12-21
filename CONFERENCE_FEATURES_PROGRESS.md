@@ -503,3 +503,12 @@ branch integration 22, PDF inspection 18, Linux rehearsal, physical devices, UAT
 **Exact next commands** (≥ 4 GB free): `export LAB_SCHEMA_CHANGES="…5 changes…"`; `bash scripts/test-lab/lab.sh reseed`
 (the seed conference is dated CURDATE()..+3 from 12-20; after a reseed delete `e2e-passed-firefox.txt`);
 `E2E_BROWSERS=firefox bash scripts/test-lab/lab.sh e2e`; then `E2E_BROWSERS=webkit …`; then `lab.sh contract`.
+
+## Checkpoint 18 (2026-12-21): resumed final verification
+
+Start: 2,631 MB free (owner's Chrome ~0.7 GB, Windows Update TiWorker ~0.5 GB), below 4 GB: light stages first.
+
+| Step | Command | Result |
+|---|---|---|
+| R1 | `lab.sh reseed` | PASS in 16 s; seed conference 2026-12-21..24; Firefox progress archived (its 6 files rerun on the new seed). Chromium results kept: only the seed's dates moved, code unchanged |
+| 18 | PDF inspection: lab feature API, `/certificates/manual` (presentation, reviewer) + `/reissue` (long accented name); Chromium PDF viewer screenshots; `pdf-qr.mjs`; `sha256sum` | points 3, 4, 5, 6 PASS; 1 PASS in one reader; **2 FAIL for letters outside Windows-1252** ("Ānanda Śrī" → "?nanda ?r?"): base-14 fonts; same as Node; documented limit was "Devanagari" only and is wider. Not fixed: needs a bundled Unicode font (licence, appearance): owner decision (release issue FV-8). 7 and the second reader: manual. PyMuPDF was blocked by Application Control (not bypassed) |

@@ -63,7 +63,7 @@ once, with its SHA-256). On a non-HTTPS, `localhost`, `.local`/`.test` or privat
 - certificates are **not** regenerated automatically. A certificate issued on the local copy that must become public
   is corrected (reissued) on the server, which gives a new ID and keeps the history.
 
-## PDF inspection checklist (final test stage; not yet done)
+## PDF inspection checklist (final test stage; automated part done 2026-12-21, see below)
 
 For one participation, one presentation and one reviewer certificate, plus one corrected (version 2) certificate:
 1. Opens in two PDF readers (browser and Acrobat or another); A4 landscape; nothing cut off at the edges.
@@ -75,3 +75,18 @@ For one participation, one presentation and one reviewer certificate, plus one c
 5. The corrected certificate has a new number and ID; the old ID verifies as "revoked, replaced".
 6. The SHA-256 shown in History equals `sha256sum` of the downloaded file.
 7. Printing at 100 % on A4 keeps the QR scannable.
+
+**Result of 2026-12-21** (lab, synthetic accounts; images in `docs/evidence/certificates/`). Inspected: participation v1
+(FEAT-C0006), participation v2 correcting FEAT-C0002 (FEAT-C0007), presentation (FEAT-C0010), reviewer v2 with a long
+accented name (FEAT-C0012), rendered in Chromium's PDF viewer.
+
+| Point | Result |
+|---|---|
+| 1 | A4 landscape, nothing cut off, in Chromium's PDF viewer. A **second reader** (Acrobat or another) not checked: manual |
+| 2 | Type wording correct for all three types ("of participation / presentation / appreciation"; "has participated in / presented a paper at / served as a reviewer for"); conference name correct; long name fits on one line (size reduced automatically). **FAIL for names with letters outside Windows-1252**: "Ānanda Śrī …" printed as "?nanda ?r? …" (ñ, ü correct). The base-14 PDF fonts cover Windows-1252 only, so every other letter (ā ī ū ś ṣ ṇ ṭ ḍ …, and Devanagari) prints as "?"; the Node version had the same limit (PARITY_REPORT.md). No signatories or logo were configured in the fixture: not checked |
+| 3 | Verification ID printed in full = the database token; the QR decodes (`scripts/test-lab/pdf-qr.mjs`, ZXing) to `<APP_URL>/verify/<ID>` for all four. Phone-camera decoding: manual |
+| 4 | Band "LOCAL DEMONSTRATION CERTIFICATE - NOT PUBLICLY VERIFIABLE" present on the lab address; `isLocalBase`: band for http, localhost, .local, private IPs; no band for public `https://` hosts |
+| 5 | The correction has a new number and ID; the old certificate is revoked "Replaced by a corrected certificate: …" |
+| 6 | SHA-256 of each file = `content_sha256` (all four) |
+| 7 | Printing at 100 %: manual |
+
