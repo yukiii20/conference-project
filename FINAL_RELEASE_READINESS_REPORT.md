@@ -10,7 +10,7 @@ the CI route-inventory fix f9b28de (no application code).
 **Not ready for release: BLOCKED.** Every mandatory check that ran has passed, with the corrections below. The defects
 it found were fixed and re-verified. But several mandatory stages are still incomplete:
 
-- the Firefox and WebKit browser suites
+- the WebKit browser suite (Chromium and Firefox: 25/25 each)
 - the contract regression
 - the Docker test copy on the candidate image (migration through the runner, replicas, failover, Redis across
   replicas, monitoring, load tests, benchmarks)
@@ -25,6 +25,21 @@ Free memory stayed at 2.3–2.7 GB on 2026-12-21: the owner's Chrome holds about
 heavy stages could not start (see "Stop point"). Production readiness is **not** claimed.
 
 ## Stop point and exact next commands
+
+**2026-12-21 ~08:00 (checkpoint 19):** after closing Chrome (owner-approved) and the Firefox run, available memory
+stayed at 3.4–3.7 GB for 15 minutes; VS Code (this session) holds ≈ 2.5 GB. WebKit, the contract suite and the Docker
+test-copy stages need ≥ 4 GB and were not started. Freeing about 0.5 GB more (for example restarting VS Code after this
+session, or closing other applications) is enough. Next commands, in order (Git Bash, repository root; reseed first
+if it is no longer 2026-12-21..24):
+
+```bash
+export LAB_SCHEMA_CHANGES="2026-12-16_schema_changes 2026-12-15_attendance 2026-12-15_certificates 2026-12-15_live_qa_polls 2026-12-15_feature_indexes"
+E2E_BROWSERS=webkit bash scripts/test-lab/lab.sh e2e     # step 16
+bash scripts/test-lab/lab.sh contract                     # step 21 (88 scenarios)
+```
+
+then the Docker test copy with the candidate images (steps 11b, 13b, 17, 18b, 18c, 24–27; load at 10/25/50/100/250
+users) and the Linux rehearsal in WSL Ubuntu (separate project names; same Docker engine as live).
 
 **2026-12-21:** the lab was reseeded at 06:36 (conference 12-21..12-24) and the Firefox progress was archived, so the
 Firefox run starts from the first spec. Reseed again if it starts on a later day. Heavy stages wait for ≥ 4 GB free:
@@ -56,13 +71,13 @@ is done).
 | Static checks: tsc (forced), ESLint, `php -l` 261 files, production build, MANIFEST 7 checksums | 5 | 5 | 0 | 0 |
 | Dependency audits: npm prod, npm all, composer | 3 | 3 (after fix) | 0 | 0 |
 | Frontend unit tests (Vitest) | 164 | 164 | 0 | 0 |
-| Backend unit/feature tests (PHPUnit) | 111 | 111 | 0 | 0 |
+| Backend unit/feature tests (PHPUnit) | 117 | 116 | 0 | 1 skipped on Windows (runs in the image: 7/7 certificate tests) |
 | Feature API suite (security, concurrency, attendance, certificates, Q&A, polls, rate limits, demo flow) | 199 | 199 | 0 | 0 |
 | Redis LiveCache integration (up / down) | 8 | 8 | 0 | 0 |
 | Database drills: live-backup rehearsal, backup/restore, PITR, privilege definition | 4 | 4 (after fixes) | 0 | 0 |
 | Image vulnerability scans (candidate app, gateway) | 2 | 2 (after rebuild) | 0 | 0 |
 | Browser, Chromium: 25 spec files (final passing runs) | 190 | 182 | 0 | 8 skipped by design |
-| Browser, Firefox | 7 files | 6 files (12 tests) | 0 counted | stopped (memory); 18 files not run |
+| Browser, Firefox: 25 spec files (12-21, final passing runs) | 190 | 182 | 0 (feedback passed on rerun, see FV-10) | 8 skipped by design |
 | Browser, WebKit | 0 | – | – | blocked |
 | Contract (Node/PHP) 88 scenarios | 0 | – | – | blocked |
 
@@ -128,6 +143,7 @@ All recorded with times in CONFERENCE_FEATURES_PROGRESS.md, checkpoint 17. Summa
 | FV-7 | test defect | spec expected the live pages' own 401 text; the routes redirect to sign-in first (since 12-15) | assert the redirect and the API's 401 | 6/6 |
 | FV-8 | application | certificate PDFs used the base-14 fonts (Windows-1252): any other letter, e.g. "Ānanda Śrī", ṣ ṇ ū, Vietnamese, Devanagari, printed as "?". The documented limit said Devanagari only. The Node version behaved the same | **fixed (owner-approved):** `UnicodePdf`, bundled Noto fonts (SIL OFL 1.1), Devanagari shaped by HarfBuzz `hb-shape` (the PDF library cannot shape it), per-glyph ToUnicode + ActualText, two-line wrapping of very long names; Windows-1252 text unchanged | CertificateUnicodeTest 7/7 in the image (host 6 + 1 skip); 11 synthetic samples: extraction 11/11 (pypdf, pdfminer), fingerprints 11/11, QR 11/11 (php-qrcode reader; ZXing-js 10/11), PDFium and pdf.js visual check; API 199/199; Trivy 0 |
 | FV-9 | CI | `check-route-inventory.php` (CI "PHP API" job) failed with 34 unexpected routes: the 12-15 feature routes were never added to its documented list. CI would have failed on this branch and after the merge | the 34 routes (all in CONFERENCE_FEATURES_ARCHITECTURE.md §3) listed | exit 0 in the main tree and the merged worktree |
+| FV-10 | test environment (open, cause not determined) | twice in 50 spec-file runs (Chromium notifications 12-20, Firefox feedback 12-21) the lab's API (`php -S`) and Vite preview servers stopped answering at the start of a spec and then refused connections, with no error logged; no Windows crash or resource-exhaustion event; not reproduced in 6 isolated reruns | per-spec server logs with exit status added to `lab.sh` for the next occurrence; production uses nginx + PHP-FPM, not these servers | evidence in CONFERENCE_FEATURES_PROGRESS.md checkpoint 19 |
 
 No application defect was found by the tests run in this phase. The 24 code-review fixes and 4 responsive fixes from
 12-20 (CR-1…24, R-1…4) are now covered by PHPUnit, Vitest, tsc, ESLint, the API suite and Chromium. Firefox, WebKit
@@ -143,8 +159,8 @@ nginx with PHP-FPM.
 |---|---|---|---|
 | 1 | Frontend type check, lint, unit tests, build | **PASS** | above |
 | 2 | Frontend dependency audit | **PASS** | 0 after FV-1 |
-| 3 | Browser console errors, loading/empty/error states, validation, unsaved changes, duplicate submission | **PASS (Chromium)**; BLOCKED for Firefox and WebKit | usabilityAudit, uxResilience, unsavedChanges, main |
-| 4 | PHP syntax, PHPUnit | **PASS** | 261 files; 111/111 |
+| 3 | Browser console errors, loading/empty/error states, validation, unsaved changes, duplicate submission | **PASS (Chromium, Firefox)**; WebKit **BLOCKED** | usabilityAudit, uxResilience, unsavedChanges, main in both engines |
+| 4 | PHP syntax, PHPUnit | **PASS** | `php -l` 0 errors; PHPUnit 117/117 on the host (1 skip: no hb-shape on Windows), certificate tests 7/7 in the image |
 | 5 | API integration, auth/session, RBAC, cross-conference isolation, validation, upload security | **PASS** | API suite 199/199, PHPUnit, Chromium specs |
 | 6 | API contract regression (Node/PHP) | **BLOCKED** | not run (memory) |
 | 7 | Background worker and scheduler | **PARTIAL** | the lab worker sent every queued test e-mail to the sink after each spec; the scheduler and worker containers on the candidate were not run |
@@ -156,18 +172,18 @@ nginx with PHP-FPM.
 | 13 | Database permissions definition | **PASS** | app-privileges-check |
 | 14 | Restricted root and monitoring accounts on live | **not re-checked** | last read-only check 12-11 (PRODUCTION_READINESS_PROGRESS.md) |
 | 15 | Backup restore, PITR | **PASS (lab, today's live backup copy)** | above |
-| 16 | Candidate images built, scanned | **PASS** | 0 HIGH/CRITICAL fixable |
+| 16 | Candidate images built, scanned | **PASS** | app `conference-cms:candidate` sha256:1426f873242e… (HEAD 3d7e8b9 app code, hb-shape 6.0.0), gateway sha256:63d843a5ee4c… (frontend unchanged since); Trivy 0 HIGH/CRITICAL fixable for both |
 | 17 | Gateway, both FPM replicas, load balancing, failover, restart/recovery, limits, network isolation, monitoring (18b/18c) | **BLOCKED** | test copy on the candidate not run |
 | 18 | Redis rate limits and cache across replicas; Redis/MySQL/storage outages | **PARTIAL** | LiveCache up/down PASS; multi-replica and outage tests blocked |
 | 19 | Load tests 10/25/50/100/250 on the isolated environment | **BLOCKED** | not run this phase (memory); previous 250-user lab result 12-15 |
 | 20 | QR attendance (valid/invalid/duplicate/revoked/reissued/wrong conference/window/corrections/exports/concurrency) | **PASS (API + Chromium)** | API suite; checkinMethods; conferenceFeatures |
-| 21 | Camera permission, start/stop, cleanup, switch | **PASS (emulated, Chromium, stubbed camera)**; physical **BLOCKED** | responsiveDevices; physical checklist below |
+| 21 | Camera permission, start/stop, cleanup, switch | **PASS (emulated: Chromium, Firefox; stubbed camera)**; physical **BLOCKED** | responsiveDevices; physical checklist ACCEPTANCE_TEST_PACK.md §2 |
 | 22 | Certificates: eligibility, generation, verification, revocation, reissue, fingerprint, rate limit | **PASS (API)** | API suite (incl. demo 1–18, enumeration 429) |
 | 23 | Certificate PDF visual inspection (step 18) | **PASS (automated and emulated)**; manual items open | after FV-8: correct rendering of English, romanised Nepali, Nepali and Hindi Devanagari, Spanish, Vietnamese, German, Greek, Cyrillic, mixed script and a two-line long name in two readers (PDFium, pdf.js); text extraction, QR, IDs, fingerprints, revocation and reissue chain. **Manual:** printing at 100 % on paper, phone scan of a printed QR, Acrobat |
-| 24 | Live Q&A and polls | **PASS (API + Chromium audience)** | API suite; audience spec |
+| 24 | Live Q&A and polls | **PASS (API + Chromium and Firefox audience spec)** | API suite 199/199; audience spec |
 | 25 | E-mail workflows in the catcher | **PASS (lab sink)** for the flows the specs cover; retry, daily limits, provider outage and worker recovery as in EMAIL_TEST_REPORT.md (not re-run) | 49 caught messages |
-| 26 | Responsive 320–2560 px, landscape, zoom approximation, touch | **PASS (Chromium emulated)**; Firefox and WebKit **BLOCKED**; manual screenshots **BLOCKED** | responsive and responsiveDevices |
-| 27 | Full conference lifecycle | **PASS (Chromium specs)**; contract **BLOCKED** | main, portal, convenorPortal, submissions, reviewBidding, registration, programme, audience, badges, abstractBook |
+| 26 | Responsive 320–2560 px, landscape, zoom approximation, touch | **PASS (Chromium, Firefox emulated)**; WebKit **BLOCKED**; manual screenshots **BLOCKED** | responsive 54/54 and responsiveDevices 36 (+8 skipped by design) in both engines |
+| 27 | Full conference lifecycle | **PASS (Chromium, Firefox specs)**; contract **BLOCKED** | main, portal, convenorPortal, submissions, reviewBidding, registration, programme, audience, badges, abstractBook, notifications in both engines |
 | 28 | Security regression | **PASS (automated)** | API suite security and enumeration cases; secret scan of commits (no credentials, no env files) |
 | 29 | Linux deployment rehearsal | **BLOCKED** | needs a Linux machine or VM |
 | 30 | Branch integration in a worktree; CI configuration | **PASS** (after FV-9) | clean merge into php-backend (fast-forward possible); merged tree: npm ci, tsc, lint, build, Vitest 164/164, PHPUnit 111/111, php -l, composer validate/audit, route inventory, compose config; Node reference tsc and lint |
@@ -178,8 +194,8 @@ nginx with PHP-FPM.
 | Engine | Kind | Result |
 |---|---|---|
 | Chromium (Playwright) | emulated | 25/25 spec files (this phase) |
-| Firefox (Playwright 1555) | emulated | 6/25 files passed before the memory stop; rest pending |
-| WebKit (Playwright 2370, Windows) | emulated | pending (last full responsive pass 12-11) |
+| Firefox (Playwright 1555) | emulated | 25/25 spec files (12-21; feedback on rerun) |
+| WebKit (Playwright 2370, Windows) | emulated | **BLOCKED**: available memory 3.4–3.7 GB after the Firefox run (VS Code ≈ 2.5 GB); last full responsive pass 12-11 |
 | iPhone/iPad Safari, Android Chrome, Samsung Internet, Edge | physical | **not tested**; checklist in RESPONSIVE_COMPATIBILITY_REPORT.md §8 |
 
 ## Performance
