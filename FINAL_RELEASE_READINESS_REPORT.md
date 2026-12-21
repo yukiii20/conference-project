@@ -151,9 +151,10 @@ All recorded with times in CONFERENCE_FEATURES_PROGRESS.md, checkpoint 17. Summa
 | FV-7 | test defect | spec expected the live pages' own 401 text; the routes redirect to sign-in first (since 12-15) | assert the redirect and the API's 401 | 6/6 |
 | FV-8 | application | certificate PDFs used the base-14 fonts (Windows-1252): any other letter, e.g. "Ānanda Śrī", ṣ ṇ ū, Vietnamese, Devanagari, printed as "?". The documented limit said Devanagari only. The Node version behaved the same | **fixed (owner-approved):** `UnicodePdf`, bundled Noto fonts (SIL OFL 1.1), Devanagari shaped by HarfBuzz `hb-shape` (the PDF library cannot shape it), per-glyph ToUnicode + ActualText, two-line wrapping of very long names; Windows-1252 text unchanged | CertificateUnicodeTest 7/7 in the image (host 6 + 1 skip); 11 synthetic samples: extraction 11/11 (pypdf, pdfminer), fingerprints 11/11, QR 11/11 (php-qrcode reader; ZXing-js 10/11), PDFium and pdf.js visual check; API 199/199; Trivy 0 |
 | FV-9 | CI | `check-route-inventory.php` (CI "PHP API" job) failed with 34 unexpected routes: the 12-15 feature routes were never added to its documented list. CI would have failed on this branch and after the merge | the 34 routes (all in CONFERENCE_FEATURES_ARCHITECTURE.md §3) listed | exit 0 in the main tree and the merged worktree |
-| FV-10 | test environment (open, cause not determined) | twice in 50 spec-file runs (Chromium notifications 12-20, Firefox feedback 12-21) the lab's API (`php -S`) and Vite preview servers stopped answering at the start of a spec and then refused connections, with no error logged; no Windows crash or resource-exhaustion event; not reproduced in 6 isolated reruns | per-spec server logs with exit status added to `lab.sh` for the next occurrence; production uses nginx + PHP-FPM, not these servers | evidence in CONFERENCE_FEATURES_PROGRESS.md checkpoint 19 |
+| FV-10 | test environment (**root cause found, fixed**: Vite preview exits when its standard input ends; lab preview now `CI=true`) | twice in 50 spec-file runs (Chromium notifications 12-20, Firefox feedback 12-21) the lab's API (`php -S`) and Vite preview servers stopped answering at the start of a spec and then refused connections, with no error logged; no Windows crash or resource-exhaustion event; not reproduced in 6 isolated reruns | per-spec server logs with exit status added to `lab.sh` for the next occurrence; production uses nginx + PHP-FPM, not these servers | evidence in CONFERENCE_FEATURES_PROGRESS.md checkpoint 19 |
 | FV-11 | application (fixed) | the check-in decoder ZXing-JS 0.23 read only 192/200 server-made ticket PNGs and 184/200 certificate QR codes (finder patterns not found); the codes are valid (ZBar 400/400, php-qrcode). "Upload QR image" failed for about 1 in 25 downloaded tickets | `qrDecode.ts` retries in pure-barcode mode → 200/200 and 200/200; 3 failing tickets as Vitest fixtures; same in `pdf-qr.mjs`. Live camera frames: physical test with ≥ 30 tickets | Vitest 170/170; API 201/201 |
 | FV-12 | application (fixed) | a certificate could be made with "?" in place of letters for scripts without a bundled font (Bengali, Tamil, Arabic, CJK, …) | refused with a 400 before anything is stored; bulk generation skips and lists such recipients; the convenor page names them | PHPUnit, API suite +2 |
+| FV-13 | test defect | `responsiveDevices` drawer helper clicked an off-screen link in WebKit; camera stub impossible in Windows WebKit (no MediaStream) | viewport-based helper; camera case skipped on Windows WebKit with the reason | 36 / 36 / 35 passed |
 
 No application defect was found by the tests run in this phase. The 24 code-review fixes and 4 responsive fixes from
 12-20 (CR-1…24, R-1…4) are now covered by PHPUnit, Vitest, tsc, ESLint, the API suite and Chromium. Firefox, WebKit
@@ -169,31 +170,31 @@ nginx with PHP-FPM.
 |---|---|---|---|
 | 1 | Frontend type check, lint, unit tests, build | **PASS** | above |
 | 2 | Frontend dependency audit | **PASS** | 0 after FV-1 |
-| 3 | Browser console errors, loading/empty/error states, validation, unsaved changes, duplicate submission | **PASS (Chromium, Firefox)**; WebKit **BLOCKED** | usabilityAudit, uxResilience, unsavedChanges, main in both engines |
+| 3 | Browser console errors, loading/empty/error states, validation, unsaved changes, duplicate submission | **PASS (Chromium, Firefox, WebKit)** | usabilityAudit, uxResilience, unsavedChanges, main in all three engines |
 | 4 | PHP syntax, PHPUnit | **PASS** | `php -l` 0 errors; PHPUnit 119/119 on the host (1 skip: no hb-shape on Windows); certificate shaping tests 7/7 in the image (before the 12-21 guard; re-run in the rebuilt image pending) |
 | 5 | API integration, auth/session, RBAC, cross-conference isolation, validation, upload security | **PASS** | API suite 199/199, PHPUnit, Chromium specs |
-| 6 | API contract regression (Node/PHP) | **BLOCKED** | not run (memory) |
-| 7 | Background worker and scheduler | **PARTIAL** | the lab worker sent every queued test e-mail to the sink after each spec; the scheduler and worker containers on the candidate were not run |
+| 6 | API contract regression (Node/PHP) | **PASS** | 87/88 identical; 71 = the documented intentional difference (concurrent upload: Node 500 deadlock, PHP 201) |
+| 7 | Background worker and scheduler | **PASS (test copy, candidate)** | queued email held while the worker was stopped, sent ~4 s after restart (local catcher only); scheduler 11 jobs / 30 min, 0 failures, resumes after restart |
 | 8 | Schema changes: checksums, order, tracking, rehearsal on a live backup copy, rollback | **PASS** | MANIFEST 7/7; rehearsal PASS |
-| 9 | Test copy migrated with the runner (13b); feature grants on the test copy (11b) | **BLOCKED** | test copy not started |
+| 9 | Test copy migrated with the runner (13b); feature grants on the test copy (11b) | **PASS** | precheck OK; 5 × apply next (2–5 s each, structure verified), verify (CHECK TABLE 18/18), adopt, status 7 of 7; grants UPDATE 73 / DELETE 24 |
 | 10 | Keys, constraints, triggers, indexes vs the target | **PASS** | rehearsal schema = file; PITR meta |
 | 11 | Query plans and benchmarks at 10k/50k/100k (steps 24–26) | **BLOCKED** | not run this phase; 12-15 EXPLAIN evidence only |
 | 12 | Concurrency, duplicate prevention | **PASS (lab)** | API suite concurrency cases; 12-15 250-user lab run (0 deadlocks) |
 | 13 | Database permissions definition | **PASS** | app-privileges-check |
 | 14 | Restricted root and monitoring accounts on live | **PASS (read-only, 2026-12-21)** | app UPDATE 70 / DELETE 21 (73/24 after the approved feature grants), monitor PROCESS + REPLICATION CLIENT, grafana 8 columns, no root@'%', owner locked, binlog ON/ROW/14 d/sync 1/flush 1 |
 | 15 | Backup restore, PITR | **PASS (lab, today's live backup copy)** | above |
-| 16 | Candidate images built, scanned | **BLOCKED (rebuild needed)** | the 12-21 08:00 images (app sha256:1426f873242e…, Trivy 0) predate the unprintable-name guard and the QR decoder fix (b8e1a86); a rebuild and rescan are needed (memory) |
-| 17 | Gateway, both FPM replicas, load balancing, failover, restart/recovery, limits, network isolation, monitoring (18b/18c) | **BLOCKED** | test copy on the candidate not run |
-| 18 | Redis rate limits and cache across replicas; Redis/MySQL/storage outages | **PARTIAL** | LiveCache up/down PASS; multi-replica and outage tests blocked |
+| 16 | Candidate images built, scanned | **PASS** | app sha256:4bbb28695c94…, gateway sha256:ecff521e5ccc… (HEAD 4d2a106 code); Trivy 0 HIGH/CRITICAL fixable; certificate tests 9/9 inside the image |
+| 17 | Gateway, both FPM replicas, load balancing, failover, restart/recovery, limits, network isolation, monitoring (18b/18c) | **PASS for replicas, balancing, failover, recovery**; monitoring pending | 10/10 split; 40/40 and 60/60 HTTP 200 while a replica was stopped / its FPM killed; automatic restart (count 0 → 1) |
+| 18 | Redis rate limits and cache across replicas; Redis/MySQL/storage outages | **PASS (Redis)** | one shared counter across replicas (first 429 at request 61 of 70); Redis outage: 20/20 pages 200, logged fallback, recovery; LiveCache up/down 12-20 |
 | 19 | Load tests 10/25/50/100/250 on the isolated environment | **BLOCKED** | not run this phase (memory); previous 250-user lab result 12-15 |
 | 20 | QR attendance (valid/invalid/duplicate/revoked/reissued/wrong conference/window/corrections/exports/concurrency) | **PASS (API + Chromium, Firefox)**; FV-11 fixed for uploaded images (decoder 200/200); live camera: physical test with ≥ 30 tickets | API suite 201/201; checkinMethods; Vitest fixtures |
-| 21 | Camera permission, start/stop, cleanup, switch | **PASS (emulated: Chromium, Firefox; stubbed camera)**; physical **BLOCKED** | responsiveDevices; physical checklist ACCEPTANCE_TEST_PACK.md §2 |
+| 21 | Camera permission, start/stop, cleanup, switch | **PASS (emulated: Chromium, Firefox; stubbed camera)**; WebKit on Windows has no media stack (skipped with reason); physical **BLOCKED** | responsiveDevices; ACCEPTANCE_TEST_PACK.md §2 |
 | 22 | Certificates: eligibility, generation, verification, revocation, reissue, fingerprint, rate limit | **PASS (API)** | API suite 201/201, incl. refusal of unprintable names (400, nothing stored, no number used) and bulk generation reporting them |
 | 23 | Certificate PDF visual inspection (step 18) | **PASS (automated and emulated)**; manual items open | after FV-8: correct rendering of English, romanised Nepali, Nepali and Hindi Devanagari, Spanish, Vietnamese, German, Greek, Cyrillic, mixed script and a two-line long name in two readers (PDFium, pdf.js); text extraction, QR, IDs, fingerprints, revocation and reissue chain. **Manual:** printing at 100 % on paper, phone scan of a printed QR, Acrobat |
-| 24 | Live Q&A and polls | **PASS (API + Chromium and Firefox audience spec)** | API suite 199/199; audience spec |
+| 24 | Live Q&A and polls | **PASS (API + Chromium, Firefox, WebKit audience spec)** | API suite 201/201; audience spec |
 | 25 | E-mail workflows in the catcher | **PASS (lab sink)** for the flows the specs cover; retry, daily limits, provider outage and worker recovery as in EMAIL_TEST_REPORT.md (not re-run) | 49 caught messages |
-| 26 | Responsive 320–2560 px, landscape, zoom approximation, touch | **PASS (Chromium, Firefox emulated)**; WebKit **BLOCKED**; manual screenshots **BLOCKED** | responsive 54/54 and responsiveDevices 36 (+8 skipped by design) in both engines |
-| 27 | Full conference lifecycle | **PASS (Chromium, Firefox specs)**; contract **BLOCKED** | main, portal, convenorPortal, submissions, reviewBidding, registration, programme, audience, badges, abstractBook, notifications in both engines |
+| 26 | Responsive 320–2560 px, landscape, zoom approximation, touch | **PASS (Chromium, Firefox, WebKit emulated)**; manual screenshots **BLOCKED** | responsive 54/54 in all three; responsiveDevices 36 / 36 / 35 |
+| 27 | Full conference lifecycle | **PASS (Chromium, Firefox, WebKit; contract 87/88 + documented 71)** | main, portal, convenorPortal, submissions, reviewBidding, registration, programme, audience, badges, abstractBook, notifications |
 | 28 | Security regression | **PASS (automated)** | API suite security and enumeration cases; secret scan of commits (no credentials, no env files) |
 | 29 | Linux deployment rehearsal | **BLOCKED** | needs a Linux machine or VM |
 | 30 | Branch integration in a worktree; CI configuration | **PASS** (after FV-9) | clean merge into php-backend (fast-forward possible); merged tree: npm ci, tsc, lint, build, Vitest 164/164, PHPUnit 111/111, php -l, composer validate/audit, route inventory, compose config; Node reference tsc and lint |
@@ -205,7 +206,7 @@ nginx with PHP-FPM.
 |---|---|---|
 | Chromium (Playwright) | emulated | 25/25 spec files (this phase) |
 | Firefox (Playwright 1555) | emulated | 25/25 spec files (12-21; feedback on rerun) |
-| WebKit (Playwright 2370, Windows) | emulated | **BLOCKED**: available memory 3.4–3.7 GB after the Firefox run (VS Code ≈ 2.5 GB); last full responsive pass 12-11 |
+| WebKit (Playwright 2370, Windows) | emulated | **25/25 spec files** (12-21, after FV-10 and FV-13) |
 | iPhone/iPad Safari, Android Chrome, Samsung Internet, Edge | physical | **not tested**; checklist in RESPONSIVE_COMPATIBILITY_REPORT.md §8 |
 
 ## Performance
