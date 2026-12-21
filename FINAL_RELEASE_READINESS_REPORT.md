@@ -18,8 +18,8 @@ it found were fixed and re-verified. But several mandatory stages are still inco
 - physical devices and user acceptance
 
 Done on 2026-12-21: reseed, certificate PDF inspection (automated part), branch integration (CI defect FV-9 fixed),
-acceptance pack. A **release issue needs the owner's decision**: FV-8, names with letters outside Windows-1252
-print as "?" on certificates.
+acceptance pack. FV-8 (names with letters outside Windows-1252 printed as "?") was **fixed on
+2026-12-21 with the owner's approval**: Noto fonts (OFL), Devanagari shaped by HarfBuzz (commit 3d7e8b9).
 
 Free memory stayed at 2.3–2.7 GB on 2026-12-21: the owner's Chrome holds about 1.4 GB and VS Code about 1.7 GB, so
 heavy stages could not start (see "Stop point"). Production readiness is **not** claimed.
@@ -126,7 +126,7 @@ All recorded with times in CONFERENCE_FEATURES_PROGRESS.md, checkpoint 17. Summa
 | FV-5 | test tooling (important) | lab browser runs silently skipped the four feature schema changes (tracking table not dropped; restore errors ignored). Every browser run since 12-16 had been on a partial schema | table dropped; restore or schema error stops the run | Chromium 25/25 on the full schema |
 | FV-6 | test tooling | the lab reseed was refused by the reference importer's safety check (account had grants on other lab databases); the stale 12-11 seed made the conference dates past | the lab account is recreated per seed | reseed PASS |
 | FV-7 | test defect | spec expected the live pages' own 401 text; the routes redirect to sign-in first (since 12-15) | assert the redirect and the API's 401 | 6/6 |
-| FV-8 | **application (open)** | certificate PDFs use the base-14 fonts (Windows-1252): any other letter, e.g. "Ānanda Śrī" or ṣ ṇ ū and Devanagari, prints as "?". The documented limit said Devanagari only. The Node version behaved the same | **not fixed: owner decision.** Bundle a Unicode serif and sans font (licence, slightly different look for such names) or accept and document | step 18 inspection; evidence `docs/evidence/certificates/` |
+| FV-8 | application | certificate PDFs used the base-14 fonts (Windows-1252): any other letter, e.g. "Ānanda Śrī", ṣ ṇ ū, Vietnamese, Devanagari, printed as "?". The documented limit said Devanagari only. The Node version behaved the same | **fixed (owner-approved):** `UnicodePdf`, bundled Noto fonts (SIL OFL 1.1), Devanagari shaped by HarfBuzz `hb-shape` (the PDF library cannot shape it), per-glyph ToUnicode + ActualText, two-line wrapping of very long names; Windows-1252 text unchanged | CertificateUnicodeTest 7/7 in the image (host 6 + 1 skip); 11 synthetic samples: extraction 11/11 (pypdf, pdfminer), fingerprints 11/11, QR 11/11 (php-qrcode reader; ZXing-js 10/11), PDFium and pdf.js visual check; API 199/199; Trivy 0 |
 | FV-9 | CI | `check-route-inventory.php` (CI "PHP API" job) failed with 34 unexpected routes: the 12-15 feature routes were never added to its documented list. CI would have failed on this branch and after the merge | the 34 routes (all in CONFERENCE_FEATURES_ARCHITECTURE.md §3) listed | exit 0 in the main tree and the merged worktree |
 
 No application defect was found by the tests run in this phase. The 24 code-review fixes and 4 responsive fixes from
@@ -163,7 +163,7 @@ nginx with PHP-FPM.
 | 20 | QR attendance (valid/invalid/duplicate/revoked/reissued/wrong conference/window/corrections/exports/concurrency) | **PASS (API + Chromium)** | API suite; checkinMethods; conferenceFeatures |
 | 21 | Camera permission, start/stop, cleanup, switch | **PASS (emulated, Chromium, stubbed camera)**; physical **BLOCKED** | responsiveDevices; physical checklist below |
 | 22 | Certificates: eligibility, generation, verification, revocation, reissue, fingerprint, rate limit | **PASS (API)** | API suite (incl. demo 1–18, enumeration 429) |
-| 23 | Certificate PDF visual inspection (step 18) | **FAIL (FV-8, owner decision)**; otherwise PASS | 4 certificates (participation v1/v2, presentation, reviewer v2) rendered and inspected: layout, wording, demo band, QR decodes to `/verify/<ID>`, ID = token, SHA-256 = `content_sha256`, correction chain. Letters outside Windows-1252 print as "?". Manual: second reader, phone scan, print at 100 % |
+| 23 | Certificate PDF visual inspection (step 18) | **PASS (automated and emulated)**; manual items open | after FV-8: correct rendering of English, romanised Nepali, Nepali and Hindi Devanagari, Spanish, Vietnamese, German, Greek, Cyrillic, mixed script and a two-line long name in two readers (PDFium, pdf.js); text extraction, QR, IDs, fingerprints, revocation and reissue chain. **Manual:** printing at 100 % on paper, phone scan of a printed QR, Acrobat |
 | 24 | Live Q&A and polls | **PASS (API + Chromium audience)** | API suite; audience spec |
 | 25 | E-mail workflows in the catcher | **PASS (lab sink)** for the flows the specs cover; retry, daily limits, provider outage and worker recovery as in EMAIL_TEST_REPORT.md (not re-run) | 49 caught messages |
 | 26 | Responsive 320–2560 px, landscape, zoom approximation, touch | **PASS (Chromium emulated)**; Firefox and WebKit **BLOCKED**; manual screenshots **BLOCKED** | responsive and responsiveDevices |
@@ -193,7 +193,9 @@ Steps 24–26 and the k6 profiles at 10/25/50/100/250 users on the test copy rem
 ## Remaining limitations
 
 - Physical devices and real Safari are untested.
-- Names with letters outside Windows-1252 (Latin Extended such as Ā ī Ś ṣ, and Devanagari) print as "?" in PDFs (FV-8).
+- Certificates: scripts without a bundled font (Bengali, Tamil, Arabic, CJK, …) still print as "?"; badges, the abstract book
+  and report PDFs still use the base-14 fonts (Windows-1252). Copying Devanagari from a PDF reader that ignores ActualText may add
+  a space after a pre-base vowel sign (ि).
 - The member and audience lists load everybody at once.
 - The conference end time uses Nepal time (CR-7).
 - The role-chip contrast is 4.28:1.
@@ -216,7 +218,7 @@ Steps 24–26 and the k6 profiles at 10/25/50/100/250 users on the test copy rem
 4. `scripts\db-hardening.ps1 -Live feature-grants -Apply`.
 5. The live application update with the verified candidate image.
 6. Public deployment: domain, server, Brevo domain authentication, and `APP_URL` set to the public HTTPS address before real certificates are issued.
-7. FV-8: bundle a Unicode font for certificate and badge PDFs, or accept the limit in writing.
+7. FV-8: approved 2026-12-21 and done for certificates (badges and other PDFs unchanged).
 
 ## Release steps (only after every BLOCKED item above passes and the approvals are given)
 
