@@ -57,6 +57,39 @@ final class UnicodePdf extends \TCPDF
         return false;
     }
 
+    /** @var ?array<int, true> */
+    private static ?array $coverage = null;
+
+    /**
+     * Characters of the text that no bundled font can print (e.g. Bengali, Tamil, Arabic, Chinese), each once, in order.
+     * A character counts as printable when both the serif and the sans families have it (a certificate text may be
+     * drawn in either), or when it is Windows-1252 (base-14 fonts). Certificates are never made with such characters:
+     * CertificatePdf::assertPrintable() refuses them instead of printing "?".
+     * @return list<string>
+     */
+    public static function unprintable(string $text): array
+    {
+        if (self::$coverage === null) {
+            $dir = (defined('K_PATH_FONTS') ? (string) constant('K_PATH_FONTS') : dirname(__DIR__, 3) . '/resources/pdf-fonts/');
+            $family = static function (array $names) use ($dir): array {
+                $keys = [];
+                foreach ($names as $name) {
+                    $json = json_decode((string) @file_get_contents($dir . $name . '.json'), true);
+                    foreach (array_keys(is_array($json['cw'] ?? null) ? $json['cw'] : []) as $ord) $keys[(int) $ord] = true;
+                }
+                return $keys;
+            };
+            self::$coverage = array_intersect_key($family(['notoserif', 'notoserifdevanagari']), $family(['notosans', 'notosansdevanagari']));
+        }
+        $bad = [];
+        foreach (self::ords($text) as $ord) {
+            if ($ord < 0x20 || in_array($ord, [0x200B, 0x200C, 0x200D], true)) continue; // controls and joiners print nothing
+            if (($ord <= 0xFF && $ord >= 0x20) || in_array($ord, self::CP1252_EXTRA, true) || isset(self::$coverage[$ord])) continue;
+            $bad[mb_chr($ord, 'UTF-8')] = true;
+        }
+        return array_keys($bad);
+    }
+
     /** Width in mm of the text at the given size, with the same fonts drawText() uses. */
     public function textWidth(string $text, string $family, string $style, float $size, float $spacing = 0): float
     {

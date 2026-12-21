@@ -96,6 +96,9 @@ final class CertificateIssuanceService
     {
         $event=$conn->first('SELECT id,name,code,primary_color,logo_path FROM conferences WHERE id=? AND deleted_at IS NULL LIMIT 1',[$conference]);
         if($event===null)throw new NotFoundError('This conference does not exist.');
+        // Before a number is taken or a row written: a name the fonts cannot print is refused, never issued as "?".
+        $sigs=$template['signatories']??[];
+        CertificatePdf::assertPrintable(['recipient name'=>$name]+CertificatePdf::eventTexts((string)$event['name'],is_array($template['layout']??null)?$template['layout']:[],is_array($sigs)?$sigs:[]));
         $conn->run("INSERT INTO conference_counters(conference_id,counter_key,current_value) VALUES(?,'certificate',0) ON DUPLICATE KEY UPDATE conference_id=conference_id",[$conference]);
         $counter=$conn->first("SELECT current_value FROM conference_counters WHERE conference_id=? AND counter_key='certificate' FOR UPDATE",[$conference]);
         $next=(int)($counter['current_value']??0)+1;
@@ -142,9 +145,26 @@ final class CertificateIssuanceService
             $template=self::template($conn,$conference,$type,$templateId);$recipients=self::eligible($conn,$conference,$type);$issued=0;$skipped=0;
             // Evidence for all recipients in a few grouped queries, not several queries per person.
             $evidence=$type==='participation'?CertificateEligibility::participationEvidenceMap($conn,$conference):[];
-            foreach($recipients as $r){if(self::issue($conn,$actor,$conference,(string)$r['user_id'],(string)$r['full_name'],$type,$template,$r['submission_id']??null,$r['session_id']??null,$context,isset($evidence[$r['user_id']])?['evidence'=>$evidence[$r['user_id']]]:[])!==false)$issued++;else $skipped++;}
-            return ['issued'=>$issued,'skipped'=>$skipped];
+            $unprintable=[];
+            foreach($recipients as $r){
+                try{if(self::issue($conn,$actor,$conference,(string)$r['user_id'],(string)$r['full_name'],$type,$template,$r['submission_id']??null,$r['session_id']??null,$context,isset($evidence[$r['user_id']])?['evidence'=>$evidence[$r['user_id']]]:[])!==false)$issued++;else $skipped++;}
+                catch(UnprintableTextError $e){if($e->field!=='recipient name')throw $e;$unprintable[]=['user_id'=>(string)$r['user_id'],'name'=>(string)$r['full_name'],'characters'=>implode(' ',$e->characters)];}
+            }
+            return self::withUnprintable(['issued'=>$issued,'skipped'=>$skipped],$unprintable);
         });
+    }
+
+    /**
+     * Recipients left out because their name has characters the certificate fonts cannot print (nothing was stored
+     * for them). The key is present only when there are some, so the usual answer keeps its shape.
+     * @param array{issued:int,skipped:int} $result
+     * @param list<array{user_id:string,name:string,characters:string}> $unprintable
+     * @return array<string,mixed>
+     */
+    private static function withUnprintable(array $result,array $unprintable):array
+    {
+        if($unprintable!==[])$result['unprintable']=$unprintable;
+        return $result;
     }
 
     /** @return array{issued:int,skipped:int} */
@@ -153,8 +173,12 @@ final class CertificateIssuanceService
         return Db::tx($actor,static function(Connection $conn)use($actor,$conference,$submissionId,$templateId,$context):array{
             if($conn->first('SELECT id FROM submissions WHERE id=? AND conference_id=? LIMIT 1',[$submissionId,$conference])===null)throw new NotFoundError('This submission does not exist.');
             $authors=$conn->query('SELECT user_id,full_name FROM submission_authors WHERE submission_id=? AND user_id IS NOT NULL',[$submissionId]);$template=self::template($conn,$conference,'best_paper',$templateId);$issued=0;$skipped=0;
-            foreach($authors as $author){if(self::issue($conn,$actor,$conference,(string)$author['user_id'],(string)$author['full_name'],'best_paper',$template,$submissionId,null,$context)!==false)$issued++;else $skipped++;}
-            return ['issued'=>$issued,'skipped'=>$skipped];
+            $unprintable=[];
+            foreach($authors as $author){
+                try{if(self::issue($conn,$actor,$conference,(string)$author['user_id'],(string)$author['full_name'],'best_paper',$template,$submissionId,null,$context)!==false)$issued++;else $skipped++;}
+                catch(UnprintableTextError $e){if($e->field!=='recipient name')throw $e;$unprintable[]=['user_id'=>(string)$author['user_id'],'name'=>(string)$author['full_name'],'characters'=>implode(' ',$e->characters)];}
+            }
+            return self::withUnprintable(['issued'=>$issued,'skipped'=>$skipped],$unprintable);
         });
     }
 

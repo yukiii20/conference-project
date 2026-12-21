@@ -365,6 +365,23 @@ async function certificates() {
   r = await o1.get(`${base}/certificates`)
   check("another conference's user cannot list these certificates", r.status === 403, msg(r))
 
+  // A name the certificate fonts cannot print (Bengali here) is refused, never issued with "?" (2026-12-21).
+  // The name is written as hex so no command-line encoding can alter it.
+  const A4 = 'f0000000-0000-4000-8000-000000000014'
+  const a4name = sql(`SELECT full_name FROM users WHERE id='${A4}'`)
+  sql(`UPDATE users SET full_name=CONVERT(UNHEX('${Buffer.from('আনন্দ সেন', 'utf8').toString('hex')}') USING utf8mb4) WHERE id='${A4}'`)
+  const counter = () => sql(`SELECT current_value FROM conference_counters WHERE conference_id='${CONF}' AND counter_key='certificate'`)
+  const before = counter()
+  r = await convenor.post(`${base}/certificates/manual`, { user_id: A4, certificate_type: 'speaker', reason: 'Unprintable name check' })
+  check('manual issue with a name the fonts cannot print: 400 naming the characters, nothing stored, no number used',
+    r.status === 400 && /cannot print/.test(r.json?.error?.message ?? '') && sql(`SELECT COUNT(*) FROM certificates WHERE recipient_user_id='${A4}'`) === '0' && counter() === before, msg(r))
+  await convenor.put(`${base}/sessions/${S3}/attendance-settings`, { required_for_certificate: false })
+  r = await convenor.post(`${base}/certificates/generate`, { certificate_type: 'participation' })
+  check('bulk generation leaves that person out, reports them, and still issues the others',
+    r.status === 200 && (r.json.unprintable ?? []).some((u) => u.user_id === A4 && u.characters.includes('আ')) && sql(`SELECT COUNT(*) FROM certificates WHERE recipient_user_id='${A4}'`) === '0' && r.json.issued >= 1, msg(r))
+  await convenor.put(`${base}/sessions/${S3}/attendance-settings`, { required_for_certificate: true })
+  sql(`UPDATE users SET full_name=CONVERT(UNHEX('${Buffer.from(a4name, 'utf8').toString('hex')}') USING utf8mb4) WHERE id='${A4}'`)
+
 }
 
 

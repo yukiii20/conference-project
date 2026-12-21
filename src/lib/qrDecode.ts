@@ -1,6 +1,7 @@
 import {
   BinaryBitmap,
   ChecksumException,
+  DecodeHintType,
   FormatException,
   HybridBinarizer,
   NotFoundException,
@@ -44,14 +45,19 @@ function toGrayscale(rgba: Uint8ClampedArray, width: number, height: number): Ui
  */
 export function decodeQrFromImageData(rgba: Uint8ClampedArray, width: number, height: number): string | null {
   const gray = toGrayscale(rgba, width, height)
-  const source = new RGBLuminanceSource(gray, width, height)
-  const bitmap = new BinaryBitmap(new HybridBinarizer(source))
-  try {
-    return new QRCodeReader().decode(bitmap).getText()
-  } catch (err) {
-    if (err instanceof NotFoundException || err instanceof FormatException || err instanceof ChecksumException) return null
-    throw err
+  const attempt = (hints?: Map<DecodeHintType, unknown>): string | null => {
+    const bitmap = new BinaryBitmap(new HybridBinarizer(new RGBLuminanceSource(gray, width, height)))
+    try {
+      return new QRCodeReader().decode(bitmap, hints).getText()
+    } catch (err) {
+      if (err instanceof NotFoundException || err instanceof FormatException || err instanceof ChecksumException) return null
+      throw err
+    }
   }
+  // ZXing-JS 0.23 misses about 1 in 25 of the server's own pixel-perfect ticket PNGs (finder patterns not found, or a
+  // misread grid), although ZBar reads them all (2026-12-21). Its pure-barcode mode, made for clean digital images such
+  // as the downloaded "QR (PNG)", reads every one of them; Reed-Solomon error correction still rejects a wrong read.
+  return attempt() ?? attempt(new Map([[DecodeHintType.PURE_BARCODE, true]]))
 }
 
 /**

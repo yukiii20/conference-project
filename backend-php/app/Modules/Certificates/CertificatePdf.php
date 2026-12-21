@@ -32,8 +32,40 @@ final class CertificatePdf
      * @param array{name?:array{y?:float|int,font_size?:float|int,color?:string},texts?:array<string,string>,colors?:array<string,string>,show?:array<string,bool>,font?:string} $layout
      * @param list<array{name:string,title:string,signature_path?:?string}> $signatories
      */
+    /**
+     * Refuses texts with characters no bundled font can print (UnprintableTextError), so a certificate is never made
+     * with a corrupted name. $fields: label => text, e.g. ['recipient name' => 'Ānanda'].
+     * @param array<string,string> $fields
+     */
+    public static function assertPrintable(array $fields): void
+    {
+        foreach ($fields as $label => $text) {
+            $bad = UnicodePdf::unprintable($text);
+            if ($bad !== []) throw new UnprintableTextError($label, $bad);
+        }
+    }
+
+    /**
+     * Every text of the event and the template a certificate prints, except the recipient's name.
+     * @param array{texts?:array<string,string>} $layout
+     * @param list<array{name?:string,title?:string}> $signatories
+     * @return array<string,string>
+     */
+    public static function eventTexts(string $conference, array $layout, array $signatories): array
+    {
+        $fields = ['conference name' => $conference];
+        foreach (($layout['texts'] ?? []) as $key => $value) $fields["certificate template text \"$key\""] = (string) $value;
+        foreach ($signatories as $i => $sig) {
+            $fields['signatory ' . ($i + 1) . ' name'] = (string) ($sig['name'] ?? '');
+            $fields['signatory ' . ($i + 1) . ' title'] = (string) ($sig['title'] ?? '');
+        }
+        return $fields;
+    }
+
     public static function render(string $recipient, string $conference, string $type, string $number, string $token, mixed $issuedAt, ?string $logoPath, ?string $backgroundPath, ?string $primaryColor, array $layout, array $signatories): string
     {
+        // Never draw a "?" in place of a letter: every caller gets a clear 400 instead (2026-12-21).
+        self::assertPrintable(['recipient name' => $recipient] + self::eventTexts($conference, $layout, $signatories));
         // UnicodePdf: text outside Windows-1252 (Ā, ễ, Devanagari, ...) in Noto instead of "?" (FV-8, 2026-12-21).
         $pdf = new UnicodePdf('L', 'mm', 'A4', true, 'UTF-8', false);
         $pdf->setPrintHeader(false);

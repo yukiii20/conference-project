@@ -97,6 +97,18 @@ Text that fits Windows-1252 keeps Times/Helvetica (existing certificates look th
 Extended (Ā ī Ś ṣ), Vietnamese, Greek, Cyrillic, Devanagari (Nepali, Hindi) — is drawn in the bundled Noto fonts
 (`backend-php/resources/fonts/noto/README.md`, SIL OFL 1.1); Devanagari is shaped by HarfBuzz (`hb-shape`, in the
 application image) so conjuncts and vowel signs are correct. Copying the name from the PDF gives the original letters.
-A name too long for one line at 20 pt is split over two lines. Scripts without a bundled font (Bengali, Tamil, Arabic,
-Chinese, …) still print as "?". Synthetic samples: `php scripts/certificate-samples.php <folder>` (inside the image for
+A name too long for one line at 20 pt is split over two lines.
+
+**Scripts without a bundled font are refused, never printed as "?"** (2026-12-21). Supported: Latin (with accented,
+Latin Extended and Vietnamese letters), Greek, Cyrillic and Devanagari. Bengali, Tamil, Telugu, Gujarati, Gurmukhi,
+Arabic, Hebrew, Thai, Chinese, Japanese, Korean and other scripts are not. A certificate whose recipient name,
+conference name, template text or signatory has such characters is never issued:
+- manual issue, reissue and the preview answer **400** naming the field and the characters;
+- bulk generation (participation, reviewers, best paper) leaves those recipients out, issues everyone else, and lists
+  them as `unprintable` (the convenor page shows "Not issued, because their name has characters certificates cannot
+  print: …"); nothing is stored for them and no certificate number is used;
+- an unprintable conference name, template text or signatory stops the whole request with a 400.
+
+**Other PDFs still use the base-14 fonts (Windows-1252):** attendee badges, the abstract book, programme and analytics
+reports. Names outside Windows-1252 print there as "?" (unchanged; documented limit). Synthetic samples: `php scripts/certificate-samples.php <folder>` (inside the image for
 Devanagari shaping); regression tests: `tests/Unit/CertificateUnicodeTest.php`.

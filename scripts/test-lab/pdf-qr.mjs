@@ -34,8 +34,12 @@ function decode(rgba, w, h) {
   // A quiet zone helps the reader: pad 4 white modules' worth around the code.
   const pad = Math.max(8, Math.round(w / 8)), W = w + 2 * pad, H = h + 2 * pad, big = new Uint8ClampedArray(W * H).fill(255)
   for (let y = 0; y < h; y++) big.set(gray.subarray(y * w, y * w + w), (y + pad) * W + pad)
-  const hints = new Map([[zx.DecodeHintType.TRY_HARDER, true]])
-  try { return new zx.QRCodeReader().decode(new zx.BinaryBitmap(new zx.HybridBinarizer(new zx.RGBLuminanceSource(big, W, H))), hints).getText() } catch { return null }
+  // Pure-barcode mode as a second attempt: ZXing-JS's finder search misses some pixel-perfect codes that ZBar and
+  // php-qrcode read (2026-12-21; same fallback as src/lib/qrDecode.ts).
+  for (const hint of [zx.DecodeHintType.TRY_HARDER, zx.DecodeHintType.PURE_BARCODE]) {
+    try { return new zx.QRCodeReader().decode(new zx.BinaryBitmap(new zx.HybridBinarizer(new zx.RGBLuminanceSource(big, W, H))), new Map([[hint, true]])).getText() } catch { /* next mode */ }
+  }
+  return null
 }
 
 export async function qrTextsInPdf(bytes) {

@@ -548,3 +548,15 @@ Devanagari (only reorders pre-base vowel signs; no conjuncts, reph, half forms).
 **Stop point (2026-12-21 ~08:00):** available memory 3.4–3.7 GB for 15 min after the Firefox run (VS Code ≈ 2.5 GB,
 WSL VM 1.5 GB, lab MySQL 0.3 GB); WebKit, contract, Docker test copy, load, benchmarks, monitoring and the Linux
 rehearsal not started. Report updated (requirements 3, 4, 16, 21, 24, 26, 27; FV-10). Next: FINAL_RELEASE_READINESS_REPORT.md "Stop point".
+
+## Checkpoint 20 (2026-12-21): resumed (0fd9ff4); light stages while memory < 4 GB
+
+Start: 2,673 MB available (owner's Chrome ≈ 1.3 GB and Edge ≈ 0.7 GB open again: not closed, approval was for the earlier
+session). Light stages first.
+
+| Item | Command | Result |
+|---|---|---|
+| 13 | read-only `SELECT … FROM mysql.user`, `SHOW GRANTS`, `SELECT @@…` in cms-live-mysql-1 | **PASS, unchanged since 12-11:** app SELECT+INSERT, UPDATE 70 / DELETE 21 tables (73/24 after the approved feature grants), monitor PROCESS + REPLICATION CLIENT, grafana 8 columns, no root@'%', owner account locked; binlog ON / ROW / 14 d / sync 1 / flush 1. Nothing changed |
+| guard | "never issue a corrupted name" | `UnicodePdf::unprintable()` (coverage read from the bundled fonts' own tables, serif ∩ sans), `UnprintableTextError` (400), check in `CertificatePdf::render` and before `issue()` takes a number; bulk generate and best paper skip and report `unprintable` (key only when non-empty); convenor page shows the names. Tests: PHPUnit 119/119 (1 skip), new cases supported/unsupported scripts, refusal, conference name; API suite +2 (manual issue 400 with no row and no number used; bulk generation reports the person, issues the others) → **201/201**; Vitest note 3 tests |
+| FV-11 | QR decoding | the API suite's certificate QR check failed once (random token). Investigation: the embedded QR is valid (php-qrcode reader exact; ZBar `zbarimg` 400/400 of 200 server ticket + 200 certificate codes), but **ZXing-JS 0.23 (the app's own check-in decoder) read only 192/200 server ticket PNGs and 184/200 certificate codes** (finder not found 22, checksum 1, format 1); its PURE_BARCODE mode reads all. Application defect in "Upload QR image" check-in (about 1 in 25 downloaded ticket PNGs). Fix: `qrDecode.ts` retries in pure-barcode mode → app decoder **200/200 and 200/200**; 3 failing server tickets kept as Vitest fixtures; `pdf-qr.mjs` same fallback (samples 11/11). The **live camera path** cannot use pure mode (frames are not pure images): physical test with many tickets (ACCEPTANCE_TEST_PACK.md §2) |
+| docs | CERTIFICATE_VERIFICATION_GUIDE.md "Unicode names" | supported scripts; refused scripts and how each path answers; badges, abstract book and reports still base-14 |

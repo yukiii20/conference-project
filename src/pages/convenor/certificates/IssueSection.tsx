@@ -4,7 +4,7 @@ import { api, ApiError } from '../../../lib/api'
 import { AUTO_CERTIFICATE_TYPES } from '../../../lib/validation'
 import { Button, Card, CardHeader, Select } from '../../../components/ui'
 import { Icon } from '../../../components/ui/Icon'
-import { TYPE_LABELS, type Speaker, type Submission } from './shared'
+import { TYPE_LABELS, unprintableNote, type IssueResult, type Speaker, type Submission } from './shared'
 
 export function IssueSection({ conferenceId, onIssued }: { conferenceId: string; onIssued: () => void }) {
   const [type, setType] = useState<(typeof AUTO_CERTIFICATE_TYPES)[number]>('participation')
@@ -46,10 +46,10 @@ export function IssueSection({ conferenceId, onIssued }: { conferenceId: string;
     setBusy(true)
     setMessage(null)
     try {
-      const res = await api.post<{ issued: number; skipped: number }>(`/conferences/${conferenceId}/certificates/generate`, {
+      const res = await api.post<IssueResult>(`/conferences/${conferenceId}/certificates/generate`, {
         certificate_type: type,
       })
-      setMessage(`Issued ${res.issued}, already had one: ${res.skipped}.`)
+      setMessage(`Issued ${res.issued}, already had one: ${res.skipped}.${unprintableNote(res)}`)
       await loadPreview()
       onIssued()
     } catch (err) {
@@ -64,10 +64,10 @@ export function IssueSection({ conferenceId, onIssued }: { conferenceId: string;
     setBusy(true)
     setMessage(null)
     try {
-      const res = await api.post<{ issued: number; skipped: number }>(`/conferences/${conferenceId}/certificates/best-paper`, {
+      const res = await api.post<IssueResult>(`/conferences/${conferenceId}/certificates/best-paper`, {
         submission_id: submissionId,
       })
-      setMessage(`Issued ${res.issued} best-paper certificate(s).`)
+      setMessage(`Issued ${res.issued} best-paper certificate(s).${unprintableNote(res)}`)
       onIssued()
     } catch (err) {
       setMessage(err instanceof ApiError ? err.message : 'Could not issue this certificate.')

@@ -42,6 +42,10 @@ At least one Android phone and one iPhone. The checks cover:
 - leaving the page while the camera starts
 - **Switch camera** (front ↔ rear) and **Stop camera**
 
+Use **at least 30 different tickets** (several attendees) for the camera checks: the scanner's decoder missed about 1 in 25
+server-made ticket images in the lab (FV-11; fixed for uploaded images, not testable for live camera frames without a
+phone). Record any ticket that does not scan, with its registration number.
+
 Record in UAT_TRACKER.xlsx C-2 / Q-2.
 
 ## 3. Certificates (CERTIFICATE_VERIFICATION_GUIDE.md, PDF inspection checklist)

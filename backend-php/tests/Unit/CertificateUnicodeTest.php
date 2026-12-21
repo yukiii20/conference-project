@@ -6,6 +6,7 @@ namespace Tests\Unit;
 
 use App\Modules\Certificates\CertificatePdf;
 use App\Modules\Certificates\UnicodePdf;
+use App\Modules\Certificates\UnprintableTextError;
 use Tests\TestCase;
 
 /**
@@ -94,9 +95,33 @@ final class CertificateUnicodeTest extends TestCase
         self::assertGreaterThanOrEqual(2, count($nameSizes), 'name drawn as two lines');
     }
 
-    public function test_a_script_without_a_bundled_font_does_not_break_the_certificate(): void
+    public function test_supported_scripts_are_printable_and_others_are_named(): void
     {
-        $pdf = self::render('আনন্দ সেন'); // Bengali: not bundled (documented); the certificate is still produced
-        self::assertStringStartsWith('%PDF-', $pdf);
+        foreach (['Chandan Bikram Silwal', 'Ānanda Śrī', 'चन्दन विक्रम सिलवाल', 'श्रीमती प्रियंका त्रिपाठी', 'José García', 'Nguyễn Văn An', 'Zoë Müller', 'Γιώργος', 'Анна', 'Łukasz', "O'Brien-Smith"] as $ok) {
+            self::assertSame([], UnicodePdf::unprintable($ok), $ok);
+        }
+        self::assertSame(['আ', 'ন', '্', 'দ', 'স', 'ে'], UnicodePdf::unprintable('আনন্দ সেন')); // Bengali: no bundled font
+        self::assertSame(['李', '明'], UnicodePdf::unprintable('李明 Li'));
+        self::assertNotSame([], UnicodePdf::unprintable('محمد')); // Arabic
+        self::assertNotSame([], UnicodePdf::unprintable('தமிழ்')); // Tamil
+    }
+
+    public function test_a_name_the_fonts_cannot_print_is_refused_never_drawn_as_question_marks(): void
+    {
+        try {
+            self::render('আনন্দ সেন');
+            self::fail('a Bengali name must not produce a certificate');
+        } catch (UnprintableTextError $e) {
+            self::assertSame(400, $e->statusCode);
+            self::assertSame('recipient name', $e->field);
+            self::assertContains('আ', $e->characters);
+            self::assertStringContainsString('cannot print', $e->getMessage());
+        }
+    }
+
+    public function test_an_unprintable_conference_name_is_refused_too(): void
+    {
+        $this->expectException(UnprintableTextError::class);
+        self::render('Zoë Müller', '国际会议 2026');
     }
 }

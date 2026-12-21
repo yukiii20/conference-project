@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import QRCode from 'qrcode'
 import { PNG } from 'pngjs'
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { decodeQrFromImageData, extractCheckinToken } from './qrDecode'
 
 /** Generates a real QR PNG (same library the server uses — qrcode) and decodes it back to raw RGBA with pngjs, the same shape a browser's canvas `getImageData()` returns. No DOM involved. */
@@ -21,6 +24,19 @@ describe('decodeQrFromImageData', () => {
     const { data, width, height } = await generateQrImageData(url)
     expect(decodeQrFromImageData(data, width, height)).toBe(url)
   })
+
+  // Ticket PNGs made by the PHP server (chillerlan/php-qrcode, scale 5) that ZXing-JS's normal mode cannot read: about
+  // 1 in 25 random tickets (8 of 200, 2026-12-21; ZBar read all 200). Uploading the downloaded ticket must still work.
+  for (const kind of ['finder-not-found', 'checksum', 'format']) {
+    it(`decodes a server ticket PNG that ZXing's normal mode misses (${kind})`, () => {
+      const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '__fixtures__')
+      const png = PNG.sync.read(readFileSync(path.join(dir, `server-ticket-qr-${kind}.png`)))
+      const want = readFileSync(path.join(dir, `server-ticket-qr-${kind}.txt`), 'utf8')
+      const data = new Uint8ClampedArray(png.data.buffer, png.data.byteOffset, png.data.byteLength)
+      expect(decodeQrFromImageData(data, png.width, png.height)).toBe(want)
+      expect(extractCheckinToken(want)).toMatch(/^[A-Za-z0-9_-]{32}$/)
+    })
+  }
 
   it('returns null for an image with no QR code, instead of throwing', () => {
     const width = 100

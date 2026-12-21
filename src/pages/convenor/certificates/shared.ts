@@ -129,3 +129,16 @@ export function cleanLayout(layout: Layout): Layout {
 export function cleanSignatories(signatories: Signatory[]): Signatory[] {
   return signatories.filter((s) => s.name.trim() || s.title.trim())
 }
+
+export type IssueResult = { issued: number; skipped: number; unprintable?: Array<{ user_id: string; name: string; characters: string }> }
+
+/**
+ * Names the certificate fonts cannot print (e.g. Bengali or Chinese script) are left out by the server, never issued
+ * with "?" in place of letters; say who was left out so the name can be corrected and the certificate issued after.
+ */
+export function unprintableNote(res: IssueResult): string {
+  const list = res.unprintable ?? []
+  if (list.length === 0) return ''
+  const names = list.slice(0, 5).map((u) => `${u.name} (${u.characters})`).join('; ')
+  return ` Not issued, because their name has characters certificates cannot print: ${names}${list.length > 5 ? ` and ${list.length - 5} more` : ''}. Correct the name in a supported script (Latin, Greek, Cyrillic or Devanagari), then generate again.`
+}
