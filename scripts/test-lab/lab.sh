@@ -114,7 +114,11 @@ e2e(){
     # mid-spec with no error in the shared, overwritten logs; this keeps the evidence if it happens again).
     local srv="$LAB/logs/servers$tag"; mkdir -p "$srv"
     (cd "$CODE/backend-php" && { php "${PHPINI[@]}" -S 127.0.0.1:4300 -t public public/index.php; echo "[$(date +%T)] api exited with status $?"; } > "$srv/$name-api.log" 2>&1 &)
-    (cd "$ROOT" && { VITE_API_PROXY_TARGET=http://127.0.0.1:4300 npx vite preview --outDir "$(cygpath -m "$LAB/dist")" --port 5273 --strictPort --host localhost; echo "[$(date +%T)] preview exited with status $?"; } > "$srv/$name-preview.log" 2>&1 &)
+    # CI=true: Vite stops its server when its standard input ends (process.stdin "end" -> shutdown, skipped only when
+    # CI=true). Started in the background, the preview inherits this shell's input; when that closed, the server
+    # exited with status 0 in the middle of a spec (FV-10: Chromium notifications, Firefox feedback, WebKit responsive
+    # 2026-12-21, per-spec logs). Redirecting from /dev/null would end the input at once, so the listener is turned off.
+    (cd "$ROOT" && { CI=true VITE_API_PROXY_TARGET=http://127.0.0.1:4300 npx vite preview --outDir "$(cygpath -m "$LAB/dist")" --port 5273 --strictPort --host localhost; echo "[$(date +%T)] preview exited with status $?"; } > "$srv/$name-preview.log" 2>&1 &)
     wait_http http://localhost:5273/api/conferences/e2e-conf || return 1
     (cd "$ROOT" && npx playwright test --workers=1 --reporter=list --output "$(cygpath -m "$LAB/pw$tag/$name")" "\b$name\.spec\.ts") > "$LAB/logs/e2e$tag-$name.log" 2>&1
     local rc=$?

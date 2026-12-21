@@ -64,12 +64,23 @@ async function signIn(page: Page, email: string, role: string) {
   await expect(page).toHaveURL(/\/portal/)
 }
 
-/** Opens the sidebar drawer when the layout has one (below md), then follows the link. */
+/**
+ * Opens the sidebar drawer when the link is not on screen, then follows the link. Decided on the viewport, not on
+ * isVisible(): a closed off-canvas drawer's links still count as "visible" (they have a size, left of the viewport),
+ * and in WebKit the portal can render after networkidle (same approach as clickNavItem in responsive.spec.ts).
+ */
 async function goToSection(page: Page, label: string) {
   await page.waitForLoadState('networkidle')
+  const link = page.locator(SIDEBAR).getByRole('link', { name: label })
   const toggle = page.getByRole('button', { name: 'Menu', exact: true })
-  if (await toggle.isVisible()) await toggle.click()
-  await page.locator(SIDEBAR).getByRole('link', { name: label }).click()
+  await expect(link.or(toggle).first()).toBeVisible()
+  const onScreen = () =>
+    link.evaluate((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.right > 0 && r.left < window.innerWidth }, undefined, { timeout: 1000 }).catch(() => false)
+  if (!(await onScreen())) {
+    await toggle.click()
+    await expect.poll(onScreen).toBe(true)
+  }
+  await link.click()
   await page.waitForLoadState('networkidle')
 }
 
@@ -146,7 +157,11 @@ test.describe('touch-only navigation (no hover)', () => {
 test.describe('check-in camera controls (stubbed camera)', () => {
   test.use({ viewport: { width: 390, height: 844 } })
 
-  test('the scanner asks for the rear camera, and Switch camera asks for the front one', async ({ page }) => {
+  test('the scanner asks for the rear camera, and Switch camera asks for the front one', async ({ page, browserName }) => {
+    // Playwright's WebKit build for Windows has no media stack at all (no MediaStream, captureStream or mediaDevices,
+    // checked 2026-12-21), so no camera can be stubbed there; the page correctly says "Camera not available". Real
+    // Safari is covered by the physical-device checklist (ACCEPTANCE_TEST_PACK.md §2).
+    test.skip(browserName === 'webkit' && process.platform === 'win32', 'WebKit on Windows has no MediaStream to stub a camera with')
     // A canvas stream stands in for the camera, so this runs on every engine without a real device or permission
     // prompt. It records the facingMode of each request.
     await page.addInitScript(() => {
