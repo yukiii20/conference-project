@@ -60,6 +60,11 @@ page and reopen it offline: no ticket shown (CR-22). **Step 21 note:** contract 
 Node by design (CR-18, PARITY_REPORT.md). **Residual review** (not a test): 185 frontend pages/components and the
 operations scripts were covered by pattern/safety scans only (CODE_REVIEW_COVERAGE.md "Residual").
 
+**Run of 2026-12-20/21** (CONFERENCE_FEATURES_PROGRESS.md checkpoint 17, FINAL_RELEASE_READINESS_REPORT.md): steps 2–10, 11a,
+12, 13 and 14 PASS (PHPUnit 111/111, Vitest 164/164, API 199/199, Chromium 25/25 spec files incl. responsive and
+responsiveDevices); 15 stopped at 6/25 (memory). Lab notes: the seed conference is dated CURDATE()..+3, so run
+`lab.sh reseed` on a new day; host PHPUnit needs `php -d extension=pdo_sqlite`; PITR uses the Windows mysqlbinlog.exe.
+
 ## Memory guard (before every heavy step)
 
 ```bash
