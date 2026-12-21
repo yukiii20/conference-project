@@ -38,7 +38,7 @@ stopped (data kept in its volumes; migrated, with the feature grants). Remaining
 # start the test copy on the candidate images (test copy only; deploy/scalable/candidate.yaml, never with live.yaml)
 docker compose -p cms-scalable --env-file "$env:LOCALAPPDATA\ConferenceCMS\scalable\scalable.env" -f deploy\scalable\compose.yaml -f deploy\scalable\candidate.yaml up -d --no-build
 # 13. load test, 10 / 25 / 50 / 100 / 250 people (never 500); results in %LOCALAPPDATA%\ConferenceCMS\scalable\load-results.csv
-powershell -File scriptsun-load-tests.ps1 -Label candidate-20261221 -Levels 10,25,50,100,250
+powershell -File scripts\run-load-tests.ps1 -Label candidate-20261221 -Levels 10,25,50,100,250
 # 14. monitoring: add --profile alerts to the compose command above (log-exporter first, then the rest, as cms.sh monitor
 #     alerts does); check Prometheus targets and the 15 rules, Grafana on port 3001, then 18c (promtool on
 #     deploy/scalable/monitoring/alert-rules-database.proposed.yml); then remove the profile
