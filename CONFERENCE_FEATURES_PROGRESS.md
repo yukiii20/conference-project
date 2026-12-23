@@ -657,3 +657,5 @@ Free memory at start 2.3 GB. With the owner's approval Chrome was closed (all pr
 3.83–3.87 GB and stayed there for a minute (VS Code ≈ 1.9 GB, WSL/Docker VM ≈ 1.9 GB, which runs the operational copy
 and was not touched). Below the 4 GB floor, so no heavy stage was started; the list and commands in
 FINAL_RELEASE_READINESS_REPORT.md "Stop point" are unchanged. Decision: still BLOCKED.
+After the owner closed a VS Code window: 3.42–3.51 GB free over a minute (VS Code processes total ≈ 3.3 GB, up from
+≈ 1.9 GB before). Still below 4 GB; nothing started.
