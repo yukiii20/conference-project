@@ -188,14 +188,16 @@ SQL
 
   email)
     root_sql -e "SELECT CONCAT(status, ': ', COUNT(*)) FROM \`$DB\`.email_logs GROUP BY status ORDER BY status"
-    root_sql -e "SELECT CONCAT('oldest waiting: ', IFNULL(MIN(queued_at), '-'), ' UTC; failed in the last 24 h: ', SUM(status = 'failed' AND queued_at > UTC_TIMESTAMP() - INTERVAL 1 DAY)) FROM \`$DB\`.email_logs WHERE status IN ('queued', 'sending', 'failed')"
+    root_sql -e "SELECT CONCAT('oldest waiting: ', IFNULL(MIN(queued_at), '-'), ' UTC; failed in the last 24 h: ', IFNULL(SUM(status = 'failed' AND queued_at > UTC_TIMESTAMP() - INTERVAL 1 DAY), 0)) FROM \`$DB\`.email_logs WHERE status IN ('queued', 'sending', 'failed')"
     echo "EMAIL_MODE=$(val EMAIL_MODE) EMAIL_WORKER_ENABLED=$(val EMAIL_WORKER_ENABLED) EMAIL_WORKER_NOT_BEFORE=$(val EMAIL_WORKER_NOT_BEFORE) EMAIL_DAILY_LIMIT=$(val EMAIL_DAILY_LIMIT)"
     echo "(read only: nothing is sent or re-queued here; addresses and contents are not shown)" ;;
 
   grants)
     P="$ROOT/database-schema/app-privileges.txt"; [ -f "$P" ] || die "$P missing"
     noupd=" $(tr -d '\r' < "$P" | grep '^no-update:' | cut -d: -f2) "; del=" $(tr -d '\r' < "$P" | grep '^delete:' | cut -d: -f2) "
-    sqlf=(); while read -r t; do
+    # The table list is read on descriptor 3: root_sql (docker compose exec) inside the loop would otherwise consume the
+    # rest of the list from standard input, and only the first table was checked (found in the Linux rehearsal 2026-12-23).
+    sqlf=(); while read -r t <&3; do
       have="$(root_sql -e "SELECT Table_priv FROM mysql.tables_priv WHERE Db='$DB' AND User='$DBUSER' AND Host='%' AND Table_name='$t'")"
       want_u=1; case "$noupd" in *" $t "*) want_u=0;; esac; want_d=0; case "$del" in *" $t "*) want_d=1;; esac
       has_u=0; case ",$have," in *,Update,*) has_u=1;; esac; has_d=0; case ",$have," in *,Delete,*) has_d=1;; esac
@@ -203,14 +205,14 @@ SQL
       [ $want_u = 0 ] && [ $has_u = 1 ] && sqlf+=("REVOKE UPDATE ON \`$DB\`.\`$t\` FROM '$DBUSER'@'%';")
       [ $want_d = 1 ] && [ $has_d = 0 ] && sqlf+=("GRANT DELETE ON \`$DB\`.\`$t\` TO '$DBUSER'@'%';")
       [ $want_d = 0 ] && [ $has_d = 1 ] && sqlf+=("REVOKE DELETE ON \`$DB\`.\`$t\` FROM '$DBUSER'@'%';")
-    done < <(root_sql -e "SELECT table_name FROM information_schema.tables WHERE table_schema='$DB' AND table_type='BASE TABLE' ORDER BY 1")
+    done 3< <(root_sql -e "SELECT table_name FROM information_schema.tables WHERE table_schema='$DB' AND table_type='BASE TABLE' ORDER BY 1")
     # Database-wide rights must stay SELECT and INSERT only.
     dbwide="$(root_sql -e "SELECT CONCAT(Update_priv, Delete_priv, Drop_priv, Alter_priv) FROM mysql.db WHERE Db='$DB' AND User='$DBUSER'")"
     case "$dbwide" in NNNN|'') ;; *) sqlf+=("REVOKE UPDATE, DELETE, DROP, ALTER ON \`$DB\`.* FROM '$DBUSER'@'%';");; esac
     if [ ${#sqlf[@]} = 0 ]; then echo "application account '$DBUSER': rights already exactly as database-schema/app-privileges.txt"
     else printf '  %s\n' "${sqlf[@]}"
       if [ "${2:-}" = --apply ]; then printf '%s\n' "${sqlf[@]}" | root_sql && echo "applied ${#sqlf[@]} change(s)"; else echo "(dry run: add --apply)"; fi; fi
-    root_sql -e "SELECT CONCAT('now: UPDATE on ', SUM(FIND_IN_SET('Update', Table_priv) > 0), ' tables, DELETE on ', SUM(FIND_IN_SET('Delete', Table_priv) > 0)) FROM mysql.tables_priv WHERE Db='$DB' AND User='$DBUSER'" ;;
+    root_sql -e "SELECT CONCAT('now: UPDATE on ', IFNULL(SUM(FIND_IN_SET('Update', Table_priv) > 0), 0), ' tables, DELETE on ', IFNULL(SUM(FIND_IN_SET('Delete', Table_priv) > 0), 0)) FROM mysql.tables_priv WHERE Db='$DB' AND User='$DBUSER'" ;;
 
   monitor-accounts)
     # The same two accounts as scripts/db-hardening.ps1 monitor-account; the passwords come from production.env
