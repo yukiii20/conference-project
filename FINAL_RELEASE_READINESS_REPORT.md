@@ -1,55 +1,42 @@
 # Final release readiness report
 
-Date 2026-12-20/21, updated **2026-12-23 (checkpoint 23)**, branch `conference-features` (local; nothing pushed, merged,
-released or deployed; no live migration, no live permission change, no real e-mail). HEAD: see `git log -1`. Code commits
-since the last candidate image (4d2a106): f78f79d, 3eacecb, 8d07f1c (SEO, page handling in nginx/PHP), ea6f4c9 (XLSX
-export performance), 491427e (two dependency advisories). Earlier test-lab commits and documentation are listed below.
+Date 2026-12-20/21, updated 2026-12-23 (checkpoint 23) and **2026-12-23 (checkpoint 24, final automated verification)**,
+branch `conference-features` (local; nothing pushed, merged, released or deployed; no live migration, no live permission
+change, no live container change, no real e-mail, no indexing enabled). Code commits since the 12-21 candidate (4d2a106):
+f78f79d, 3eacecb, 8d07f1c, 9e077fb (SEO and page handling), ea6f4c9 (XLSX exports), 491427e (two advisories),
+**bb25670** (e-mail worker claim, FV-16); deployment files **e9a9b8a, b42047a** (`cms.sh`, FV-17/18) and **615c4b1**
+(`container-stats` health check, FV-19); test tooling **ff92038** (FV-15).
 
 ## Decision
 
-**Not ready for release: BLOCKED.** Every mandatory automated check that ran has passed (after the fixes listed under
-"Defects"). Still open, in this order:
+**All mandatory automated requirements PASS on the final candidate images. The release approval package is issued
+below for the owner's decision. Nothing is released.** Production readiness for real users is **not** claimed:
 
-1. **Candidate images rebuilt and scanned with the 12-23 code** (gateway config and PHP changed), then on the Docker test
-   copy: `seo`, `main`, `responsive`, `usabilityAudit`, `conferenceFeatures`, `adminPortal` (production-equivalent gateway,
-   two FPM replicas). Blocked: available memory 2.2–2.9 GB all day (needs ≥ 4 GB; applications not closed without approval).
-2. Database benchmarks at 50k/100k (scenarios C/D, step 24) and the unused-index evaluation (step 25). Blocked: memory.
-3. Linux deployment rehearsal (requirement 29). Blocked: memory, and WSL Ubuntu shares Docker Desktop's engine with the
-   operational copy (only with its own project names, networks, volumes and ports).
-4. Physical devices and team acceptance (requirement 31): testers needed.
+1. **Physical devices and team acceptance (requirement 31)** are not done: testers and devices are needed.
+2. **Public hosting** items (Let's Encrypt, Brevo delivery, Google rendering, rich-result and preview validators, field
+   Core Web Vitals) need the approved public domain and server.
+3. **Every release step needs the owner's written approval** ("Required approvals"); none was requested or used.
 
-Production readiness is **not** claimed. Search-engine indexing is implemented but **off** everywhere until the owner
-approves a public HTTPS domain (SEO_PRODUCTION_CHECKLIST.md).
+Search-engine indexing is implemented but **off** everywhere (`SEO_INDEXING=false`; even `true` has no effect without a
+public HTTPS `APP_URL`, verified in the production-mode rehearsal).
 
-## Stop point and exact next commands
+## Stop point (checkpoint 24): development frozen
 
-**2026-12-23 (checkpoint 23).** Done today without heavy resources: SEO implementation and verification (SEO_TEST_REPORT.md),
-benchmark scenario B + plans (step 24, part), step 26 (report export memory → DBE-4 fixed), step 27 (live configuration,
-read-only: identical), dependency advisories fixed, readiness reconciliation. The lab MySQL (127.0.0.1:3399) and the
-test-copy MySQL container were left as found (lab started for the tests; synthetic SEO fixtures removed).
+Mandatory automated verification is complete; development is frozen at this commit. Final images:
+`conference-cms:candidate` **sha256:2af64ffe6e19…** (built from bb25670; later commits change no file in the image) and
+`conference-cms-gateway:candidate` **sha256:fbed2144ed0a…** (built from b46b36a; no gateway or frontend file changed
+since). The 12-21 images are kept as `:candidate-20261221`. State left behind: the test copy (`cms-scalable`) has only
+MySQL running, with normal options, holding the synthetic 100k-user data set D (an `e2e-docker` run reseeds it); the
+rehearsal project, its volumes and every throwaway container are removed; the live copy (8 containers) was never
+touched. Memory: the owner approved closing Chrome and asked Claude to free memory itself; the session was restarted
+outside VS Code; once, the Docker VM's clean file cache was dropped (no container changed).
 
-When ≥ 4 GB is free (check: `Get-CimInstance Win32_OperatingSystem | % FreePhysicalMemory`), in order:
-
-```powershell
-# 1. candidate images from HEAD, then scan (Trivy as in checkpoint 21) and the certificate tests in the image
-docker build -t conference-cms:candidate .
-docker build --target gateway --no-cache-filter gateway -t conference-cms-gateway:candidate .
-# 2. test copy on the candidate (never live.yaml)
-docker compose -p cms-scalable --env-file "$env:LOCALAPPDATA\ConferenceCMS\scalable\scalable.env" -f deploy\scalable\compose.yaml -f deploy\scalable\candidate.yaml up -d --no-build
-```
-
-```bash
-# 3. the affected browser specs through the real gateway (Git Bash, repository root)
-LAB="$(cygpath -u "$LOCALAPPDATA")/ConferenceCMS/test-lab"
-ls e2e/*.spec.ts | xargs -n1 basename | sed 's/\.spec\.ts$//' | grep -vxE 'seo|main|responsive|usabilityAudit|conferenceFeatures|adminPortal' > "$LAB/e2e-docker-seo-passed.txt"
-LAB_COMPOSE_EXTRA=deploy/scalable/candidate.yaml LAB_RUN_TAG=seo bash scripts/test-lab/lab.sh e2e-docker
-# 4. gateway check on the test copy: page statuses and headers (expect 200/301/404, X-Robots-Tag noindex, /api noindex)
-PORT=<the test copy's CMS_PORT, shown by scripts\scalable.ps1 status>
-for p in / /c/e2e-conf /c/nope /author /robots.txt /sitemap.xml /api/health; do curl -s -o /dev/null -w "%{http_code} $p\n" "http://localhost:$PORT$p"; done
-# 5. step 24 C/D and step 25 (FINAL_CONFERENCE_FEATURES_TEST_PLAN.md), then the Linux rehearsal (CMS_REHEARSAL=1)
-```
+Nothing further runs without the owner. The next actions are the owner's decisions in "Release approval package".
 
 Older stop points (kept for the record):
+
+**2026-12-23 (checkpoint 23):** heavy stages blocked by memory (2.2–2.9 GB). Its listed commands were all executed in
+checkpoint 24 (CONFERENCE_FEATURES_PROGRESS.md).
 
 **2026-12-21 ~14:45 (checkpoint 21, HEAD after this commit):** done since the owner closed Chrome and Edge: candidate
 images rebuilt and scanned (0/0), Unicode certificates verified in the image, affected specs in Chromium/Firefox,
@@ -140,7 +127,17 @@ is done).
 | **12-23:** affected specs Chromium (`main`, `conferenceFeatures`, `adminPortal`, `responsive`, `usabilityAudit`, `analytics`, `seo` under Vite preview) | 103 | 99 | 0 | 4 skipped by design (seo server checks under the Vite preview) |
 | **12-23:** contract `95-reports`, `00-foundation` (synced lab copy) | 45 | 45 | 0 | 0 |
 | **12-23:** dependency audits npm prod, npm all, composer | 3 | 3 (after FV-14) | 0 | 0 |
-| **12-23:** benchmark scenario B (19 queries) + EXPLAIN ANALYZE; export memory (10 exports); live configuration snapshot | 31 | 31 | 0 | C/D and step 25 blocked (memory) |
+| **12-23:** benchmark scenario B (19 queries) + EXPLAIN ANALYZE; export memory (10 exports); live configuration snapshot | 31 | 31 | 0 | 0 |
+| **Checkpoint 24:** candidate images (app, gateway) built and Trivy-scanned | 2 (+1 app rebuild after FV-16) | 3 | 0 | 0 |
+| **Checkpoint 24:** certificate tests in the app image; SeoTest with the image's PHP | 9 + 47 | 56 | 0 | 0 |
+| **Checkpoint 24:** SEO through the real gateway on the candidate (statuses, headers, JSON-LD, SSI, injection) | 24 checks | 24 | 0 | 0 |
+| **Checkpoint 24:** affected specs on the Docker candidate, Chromium (`seo`, `main`, `responsive`, `usabilityAudit`, `conferenceFeatures`, `adminPortal`) | 101 | 101 (after FV-15) | 0 | 0 |
+| **Checkpoint 24:** Firefox and WebKit on the Docker candidate (`responsive`, `usabilityAudit`) | 130 | 130 | 0 | 0 |
+| **Checkpoint 24:** benchmarks C and D (19 shapes each + 7 EXPLAIN ANALYZE) and the worker-claim lock measurement | 52 | 52 (after FV-16) | 0 | 0 |
+| **Checkpoint 24:** unused-index evaluation (invisible-index bench, 2 × 250-user profile on D with performance_schema) | 3 | 3 | 0 | 0 (run 1: 310 × 409 `conference_ended` from the dated data set; correct guard; re-dated and repeated) |
+| **Checkpoint 24:** PHPUnit after FV-16 | 166 | 165 | 0 | 1 skipped on Windows (hb-shape) |
+| **Checkpoint 24:** Linux rehearsal: every `cms.sh` command except `update`/`rollback` + production-mode checks | 31 | 31 (after FV-17/18/19) | 0 | 0 |
+| **Checkpoint 24:** integrated: `bulkEmail` with worker delivery; failover; PHP-down fallback | 3 | 3 | 0 | 0 |
 
 Failures seen and resolved during the phase are listed under "Defects". None was hidden by weakening an
 assertion or raising a timeout.
@@ -212,59 +209,64 @@ All recorded with times in CONFERENCE_FEATURES_PROGRESS.md, checkpoint 17. Summa
 | DBE-4 | application (pre-existing, found 12-23 by step 26) | XLSX report exports at 10k participants: attendance 260 s (> the gateway's 130 s `fastcgi_read_timeout`: a 504), registrations 49 s; the empty-cell post-processing searched the whole sheet once per empty cell | each row and its cells indexed once (ea6f4c9) | attendance 6.1 s, registrations 3.8 s; all workbook parts byte-identical; peak memory unchanged; contract 95-reports 20/20 |
 | FV-14 | security (dependency) | es-toolkit < 1.53.1 (high, GHSA-mc5p-3gj7-h877) and league/commonmark < 2.11.1 (medium, GHSA-3jp3-hwvj-8g9p), published 12-22; neither reached by application code | lockfile updates only (491427e) | audits 0; Vitest, build, PHPUnit, analytics spec |
 | SEO-5 | design (new code, found in review before any release) | pages made by the PHP copies would name asset files the old gateway lacks during `scalable.ps1 update` (gateway recreated last, up to ~1 min) | asset tags come from the gateway via nginx SSI (`_shell-assets.html`, built in the web stage) | throwaway stack with mismatched builds: every page names the gateway's assets |
+| FV-15 | test tooling (checkpoint 24) | `lab.sh e2e-docker` seeded a pre-12-15 dump that recreates every table and never re-applied the reviewed changes: the Docker candidate ran on the old structure (`Unknown column 'c.version'`, 1 failure in 101) | `LAB_SCHEMA_CHANGES` re-applied after the seed; the test copy keeps its tracking records (ff92038) | 101/101 on the full schema; earlier Docker runs (12-10/11) predate the changes |
+| FV-16 | application (pre-existing, found by step 24 D) | e-mail worker claim at 220k e-mail rows: MySQL walked `email_logs_queued_idx` past every sent row — 182 ms and 407,481 row locks every 10-second poll (stalling e-mail inserts); DBE-5's 20 ms threshold exceeded | `FORCE INDEX (email_logs_queue_idx)` (bb25670; index in the base schema and on live, read-only check); no schema change | 5.7 ms, 4,169 locks, identical rows; scoped form 4.2 ms; bench 18 at D 1.57 ms; PHPUnit 166; worker delivered in the image (`bulkEmail`, mail catcher 2/2); 250 users 0 % |
+| FV-17 | deployment (Linux only) | `cms.sh init` left the init folder root-owned (700): MySQL's entrypoint (uid 999) could not list it; the first start on a server fails | folder handed to uid 999 too (e9a9b8a) | Linux rehearsal: first start OK |
+| FV-18 | deployment (Linux) | `cms.sh grants` checked only the first table (`docker compose exec` inside `while read` consumed the list): the least-privilege grants would silently stay incomplete after `migrate`; `email`/`grants` printed NULL | list read on fd 3; IFNULL (b42047a) | migrate → 91 changes, UPDATE 70 / DELETE 21; after the 5 changes 73 / 24 (= test copy) |
+| FV-19 | deployment / monitoring | `container-stats` inherited the app image's health check (port 10000): always unhealthy, so `cms.sh monitor alerts/full` failed and `cms.sh health` reported NOT OK while monitoring ran (the 5-minute cron would alarm) | own check on port 9417 (615c4b1); `compose config` valid | rehearsal: alerts exit 0, 6/6 targets, 15 rules; health OK |
 | SEO-3 | test environment | 47 sign-in failures in two runs against the scratch PHP server: "Too many attempts" (it ran in development mode; the lab uses `NODE_ENV=test`) | scratch server in test mode | 19/19 and 65/65; correct guard behaviour |
 
-No application defect was found by the tests run before 12-23; 12-23 found DBE-4 (pre-existing) and SEO-1 (new code, before commit of the final state). The 24 code-review fixes and 4 responsive fixes from
-12-20 (CR-1…24, R-1…4) are now covered by PHPUnit, Vitest, tsc, ESLint, the API suite and Chromium. Firefox, WebKit
-and the contract suite are still pending for them.
+No application defect was found by the tests run before 12-23; 12-23 found DBE-4 (pre-existing) and SEO-1 (new code, before commit of the final state); checkpoint 24 found FV-16 (pre-existing, at 100k scale) and the Linux-only deployment defects FV-17/18/19. The 24 code-review fixes and 4 responsive fixes from
+12-20 (CR-1…24, R-1…4) are covered by PHPUnit, Vitest, tsc, ESLint, the API suite, Chromium, Firefox and WebKit (12-21) and the contract suite
+(87/88 + documented 71, 12-21).
 
 **Lab flake (not an application defect):** notifications failed twice because the lab's single-threaded `php -S` or
 the Vite preview server did not answer. It then passed 3/3, including the same ordering twice. Production uses
 nginx with PHP-FPM.
 
-## Release requirements: PASS / FAIL / BLOCKED
+## Release requirements: PASS / FAIL / open
 
-Reconciled 2026-12-23 against the current HEAD. No requirement was removed. "12-21 code" means the result stands for the
+Reconciled 2026-12-23 (checkpoint 24) against the final HEAD and images. No requirement was removed. "12-21 code" means the result stands for the
 code it ran on; later commits that touch the same area are named and their re-run is listed.
 
 | # | Requirement | Decision | Basis |
 |---|---|---|---|
 | 1 | Frontend type check, lint, unit tests, build | **PASS** | 12-23: tsc 0, ESLint 0, Vitest 231/231, build OK |
 | 2 | Frontend dependency audit | **PASS** | 12-23: 0 (prod and all) after FV-14 |
-| 3 | Browser console errors, loading/empty/error states, validation, unsaved changes, duplicate submission | **PARTIAL** | PASS in all three engines on the 12-21 code; after the 12-23 page changes `usabilityAudit` 11/11 and `main` 19/19 in Chromium; Firefox/WebKit re-run pending (memory) |
-| 4 | PHP syntax, PHPUnit | **PASS** | 12-23: PHPUnit 166 (1 skip: hb-shape on Windows; the image runs it); `php -l` on changed files; certificate tests in the image pending with the rebuild (code unchanged since 12-21) |
+| 3 | Browser console errors, loading/empty/error states, validation, unsaved changes, duplicate submission | **PASS** | three engines on the 12-21 code; on the final Docker candidate `usabilityAudit` 11/11 and `main` 19/19 (Chromium), `usabilityAudit` 11/11 in Firefox and WebKit |
+| 4 | PHP syntax, PHPUnit | **PASS** | PHPUnit 166 after FV-16 (1 skip on Windows: hb-shape); in the app image: certificate tests 9/9 (hb-shape shaping) and SeoTest 47/47 |
 | 5 | API integration, auth/session, RBAC, cross-conference isolation, validation, upload security | **PASS** | API suite 201/201 (12-21); 12-23 changes touch no API route or guard (page router returns to the kernel for `/api` and `/files`, tested) |
 | 6 | API contract regression (Node/PHP) | **PASS** | 87/88 + documented 71 (12-21); 12-23 `95-reports` 20/20 (XLSX change) and `00-foundation` 25/25 (unknown routes, files) on the synced copy |
-| 7 | Background worker and scheduler | **PASS** | test copy, candidate (12-21) |
+| 7 | Background worker and scheduler | **PASS** | 12-21 recovery; checkpoint 24: worker claim fixed (FV-16) and verified in the final image (delivery to the catcher 2/2, 250 users with the worker running) |
 | 8 | Schema changes: checksums, order, tracking, rehearsal on a live backup copy, rollback | **PASS** | MANIFEST 7/7; no schema change on 12-23 |
 | 9 | Test copy migrated with the runner; feature grants on the test copy | **PASS** | 7 of 7, UPDATE 73 / DELETE 24 (12-21) |
 | 10 | Keys, constraints, triggers, indexes vs the target | **PASS** | rehearsal schema = file; no schema change since |
-| 11 | Query plans and benchmarks at 10k/50k/100k | **PARTIAL** | 12-23 B (10k) on the test copy: all 19 shapes within the recorded ranges; 16 and 17 return the same row, 17 resolved before execution (0.4 µs) vs 9.5 ms; SEO queries: page lookup `ref` on `conferences_slug_idx` (1 row), sitemap 1.25 ms at 301 conferences; step 26 done (DBE-4 fixed); step 27 identical. **C/D (50k/100k) and step 25: BLOCKED (memory)** |
+| 11 | Query plans and benchmarks at 10k/50k/100k | **PASS** | B (10k) 12-23; **C (50k) and D (100k)** checkpoint 24 on a network-less copy (all FKs/checks/triggers on): every shape ≤ 13 ms after FV-16 (18: 118.6 → 1.6 ms at D); 16 = 17 same row, 17 const; 19 (session clean-up) 12.9 ms at 100k sessions (DBE-6 threshold 1 s); step 25: both statically unused indexes 0 reads under 2 × 250 users, invisible without effect → **removal proposal** (owner) |
 | 12 | Concurrency, duplicate prevention | **PASS** | API suite concurrency cases; 250-user runs 0 % errors (12-21) |
 | 13 | Database permissions definition | **PASS** | app-privileges-check |
 | 14 | Restricted root and monitoring accounts on live | **PASS** | read-only 12-21; 12-23 configuration snapshot identical to §7 |
 | 15 | Backup restore, PITR | **PASS** | lab, copy of a live backup (12-20/21) |
-| 16 | Candidate images built, scanned | **BLOCKED** | the 12-21 images (4d2a106) passed (Trivy 0/0) but predate f78f79d…491427e (gateway config, PHP, lockfiles): rebuild + scan needed; memory 2.2–2.9 GB |
-| 17 | Gateway, both FPM replicas, load balancing, failover, restart/recovery, limits, network isolation, monitoring | **PARTIAL** | PASS on the 12-21 candidate (balancing 10/10, failover 40/40 and 60/60, monitoring 6/6 targets, 15 rules, DatabaseDown fires and recovers). The changed `site.conf` passed `nginx -t` and a throwaway gateway + FPM check (page statuses, `/api` noindex, PHP-down fallback 503); full re-run with two replicas comes with 16 |
+| 16 | Candidate images built, scanned | **PASS** | checkpoint 24: app sha256:2af64ffe6e19… (after FV-16), gateway sha256:fbed2144ed0a… (stage uncached); Trivy 0.77.0 HIGH/CRITICAL fixable 0 / 0 |
+| 17 | Gateway, both FPM replicas, load balancing, failover, restart/recovery, limits, network isolation, monitoring | **PASS** | 12-21 full set; checkpoint 24 on the final images: two replicas under 250 users 0 % errors; one copy stopped during requests 160/160 × 200; both down → gateway shell 503 + Retry-After + noindex, API 502, recovery; `/api/health` rate limit 429; monitoring on the production stack 6/6 targets, 15 rules (Linux rehearsal) |
 | 18 | Redis rate limits and cache across replicas; Redis/MySQL/storage outages | **PASS** | 12-21: shared counter, Redis outage 20/20, MySQL outage recovery with data unchanged (CHECK TABLE 5/5), storage outage without partial records |
-| 19 | Load tests 10/25/50/100/250 on the isolated environment | **PASS** | 12-21 test copy, candidate: 0 % errors at every level; 20.4 / 51.6 / 101.9 / 210 / 484–506 req/s; p95 24–36 ms up to 100 users, 65–121 ms at 250 (tail variance under host CPU contention recorded); never 500 |
+| 19 | Load tests 10/25/50/100/250 on the isolated environment | **PASS** | 12-21: 0 % errors at every level; checkpoint 24, final images on the 100k data set (D): 250 users 511 req/s, median 8, p95 37, p99 52 ms, 0 % errors, no deadlock; never 500 |
 | 20 | QR attendance | **PASS (API + Chromium, Firefox)**; live camera physical | unchanged |
-| 21 | Camera permission, start/stop, cleanup, switch | **PASS (emulated)**; physical **BLOCKED** | unchanged |
+| 21 | Camera permission, start/stop, cleanup, switch | **PASS (emulated)**; physical **requires physical-device testing** | unchanged |
 | 22 | Certificates | **PASS (API)** | unchanged; verification pages keep noindex (12-23 tested in page and header) |
 | 23 | Certificate PDF visual inspection | **PASS (automated, emulated)**; manual items open | unchanged |
 | 24 | Live Q&A and polls | **PASS** | unchanged |
-| 25 | E-mail workflows in the catcher | **PASS (lab sink)** | unchanged; no real e-mail sent |
-| 26 | Responsive 320–2560 px, landscape, zoom, touch | **PASS (emulated, 12-21 code, three engines)**; 12-23 `responsive` 54/54 Chromium; manual screenshots **BLOCKED** | |
-| 27 | Full conference lifecycle | **PASS** | 12-21 three engines + contract; 12-23 `main` 19/19 |
+| 25 | E-mail workflows in the catcher | **PASS (catcher)** | lab sink (12-21); checkpoint 24: worker in the final image delivered to the test copy's catcher; no real e-mail sent (rehearsal: worker off, dummy key) |
+| 26 | Responsive 320–2560 px, landscape, zoom, touch | **PASS (emulated)**; manual screenshots and physical devices **require physical-device testing** | 12-21 three engines; final Docker candidate `responsive` 54/54 in Chromium, Firefox and WebKit |
+| 27 | Full conference lifecycle | **PASS** | 12-21 three engines + contract; final candidate `main` 19/19 |
 | 28 | Security regression | **PASS (automated)** | 12-21 suites + 12-23 SEO security cases (XSS, JSON-LD, Host header, open redirect, cache poisoning, leakage, sitemap cost) |
-| 29 | Linux deployment rehearsal | **BLOCKED** | memory; WSL Ubuntu would share the operational Docker engine (allowed only with its own names, networks, volumes and ports) |
+| 29 | Linux deployment rehearsal | **PASS** | checkpoint 24: Ubuntu 24.04 userland, fresh clone, project `cms-rehearsal` with its own volumes/networks/ports on the shared engine: `secrets`, `init`, `up`, `migrate`, `status`, `health`, `email`, `grants` (dry/apply), `monitor-accounts`, `backup`, `verify`, `schema status/precheck/apply ×5/adopt/verify`, `monitor alerts/status/full/off`, `schedule`; production-mode security and SEO checks; FV-17/18/19 fixed on the way. `update`/`rollback` not run (they re-tag the live copy's images on this engine): server step A9 |
 | 30 | Branch integration in a worktree; CI configuration | **PASS** | 12-21 merge test; 12-23: `php-backend` (fa80de4) is still an ancestor (fast-forward, 79 commits), route inventory exit 0 with the new routes listed |
-| 31 | Physical devices, UAT | **BLOCKED** (prepared) | ACCEPTANCE_TEST_PACK.md; testers needed |
+| 31 | Physical devices, UAT | **Requires physical-device testing and testers** (prepared) | ACCEPTANCE_TEST_PACK.md; not automatable |
 
-Mandatory automated requirements not yet passing: **11 (part), 16, 17 (part), 29**, and 3 (Firefox/WebKit re-run).
-Requirement 31 needs people, not automation.
+**All 30 automatable requirements PASS** (20, 21 and 23 keep their physical/manual parts open). Requirement 31 needs
+people and devices, not automation.
 
-## SEO acceptance matrix (2026-12-23)
+## SEO acceptance matrix (2026-12-23, final candidate: checkpoint 24)
 
 Evidence: SEO_TEST_REPORT.md. "Hosting" = requires the approved public HTTPS domain.
 
@@ -273,9 +275,9 @@ Evidence: SEO_TEST_REPORT.md. "Hosting" = requires the approved public HTTPS dom
 | S1 | Route-by-route inventory, every App.tsx route classified | **PASS** | SEO_ROUTE_INVENTORY.md; parity tests (Vitest, PHPUnit) |
 | S2 | Unique title and description per public page | **PASS** | route table tests; conference titles from data |
 | S3 | Canonical URLs from trusted configuration, no query string, case/slash variants redirected | **PASS** | PHPUnit, lab, Playwright |
-| S4 | Robots policy by environment; noindex on private pages in HTML and header | **PASS** | PHPUnit matrix; lab; throwaway gateway |
+| S4 | Robots policy by environment; noindex on private pages in HTML and header | **PASS** | PHPUnit matrix; lab; throwaway gateway; final candidate on the test copy and in production mode (rehearsal) |
 | S5 | Certificate verification noindex, holder name not searchable | **PASS** | tests; crawl allowed so noindex is read |
-| S6 | Real 404 for unknown pages and unpublished conferences (no soft 404) | **PASS** | lab, Playwright, gateway |
+| S6 | Real 404 for unknown pages and unpublished conferences (no soft 404) | **PASS** | lab, Playwright, gateway; final candidate (test copy and production mode) |
 | S7 | Old addresses: permanent redirects, one hop, no open redirect | **PASS** | PHPUnit, Playwright |
 | S8 | XML sitemap: valid, published conferences only, genuine lastmod, environment-aware, no localhost in production | **PASS** | PHPUnit, lab MySQL (SEO-1 fixed) |
 | S9 | Structured data: WebSite, Organization, WebPage, Event from real facts; injection-safe | **PASS** (Google's Rich Results Test: **Hosting**) | PHPUnit, lab |
@@ -285,46 +287,50 @@ Evidence: SEO_TEST_REPORT.md. "Hosting" = requires the approved public HTTPS dom
 | S13 | API outage behaviour | **PASS** | 503 + Retry-After; PHP-down fallback |
 | S14 | Security regression for SEO | **PASS** | SEO_TEST_REPORT.md §3 |
 | S15 | Core Web Vitals (lab): LCP ≤ 2.5 s, CLS ≤ 0.1, INP proxy ≤ 200 ms on the public pages | **PASS (lab)**; field data **Hosting** | home 1.84 s / 0.054; conference 2.34 s / 0.026; privacy 1.91 s; INP proxy 104 ms |
-| S16 | Accessibility of public pages (headings, alt, link text, names, overflow) | **PASS (emulated)**; physical devices **BLOCKED** | rendered audit, responsive 54/54 |
+| S16 | Accessibility of public pages (headings, alt, link text, names, overflow) | **PASS (emulated)**; physical devices **require physical-device testing** | rendered audit; `responsive` 54/54 and `usabilityAudit` 11/11 in three engines on the final candidate |
 | S17 | Multilingual / hreflang | **N/A** | no translated pages exist; `lang="en"` |
-| S18 | Production candidate (Docker test copy) re-run of the SEO spec | **BLOCKED** | with requirement 16 |
+| S18 | Production candidate (Docker test copy) re-run of the SEO spec | **PASS** | checkpoint 24: `seo` 6/6 through the real gateway on the final images; statuses, headers, JSON-LD, SSI assets, Host-header and token checks; SeoTest 47/47 with the image's PHP; production mode behind Caddy: noindex, `Disallow: /`, sitemap 404, and `SEO_INDEXING=true` without a public HTTPS host has no effect |
 | S19 | Search Console, sitemap submission, indexing activation, analytics | **Requires owner approval + hosting** | SEO_PRODUCTION_CHECKLIST.md (analytics off, none installed) |
 
 ## Release approval package
 
-**Not issued.** The package may only be issued when every mandatory automated requirement passes (16, 17, 11, 29 and the
-Firefox/WebKit re-run of 3 are open). Prepared components, ready to be finalised then:
+**Issued 2026-12-23 (checkpoint 24) for the owner's decision.** Every mandatory automated requirement passes on the final
+images. Issuing it approves nothing: each step below still needs the owner's written approval ("Required approvals").
 
-| Item | State |
+| Item | Content |
 |---|---|
-| 1. Release candidate commit | HEAD of `conference-features` after the rebuild (`git rev-parse HEAD`); last tested code 491427e + documentation |
-| 2. Candidate image identifiers | to be recorded at the rebuild (the current `:candidate` tags, app 4bbb28695c94 and gateway ecff521e5ccc from 12-21, are superseded) |
-| 3. Git branch status | local only; 79 commits ahead of `php-backend` (fa80de4), fast-forward possible; nothing pushed |
-| 4. Passed test results | this report, SEO_TEST_REPORT.md, CONFERENCE_FEATURES_PROGRESS.md checkpoints 17–23 |
-| 5–7. Manual, physical-device and team acceptance checklists | ACCEPTANCE_TEST_PACK.md, RESPONSIVE_COMPATIBILITY_REPORT.md §8, QR_ATTENDANCE_GUIDE.md, UAT_GUIDE.md |
-| 8. Operational database backup commands | `backup-live.bat`, then `feature-rehearsal.sh` on that backup ("Release steps" 3) |
-| 9. Migration sequence | `2026-12-16_schema_changes` → `attendance` → `certificates` → `live_qa_polls` → `feature_indexes`, one approval each ("Release steps" 5) |
-| 10. Feature database grants | `scripts\db-hardening.ps1 -Live feature-grants -Apply` (UPDATE 73 / DELETE 24) |
-| 11–12. Release and health verification commands | "Release steps" 5–6 below, plus the SEO checks: `/robots.txt` must say `Disallow: /` on the operational copy, `/c/<unknown>` 404 |
-| 13. Rollback procedure | "Rollback steps" below; SEO needs no data rollback (`SEO_INDEXING` stays false) |
-| 14. GitHub integration plan | after approval: push `conference-features`, open a PR into `php-backend` (CI: route inventory, PHPUnit with pdo_sqlite + hb-shape, Vitest, build, compose config); merge fast-forward; `main` stays on the old Node deployment until the public move |
-| 15. Public hosting prerequisites | "Public hosting readiness checklist" below |
-| 16. SEO production activation checklist | SEO_PRODUCTION_CHECKLIST.md |
+| 1. Release candidate commit | HEAD of `conference-features` (`git rev-parse HEAD`; the documentation commit after 2d8903b). Code in the images: bb25670 (app), b46b36a (gateway; no gateway or frontend change since 9e077fb) |
+| 2. Candidate images | `conference-cms:candidate` sha256:2af64ffe6e190b08c802d0a72b573e7965430755c59141bc79ba7f263bcbdd09; `conference-cms-gateway:candidate` sha256:fbed2144ed0a24b766df2f605a135889f65cb458df6b8c9a43b66760e7d834b3 (Trivy 0 / 0) |
+| 3. Git branch status | local only; ahead of `php-backend` (fa80de4) by the 12-23 work, fast-forward possible; nothing pushed or merged |
+| 4. Passed test results | this report (Totals, Requirements 1–30, SEO S1–S18), SEO_TEST_REPORT.md, CONFERENCE_FEATURES_PROGRESS.md checkpoints 17–24 |
+| 5–7. Manual, physical-device and team acceptance checklists | ACCEPTANCE_TEST_PACK.md, RESPONSIVE_COMPATIBILITY_REPORT.md §8, QR_ATTENDANCE_GUIDE.md, UAT_GUIDE.md — **not yet carried out** |
+| 8. Operational database backup | `backup-live.bat`, then `feature-rehearsal.sh` on that backup ("Release steps" 3) |
+| 9. Migration sequence | `2026-12-16_schema_changes` → `attendance` → `certificates` → `live_qa_polls` → `feature_indexes`, one approval each, then `adopt` and `verify` (rehearsed on Linux 12-23 and on the test copy 12-21) |
+| 10. Feature database grants | `scripts\db-hardening.ps1 -Live feature-grants -Apply` (UPDATE 73 / DELETE 24); on the server `cms.sh grants --apply` (FV-18 fixed) |
+| 11–12. Release and health verification | "Release steps" 5–6; plus `/robots.txt` = `Disallow: /` on the operational copy, `/c/<unknown>` 404, `cms.sh health`/`scalable.ps1 -Live status` |
+| 13. Rollback procedure | "Rollback steps"; SEO needs no data rollback (`SEO_INDEXING` stays false); FV-16 is code only |
+| 14. GitHub integration plan | after approval: push `conference-features`, PR into `php-backend` (CI: route inventory, PHPUnit with pdo_sqlite + hb-shape, Vitest, build, compose config), fast-forward merge; `main` stays on the old Node deployment until the public move |
+| 15. Public hosting prerequisites | "Public hosting readiness checklist" |
+| 16. SEO production activation | SEO_PRODUCTION_CHECKLIST.md |
+| 17. Owner decision, optional | removal of `submission_authors_email_idx` and `submissions_title_ft` (step 25 evidence: 0 reads; one reviewed change + rollback through `db-changes.sh`; not written, not needed for the release) |
+| 18. Owner decision, optional | e-mail log retention (DBE-5 alternative): not needed after FV-16 |
 
 ## Browser compatibility matrix
 
 | Engine | Kind | Result |
 |---|---|---|
-| Chromium (Playwright) | emulated | 25/25 spec files (this phase) |
-| Firefox (Playwright 1555) | emulated | 25/25 spec files (12-21; feedback on rerun) |
-| WebKit (Playwright 2370, Windows) | emulated | **25/25 spec files** (12-21, after FV-10 and FV-13) |
+| Chromium (Playwright) | emulated | 25/25 spec files (this phase); final Docker candidate: 6 affected files 101/101 |
+| Firefox (Playwright 1555) | emulated | 25/25 spec files (12-21; feedback on rerun); final candidate `responsive` + `usabilityAudit` 65/65; `seo` 6/6 (12-23) |
+| WebKit (Playwright 2370, Windows) | emulated | **25/25 spec files** (12-21, after FV-10 and FV-13); final candidate `responsive` + `usabilityAudit` 65/65; `seo` 6/6 (12-23) |
 | iPhone/iPad Safari, Android Chrome, Samsung Internet, Edge | physical | **not tested**; checklist in RESPONSIVE_COMPATIBILITY_REPORT.md §8 |
 
 ## Performance
 
 - Load (12-21, test copy, candidate): 10/25/50/100/250 simulated users, 0 % errors; see requirement 19. No user count is
   claimed beyond what was run; 500 was not run on this computer.
-- Database (12-23): scenario B within the recorded ranges; 50k/100k (C/D) pending.
+- Database (12-23): scenario B within the recorded ranges; C (50k users, 200k registrations, 1M audit rows) and D (100k users,
+  300k registrations, 220k e-mails, 100k sessions): every application query shape ≤ 13 ms after FV-16.
+- Load on the 100k data set, final images: 250 users 511 req/s, p95 37 ms, p99 52 ms, 0 % errors.
 - Report exports at 10k participants (12-23): CSV ≤ 0.54 s and ≤ 54 MB; XLSX after DBE-4 ≤ 6.1 s, peak ≤ 252 MB of 512 MB
   (attendance report at the 50 % threshold: a streaming writer is recommended before events much larger than 10k).
 - Public pages (12-23, lab, throttled mobile): LCP 1.84–2.34 s, CLS ≤ 0.054, INP proxy 104 ms (SEO_TEST_REPORT.md §4).
@@ -341,7 +347,12 @@ Firefox/WebKit re-run of 3 are open). Prepared components, ready to be finalised
 - The role-chip contrast is 4.28:1.
 - 185 frontend files have had a pattern review only.
 - The production Caddy image is not pinned.
-- This computer's `php.ini` lacks pdo_sqlite for local PHPUnit.
+- This computer's `php.ini` lacks pdo_sqlite for local PHPUnit (`php -d extension=pdo_sqlite`).
+- `cms.sh update` and `rollback` are not rehearsed on Linux (on this computer they would re-tag the live copy's images);
+  first run on the server (step A9).
+- With `SEO_INDEXING=true` on a non-public host, robots.txt says "SEO_INDEXING is off": the behaviour is right, the
+  wording imprecise.
+- Two indexes are unused (step 25); kept until the owner decides.
 
 ## Physical-device and user-acceptance tests required
 
@@ -362,7 +373,7 @@ Firefox/WebKit re-run of 3 are open). Prepared components, ready to be finalised
 8. Public search indexing: `SEO_INDEXING=true` on the approved HTTPS domain; Search Console DNS verification and
    sitemap submission; any analytics (none installed).
 
-## Release steps (only after every BLOCKED item above passes and the approvals are given)
+## Release steps (only with the owner's written approvals)
 
 From CONFERENCE_FEATURES_ARCHITECTURE.md §8:
 
@@ -401,7 +412,7 @@ From §9:
 - [ ] `APP_URL` / `CLIENT_ORIGIN` set to `https://…` (the production configuration refuses http, as the Redis test showed)
 - [ ] Brevo sender domain authenticated, webhook secret set
 - [ ] Off-site backups and a restore test there; binary-log retention; PITR rehearsal on that server
-- [ ] `cms.sh` Linux checks (health, email, grants, monitor-accounts, monitor, schema, schedule) rehearsed (`CMS_REHEARSAL=1`)
+- [x] `cms.sh` Linux checks (health, email, grants, monitor-accounts, monitor, schema, schedule) rehearsed (`CMS_REHEARSAL=1`, 2026-12-23; FV-17/18/19 fixed); `update`/`rollback` on the server
 - [ ] Monitoring alerts delivered; load test and rollback rehearsal on that server
 - [ ] Physical-device checklist and UAT signed off
 - [ ] Owner's written approval for each item in "Required approvals"

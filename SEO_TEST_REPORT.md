@@ -96,11 +96,14 @@ Emulation only: **physical devices not tested**.
 | SEO-5 | design (found in review, before release) | the PHP copies would have produced the page HTML while the gateway serves `/assets`: during `scalable.ps1 update` (new PHP copies first, gateway last, up to ~1 min) pages would name asset files the old gateway lacks | asset tags come from the gateway via SSI (`_shell-assets.html`); verified with mismatched builds |
 | DBE-4 | application (pre-existing) | XLSX report export at 10k participants: attendance 260 s (> 130 s gateway timeout → 504), registrations 49 s | fixed (ea6f4c9): 6.1 s / 3.8 s, byte-identical parts, same peak memory |
 
-## 7. Not yet run (and why)
+## 7. Final candidate (checkpoint 24, 2026-12-23)
 
-| Item | Why | Command when ≥ 4 GB free |
-|---|---|---|
-| Candidate images with the SEO and report changes; Trivy | memory 2.2–2.9 GB all day | `docker build -t conference-cms:candidate .` and `docker build --target gateway -t conference-cms-gateway:candidate .`, then Trivy as before |
-| `e2e/seo.spec.ts` + affected specs on the Docker test copy (production-equivalent gateway, 2 FPM replicas) | same | Git Bash: `LAB="$(cygpath -u "$LOCALAPPDATA")/ConferenceCMS/test-lab"; ls e2e/*.spec.ts \| xargs -n1 basename \| sed 's/\.spec\.ts$//' \| grep -vxE 'seo\|main\|responsive\|usabilityAudit\|conferenceFeatures\|adminPortal' > "$LAB/e2e-docker-seo-passed.txt"; LAB_COMPOSE_EXTRA=deploy/scalable/candidate.yaml LAB_RUN_TAG=seo bash scripts/test-lab/lab.sh e2e-docker` (the passed list makes it run only those six) |
-| Firefox/WebKit for `responsive`/`usabilityAudit` after these changes | memory; layout unchanged (no CSS/markup change besides removed `<script>`) | `E2E_BROWSERS=firefox …`, then webkit |
-| Google rendering, Rich Results Test, social debuggers, field CWV | need a public HTTPS URL | SEO_PRODUCTION_CHECKLIST.md |
+| Item | Result |
+|---|---|
+| Candidate images with the SEO and report changes; Trivy 0.77.0 | app sha256:2af64ffe6e19…, gateway sha256:fbed2144ed0a…: HIGH/CRITICAL fixable 0 / 0 |
+| SeoTest with the image's PHP (intl present, no network) | 47/47, 303 assertions |
+| Test copy on the final images (real gateway, 2 FPM replicas) | `/` 200, `/c/e2e-conf` 200, `/c/nope` and unknown pages 404, `/author`, `/C/E2E-CONF`, `/c/e2e-conf/` 301 to the stored slug; robots `Disallow: /` + X-Robots-Tag noindex; sitemap 404 (non-production); `/api` noindex; `/verify/…` noindex without canonical; tokens never echoed; `Host`/`X-Forwarded-Host` not reflected; one title, one robots meta; JSON-LD parses; SSI resolved and all 6 asset URLs 200 from this gateway; page headers and `no-cache`, no Set-Cookie |
+| `e2e/seo.spec.ts` + affected specs on the Docker test copy (Chromium) | seo 6, main 19, responsive 54, usabilityAudit 11, conferenceFeatures 6, adminPortal 5 = **101/101** (after FV-15, a test-harness schema defect) |
+| Firefox / WebKit `responsive` + `usabilityAudit` on the final images | 65/65 each |
+| Production mode behind Caddy (Linux rehearsal) | noindex everywhere, `Disallow: /`, sitemap 404, canonical from `APP_URL`, HSTS; `SEO_INDEXING=true` on a non-public host has no effect (robots text then reads "SEO_INDEXING is off": wording only) |
+| Not possible here | Google rendering (URL Inspection), Rich Results Test, social debuggers, field CWV: **require public hosting** (SEO_PRODUCTION_CHECKLIST.md) |

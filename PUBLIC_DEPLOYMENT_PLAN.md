@@ -256,8 +256,14 @@ backup of the test copy) → `backup` → `verify` → `status`:
 
 **Not rehearsed:** Let's Encrypt (needs a public domain), Brevo delivery and the webhook (needs the real key and
 domain), restic to a real S3 bucket, `cms.sh update`/`rollback` (on this computer they would re-tag the live copy's
-images; they mirror `scalable.ps1 -Live update/rollback`, which were used for both releases on 2026-12-09), and
-any of it on Linux itself. These are steps A7–A9 on the server.
+images; they mirror `scalable.ps1 -Live update/rollback`, which were used for both releases on 2026-12-09). These are
+steps A7–A9 on the server.
+
+**Rehearsed on Linux (2026-12-23, synthetic data):** Ubuntu 24.04 userland (Docker CLI 29.10, Compose v5.8) on this
+computer's engine, project `cms-rehearsal`, fresh clone: every `cms.sh` command except `update`/`rollback`, including
+`schema apply ×5/adopt/verify`, `grants --apply`, `monitor alerts/full/off` and `schedule`. It found and fixed FV-17 (init
+folder owner), FV-18 (grants checked one table) and FV-19 (container-stats health check); details in
+CONFERENCE_FEATURES_PROGRESS.md checkpoint 24 and FINAL_RELEASE_READINESS_REPORT.md.
 
 ## 15. Privacy notice and data erasure
 

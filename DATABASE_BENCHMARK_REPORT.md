@@ -74,6 +74,36 @@ bottleneck, which explains why the p95 at 500 users did not improve while MySQL'
 action already use the new indexes; the 4-row user list and 6-row e-mail log are sorted in memory, which MySQL
 correctly prefers at that size.
 
+## 5b. Scenarios C and D on the current schema (2026-12-23, checkpoint 24)
+
+Throwaway `db-scale-cd-20261223` (mysql:8.0.46, `--network none`, 1 GB, 256 MB pool), restored from test-copy backup
+20261209-185328 (10,048 users) + the five reviewed changes, grown with `scale-seed-c.sql` (C: 50,048 users, 502
+conferences, 199,936 registrations, 49,741 submissions, 1,000,236 audit, 200,303 e-mails) and then `scale-seed-d.sql`
+(D: 100,048 users, 299,848 registrations, 220,303 e-mails incl. 2,020 final failures, 100,067 sessions; 435 MB data +
+877 MB indexes). ms per call (values below ~1 ms are noise):
+
+| # | C | D | # | C | D |
+|---|---|---|---|---|---|
+| 01 | 10.3 | 10.1 | 11 | 12.4 | 12.9 |
+| 02 | 0.3 | 1.0 | 12 | 5.6 | 6.3 |
+| 03 | 3.0 | 4.0 | 13 | 0 | 0 |
+| 04 | 0.4 | 0.8 | 14 | 0 | 0 |
+| 05 | 3.2 | 6.5 | 15 | 0.4 | 0 |
+| 06 | 1.4 | 0.6 | 16 | 2.1 | 2.6 |
+| 07 | 0.5 | 0 | 17 | 0 | 0 |
+| 08 | 0.2 | 0.1 | 18 | 0.3 | **118.6 → 1.6** (FV-16) |
+| 09 | 0 | 0.2 | 19 | 0 | 12.9 |
+| 10 | 0 | 0 | | | |
+
+16 and 17 return the same row at C and D (17: rows fetched before execution; 16: filter over the conference's rows,
+2.4–2.5 ms). 18 at D: the optimizer walked `email_logs_queued_idx` (203,605 rows read for 20); with the application's
+`FOR UPDATE SKIP LOCKED` 182 ms and 407,481 row locks per poll; `FORCE INDEX (email_logs_queue_idx)` 5.7 ms and 4,169
+locks, same rows (bb25670). 19 (session clean-up rows at 100k sessions) 12.9 ms, far under DBE-6's 1 s.
+Unused indexes (step 25): both `submission_authors_email_idx` and `submissions_title_ft` INVISIBLE → all 19 shapes within
+noise, query 13 plan unchanged; on the test copy with D and `performance_schema=ON`, two 250-user runs (≈ 41k requests)
+read neither (0), `sys.schema_unused_indexes` lists both → removal proposal for the owner. Run 2: 511 req/s, p95 37 ms,
+0 % errors, 0 deadlocks.
+
 ## 6. Reproducing
 
 ```bash
