@@ -239,6 +239,9 @@ services:
     command: ["php", "-S", "0.0.0.0:9417", "/stats/docker-stats.php"]
     environment: { PROJECT: "${COMPOSE_PROJECT_NAME}" }
     volumes: ["./monitoring/docker-stats.php:/stats/docker-stats.php:ro"]
+    # Its own check: the image's HEALTHCHECK probes the application port (10000), which this container never opens, so it
+    # was always "unhealthy" and failed cms.sh monitor (--wait) and cms.sh health (Linux rehearsal 2026-12-23).
+    healthcheck: { test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:9417/metrics"], interval: 60s, timeout: 10s, start_period: 10s, retries: 3 }
     networks: [private, docker-api]
     restart: unless-stopped
     mem_limit: 64m
