@@ -659,3 +659,8 @@ and was not touched). Below the 4 GB floor, so no heavy stage was started; the l
 FINAL_RELEASE_READINESS_REPORT.md "Stop point" are unchanged. Decision: still BLOCKED.
 After the owner closed a VS Code window: 3.42–3.51 GB free over a minute (VS Code processes total ≈ 3.3 GB, up from
 ≈ 1.9 GB before). Still below 4 GB; nothing started.
+Owner asked Claude to free memory itself. This session runs inside VS Code (claude.exe <- VS Code terminal), so VS Code
+was not closed. Stopped VS Code's Pylance and TypeScript language servers (≈ 1.1 GB): VS Code restarted them within a
+minute. Restarted Windows Explorer (575 → 240 MB): free memory peaked at 4.04 GB and fell back to 3.42–3.49 GB within
+45 s. No stable 4 GB; nothing started. Remaining large users: VS Code ≈ 3 GB (hosts this session), WSL/Docker VM ≈ 1.9 GB
+(operational copy; not touched), Malwarebytes and Defender (not touched).
