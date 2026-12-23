@@ -1,4 +1,4 @@
-# Remaining tasks (updated 2026-12-11 afternoon; current approvals: PRODUCTION_READINESS_REPORT.md part B)
+# Remaining tasks (updated 2026-12-11 afternoon; **current list: FINAL_DEPLOYMENT_HANDOVER.md, 2026-12-23**)
 
 > Public IP addresses in this file are masked with documentation examples (198.51.100.x, 2001:db8::); `email-live.bat` shows the real one.
 
@@ -150,3 +150,17 @@ Everything that can be done without heavy resources is done and committed locall
 checkpoints 5–8). What is left is exactly FINAL_CONFERENCE_FEATURES_TEST_PLAN.md (23 steps, with ≥ 4 GB free memory),
 then the approvals listed there. Owner tasks inside the plan: phone-camera test (step 20), visual and PDF
 inspection (17–18), UAT with testers, final acceptance (23).
+
+
+## 13. Release preparation (2026-12-23 evening): everything prepared, development frozen
+
+**Read FINAL_DEPLOYMENT_HANDOVER.md** (supersedes the lists above). All automated verification passed on the final
+candidate images (533e289). Prepared:
+- the UAT practice copy (`start-uat.bat`) and every team, device, camera and certificate checklist;
+- the exact GitHub, database and Docker release and rollback procedures, rehearsed where safe;
+- the public hosting checklist and SEO activation.
+
+Yours:
+- team acceptance and physical devices;
+- the approvals listed in FINAL_DEPLOYMENT_HANDOVER.md §12;
+- buying hosting when you decide.

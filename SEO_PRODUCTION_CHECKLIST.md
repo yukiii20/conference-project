@@ -1,7 +1,18 @@
 # SEO production checklist
 
 For the day the system runs on a real public HTTPS domain (PUBLIC_DEPLOYMENT_PLAN.md). **Nothing here has been done**:
-each step needs the owner's approval. Do not activate indexing on localhost, the operational copy, the test copy or the
+each step needs the owner's approval. Updated 2026-12-23 (final candidate; verified there: indexing off everywhere,
+and `SEO_INDEXING=true` has no effect without a public HTTPS `APP_URL`).
+
+**Gates, in this order:**
+1. Public HTTPS hosting works (PUBLIC_HOSTING_CHECKLIST.md A–G).
+2. Privacy verification is complete (§A below, PRIVACY_NOTICE_DRAFT.md, no synthetic data).
+3. UAT is signed off (UAT_SIGNOFF_FORM.md).
+4. The owner approves "public indexing".
+
+Until then `SEO_INDEXING=false` stays in production.env. Analytics stay off unless the owner approves them (§F).
+`APP_URL` is not set by hand on the server: `SITE=<host>` in production.env makes `APP_URL` and `CLIENT_ORIGIN`
+`https://<host>` (compose.production.yaml). Do not activate indexing on localhost, the operational copy, the test copy or the
 old Vercel/Render deployment (that one is on `main` and stays unchanged).
 
 ## A. Before switching indexing on
@@ -34,6 +45,10 @@ old Vercel/Render deployment (that one is on `main` and stays unchanged).
    curl -s https://<domain>/sitemap.xml | head  # only https://<domain>/... URLs, no localhost
    curl -sI https://<domain>/ | grep -i x-robots-tag            # (nothing) on public pages
    curl -s https://<domain>/ | grep -o '<meta name="robots"[^>]*>'   # index, follow, max-image-preview:large
+   curl -s https://<domain>/c/<a-published-slug> | grep -o '<link rel="canonical"[^>]*>'   # https://<domain>/c/<slug>, no query string
+   curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' 'https://<domain>/C/<A-PUBLISHED-SLUG>/'   # 301 to the canonical address
+   curl -s https://<domain>/ | grep -c 'application/ld+json'                     # 1 or more (WebSite, Organization)
+   curl -s https://<domain>/c/<a-published-slug> | grep -o '"@type":"[A-Za-z]*"' | sort -u   # WebPage; Event when venue and dates are real
    curl -sI https://<domain>/login | grep -i x-robots-tag       # noindex, nofollow
    curl -sI https://<domain>/verify/AbCdEfGhIjKlMnOp1234 | grep -i x-robots-tag   # noindex, nofollow
    curl -s -o /dev/null -w '%{http_code}\n' https://<domain>/c/does-not-exist    # 404

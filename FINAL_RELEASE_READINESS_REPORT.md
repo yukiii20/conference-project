@@ -20,6 +20,56 @@ below for the owner's decision. Nothing is released.** Production readiness for 
 Search-engine indexing is implemented but **off** everywhere (`SEO_INDEXING=false`; even `true` has no effect without a
 public HTTPS `APP_URL`, verified in the production-mode rehearsal).
 
+## Release preparation (checkpoint 25, 2026-12-23 evening): still frozen
+
+The verification results above are accepted by the owner as the basis for release preparation. Development stays
+frozen. **FINAL_DEPLOYMENT_HANDOVER.md** is the entry point; nothing was pushed, merged, released or deployed:
+- live copy and operational database unchanged;
+- read-only status checks only: 2 of 7 changes, binary log ON 14 days, root restricted, monitoring account;
+- no real e-mail.
+
+Done in this checkpoint:
+- Candidate confirmed:
+  - HEAD 533e289;
+  - app image built one minute after bb25670, containing the FV-16 query;
+  - commits after it change no file in either image.
+  - A cached rebuild gives identical layers but a different image ID. So the release procedure switches to the
+    verified images by tag, through `scalable.ps1`'s own rolling switch, instead of `-Live update`.
+- UAT practice copy = test copy on the candidate images:
+  - UAT baseline 2 restored;
+  - db-changes.sh precheck + 5 × apply (5/4/4/3/2 s, health 200 after each, old application running), adopt,
+    verify 18/18, status 7/7;
+  - feature grants 73/24;
+  - 34 synthetic QR tickets (`scripts/uat-qr-tickets.mjs`): decoded 34/34, 34 distinct, expected desk answers;
+  - baseline 3 saved;
+  - `start-uat.bat`.
+- Windows release switch rehearsed on the test copy with renamed tags (live tags untouched):
+  - release 213/213 requests answered;
+  - rollback to the old images on the new schema 218/219 (the gateway's planned ~2 s swap);
+  - re-release 212/212.
+- Linux `cms.sh update`/`rollback`: rehearsed in an isolated Docker-in-Docker engine with its own image store
+  (LINUX_DEPLOYMENT_VERIFICATION.md §3):
+  - old live images → schema 7/7 + grants 73/24 → `update` (no-cache build of 533e289; about 8 s outage);
+  - `rollback` (about 39 s outage; all services recreated);
+  - `update` again (about 8 s);
+  - rollback without `:previous` refused;
+  - data fingerprint unchanged throughout; two builds of the same code gave two different IDs (L-1);
+  - the host's tags were unchanged.
+  This removes the "update/rollback not rehearsed" limitation, except for a real server.
+- GitHub readiness:
+  - fast-forward possible;
+  - audits npm 0/0, composer 0;
+  - no tracked secrets or real personal data.
+- Documents:
+  - UAT: 120 scenarios; camera, device and certificate checklists; defect template; sign-off form;
+  - releases: OPERATIONAL_DATABASE_RELEASE.md, DOCKER_RELEASE_PROCEDURE.md, GITHUB_INTEGRATION_PLAN.md;
+  - hosting and SEO: PUBLIC_HOSTING_CHECKLIST.md, SEO checklist gates;
+  - UNIVERSITY_DOCUMENTATION_UPDATES.md.
+- Defect **FV-20** (deployment documentation) fixed. Read-only release helper `scripts/db-rowcounts.sh` (row counts,
+  CHECK TABLE).
+- Memory: the owner approved closing Chrome and closed VS Code; the Docker VM's clean file cache was dropped twice;
+  heavy steps started at ≥ 4 GB.
+
 ## Stop point (checkpoint 24): development frozen
 
 Mandatory automated verification is complete; development is frozen at this commit. Final images:
@@ -214,6 +264,7 @@ All recorded with times in CONFERENCE_FEATURES_PROGRESS.md, checkpoint 17. Summa
 | FV-17 | deployment (Linux only) | `cms.sh init` left the init folder root-owned (700): MySQL's entrypoint (uid 999) could not list it; the first start on a server fails | folder handed to uid 999 too (e9a9b8a) | Linux rehearsal: first start OK |
 | FV-18 | deployment (Linux) | `cms.sh grants` checked only the first table (`docker compose exec` inside `while read` consumed the list): the least-privilege grants would silently stay incomplete after `migrate`; `email`/`grants` printed NULL | list read on fd 3; IFNULL (b42047a) | migrate → 91 changes, UPDATE 70 / DELETE 21; after the 5 changes 73 / 24 (= test copy) |
 | FV-19 | deployment / monitoring | `container-stats` inherited the app image's health check (port 10000): always unhealthy, so `cms.sh monitor alerts/full` failed and `cms.sh health` reported NOT OK while monitoring ran (the 5-minute cron would alarm) | own check on port 9417 (615c4b1); `compose config` valid | rehearsal: alerts exit 0, 6/6 targets, 15 rules; health OK |
+| FV-20 | deployment documentation (checkpoint 25, from the first Linux rehearsal's log) | PUBLIC_DEPLOYMENT_PLAN.md §12 installed Ubuntu's `docker.io` + `docker-compose-v2` (Docker 27.5.1, Compose v2.33.0 on 24.04.5): with them `cms.sh up` stops at `up --wait` with "container …-worker-1 has no healthcheck configured" (the worker's check is disabled on purpose), so the first server start would fail | install Docker from Docker's own repository (`docker-ce`, `docker-compose-plugin`); the hosting checklist says the same | both Linux rehearsals passed with Docker 29.10 / Compose v5.8.1 |
 | SEO-3 | test environment | 47 sign-in failures in two runs against the scratch PHP server: "Too many attempts" (it ran in development mode; the lab uses `NODE_ENV=test`) | scratch server in test mode | 19/19 and 65/65; correct guard behaviour |
 
 No application defect was found by the tests run before 12-23; 12-23 found DBE-4 (pre-existing) and SEO-1 (new code, before commit of the final state); checkpoint 24 found FV-16 (pre-existing, at 100k scale) and the Linux-only deployment defects FV-17/18/19. The 24 code-review fixes and 4 responsive fixes from
@@ -348,8 +399,8 @@ images. Issuing it approves nothing: each step below still needs the owner's wri
 - 185 frontend files have had a pattern review only.
 - The production Caddy image is not pinned.
 - This computer's `php.ini` lacks pdo_sqlite for local PHPUnit (`php -d extension=pdo_sqlite`).
-- `cms.sh update` and `rollback` are not rehearsed on Linux (on this computer they would re-tag the live copy's images);
-  first run on the server (step A9).
+- `cms.sh update` and `rollback` were rehearsed only in an isolated engine (checkpoint 25), not on a real server.
+  Update outage about 8 s; rollback about 39 s (it recreates every service).
 - With `SEO_INDEXING=true` on a non-public host, robots.txt says "SEO_INDEXING is off": the behaviour is right, the
   wording imprecise.
 - Two indexes are unused (step 25); kept until the owner decides.

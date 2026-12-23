@@ -179,8 +179,13 @@ Prometheus/Grafana (`--profile monitoring`) remain optional; they need someone w
 **A. Prepare (no downtime; this computer stays the operational CMS)**
 1. Approve the purchase (section 15). Buy the server (Ubuntu 24.04 LTS, the size in section 2), the domain, set up
    the provider firewall (section 7) and SSH keys.
-2. On the server: `apt update && apt -y upgrade && apt -y install docker.io docker-compose-v2 git ufw
-   unattended-upgrades`; ufw as in section 7.
+2. On the server: `apt update && apt -y upgrade && apt -y install git ufw unattended-upgrades ca-certificates curl`;
+   ufw as in section 7. Install Docker from **Docker's own repository** (docs.docker.com/engine/install/ubuntu:
+   packages `docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin`), **not** Ubuntu's
+   `docker.io docker-compose-v2`: with those (Docker 27.5.1, Compose v2.33.0 on Ubuntu 24.04.5) `cms.sh up` stops at
+   `up --wait` with "container …-worker-1 has no healthcheck configured" (the worker's check is disabled on purpose).
+   Found in the Linux rehearsal of 2026-12-23 (FV-20); the rehearsal passed with Docker 29.10 and Compose v5.8.1.
+   Check: `docker compose version` (v5.x or the version named in LINUX_DEPLOYMENT_VERIFICATION.md).
 3. `git clone https://github.com/yukiii20/conference-project /srv/conference-cms/app`; `git checkout php-backend`
    (only after that branch is pushed, with your approval).
 4. `mkdir -p /etc/conference-cms && cp deploy/production/production.env.example /etc/conference-cms/production.env

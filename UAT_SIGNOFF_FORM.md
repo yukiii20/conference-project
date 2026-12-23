@@ -52,4 +52,4 @@ Accepted open defects and reasons: _____________________________________________
 
 Owner: ____________________  Date: ____________  Signature: ____________________
 
-Passing UAT approves nothing else: each release step still needs its own approval (FINAL_DEPLOYMENT_HANDOVER.md §9).
+Passing UAT approves nothing else: each release step still needs its own approval (FINAL_DEPLOYMENT_HANDOVER.md §12).
