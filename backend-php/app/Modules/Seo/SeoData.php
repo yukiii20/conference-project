@@ -36,9 +36,18 @@ final class SeoData
                 WHERE conference_id = ? AND is_active = TRUE AND tier = 'organizer' ORDER BY display_order LIMIT 10", $scope);
             $row['keynotes'] = array_column(Db::query("SELECT full_name FROM conference_speakers
                 WHERE conference_id = ? AND is_public = TRUE AND speaker_type = 'keynote' ORDER BY display_order LIMIT 20", $scope), 'full_name');
-            unset($row['id']);
+            unset($row['id'], $row['updated_at']);   // plain values only: the same on a cache hit (JSON) and a miss
             return $row;
         });
+    }
+
+    /** DATETIME values arrive as DateTimeImmutable (UTC); the cache keeps them as text. */
+    private static function utcText(mixed $v): ?string
+    {
+        if ($v instanceof \DateTimeInterface) {
+            return \DateTimeImmutable::createFromInterface($v)->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+        }
+        return is_string($v) && $v !== '' ? $v : null;
     }
 
     /**
@@ -50,7 +59,7 @@ final class SeoData
     public static function sitemapConferences(): array
     {
         return SharedCache::remember('seo-sitemap', static fn (): array => array_map(
-            static fn (array $r): array => ['slug' => (string) $r['slug'], 'lastmod' => $r['lastmod'] !== null ? (string) $r['lastmod'] : null],
+            static fn (array $r): array => ['slug' => (string) $r['slug'], 'lastmod' => self::utcText($r['lastmod'])],
             Db::query("SELECT c.slug, GREATEST(c.updated_at, COALESCE((SELECT MAX(COALESCE(a.publish_at, a.created_at)) FROM announcements a
                     WHERE a.conference_id = c.id AND a.status = 'published' AND JSON_CONTAINS(a.audience, '\"all\"')
                       AND COALESCE(a.publish_at, a.created_at) <= NOW(3)), c.updated_at)) AS lastmod

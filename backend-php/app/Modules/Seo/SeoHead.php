@@ -90,7 +90,7 @@ final class SeoHead
         $s = strip_tags($s);
         $s = html_entity_decode($s, ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $s = preg_replace('/(^|\s)[#>*_`~-]+(?=\s|$)|[*_`~]+/u', ' ', $s) ?? '';   // markdown markers
-        $s = trim(preg_replace('/\s+/u', ' ', $s) ?? '');
+        $s = trim(preg_replace(['/\s+/u', '/ ([,.;:!?])/u'], [' ', '$1'], $s) ?? '');
         if (mb_strlen($s) <= $max) {
             return $s;
         }
