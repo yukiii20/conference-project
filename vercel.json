@@ -1,7 +1,8 @@
 {
   "git": {
     "deploymentEnabled": {
-      "php-backend": false
+      "php-backend": false,
+      "conference-features": false
     }
   },
   "framework": "vite",
