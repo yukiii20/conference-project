@@ -190,10 +190,17 @@ e2e_docker(){
   for p in 4300 5273; do stop_port $p; done
   "${dc[@]}" up -d --no-build >/dev/null 2>&1; touch "$passed"
   sed 's/DEFINER=`[^`]*`@`[^`]*`/DEFINER=`cms_scale_owner`@`localhost`/' "$LAB/verify.sql" > "$LAB/docker-seed.sql"
+  # verify.sql predates the reviewed changes and recreates every table it holds, so the seed would silently put the test
+  # copy back on the old structure: re-apply LAB_SCHEMA_CHANGES after it, as restore_db does. The test copy keeps its
+  # schema_changes table (the runner's records), so its tracking change is skipped and that table is not dropped.
+  local c; if [ -n "${LAB_SCHEMA_CHANGES:-}" ]; then
+    grep -v -E '^ *schema_changes;$' "$ROOT/scripts/test-lab/feature-drop-new.sql" | sed 's/attendance_ticket_events,$/attendance_ticket_events;/' >> "$LAB/docker-seed.sql"
+    for c in $LAB_SCHEMA_CHANGES; do [ "$c" = 2026-12-16_schema_changes ] || cat "$ROOT/database-schema/changes/$c.sql" >> "$LAB/docker-seed.sql"; done
+  fi
   local spec name left=${1:-99}; for spec in "$ROOT"/e2e/*.spec.ts; do
     name="$(basename "$spec" .spec.ts)"; grep -qx "$name" "$passed" && continue
     [ "$left" -gt 0 ] || break; left=$((left - 1))
-    "${dc[@]}" exec -T mysql sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -uroot conference_cms_scale' < "$LAB/docker-seed.sql"
+    "${dc[@]}" exec -T mysql sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -uroot conference_cms_scale' < "$LAB/docker-seed.sql" >/dev/null
     wait_http http://localhost:5273/api/conferences/e2e-conf || return 1
     # LAB_PW_ARGS is split into separate arguments on purpose.
     (cd "$ROOT" && npx playwright test ${LAB_PW_ARGS:-} --workers=1 --reporter=list --output "$(cygpath -m "$LAB/pw/docker${tag}-$name")" "\b$name\.spec\.ts") > "$LAB/logs/docker-e2e${tag}-$name.log" 2>&1
