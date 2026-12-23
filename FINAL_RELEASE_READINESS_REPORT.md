@@ -1,30 +1,55 @@
 # Final release readiness report
 
-Date 2026-12-20/21, updated 2026-12-21 (checkpoint 18), branch `conference-features` (local; nothing pushed, merged, released or deployed; no live
-migration, no live permission change, no real e-mail). HEAD at the time of writing: see `git log -1`; the verified
-code state is **86ef230** (application) plus test-lab/test-spec commits 2f2dacd, 417a368, 1d8b142, 34d06ca, 5d0ecb5, and
-the CI route-inventory fix f9b28de (no application code).
+Date 2026-12-20/21, updated **2026-12-23 (checkpoint 23)**, branch `conference-features` (local; nothing pushed, merged,
+released or deployed; no live migration, no live permission change, no real e-mail). HEAD: see `git log -1`. Code commits
+since the last candidate image (4d2a106): f78f79d, 3eacecb, 8d07f1c (SEO, page handling in nginx/PHP), ea6f4c9 (XLSX
+export performance), 491427e (two dependency advisories). Earlier test-lab commits and documentation are listed below.
 
 ## Decision
 
-**Not ready for release: BLOCKED.** Every mandatory check that ran has passed, with the corrections below. The defects
-it found were fixed and re-verified. But several mandatory stages are still incomplete:
+**Not ready for release: BLOCKED.** Every mandatory automated check that ran has passed (after the fixes listed under
+"Defects"). Still open, in this order:
 
-- the WebKit browser suite (Chromium and Firefox: 25/25 each)
-- the contract regression
-- the Docker test copy on the candidate image (migration through the runner, replicas, failover, Redis across
-  replicas, monitoring, load tests, benchmarks)
-- the Linux rehearsal
-- physical devices and user acceptance
+1. **Candidate images rebuilt and scanned with the 12-23 code** (gateway config and PHP changed), then on the Docker test
+   copy: `seo`, `main`, `responsive`, `usabilityAudit`, `conferenceFeatures`, `adminPortal` (production-equivalent gateway,
+   two FPM replicas). Blocked: available memory 2.2–2.9 GB all day (needs ≥ 4 GB; applications not closed without approval).
+2. Database benchmarks at 50k/100k (scenarios C/D, step 24) and the unused-index evaluation (step 25). Blocked: memory.
+3. Linux deployment rehearsal (requirement 29). Blocked: memory, and WSL Ubuntu shares Docker Desktop's engine with the
+   operational copy (only with its own project names, networks, volumes and ports).
+4. Physical devices and team acceptance (requirement 31): testers needed.
 
-Done on 2026-12-21: reseed, certificate PDF inspection (automated part), branch integration (CI defect FV-9 fixed),
-acceptance pack. FV-8 (names with letters outside Windows-1252 printed as "?") was **fixed on
-2026-12-21 with the owner's approval**: Noto fonts (OFL), Devanagari shaped by HarfBuzz (commit 3d7e8b9).
-
-Free memory stayed at 2.3–2.7 GB on 2026-12-21: the owner's Chrome holds about 1.4 GB and VS Code about 1.7 GB, so
-heavy stages could not start (see "Stop point"). Production readiness is **not** claimed.
+Production readiness is **not** claimed. Search-engine indexing is implemented but **off** everywhere until the owner
+approves a public HTTPS domain (SEO_PRODUCTION_CHECKLIST.md).
 
 ## Stop point and exact next commands
+
+**2026-12-23 (checkpoint 23).** Done today without heavy resources: SEO implementation and verification (SEO_TEST_REPORT.md),
+benchmark scenario B + plans (step 24, part), step 26 (report export memory → DBE-4 fixed), step 27 (live configuration,
+read-only: identical), dependency advisories fixed, readiness reconciliation. The lab MySQL (127.0.0.1:3399) and the
+test-copy MySQL container were left as found (lab started for the tests; synthetic SEO fixtures removed).
+
+When ≥ 4 GB is free (check: `Get-CimInstance Win32_OperatingSystem | % FreePhysicalMemory`), in order:
+
+```powershell
+# 1. candidate images from HEAD, then scan (Trivy as in checkpoint 21) and the certificate tests in the image
+docker build -t conference-cms:candidate .
+docker build --target gateway --no-cache-filter gateway -t conference-cms-gateway:candidate .
+# 2. test copy on the candidate (never live.yaml)
+docker compose -p cms-scalable --env-file "$env:LOCALAPPDATA\ConferenceCMS\scalable\scalable.env" -f deploy\scalable\compose.yaml -f deploy\scalable\candidate.yaml up -d --no-build
+```
+
+```bash
+# 3. the affected browser specs through the real gateway (Git Bash, repository root)
+LAB="$(cygpath -u "$LOCALAPPDATA")/ConferenceCMS/test-lab"
+ls e2e/*.spec.ts | xargs -n1 basename | sed 's/\.spec\.ts$//' | grep -vxE 'seo|main|responsive|usabilityAudit|conferenceFeatures|adminPortal' > "$LAB/e2e-docker-seo-passed.txt"
+LAB_COMPOSE_EXTRA=deploy/scalable/candidate.yaml LAB_RUN_TAG=seo bash scripts/test-lab/lab.sh e2e-docker
+# 4. gateway check on the test copy: page statuses and headers (expect 200/301/404, X-Robots-Tag noindex, /api noindex)
+PORT=<the test copy's CMS_PORT, shown by scripts\scalable.ps1 status>
+for p in / /c/e2e-conf /c/nope /author /robots.txt /sitemap.xml /api/health; do curl -s -o /dev/null -w "%{http_code} $p\n" "http://localhost:$PORT$p"; done
+# 5. step 24 C/D and step 25 (FINAL_CONFERENCE_FEATURES_TEST_PLAN.md), then the Linux rehearsal (CMS_REHEARSAL=1)
+```
+
+Older stop points (kept for the record):
 
 **2026-12-21 ~14:45 (checkpoint 21, HEAD after this commit):** done since the owner closed Chrome and Edge: candidate
 images rebuilt and scanned (0/0), Unicode certificates verified in the image, affected specs in Chromium/Firefox,
@@ -107,8 +132,15 @@ is done).
 | Image vulnerability scans (candidate app, gateway) | 2 | 2 (after rebuild) | 0 | 0 |
 | Browser, Chromium: 25 spec files (final passing runs) | 190 | 182 | 0 | 8 skipped by design |
 | Browser, Firefox: 25 spec files (12-21, final passing runs) | 190 | 182 | 0 (feedback passed on rerun, see FV-10) | 8 skipped by design |
-| Browser, WebKit | 0 | – | – | blocked |
-| Contract (Node/PHP) 88 scenarios | 0 | – | – | blocked |
+| Browser, WebKit: 25 spec files (12-21, after FV-10/FV-13) | 25 files | 25 | 0 | camera case skipped (no media stack on Windows WebKit) |
+| Contract (Node/PHP) 88 scenarios (12-21) | 88 | 87 | 0 | 71 = documented intentional difference |
+| **12-23:** PHPUnit after SEO, DBE-4 and dependency updates | 163 | 162 | 0 | 1 skipped on Windows (hb-shape) |
+| **12-23:** Vitest | 231 | 231 | 0 | 0 |
+| **12-23:** `e2e/seo.spec.ts` Chromium / Firefox / WebKit (PHP page handling) | 18 | 18 | 0 | 0 |
+| **12-23:** affected specs Chromium (`main`, `conferenceFeatures`, `adminPortal`, `responsive`, `usabilityAudit`, `analytics`, `seo` under Vite preview) | 103 | 99 | 0 | 4 skipped by design (seo server checks under the Vite preview) |
+| **12-23:** contract `95-reports`, `00-foundation` (synced lab copy) | 45 | 45 | 0 | 0 |
+| **12-23:** dependency audits npm prod, npm all, composer | 3 | 3 (after FV-14) | 0 | 0 |
+| **12-23:** benchmark scenario B (19 queries) + EXPLAIN ANALYZE; export memory (10 exports); live configuration snapshot | 31 | 31 | 0 | C/D and step 25 blocked (memory) |
 
 Failures seen and resolved during the phase are listed under "Defects". None was hidden by weakening an
 assertion or raising a timeout.
@@ -176,8 +208,12 @@ All recorded with times in CONFERENCE_FEATURES_PROGRESS.md, checkpoint 17. Summa
 | FV-11 | application (fixed) | the check-in decoder ZXing-JS 0.23 read only 192/200 server-made ticket PNGs and 184/200 certificate QR codes (finder patterns not found); the codes are valid (ZBar 400/400, php-qrcode). "Upload QR image" failed for about 1 in 25 downloaded tickets | `qrDecode.ts` retries in pure-barcode mode → 200/200 and 200/200; 3 failing tickets as Vitest fixtures; same in `pdf-qr.mjs`. Live camera frames: physical test with ≥ 30 tickets | Vitest 170/170; API 201/201 |
 | FV-12 | application (fixed) | a certificate could be made with "?" in place of letters for scripts without a bundled font (Bengali, Tamil, Arabic, CJK, …) | refused with a 400 before anything is stored; bulk generation skips and lists such recipients; the convenor page names them | PHPUnit, API suite +2 |
 | FV-13 | test defect | `responsiveDevices` drawer helper clicked an off-screen link in WebKit; camera stub impossible in Windows WebKit (no MediaStream) | viewport-based helper; camera case skipped on Windows WebKit with the reason | 36 / 36 / 35 passed |
+| SEO-1 | application (new code, 12-23) | sitemap answered 503 on MySQL: DATETIME values arrive as `DateTimeImmutable` (unit tests run without MySQL) | normalised to UTC text inside the cached closure (3eacecb) | lab MySQL: valid sitemap, draft/deleted excluded |
+| DBE-4 | application (pre-existing, found 12-23 by step 26) | XLSX report exports at 10k participants: attendance 260 s (> the gateway's 130 s `fastcgi_read_timeout`: a 504), registrations 49 s; the empty-cell post-processing searched the whole sheet once per empty cell | each row and its cells indexed once (ea6f4c9) | attendance 6.1 s, registrations 3.8 s; all workbook parts byte-identical; peak memory unchanged; contract 95-reports 20/20 |
+| FV-14 | security (dependency) | es-toolkit < 1.53.1 (high, GHSA-mc5p-3gj7-h877) and league/commonmark < 2.11.1 (medium, GHSA-3jp3-hwvj-8g9p), published 12-22; neither reached by application code | lockfile updates only (491427e) | audits 0; Vitest, build, PHPUnit, analytics spec |
+| SEO-3 | test environment | 47 sign-in failures in two runs against the scratch PHP server: "Too many attempts" (it ran in development mode; the lab uses `NODE_ENV=test`) | scratch server in test mode | 19/19 and 65/65; correct guard behaviour |
 
-No application defect was found by the tests run in this phase. The 24 code-review fixes and 4 responsive fixes from
+No application defect was found by the tests run before 12-23; 12-23 found DBE-4 (pre-existing) and SEO-1 (new code, before commit of the final state). The 24 code-review fixes and 4 responsive fixes from
 12-20 (CR-1…24, R-1…4) are now covered by PHPUnit, Vitest, tsc, ESLint, the API suite and Chromium. Firefox, WebKit
 and the contract suite are still pending for them.
 
@@ -187,39 +223,92 @@ nginx with PHP-FPM.
 
 ## Release requirements: PASS / FAIL / BLOCKED
 
+Reconciled 2026-12-23 against the current HEAD. No requirement was removed. "12-21 code" means the result stands for the
+code it ran on; later commits that touch the same area are named and their re-run is listed.
+
 | # | Requirement | Decision | Basis |
 |---|---|---|---|
-| 1 | Frontend type check, lint, unit tests, build | **PASS** | above |
-| 2 | Frontend dependency audit | **PASS** | 0 after FV-1 |
-| 3 | Browser console errors, loading/empty/error states, validation, unsaved changes, duplicate submission | **PASS (Chromium, Firefox, WebKit)** | usabilityAudit, uxResilience, unsavedChanges, main in all three engines |
-| 4 | PHP syntax, PHPUnit | **PASS** | `php -l` 0 errors; PHPUnit 119/119 on the host (1 skip: no hb-shape on Windows); certificate shaping tests 7/7 in the image (before the 12-21 guard; re-run in the rebuilt image pending) |
-| 5 | API integration, auth/session, RBAC, cross-conference isolation, validation, upload security | **PASS** | API suite 199/199, PHPUnit, Chromium specs |
-| 6 | API contract regression (Node/PHP) | **PASS** | 87/88 identical; 71 = the documented intentional difference (concurrent upload: Node 500 deadlock, PHP 201) |
-| 7 | Background worker and scheduler | **PASS (test copy, candidate)** | queued email held while the worker was stopped, sent ~4 s after restart (local catcher only); scheduler 11 jobs / 30 min, 0 failures, resumes after restart |
-| 8 | Schema changes: checksums, order, tracking, rehearsal on a live backup copy, rollback | **PASS** | MANIFEST 7/7; rehearsal PASS |
-| 9 | Test copy migrated with the runner (13b); feature grants on the test copy (11b) | **PASS** | precheck OK; 5 × apply next (2–5 s each, structure verified), verify (CHECK TABLE 18/18), adopt, status 7 of 7; grants UPDATE 73 / DELETE 24 |
-| 10 | Keys, constraints, triggers, indexes vs the target | **PASS** | rehearsal schema = file; PITR meta |
-| 11 | Query plans and benchmarks at 10k/50k/100k (steps 24–26) | **BLOCKED** | not run this phase; 12-15 EXPLAIN evidence only |
-| 12 | Concurrency, duplicate prevention | **PASS (lab)** | API suite concurrency cases; 12-15 250-user lab run (0 deadlocks) |
+| 1 | Frontend type check, lint, unit tests, build | **PASS** | 12-23: tsc 0, ESLint 0, Vitest 231/231, build OK |
+| 2 | Frontend dependency audit | **PASS** | 12-23: 0 (prod and all) after FV-14 |
+| 3 | Browser console errors, loading/empty/error states, validation, unsaved changes, duplicate submission | **PARTIAL** | PASS in all three engines on the 12-21 code; after the 12-23 page changes `usabilityAudit` 11/11 and `main` 19/19 in Chromium; Firefox/WebKit re-run pending (memory) |
+| 4 | PHP syntax, PHPUnit | **PASS** | 12-23: PHPUnit 163 (1 skip: hb-shape on Windows; the image runs it); `php -l` on changed files; certificate tests in the image pending with the rebuild (code unchanged since 12-21) |
+| 5 | API integration, auth/session, RBAC, cross-conference isolation, validation, upload security | **PASS** | API suite 201/201 (12-21); 12-23 changes touch no API route or guard (page router returns to the kernel for `/api` and `/files`, tested) |
+| 6 | API contract regression (Node/PHP) | **PASS** | 87/88 + documented 71 (12-21); 12-23 `95-reports` 20/20 (XLSX change) and `00-foundation` 25/25 (unknown routes, files) on the synced copy |
+| 7 | Background worker and scheduler | **PASS** | test copy, candidate (12-21) |
+| 8 | Schema changes: checksums, order, tracking, rehearsal on a live backup copy, rollback | **PASS** | MANIFEST 7/7; no schema change on 12-23 |
+| 9 | Test copy migrated with the runner; feature grants on the test copy | **PASS** | 7 of 7, UPDATE 73 / DELETE 24 (12-21) |
+| 10 | Keys, constraints, triggers, indexes vs the target | **PASS** | rehearsal schema = file; no schema change since |
+| 11 | Query plans and benchmarks at 10k/50k/100k | **PARTIAL** | 12-23 B (10k) on the test copy: all 19 shapes within the recorded ranges; 16 and 17 return the same row, 17 resolved before execution (0.4 µs) vs 9.5 ms; SEO queries: page lookup `ref` on `conferences_slug_idx` (1 row), sitemap 1.25 ms at 301 conferences; step 26 done (DBE-4 fixed); step 27 identical. **C/D (50k/100k) and step 25: BLOCKED (memory)** |
+| 12 | Concurrency, duplicate prevention | **PASS** | API suite concurrency cases; 250-user runs 0 % errors (12-21) |
 | 13 | Database permissions definition | **PASS** | app-privileges-check |
-| 14 | Restricted root and monitoring accounts on live | **PASS (read-only, 2026-12-21)** | app UPDATE 70 / DELETE 21 (73/24 after the approved feature grants), monitor PROCESS + REPLICATION CLIENT, grafana 8 columns, no root@'%', owner locked, binlog ON/ROW/14 d/sync 1/flush 1 |
-| 15 | Backup restore, PITR | **PASS (lab, today's live backup copy)** | above |
-| 16 | Candidate images built, scanned | **PASS** | app sha256:4bbb28695c94…, gateway sha256:ecff521e5ccc… (HEAD 4d2a106 code); Trivy 0 HIGH/CRITICAL fixable; certificate tests 9/9 inside the image |
-| 17 | Gateway, both FPM replicas, load balancing, failover, restart/recovery, limits, network isolation, monitoring (18b/18c) | **PASS for replicas, balancing, failover, recovery**; monitoring pending | 10/10 split; 40/40 and 60/60 HTTP 200 while a replica was stopped / its FPM killed; automatic restart (count 0 → 1) |
-| 18 | Redis rate limits and cache across replicas; Redis/MySQL/storage outages | **PASS (Redis)** | one shared counter across replicas (first 429 at request 61 of 70); Redis outage: 20/20 pages 200, logged fallback, recovery; LiveCache up/down 12-20 |
-| 19 | Load tests 10/25/50/100/250 on the isolated environment | **BLOCKED** | not run this phase (memory); previous 250-user lab result 12-15 |
-| 20 | QR attendance (valid/invalid/duplicate/revoked/reissued/wrong conference/window/corrections/exports/concurrency) | **PASS (API + Chromium, Firefox)**; FV-11 fixed for uploaded images (decoder 200/200); live camera: physical test with ≥ 30 tickets | API suite 201/201; checkinMethods; Vitest fixtures |
-| 21 | Camera permission, start/stop, cleanup, switch | **PASS (emulated: Chromium, Firefox; stubbed camera)**; WebKit on Windows has no media stack (skipped with reason); physical **BLOCKED** | responsiveDevices; ACCEPTANCE_TEST_PACK.md §2 |
-| 22 | Certificates: eligibility, generation, verification, revocation, reissue, fingerprint, rate limit | **PASS (API)** | API suite 201/201, incl. refusal of unprintable names (400, nothing stored, no number used) and bulk generation reporting them |
-| 23 | Certificate PDF visual inspection (step 18) | **PASS (automated and emulated)**; manual items open | after FV-8: correct rendering of English, romanised Nepali, Nepali and Hindi Devanagari, Spanish, Vietnamese, German, Greek, Cyrillic, mixed script and a two-line long name in two readers (PDFium, pdf.js); text extraction, QR, IDs, fingerprints, revocation and reissue chain. **Manual:** printing at 100 % on paper, phone scan of a printed QR, Acrobat |
-| 24 | Live Q&A and polls | **PASS (API + Chromium, Firefox, WebKit audience spec)** | API suite 201/201; audience spec |
-| 25 | E-mail workflows in the catcher | **PASS (lab sink)** for the flows the specs cover; retry, daily limits, provider outage and worker recovery as in EMAIL_TEST_REPORT.md (not re-run) | 49 caught messages |
-| 26 | Responsive 320–2560 px, landscape, zoom approximation, touch | **PASS (Chromium, Firefox, WebKit emulated)**; manual screenshots **BLOCKED** | responsive 54/54 in all three; responsiveDevices 36 / 36 / 35 |
-| 27 | Full conference lifecycle | **PASS (Chromium, Firefox, WebKit; contract 87/88 + documented 71)** | main, portal, convenorPortal, submissions, reviewBidding, registration, programme, audience, badges, abstractBook, notifications |
-| 28 | Security regression | **PASS (automated)** | API suite security and enumeration cases; secret scan of commits (no credentials, no env files) |
-| 29 | Linux deployment rehearsal | **BLOCKED** | needs a Linux machine or VM |
-| 30 | Branch integration in a worktree; CI configuration | **PASS** (after FV-9) | clean merge into php-backend (fast-forward possible); merged tree: npm ci, tsc, lint, build, Vitest 164/164, PHPUnit 111/111, php -l, composer validate/audit, route inventory, compose config; Node reference tsc and lint |
+| 14 | Restricted root and monitoring accounts on live | **PASS** | read-only 12-21; 12-23 configuration snapshot identical to §7 |
+| 15 | Backup restore, PITR | **PASS** | lab, copy of a live backup (12-20/21) |
+| 16 | Candidate images built, scanned | **BLOCKED** | the 12-21 images (4d2a106) passed (Trivy 0/0) but predate f78f79d…491427e (gateway config, PHP, lockfiles): rebuild + scan needed; memory 2.2–2.9 GB |
+| 17 | Gateway, both FPM replicas, load balancing, failover, restart/recovery, limits, network isolation, monitoring | **PARTIAL** | PASS on the 12-21 candidate (balancing 10/10, failover 40/40 and 60/60, monitoring 6/6 targets, 15 rules, DatabaseDown fires and recovers). The changed `site.conf` passed `nginx -t` and a throwaway gateway + FPM check (page statuses, `/api` noindex, PHP-down fallback 503); full re-run with two replicas comes with 16 |
+| 18 | Redis rate limits and cache across replicas; Redis/MySQL/storage outages | **PASS** | 12-21: shared counter, Redis outage 20/20, MySQL outage recovery with data unchanged (CHECK TABLE 5/5), storage outage without partial records |
+| 19 | Load tests 10/25/50/100/250 on the isolated environment | **PASS** | 12-21 test copy, candidate: 0 % errors at every level; 20.4 / 51.6 / 101.9 / 210 / 484–506 req/s; p95 24–36 ms up to 100 users, 65–121 ms at 250 (tail variance under host CPU contention recorded); never 500 |
+| 20 | QR attendance | **PASS (API + Chromium, Firefox)**; live camera physical | unchanged |
+| 21 | Camera permission, start/stop, cleanup, switch | **PASS (emulated)**; physical **BLOCKED** | unchanged |
+| 22 | Certificates | **PASS (API)** | unchanged; verification pages keep noindex (12-23 tested in page and header) |
+| 23 | Certificate PDF visual inspection | **PASS (automated, emulated)**; manual items open | unchanged |
+| 24 | Live Q&A and polls | **PASS** | unchanged |
+| 25 | E-mail workflows in the catcher | **PASS (lab sink)** | unchanged; no real e-mail sent |
+| 26 | Responsive 320–2560 px, landscape, zoom, touch | **PASS (emulated, 12-21 code, three engines)**; 12-23 `responsive` 54/54 Chromium; manual screenshots **BLOCKED** | |
+| 27 | Full conference lifecycle | **PASS** | 12-21 three engines + contract; 12-23 `main` 19/19 |
+| 28 | Security regression | **PASS (automated)** | 12-21 suites + 12-23 SEO security cases (XSS, JSON-LD, Host header, open redirect, cache poisoning, leakage, sitemap cost) |
+| 29 | Linux deployment rehearsal | **BLOCKED** | memory; WSL Ubuntu would share the operational Docker engine (allowed only with its own names, networks, volumes and ports) |
+| 30 | Branch integration in a worktree; CI configuration | **PASS** | 12-21 merge test; 12-23: `php-backend` (fa80de4) is still an ancestor (fast-forward, 79 commits), route inventory exit 0 with the new routes listed |
 | 31 | Physical devices, UAT | **BLOCKED** (prepared) | ACCEPTANCE_TEST_PACK.md; testers needed |
+
+Mandatory automated requirements not yet passing: **11 (part), 16, 17 (part), 29**, and 3 (Firefox/WebKit re-run).
+Requirement 31 needs people, not automation.
+
+## SEO acceptance matrix (2026-12-23)
+
+Evidence: SEO_TEST_REPORT.md. "Hosting" = requires the approved public HTTPS domain.
+
+| # | Requirement | Decision | Evidence |
+|---|---|---|---|
+| S1 | Route-by-route inventory, every App.tsx route classified | **PASS** | SEO_ROUTE_INVENTORY.md; parity tests (Vitest, PHPUnit) |
+| S2 | Unique title and description per public page | **PASS** | route table tests; conference titles from data |
+| S3 | Canonical URLs from trusted configuration, no query string, case/slash variants redirected | **PASS** | PHPUnit, lab, Playwright |
+| S4 | Robots policy by environment; noindex on private pages in HTML and header | **PASS** | PHPUnit matrix; lab; throwaway gateway |
+| S5 | Certificate verification noindex, holder name not searchable | **PASS** | tests; crawl allowed so noindex is read |
+| S6 | Real 404 for unknown pages and unpublished conferences (no soft 404) | **PASS** | lab, Playwright, gateway |
+| S7 | Old addresses: permanent redirects, one hop, no open redirect | **PASS** | PHPUnit, Playwright |
+| S8 | XML sitemap: valid, published conferences only, genuine lastmod, environment-aware, no localhost in production | **PASS** | PHPUnit, lab MySQL (SEO-1 fixed) |
+| S9 | Structured data: WebSite, Organization, WebPage, Event from real facts; injection-safe | **PASS** (Google's Rich Results Test: **Hosting**) | PHPUnit, lab |
+| S10 | Link previews without JavaScript: OG + X tags, banner or branded fallback | **PASS** (platform debuggers: **Hosting**) | initial-HTML tests |
+| S11 | Client navigation: no leaked metadata | **PASS** | `seo.spec.ts` in three engines |
+| S12 | Initial HTML discoverability; crawlable links; JS resources crawlable | **PASS** | noscript summary, `<a href>` only, `/assets` not blocked |
+| S13 | API outage behaviour | **PASS** | 503 + Retry-After; PHP-down fallback |
+| S14 | Security regression for SEO | **PASS** | SEO_TEST_REPORT.md §3 |
+| S15 | Core Web Vitals (lab): LCP ≤ 2.5 s, CLS ≤ 0.1, INP proxy ≤ 200 ms on the public pages | **PASS (lab)**; field data **Hosting** | home 1.84 s / 0.054; conference 2.34 s / 0.026; privacy 1.91 s; INP proxy 104 ms |
+| S16 | Accessibility of public pages (headings, alt, link text, names, overflow) | **PASS (emulated)**; physical devices **BLOCKED** | rendered audit, responsive 54/54 |
+| S17 | Multilingual / hreflang | **N/A** | no translated pages exist; `lang="en"` |
+| S18 | Production candidate (Docker test copy) re-run of the SEO spec | **BLOCKED** | with requirement 16 |
+| S19 | Search Console, sitemap submission, indexing activation, analytics | **Requires owner approval + hosting** | SEO_PRODUCTION_CHECKLIST.md (analytics off, none installed) |
+
+## Release approval package
+
+**Not issued.** The package may only be issued when every mandatory automated requirement passes (16, 17, 11, 29 and the
+Firefox/WebKit re-run of 3 are open). Prepared components, ready to be finalised then:
+
+| Item | State |
+|---|---|
+| 1. Release candidate commit | HEAD of `conference-features` after the rebuild (`git rev-parse HEAD`); last tested code 491427e + documentation |
+| 2. Candidate image identifiers | to be recorded at the rebuild (the current `:candidate` tags, app 4bbb28695c94 and gateway ecff521e5ccc from 12-21, are superseded) |
+| 3. Git branch status | local only; 79 commits ahead of `php-backend` (fa80de4), fast-forward possible; nothing pushed |
+| 4. Passed test results | this report, SEO_TEST_REPORT.md, CONFERENCE_FEATURES_PROGRESS.md checkpoints 17–23 |
+| 5–7. Manual, physical-device and team acceptance checklists | ACCEPTANCE_TEST_PACK.md, RESPONSIVE_COMPATIBILITY_REPORT.md §8, QR_ATTENDANCE_GUIDE.md, UAT_GUIDE.md |
+| 8. Operational database backup commands | `backup-live.bat`, then `feature-rehearsal.sh` on that backup ("Release steps" 3) |
+| 9. Migration sequence | `2026-12-16_schema_changes` → `attendance` → `certificates` → `live_qa_polls` → `feature_indexes`, one approval each ("Release steps" 5) |
+| 10. Feature database grants | `scripts\db-hardening.ps1 -Live feature-grants -Apply` (UPDATE 73 / DELETE 24) |
+| 11–12. Release and health verification commands | "Release steps" 5–6 below, plus the SEO checks: `/robots.txt` must say `Disallow: /` on the operational copy, `/c/<unknown>` 404 |
+| 13. Rollback procedure | "Rollback steps" below; SEO needs no data rollback (`SEO_INDEXING` stays false) |
+| 14. GitHub integration plan | after approval: push `conference-features`, open a PR into `php-backend` (CI: route inventory, PHPUnit with pdo_sqlite + hb-shape, Vitest, build, compose config); merge fast-forward; `main` stays on the old Node deployment until the public move |
+| 15. Public hosting prerequisites | "Public hosting readiness checklist" below |
+| 16. SEO production activation checklist | SEO_PRODUCTION_CHECKLIST.md |
 
 ## Browser compatibility matrix
 
@@ -232,11 +321,13 @@ nginx with PHP-FPM.
 
 ## Performance
 
-Not measured in this phase. The last verified results are:
-- the 250-user lab run of 12-15 (7/7 checks, 0 deadlocks)
-- the EXPLAIN ANALYZE results at 1k and 10k (DATABASE report §3)
-
-Steps 24–26 and the k6 profiles at 10/25/50/100/250 users on the test copy remain to be run. No user count is claimed.
+- Load (12-21, test copy, candidate): 10/25/50/100/250 simulated users, 0 % errors; see requirement 19. No user count is
+  claimed beyond what was run; 500 was not run on this computer.
+- Database (12-23): scenario B within the recorded ranges; 50k/100k (C/D) pending.
+- Report exports at 10k participants (12-23): CSV ≤ 0.54 s and ≤ 54 MB; XLSX after DBE-4 ≤ 6.1 s, peak ≤ 252 MB of 512 MB
+  (attendance report at the 50 % threshold: a streaming writer is recommended before events much larger than 10k).
+- Public pages (12-23, lab, throttled mobile): LCP 1.84–2.34 s, CLS ≤ 0.054, INP proxy 104 ms (SEO_TEST_REPORT.md §4).
+  Lab values, not field data.
 
 ## Remaining limitations
 
@@ -267,6 +358,8 @@ Steps 24–26 and the k6 profiles at 10/25/50/100/250 users on the test copy rem
 5. The live application update with the verified candidate image.
 6. Public deployment: domain, server, Brevo domain authentication, and `APP_URL` set to the public HTTPS address before real certificates are issued.
 7. FV-8: approved 2026-12-21 and done for certificates (badges and other PDFs unchanged).
+8. Public search indexing: `SEO_INDEXING=true` on the approved HTTPS domain; Search Console DNS verification and
+   sitemap submission; any analytics (none installed).
 
 ## Release steps (only after every BLOCKED item above passes and the approvals are given)
 

@@ -605,3 +605,42 @@ Available 4,175 MB at start; candidate images reused (no app/image change since 
 | 18c | `promtool check rules` (pinned Prometheus image, no network); temporary 2nd mysqld-exporter on the test-copy network with `--collect.info_schema.innodb_metrics --collect.binlog_size`, same restricted account (settings copied, not displayed), removed after | alert-rules.yml 15 SUCCESS, alert-rules-database.proposed.yml **7 SUCCESS**; `mysql_binlog_size_bytes` 6.97e7 and `…_lock_deadlocks_total` 0 available with PROCESS + REPLICATION CLIENT. Enabling the two collectors on the real exporter = owner decision (proposal unchanged) |
 | accounts | `SHOW GRANTS` test copy | monitor: PROCESS, REPLICATION CLIENT only (used by the exporter); grafana: SELECT on 5 + 3 columns only |
 | off | monitoring containers stopped, gateway recreated | METRICS_LOG empty in scalable.env and in the gateway, health 200 |
+
+## Checkpoint 23 (2026-12-23): recovery, SEO implementation, lab verification
+
+Start: HEAD 6f390e0 (after a252768: 97b9d04 load 10–250 + MySQL/storage outages PASS, 6f390e0 monitoring/alerts PASS;
+both recorded in checkpoint 22 but not yet in FINAL_RELEASE_READINESS_REPORT.md). Uncommitted at start (preserved, not
+touched): `PRODUCTION_READINESS_PROGRESS.md` (12-11 notes), `docs/university-submission/` (unpublished). Available memory
+2.2–2.9 GB all session (below the 4 GB floor): candidate rebuild, test-copy stages, benchmarks 24–26 and the Linux
+rehearsal not started. Live: 8/8 containers up/healthy, not touched.
+
+Recovered open items: benchmarks B/C/D + unused indexes + report-export memory (test plan steps 24–26), Linux rehearsal,
+candidate rebuild after new changes, final package; new: SEO (phases 5–20).
+
+| Step | Command / evidence | Result |
+|---|---|---|
+| S1 | audit (SEO_AUDIT_REPORT.md) | every address = same index.html + 200: soft 404s, home title/OG on conference pages, og:image on the retired Vercel domain, no robots policy by environment, stale titles leaked by page clean-ups |
+| S2 | implementation (f78f79d) | `App\Modules\Seo` + nginx `@page`/`@shell`, client `SeoRouteManager` |
+| S3 | `php vendor/bin/phpunit` | 163 tests, 1 skip (hb-shape on Windows); SeoTest 44/44; route inventory exit 0 (368 + 44 PHP-only) |
+| S4 | `npx tsc -b`, `npm run lint`, `npx vitest run`, `npm run build` | 0 errors; 0 problems; 231/231 (seoRoutes 61); build OK, markers kept |
+| S5 | lab MySQL 127.0.0.1:3399, `conference_cms_php_feat` + synthetic SEO fixtures (hostile name, venue, organiser, keynote, hidden speaker, draft, deleted); scratch PHP on 4390 | statuses 200/301/404 as designed; escaping holds; **defect SEO-1: sitemap 503 on MySQL** (DATETIME arrives as DateTimeImmutable) → fixed (3eacecb), production-mode sitemap valid XML, draft/deleted excluded, Host header ignored, SEO_EXCLUDE_SLUGS works |
+| S6 | throwaway internal-network stack (nginx-unprivileged 1.31 gateway + candidate app image running this branch's `app/`, no DB, no ports) | `nginx -t` OK; /api `X-Robots-Tag: noindex`; DB outage → 503 + Retry-After + app shell; FPM stopped → shell 503 noindex with security headers; page TTFB median 12.3 ms vs 2.4 ms static (p99 22 ms); removed after |
+| S7 | `e2e/seo.spec.ts` via scratch proxy (built files, else PHP) | 6/6 Chromium, Firefox, WebKit |
+| S8 | `main`, `conferenceFeatures`, `adminPortal` (Chromium) | 30/30 |
+| S9 | lab performance (Playwright Chromium, Moto G4, 4× CPU, 150 ms / 1.6 Mbit/s; medians of 3) | home LCP 1.84 s CLS 0.054 TBT 34 ms; privacy 1.91 s; conference 2.55 s → **2.34 s** after 8d07f1c (chunk + data together); `<link rel=preload>` rejected: WebKit fetched twice; INP proxy (FAQ tap) 104 ms |
+| — | test-environment note | a rerun of `main` and a first `responsive`+`usabilityAudit` run failed at sign-in: "Too many attempts" (20 per 15 min) because the scratch server ran in development mode; the lab's browser runs use NODE_ENV=test. Rerun in test mode |
+| S10 | `responsive` + `usabilityAudit` (Chromium, scratch server in test mode) | 65/65 |
+| S11 | rendered audit 360/1440 px of 6 public pages | 1 h1 each, no heading skips, all img alt, no vague links, no unnamed controls, no overflow; small targets = spaced footer lists / inline links |
+| 24 (B) | `scale-bench.sh cms-scalable-mysql-1 <root pw from the container env, not displayed> B-20261223` (test copy, 10,007 users) | 19 shapes within recorded ranges (01 15.6 ms; 09/10/15 ≈ 0 with indexes; 13 3.3 ms: 295 synthetic load drafts); 16 = 17 same row; EXPLAIN ANALYZE 16 9.5 ms filter vs 17 const (0.4 µs); 18/19 index-bounded; SEO lookup `ref` slug idx, sitemap 1.25 ms at 301 conferences. C/D + 25 not run (memory) |
+| 27 | read-only `SELECT @@…` on cms-live-mysql-1 | identical to FINAL_DATABASE_ENGINEERING_REPORT.md §7 (256 MB, 80, PS off, binlog ON/ROW/14 d, 1/1, 50 s, 100 MB redo, 16 MB tmp, RR, slow 0.5 s) |
+| 26 | lab `conference_cms_php_scale` (feat-conf 10,006 registrations), temporary lab read account (dropped), one CLI process per export | CSV ≤ 0.54 s / ≤ 54 MB; **XLSX registrations 49 s, attendance 260 s (> 130 s gateway timeout)** → DBE-4 fixed (ea6f4c9): 3.8 s / 6.1 s, 11/11 workbook parts identical, peak 156 / 252 MB unchanged; attendance page export 3.1 s / 108 MB |
+| contract | `lab.sh sync`; `lab.sh contract 95-reports`, `00-foundation` | 20/20, 25/25 (first 95 run was on the stale lab copy: discarded) |
+| audits | npm audit (prod/all), composer audit | 2 new advisories (12-22): es-toolkit high, commonmark medium → FV-14 lockfile updates (491427e) → 0/0/0; Vitest 231, build, PHPUnit 163, analytics 2/2, seo under preview 2 + 4 skipped by design |
+| integration | `git merge-base --is-ancestor php-backend conference-features` | yes (fast-forward, 79 commits) |
+| docs | SEO_AUDIT_REPORT, SEO_IMPLEMENTATION_GUIDE, SEO_ROUTE_INVENTORY, SEO_TEST_REPORT, SEO_PRODUCTION_CHECKLIST; readiness report reconciled (31 + SEO matrix); PARITY_REPORT | written |
+
+**Stop point (2026-12-23):** available memory 2.2–2.9 GB all session; no application was closed. Not started: candidate
+rebuild + Trivy (16), Docker test-copy re-run of the affected specs incl. `seo` (17, S18), Firefox/WebKit re-run of
+`usabilityAudit`/`responsive` (3), benchmarks C/D + step 25 (11), Linux rehearsal (29). Exact commands:
+FINAL_RELEASE_READINESS_REPORT.md "Stop point". Lab MySQL on 3399 left running (started for this session; `lab.sh down`
+stops it); synthetic SEO fixtures removed; scratch servers stopped; throwaway containers removed.

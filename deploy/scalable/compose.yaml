@@ -67,6 +67,10 @@ x-php: &php
     FPM_MAX_CHILDREN: ${FPM_MAX_CHILDREN:-8}
     # Seconds the public conference pages are kept in Redis (0 = off); they already allow 60 seconds of browser caching.
     PUBLIC_CACHE_SECONDS: ${PUBLIC_CACHE_SECONDS:-0}
+    # Search engines (SEO_IMPLEMENTATION_GUIDE.md). Indexing also needs NODE_ENV=production and a public https APP_URL,
+    # so a local or test copy is never indexable even if this is set. Comma list of published conferences to keep out.
+    SEO_INDEXING: ${SEO_INDEXING:-false}
+    SEO_EXCLUDE_SLUGS: ${SEO_EXCLUDE_SLUGS:-}
   depends_on:
     mysql: { condition: service_healthy }
     redis: { condition: service_healthy }

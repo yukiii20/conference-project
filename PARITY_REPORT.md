@@ -698,3 +698,12 @@ Two of the three routes this reconciliation found with genuinely zero verificati
   for one line at 20 pt now wraps to two lines instead of being compressed. Certificate PDFs were already a known
   layout difference in the contract comparison (byte-level PDFs are not compared). Badges, the abstract book and report
   PDFs still use the base-14 fonts.
+- **Page handling and search-engine files (2026-12-23, PHP-only, not API routes).** `GET /robots.txt`, `GET /sitemap.xml`
+  and `GET /` + `GET /*` (the React pages, previously nginx's `try_files … /index.html`) are answered by
+  `App\Modules\Seo\SeoRoutes`, mounted last; `/api` and `/files` requests never reach it and keep the kernel's own 404
+  (contract `00-foundation` 25/25 on 12-23). The Node reference never served pages (Vercel/Render served the static
+  build), so there is nothing to compare; listed in `scripts/check-route-inventory.php` as documented PHP-only routes.
+  Pages now answer 404 for unknown addresses and unpublished conferences and 301 for old/variant addresses
+  (SEO_ROUTE_INVENTORY.md). The gateway adds `X-Robots-Tag: noindex` to `/api` answers (nginx, outside the contract).
+- **XLSX report exports (DBE-4, 2026-12-23):** faster empty-cell post-processing with byte-identical workbook parts;
+  contract `95-reports` 20/20.
