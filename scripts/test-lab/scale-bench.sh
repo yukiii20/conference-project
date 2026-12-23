@@ -32,10 +32,11 @@ Q[13_author_submissions]="SELECT s.id, s.submission_code, s.title, s.status FROM
 Q[15_audit_by_action]="SELECT a.id, a.occurred_at, u.full_name, a.action, a.entity_type, a.entity_id FROM audit_logs a LEFT JOIN users u ON u.id = a.actor_user_id WHERE a.action = 'review.submit' ORDER BY a.occurred_at DESC LIMIT 50"
 Q[14_my_notifications]="SELECT id, conference_id, type, title, body, link_path, read_at, created_at FROM notifications WHERE user_id = @u ORDER BY created_at DESC LIMIT 50"
 # Added 2026-12-20 (FINAL_DATABASE_ENGINEERING_REPORT.md): desk ticket-code lookup before (16) and after (17) DBE-2, the
-# e-mail worker's claim (18, without FOR UPDATE) and the rows the daily session clean-up reads (19, as a SELECT).
+# e-mail worker's claim (18, without FOR UPDATE; with the application's FORCE INDEX since 2026-12-23, DBE-5) and the
+# rows the daily session clean-up reads (19, as a SELECT).
 Q[16_ticket_code_upper_before]="SELECT r.id, r.status, u.full_name, c.name FROM registrations r JOIN users u ON u.id = r.user_id JOIN registration_categories c ON c.id = r.category_id WHERE r.conference_id = @c AND UPPER(r.registration_number) = UPPER(@rn) LIMIT 1"
 Q[17_ticket_code_after]="SELECT r.id, r.status, u.full_name, c.name FROM registrations r JOIN users u ON u.id = r.user_id JOIN registration_categories c ON c.id = r.category_id WHERE r.registration_number = UPPER(@rn) AND r.conference_id = @c LIMIT 1"
-Q[18_email_worker_claim]="SELECT id FROM email_logs WHERE (status = 'queued' OR (status = 'failed' AND attempts < 5 AND updated_at < DATE_SUB(NOW(3), INTERVAL POW(2, attempts) MINUTE))) ORDER BY queued_at LIMIT 20"
+Q[18_email_worker_claim]="SELECT id FROM email_logs FORCE INDEX (email_logs_queue_idx) WHERE (status = 'queued' OR (status = 'failed' AND attempts < 5 AND updated_at < DATE_SUB(NOW(3), INTERVAL POW(2, attempts) MINUTE))) ORDER BY queued_at LIMIT 20"
 Q[19_session_cleanup_rows]="SELECT COUNT(*) FROM auth_sessions WHERE (expires_at < NOW(3) OR revoked_at IS NOT NULL)"
 # Fixed cost of one batch (docker exec + client start-up), measured with SELECT 1 and subtracted from every figure.
 ov=0; for i in 1 2 3; do s=$(date +%s%N); { echo "$HEAD"; for j in $(seq $REPS); do echo "SELECT 1;"; done; } | db >/dev/null; e=$(date +%s%N); ov=$(( ov + e - s )); done; ov=$(( ov / 3 ))

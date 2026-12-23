@@ -58,8 +58,10 @@ final class EmailWorker
         $rows = Db::tx(null, static function (Connection $conn) use ($scope, $scopeParams): array {
             // Workers claim one after the other, or each would see the same remaining daily allowance.
             $conn->first('SELECT id FROM email_templates ORDER BY id LIMIT 1 FOR UPDATE');
+            // FORCE INDEX: without it MySQL may walk email_logs_queued_idx in date order past every sent row (DBE-5,
+            // measured 2026-12-23 at 220k rows: 182 ms and 407k row locks per poll, vs 5.7 ms and 4k locks; same rows).
             $ids = array_column($conn->query(
-                "SELECT id FROM email_logs
+                "SELECT id FROM email_logs FORCE INDEX (email_logs_queue_idx)
                  WHERE (status = 'queued'
                     OR (status = 'failed' AND attempts < ?
                         AND updated_at < DATE_SUB(NOW(3), INTERVAL POW(2, attempts) MINUTE)))$scope
