@@ -650,3 +650,10 @@ old gateway lacks for up to a minute. Fixed: the web stage writes `dist/_shell-a
 FastCGI parameter via a server-level variable) includes it in place of PHP's asset tags. Verified: PHPUnit 166 (SeoTest
 47), route inventory 0, `nginx -t`, throwaway stack with deliberately mismatched builds (200/404/503 pages all name the
 gateway's 6 assets, 0 stale, fragment 404 from outside), busybox grep identical. Trade-off: no 304 for pages through SSI.
+
+### 2026-12-23 — resume attempt (no stage started)
+
+Free memory at start 2.3 GB. With the owner's approval Chrome was closed (all processes): free memory rose to
+3.83–3.87 GB and stayed there for a minute (VS Code ≈ 1.9 GB, WSL/Docker VM ≈ 1.9 GB, which runs the operational copy
+and was not touched). Below the 4 GB floor, so no heavy stage was started; the list and commands in
+FINAL_RELEASE_READINESS_REPORT.md "Stop point" are unchanged. Decision: still BLOCKED.
