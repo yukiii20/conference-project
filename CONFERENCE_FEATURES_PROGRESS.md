@@ -750,3 +750,25 @@ FINAL_DEPLOYMENT_HANDOVER.md §12.
     - live 8/8 untouched.
   - UAT_DEMO_ACCESS.md (owner's ngrok account and token steps, what is and is not exposed, free-plan limits: 20,000
     requests/month, live pages poll); UAT guide, device plan (option N), camera checklist, handovers updated.
+
+### 2026-12-23 evening — demo tunnel opened (owner-approved), demo tooling fixed
+- Before opening:
+  - ngrok 3.39.11 (Microsoft Store edition; its `ngrok.yml`, with an authtoken line, is inside the package folder);
+  - `ngrok config check` valid;
+  - port 8090 published only by `cms-scalable-gateway-1` (live on 8080, not tunnelled);
+  - the practice copy's private network holds only cms-scalable containers.
+- Owner requirement "Secure cookies over HTTPS": development mode never sets `Secure`, and production mode would refuse
+  the mail catcher and the unverified synthetic accounts. So the ngrok response policy re-adds `Set-Cookie` with
+  `; Secure` (set-vars → remove-headers → add-headers; the CMS emits only its session cookie). No application change.
+- **Defect in the demo script (fixed):** the OPEN prompt failed open when no console was attached (a statement-
+  terminating Read-Host error under ErrorAction Continue), so a run intended to stop there opened the tunnel. The owner
+  had approved opening. Now try/catch plus a case-sensitive `OPEN` check; tested non-interactive and with a wrong
+  answer: both refuse. A failed safety check now closes the tunnel at once and restores the local settings.
+- **Through the tunnel:**
+  - basic auth: none 401, wrong 401, right 200; browsers without the password see only ngrok's notice page (no CMS
+    content), then 401;
+  - `uat-2027` 200; upstream database `conference_cms_scale`; Mailpit/Grafana paths 404;
+  - session cookie `HttpOnly; SameSite=Lax; Secure`, sign-out clear `Secure`;
+  - robots `Disallow: /`, `X-Robots-Tag: noindex`, HSTS;
+  - worker smtp → mail-catcher, allow-list; NODE_ENV development; SEO_INDEXING false.
+- The demo address is kept out of the public repository (demo-url.txt only).

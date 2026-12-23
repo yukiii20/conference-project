@@ -2,7 +2,9 @@
 
 Prepared 2026-12-23 at the owner's request. It lets approved testers reach the **UAT practice copy** (the Docker test
 copy on the verified candidate images, synthetic data only) from their own phones, tablets and computers over HTTPS.
-**The tunnel has not been opened yet.** The owner opens it, after approving it, with `start-demo.bat`.
+**Opened on 2026-12-23 with the owner's approval.** The address is the account's one free `*.ngrok-free.dev` domain;
+it is the same at every start. It is deliberately not written in this public repository: `start-demo.bat` prints it,
+and `%LOCALAPPDATA%\ConferenceCMS\scalable\demo-url.txt` keeps it. The owner opens and closes it with `start-demo.bat` / `stop-demo.bat`.
 
 ## 1. What is exposed and what is not
 
@@ -21,9 +23,10 @@ Settings applied while the tunnel is open (`deploy/scalable/demo.yaml`, test cop
 - **Allowed origins:** the tunnel address, plus `http://localhost:8090` for the owner. Every other site's request to
   change data is refused (403) by the existing origin guard (CSRF protection), on top of `SameSite=Lax` cookies.
 - **Trusted proxies:** `TRUST_PROXY=1` (ngrok is the one proxy), so sign-in limits count per tester.
-- **Session cookies:** `HttpOnly; SameSite=Lax`. They have no `Secure` flag, because the practice copy runs in
-  development mode (production mode would refuse its local mail catcher). The address is HTTPS-only, so the cookie
-  still travels encrypted.
+- **Session cookies:** `HttpOnly; SameSite=Lax; Secure`. The practice copy runs in development mode, which never sets
+  `Secure` itself (production mode would refuse its local mail catcher and its unverified synthetic accounts). So
+  ngrok's response rule re-adds the session cookie with `; Secure` on the way out. The CMS sets only that one cookie
+  (sign-in and sign-out).
 - **Restricted access:** ngrok asks every visitor for the testers' user name and password (basic authentication) before
   anything reaches the practice copy. The password is random (24 characters), made by `scripts\demo.ps1`, and kept in
   `%LOCALAPPDATA%\ConferenceCMS\scalable\demo-access.txt` (readable only by your Windows account).
@@ -46,9 +49,27 @@ Tested on 2026-12-23 **without opening any tunnel** (placeholder address `https:
 - robots `Disallow: /`, `X-Robots-Tag: noindex`, canonical = demo address;
 - `stop-demo.bat` restored the localhost settings.
 
-**Not yet tested (needs the real tunnel):** ngrok's basic-auth prompt (its documentation does not say whether the
-free plan includes it; `start-demo.bat` checks for 401 without and 200 with the password, and stops otherwise),
-ngrok's browser warning page, real phones.
+**Checked through the real tunnel on 2026-12-23** (free plan, ngrok 3.39.11):
+- **Password:** none → 401, wrong → 401, right → 200.
+- **Notice page:** a browser without the password gets only ngrok's own notice page (served from cdn.ngrok.com; no CMS
+  content). After it, every page and API path answers 401.
+- **Isolation:** the tunnel serves the practice copy's `uat-2027`; the upstream database is `conference_cms_scale`.
+  Port 8090 is published only by `cms-scalable-gateway-1`; the live gateway is on 8080 and is not tunnelled. Mailpit
+  and Grafana paths answer 404 through the tunnel.
+- **Cookies:** a synthetic sign-in through the tunnel returned `cms_session=…; HttpOnly; SameSite=Lax; Secure`;
+  sign-out cleared it with `Secure`.
+- **Indexing:** `robots.txt` says `Disallow: /`; pages carry `X-Robots-Tag: noindex, nofollow` and HSTS.
+- **E-mail:** the worker uses `EMAIL_MODE=smtp` to `mail-catcher` with the allow-list (`@example.com`, `@example.test`,
+  `@test.local`): no real e-mail.
+- **Still to test:** real phones (testers).
+
+`start-demo.bat` and `status-demo.bat` repeat the password, isolation and cookie checks every time. If any check fails,
+`start-demo.bat` closes the tunnel at once and puts the practice copy back to local-only.
+
+**Defect found while opening (fixed):** the first opening was meant as a dry run that stops at the OPEN prompt.
+Without a console, PowerShell skipped the prompt and carried on, so the tunnel opened (the owner had approved
+opening; all checks above passed). The prompt now fails closed: no console, an error or any answer other than `OPEN`
+means "do not open" (tested both ways).
 
 ## 2. Your one-time set-up (about 10 minutes)
 
@@ -57,7 +78,8 @@ ngrok's browser warning page, real phones.
 2. **Install ngrok.** Either:
    - in PowerShell: `winget install ngrok.ngrok`; or
    - download the Windows zip from https://ngrok.com/download and put `ngrok.exe` in `%LOCALAPPDATA%\ngrok\`.
-   Then open a new PowerShell window and run `ngrok version`.
+   Then open a new PowerShell window and run `ngrok version`. (On this computer it is the Microsoft Store edition: it
+   keeps `ngrok.yml` inside `%LOCALAPPDATA%\Packages\ngrok.ngrok_…\LocalCache\Local\ngrok\`. `scripts\demo.ps1` finds it there.)
 3. **Find your token:** dashboard.ngrok.com → *Getting Started* → *Your Authtoken* → **Copy**.
 4. **Store the token securely.** In your **own** PowerShell window (not in the Claude chat, not in any file in the
    project):
@@ -87,8 +109,11 @@ ngrok's browser warning page, real phones.
 
 ## 4. What to send each approved tester (privately: chat message or in person, not in a group or public channel)
 
-1. The address: `https://<your-name>.ngrok-free.app/c/uat-2027`.
-2. The testers' user name `uat-tester` and the password from `demo-access.txt`.
+1. The address: the one `start-demo.bat` printed (also in `%LOCALAPPDATA%\ConferenceCMS\scalable\demo-url.txt`) followed
+   by `/c/uat-2027`.
+2. The testers' user name `uat-tester` and the password. To read the password privately, on this computer, run
+   `notepad %LOCALAPPDATA%\ConferenceCMS\scalable\demo-access.txt` (only your Windows account can open it). Send it to
+   each tester one to one, never in a group chat, e-mail list, document or the repository.
 3. Their synthetic account for their role (UAT_GUIDE.md §3) and `UAT_TEAM_HANDOVER.md`.
 
 What the tester sees:

@@ -32,10 +32,18 @@ function Stop-Script([string]$Message) { Write-Host "PROBLEM  $Message" -Foregro
 function Find-Ngrok {
     $c = Get-Command ngrok -ErrorAction SilentlyContinue
     if ($c) { return $c.Source }
-    foreach ($p in (Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links\ngrok.exe'), (Join-Path $env:LOCALAPPDATA 'ngrok\ngrok.exe')) { if (Test-Path $p) { return $p } }
+    foreach ($p in (Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links\ngrok.exe'), (Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\ngrok.exe'), (Join-Path $env:LOCALAPPDATA 'ngrok\ngrok.exe')) { if (Test-Path $p) { return $p } }
     return $null
 }
-function Get-NgrokConfig { Join-Path $env:LOCALAPPDATA 'ngrok\ngrok.yml' }
+# The Microsoft Store (MSIX) edition keeps %LOCALAPPDATA%\ngrok\ngrok.yml inside its package folder.
+function Get-NgrokConfig {
+    $plain = Join-Path $env:LOCALAPPDATA 'ngrok\ngrok.yml'
+    if (Test-Path $plain) { return $plain }
+    $msix = Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Packages') -Directory -Filter 'ngrok.ngrok_*' -ErrorAction SilentlyContinue |
+        ForEach-Object { Join-Path $_.FullName 'LocalCache\Local\ngrok\ngrok.yml' } | Where-Object { Test-Path $_ } | Select-Object -First 1
+    if ($msix) { return $msix }
+    return $plain
+}
 function Get-Running {
     if (-not (Test-Path $PidFile)) { return $null }
     $p = Get-Process -Id ([int](Get-Content $PidFile)) -ErrorAction SilentlyContinue
@@ -60,7 +68,16 @@ function Test-Remote([string]$Url) {
     $ok = try { (Invoke-WebRequest "$Url/api/health" -UseBasicParsing -TimeoutSec 15 -Headers @{ 'ngrok-skip-browser-warning' = '1'; Authorization = $auth }).StatusCode } catch { [int]$_.Exception.Response.StatusCode }
     Write-Host "  through the tunnel without the testers' password: $plain (expected 401)"
     Write-Host "  through the tunnel with it:                      $ok (expected 200)"
-    return ($plain -eq 401 -and $ok -eq 200)
+    # The practice copy, not the live CMS: its own UAT conference answers, and the database name is the test copy's.
+    $conf = try { (Invoke-WebRequest "$Url/api/conferences/uat-2027" -UseBasicParsing -TimeoutSec 15 -Headers @{ 'ngrok-skip-browser-warning' = '1'; Authorization = $auth }).StatusCode } catch { [int]$_.Exception.Response.StatusCode }
+    $db = ((Get-Content $EnvFile | Where-Object { $_ -like 'DB_NAME=*' }) -replace '^DB_NAME=', '')
+    Write-Host "  practice-copy conference uat-2027 through the tunnel: $conf (expected 200); upstream database: $db (expected conference_cms_scale)"
+    # A synthetic sign-in through the tunnel: the session cookie must arrive Secure and HttpOnly.
+    $body = '{"email":"uat-attendee1@example.com","password":"UatTest!2027","role":"attendee","conference":"uat-2027"}'
+    $cookie = try { (Invoke-WebRequest "$Url/api/auth/login" -Method Post -Body $body -ContentType 'application/json' -UseBasicParsing -TimeoutSec 15 -Headers @{ 'ngrok-skip-browser-warning' = '1'; Authorization = $auth; Origin = $Url }).Headers['Set-Cookie'] } catch { '' }
+    $secure = ($cookie -match 'cms_session=') -and ($cookie -match ';\s*Secure') -and ($cookie -match 'HttpOnly')
+    Write-Host "  session cookie through the tunnel: $(if ($secure) { 'HttpOnly, SameSite=Lax, Secure' } else { "NOT secure: $($cookie -replace '=([^;]{4})[^;]*', '=$1...')" })"
+    return ($plain -eq 401 -and $ok -eq 200 -and $conf -eq 200 -and $db -eq 'conference_cms_scale' -and $secure)
 }
 function Restore-Local {
     Write-Host '==> Practice copy back to localhost-only settings (candidate images)'
@@ -100,6 +117,29 @@ endpoints:
                 credentials:
                   - "$($a.user):$($a.password)"
       on_http_response:
+        # The practice copy runs in development mode, which never marks its session cookie Secure. Over this HTTPS-only
+        # address ngrok re-adds every Set-Cookie with "; Secure" (the CMS sets at most its one session cookie).
+        - expressions:
+            - "'set-cookie' in res.headers"
+          actions:
+            - type: set-vars
+              config:
+                vars:
+                  - cms_cookies: "`${res.headers['set-cookie']}"
+            - type: remove-headers
+              config:
+                headers: [set-cookie]
+            - type: add-headers
+              config:
+                headers:
+                  set-cookie: "`${vars.cms_cookies[0]}; Secure"
+        - expressions:
+            - "'set-cookie' in res.headers && size(vars.cms_cookies) > 1"
+          actions:
+            - type: add-headers
+              config:
+                headers:
+                  set-cookie: "`${vars.cms_cookies[1]}; Secure"
         - actions:
             - type: add-headers
               config:
@@ -109,7 +149,10 @@ endpoints:
         foreach ($f in $Access, $Policy) { & icacls $f /inheritance:r /grant:r "$($env:USERNAME):F" *> $null }
         if ($Confirmation -ne 'OPEN') {
             Write-Host 'This opens a PUBLIC https address on the internet for the UAT practice copy (synthetic data, protected by the testers'' password).' -ForegroundColor Yellow
-            if ((Read-Host 'Type OPEN to continue') -ne 'OPEN') { Write-Host 'Nothing was opened.'; exit 0 }
+            # Fails closed: no console, a refused prompt or any other answer means "do not open".
+            $answer = $null
+            try { $answer = Read-Host 'Type OPEN to continue' } catch { $answer = $null }
+            if ($answer -cne 'OPEN') { Write-Host 'Nothing was opened.'; exit 0 }
         }
         Remove-Item $Log -ErrorAction SilentlyContinue
         $p = Start-Process $ngrok -ArgumentList @('start', '--config', "`"$cfg`"", '--config', "`"$Policy`"", 'cms-uat-demo', '--log', "`"$Log`"", '--log-format', 'logfmt') -WindowStyle Hidden -PassThru
@@ -127,7 +170,13 @@ endpoints:
         $env:DEMO_URL = $url
         & docker @Compose @DemoFile up -d --no-build --wait 2>&1 | Out-Null   # the whole practice copy; only app, worker and scheduler change
         if ($LASTEXITCODE -ne 0) { Stop-Script 'The practice copy did not start with the demo settings (status-demo.bat). The tunnel is still open: stop-demo.bat closes it.' }
-        if (-not (Test-Remote $url)) { Write-Host 'The access check did not give the expected answers: run stop-demo.bat and see UAT_DEMO_ACCESS.md section 6.' -ForegroundColor Yellow; exit 1 }
+        if (-not (Test-Remote $url)) {
+            # Password protection, isolation or the Secure cookie failed: close the tunnel at once.
+            Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+            Remove-Item $PidFile, $UrlFile -ErrorAction SilentlyContinue
+            Restore-Local
+            Stop-Script 'A safety check failed (above): the tunnel was closed at once and the practice copy is local only again. Do not share the address.'
+        }
         Write-Host "`nReady: $url/c/uat-2027" -ForegroundColor Green
         Write-Host "  Testers' access (first prompt in the browser): user and password in $Access"
         Write-Host '  Then the synthetic accounts of UAT_GUIDE.md section 3. Caught e-mail stays local: http://localhost:8026'
@@ -149,7 +198,9 @@ endpoints:
             Write-Host "Practice copy address (APP_URL): $(& docker exec $c printenv APP_URL)"
         }
         try { Write-Host "Local health: $((Invoke-WebRequest "$Local/api/health" -UseBasicParsing -TimeoutSec 5).StatusCode)" } catch { Write-Host 'Local health: no answer' }
-        if ($p -and $url) { [void](Test-Remote $url) }
+        if ($p -and $url) {
+            if (-not (Test-Remote $url)) { Write-Host 'A safety check failed: run stop-demo.bat now.' -ForegroundColor Red }
+        }
         Write-Host 'Requests used this month: ngrok dashboard (dashboard.ngrok.com, Usage); the free plan allows 20,000 requests and 1 GB a month.'
     }
 }
