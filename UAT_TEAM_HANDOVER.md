@@ -7,10 +7,15 @@ affect the real system, and no real email is sent: every message the system "sen
 
 | File | What it is |
 |---|---|
-| `UAT_GUIDE.md` | How to get in, the 12 test accounts (password `UatTest!2027`), and all 50 scenarios |
+| `UAT_GUIDE.md` | How to get in, the test accounts (password `UatTest!2027`), and all 120 scenarios (updated 2026-12-23 for the final release candidate) |
 | `UAT_ROLE_INSTRUCTIONS.md` | The same scenarios grouped by role, with what to do first and what to expect |
 | `UAT_TRACKER.xlsx` | Where you record results: fill in only the **yellow** cells (Scenarios, Bugs, Feature requests, Feedback) |
 | `UAT_FEEDBACK_TEMPLATE.md` | The same as a text form, if you prefer it to the spreadsheet |
+| `UAT_QR_CAMERA_CHECKLIST.md` | Scanning 34 synthetic QR tickets with a real phone or tablet camera |
+| `PHYSICAL_DEVICE_TEST_PLAN.md` | Phones, tablets and computers: how to reach the practice copy and what to check |
+| `UAT_CERTIFICATE_CHECKLIST.md` | Certificates in PDF readers, on paper, with Unicode names |
+| `UAT_DEFECT_REPORT_TEMPLATE.md` | One report per problem |
+| `UAT_SIGNOFF_FORM.md` | Signed at the end by the testers and the owner |
 
 ## How to take part
 
@@ -30,10 +35,13 @@ affect the real system, and no real email is sent: every message the system "sen
 
 ## For the owner
 
-- Start: `start-scalable.bat` (practice copy on http://localhost:8090; needs about 1.5 GB of free memory).
+- Start: **`start-uat.bat`** (practice copy on http://localhost:8090 with the final verified candidate images; needs
+  about 1.5 GB of free memory). Stop: `stop-scalable.bat`. Do not use `start-scalable.bat` for UAT: it starts the older
+  images.
 - Check: `node scripts/uat-setup.mjs` → "Ready" (it only checks when the conference exists).
+- QR ticket sheet: `%LOCALAPPDATA%\ConferenceCMS\scalable\uat-qr\index.html` (print it or show it on a second screen).
 - Reset to the start after a round of testing:
-  `powershell -File scripts\scalable.ps1 restore -Backup %LOCALAPPDATA%\ConferenceCMS\scalable\backups\20261211-191320`
-  (the UAT baseline of 2026-12-11, 12 accounts; asks before replacing the practice copy's data).
+  `powershell -File scripts\scalable.ps1 restore -Backup %LOCALAPPDATA%\ConferenceCMS\scalable\backups\20261223-192117`
+  (UAT baseline 3 of 2026-12-23; asks before replacing the practice copy's data), then `start-uat.bat` again.
 - Collect the trackers; the Summary sheet of each counts passes, failures and open serious bugs. UAT passes only as
   defined in `UAT_GUIDE.md` §8.

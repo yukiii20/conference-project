@@ -1,16 +1,20 @@
 # Acceptance test pack (physical devices and team UAT)
 
-Prepared 2026-12-21. Automated and emulated tests can't replace these checks. Only people with the devices, and
+Prepared 2026-12-21, **updated 2026-12-23** for the final release candidate (533e289). Automated and emulated tests
+can't replace these checks. Only people with the devices, and
 testers who did not build the system, can do them. **Nothing here has been done yet.** Write a result only after
 doing the check.
 
 ## Before you start
 
-- **Where:** the UAT test copy (`http://localhost:8090`, synthetic data) with the release candidate image. Never the
-  live copy, never real accounts, never a public tunnel.
+- **Where:** the UAT practice copy (`http://localhost:8090`, synthetic data), started with `start-uat.bat` on the final
+  verified candidate images (schema 7/7, feature permissions; UAT baseline 3). Never the live copy, never real
+  accounts, never a public tunnel.
 - **Accounts:** UAT_GUIDE.md §3 (synthetic `@example.com` accounts).
-- **Phones and the camera:** the camera needs a secure context. Use `adb reverse tcp:8090 tcp:8090` (Android over
-  USB) or the Caddy rehearsal's local HTTPS (QR_ATTENDANCE_GUIDE.md "Physical phone-camera test").
+- **Phones and the camera:** PHYSICAL_DEVICE_TEST_PLAN.md §2 (Android over USB now; iPhone/iPad/Mac need the Wi-Fi
+  option the owner must approve, or the future staging site).
+- **Documents:** UAT_GUIDE.md (120 scenarios), UAT_ROLE_INSTRUCTIONS.md, UAT_QR_CAMERA_CHECKLIST.md,
+  PHYSICAL_DEVICE_TEST_PLAN.md, UAT_CERTIFICATE_CHECKLIST.md, UAT_DEFECT_REPORT_TEMPLATE.md, UAT_SIGNOFF_FORM.md.
 - **Results:** UAT_TRACKER.xlsx (one row per check, device and browser) and UAT_FEEDBACK_TEMPLATE.md (one per tester).
 - **E-mail:** the test copy's mail catcher (`http://localhost:8026`); nothing is sent outside.
 
@@ -42,7 +46,8 @@ At least one Android phone and one iPhone. The checks cover:
 - leaving the page while the camera starts
 - **Switch camera** (front ↔ rear) and **Stop camera**
 
-Use **at least 30 different tickets** (several attendees) for the camera checks: the scanner's decoder missed about 1 in 25
+Use **at least 30 different tickets** for the camera checks: 34 synthetic tickets are prepared
+(UAT_QR_CAMERA_CHECKLIST.md §2: valid, unpaid, cancelled, revoked, reissued old/new, another conference): the scanner's decoder missed about 1 in 25
 server-made ticket images in the lab (FV-11; fixed for uploaded images, not testable for live camera frames without a
 phone). Record any ticket that does not scan, with its registration number.
 
@@ -56,9 +61,9 @@ The automated part was done on 2026-12-21. Still manual:
 - print at 100 % on A4 and scan the printed QR
 - a certificate with signatories and a logo configured
 
-**Known issue FV-8 (owner decision needed):** names with letters outside Windows-1252 print as "?", for example
-"Ānanda Śrī" or names with ṣ, ṇ, ū, and Devanagari. Testers should try such a name and record the result. Don't
-issue real certificates to such names until this is decided.
+**FV-8 (fixed 2026-12-21, owner-approved):** certificates now print Latin with accents, Vietnamese, Greek, Cyrillic
+and Devanagari; other scripts are refused, never printed as "?". Badges and the other PDFs still use Windows-1252.
+The full manual list: UAT_CERTIFICATE_CHECKLIST.md (supported and unsupported scripts in §1).
 
 ## 4. Team UAT (UAT_GUIDE.md §5, UAT_ROLE_INSTRUCTIONS.md)
 

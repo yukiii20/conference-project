@@ -32,6 +32,7 @@ START = {
 }
 # Section heading in the guide -> (objective, preconditions)
 SECTIONS = {
+    "Conference set-up and team": ("Create a conference, appoint its convenor and build the team", "Super Admin account; mail viewer http://localhost:8026 open"),
     "Registration and accounts": ("Join the conference and manage one's account", "UAT environment set up (uat-setup.mjs); mail viewer http://localhost:8026 open"),
     "Paper submission": ("Submit and protect research papers", "Submission window open (it is, for 21 days after set-up)"),
     "Reviews": ("Assign and complete peer reviews", "S-1 and S-2 done (two submitted papers)"),
@@ -40,10 +41,13 @@ SECTIONS = {
     "Scheduling (programme)": ("Build and publish the programme", "D-3 done (an accepted paper)"),
     "Event day: check-in": ("Check people in on the event day", "P-2 and P-4 done (a paid registration with a ticket)"),
     "Certificates": ("Issue and verify certificates", "C-1 done (Author 1 checked in); Reviewer 1 completed a review"),
-    "QR attendance (new features)": ("Record attendance with QR tickets and correct it", "Needs the conference-features candidate and its schema changes on the UAT copy (not deployed yet); P-2/P-4 done (paid registrations with tickets)"),
-    "Certificate verification and corrections (new features)": ("Issue, verify, revoke and correct certificates", "Needs the conference-features candidate and its schema changes on the UAT copy (not deployed yet); Q-2/Q-3 done"),
-    "Live Q&A (new features)": ("Moderate live questions in a session", "Needs the conference-features candidate and its schema changes on the UAT copy (not deployed yet); a session running now, chaired by uat-chair"),
-    "Live polls and projector (new features)": ("Run live polls and the projector view", "Needs the conference-features candidate and its schema changes on the UAT copy (not deployed yet); L-1 done"),
+    "QR attendance (new features)": ("Record attendance with QR tickets and correct it", "UAT copy on the release candidate (schema 7/7); P-2/P-4 done (paid registrations with tickets)"),
+    "Certificate verification and corrections (new features)": ("Issue, verify, revoke and correct certificates", "UAT copy on the release candidate (schema 7/7); Q-2/Q-3 done"),
+    "Live Q&A (new features)": ("Moderate live questions in a session", "UAT copy on the release candidate (schema 7/7); a session running now, chaired by uat-chair"),
+    "Live polls and projector (new features)": ("Run live polls and the projector view", "UAT copy on the release candidate (schema 7/7); L-1 done"),
+    "QR camera at the check-in desk (physical; UAT_QR_CAMERA_CHECKLIST.md has every step and the 34 tickets)": ("Scan real QR tickets with a phone or tablet camera", "A phone with the practice copy open (PHYSICAL_DEVICE_TEST_PLAN.md section 2); the ticket sheet printed or on a second screen"),
+    "Physical devices (PHYSICAL_DEVICE_TEST_PLAN.md: repeat on every device and browser)": ("Use the system on a real phone, tablet or computer", "The device reaches the practice copy (PHYSICAL_DEVICE_TEST_PLAN.md section 2); write the device and browser in the Browser / device column"),
+    "Certificate acceptance (manual; UAT_CERTIFICATE_CHECKLIST.md)": ("Check certificate PDFs by eye, in PDF readers and on paper", "T-1 done (issued certificates); Adobe Acrobat Reader and a second PDF reader; an A4 printer"),
     "Notifications and communication": ("Inform participants and review communication", "Earlier scenarios done (they produce notifications)"),
     "Platform administration and the end of the conference": ("Administer the platform and close the conference", "All other scenarios done before A-4 (archive)"),
 }
@@ -63,7 +67,7 @@ for line in GUIDE.splitlines():
     if m:
         section = m.group(1).strip()
         continue
-    m = re.match(r"^\| ([A-Z]-\d) \| (.+?) \| (.+?) \| (.+?) \|$", line)
+    m = re.match(r"^\| ([A-Z]{1,2}-\d+) \| (.+?) \| (.+?) \| (.+?) \|$", line)
     if m and section in SECTIONS:
         sid, who, do, expected = (x.strip() for x in m.groups())
         objective, pre = SECTIONS[section]
@@ -229,10 +233,12 @@ out = ["# UAT instructions by role", "",
        "Generated from UAT_GUIDE.md by `scripts/uat-tracker.py`. Read UAT_GUIDE.md sections 1–4 first (access, accounts,",
        "password `UatTest!2027`, the mail viewer http://localhost:8026). Record results in **UAT_TRACKER.xlsx** (yellow",
        "cells) or UAT_FEEDBACK_TEMPLATE.md. Some steps need another role first: the *Preconditions* line says which.", "",
-       "**Who waits for whom:** visitor/author sign-up → convenor approves (R-3) → authors submit (S-1, S-2) → convenor",
+       "**Who waits for whom:** conference set-up (E-1…E-6) → visitor/author sign-up → convenor approves (R-3) → authors submit (S-1, S-2) → convenor",
        "assigns reviewers (V-1) → reviewers review (V-2…V-5) → convenor decides (D-1) → author revises (D-2) → review and",
        "accept (D-3) → registration and payment (P-1…P-5) → programme (G-1…G-6) → check-in (C-1…C-3) → certificates",
-       "(T-1…T-4) → communication (N-1…N-5) → administration, archive last (A-1…A-5). Agree a time for each hand-over.", ""]
+       "(T-1…T-4) → communication (N-1…N-7) → closing the event (A-6, A-7) → administration, archive last (A-1…A-5).",
+       "Event-day scenarios (check-in, Q&A, polls) need E-7 first. Camera (QC), device (DV) and certificate (CA) checks",
+       "follow UAT_QR_CAMERA_CHECKLIST.md, PHYSICAL_DEVICE_TEST_PLAN.md and UAT_CERTIFICATE_CHECKLIST.md. Agree a time for each hand-over.", ""]
 for k in order:
     items = by_role[k]
     if not items:
