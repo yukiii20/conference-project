@@ -31,7 +31,7 @@ final class SeoTest extends TestCase
         file_put_contents($this->shell, "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"UTF-8\" />\n<!--seo:start-->\n<title>Default</title>\n<!--seo:end-->\n<script type=\"module\" src=\"/assets/index-abc.js\"></script></head><body><div id=\"root\"></div><!--seo:body--></body></html>\n");
         SeoShell::reset();
         Env::override(['SEO_SHELL_FILE' => $this->shell, 'DB_HOST' => '127.0.0.1', 'DB_PORT' => 1, 'APP_URL' => 'http://localhost:8080',
-            'SEO_INDEXING' => null, 'SEO_EXCLUDE_SLUGS' => null]);
+            'SEO_INDEXING' => null, 'SEO_EXCLUDE_SLUGS' => null, 'CMS_SSI_ASSETS' => null]);
     }
 
     protected function tearDown(): void
@@ -314,6 +314,42 @@ final class SeoTest extends TestCase
         self::assertSame('30 December 2026 – 2 January 2027', SeoHead::dateRange('2026-12-30', '2027-01-02'));
         self::assertSame('30 March – 2 April 2027', SeoHead::dateRange('2027-03-30', '2027-04-02'));
         self::assertSame('5 May 2027', SeoHead::dateRange('2027-05-05', '2027-05-05'));
+    }
+
+    // ---- assets from the gateway (SSI) ---------------------------------------------------------------------------
+
+    public function test_behind_the_gateway_the_asset_tags_come_from_its_own_copy(): void
+    {
+        $plain = (string) self::page('/privacy')->getContent();
+        self::assertStringContainsString('src="/assets/index-abc.js"', $plain, 'without the gateway: the shell as built');
+        self::assertStringNotContainsString('<!--#', $plain);
+        Env::override(['CMS_SSI_ASSETS' => '1']);
+        foreach (['/privacy', '/no-such-page', '/login'] as $path) {
+            $html = (string) self::page($path)->getContent();
+            self::assertStringNotContainsString('/assets/', $html, $path);
+            self::assertSame(1, substr_count($html, '<!--#'), $path);
+            self::assertStringContainsString(SeoShell::ASSET_INCLUDE . "\n  </head>", $html, $path);
+            self::assertStringContainsString('<title data-seo="1">', $html, 'head still filled');
+        }
+    }
+
+    public function test_gateway_asset_swap_matches_what_vite_writes(): void
+    {
+        $vite = "<head>\n    <!--seo:end-->\n    <script type=\"module\" crossorigin src=\"/assets/index-CUne3ib4.js\"></script>\n"
+            . "    <link rel=\"modulepreload\" crossorigin href=\"/assets/x--5yPbcxH.js\">\n"
+            . "    <link rel=\"stylesheet\" crossorigin href=\"/assets/index-DDzr7pDf.css\">\n  </head>";
+        preg_match_all(SeoShell::ASSET_TAG, $vite, $m);
+        self::assertCount(3, $m[0], 'the Dockerfile extracts the same three tags');
+        self::assertSame("<head>\n    <!--seo:end-->\n  " . SeoShell::ASSET_INCLUDE . "\n  </head>", SeoShell::gatewayAssets($vite));
+        self::assertSame('<p>no assets</p>', SeoShell::gatewayAssets('<p>no assets</p>'));
+    }
+
+    public function test_conference_data_cannot_inject_ssi_commands(): void
+    {
+        $c = ['name' => '<!--# echo var="http_cookie" --> Conf', 'tagline' => '<!--# include virtual="/api/me" -->'] + self::hostileConference();
+        $html = SeoHead::render(['title' => $c['name'], 'description' => SeoHead::conferenceDescription($c), 'canonical' => 'https://c.example.org/c/x',
+            'robots' => 'noindex', 'jsonLd' => ['@graph' => [SeoHead::eventJsonLd($c, 'https://c.example.org/c/x', 'd', null)]]]);
+        self::assertStringNotContainsString('<!--', $html);
     }
 
     // ---- sitemap ---------------------------------------------------------------------------------------------------

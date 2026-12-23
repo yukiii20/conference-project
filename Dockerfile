@@ -10,6 +10,10 @@ COPY index.html tsconfig*.json vite.config.ts ./
 COPY public public
 COPY src src
 RUN npm run build
+# The built page's script and style tags, for nginx to include into the pages PHP answers (site.conf @page): the gateway
+# then always names the assets it serves itself, also while the gateway and the PHP copies run different releases
+# during an update. Must match SeoShell::ASSET_TAG; the build stops if nothing was found.
+RUN grep -oE '<(script|link)[^>]*(src|href)="/assets/[^"]+"[^>]*>(</script>)?' dist/index.html > dist/_shell-assets.html     && test -s dist/_shell-assets.html
 
 # Load balancer for running several copies of the API (deploy/scalable). Not part of the default image.
 FROM nginxinc/nginx-unprivileged:1.31-alpine AS gateway

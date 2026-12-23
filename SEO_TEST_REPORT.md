@@ -8,7 +8,7 @@ run against the operational database except one read-only `SELECT @@…` (step 2
 
 | Suite | File | Count | Covers |
 |---|---|---|---|
-| PHPUnit | `backend-php/tests/Feature/SeoTest.php` | 44 tests, 281 assertions | indexing switch matrix (flag × mode × URL: localhost, IP, http, `.local/.test`, single-label, path); robots.txt both modes; production indexable page with canonical from `APP_URL` while `Host`/`X-Forwarded-Host` are hostile; home JSON-LD; non-production noindex in HTML **and** header; page headers (CSP, frame, cache, ETag); 18 private paths never indexable even in production; tokens never echoed; real 404; `/api` and `/files` keep the kernel's 404; database outage → 503 + Retry-After; impossible slug → 404 without a query; 7 redirects, one hop; open-redirect refusal; escaping of hostile name/tagline/venue/organiser/keynote in title, meta and JSON-LD; Event uses only real fields and none without a location; descriptions plain and ≤ 160; sitemap XML valid, escaped, no invented lastmod; production sitemap 503 when the database is down; unmarked shell; every App.tsx route classified |
+| PHPUnit | `backend-php/tests/Feature/SeoTest.php` | 47 tests, 303 assertions | indexing switch matrix (flag × mode × URL: localhost, IP, http, `.local/.test`, single-label, path); robots.txt both modes; production indexable page with canonical from `APP_URL` while `Host`/`X-Forwarded-Host` are hostile; home JSON-LD; non-production noindex in HTML **and** header; page headers (CSP, frame, cache, ETag); 18 private paths never indexable even in production; tokens never echoed; real 404; `/api` and `/files` keep the kernel's 404; database outage → 503 + Retry-After; impossible slug → 404 without a query; 7 redirects, one hop; open-redirect refusal; escaping of hostile name/tagline/venue/organiser/keynote in title, meta and JSON-LD; Event uses only real fields and none without a location; descriptions plain and ≤ 160; sitemap XML valid, escaped, no invented lastmod; production sitemap 503 when the database is down; unmarked shell; every App.tsx route classified; behind the gateway the asset tags become one SSI include (and the swap matches what Vite writes); SSI commands cannot come from conference data |
 | Vitest | `src/lib/seoRoutes.test.ts` | 61 | every `<Route path>` in App.tsx classified (32 paths); private routes have no canonical; unknown → not found; case/trailing-slash canonical; **client and server tables identical** (titles, descriptions, private list); title/description lengths |
 | Playwright | `e2e/seo.spec.ts` | 6 | initial HTML of a conference (title, canonical without tracking parameter, OG image, X card, JSON-LD parses, `lang`, noscript); 404/301 behaviour; private pages and tokens; robots/sitemap on a test copy; **client navigation home → conference → back → privacy → sign-in with no leaked tag** (one title, one robots, JSON-LD removed, canonical/og:url match); missing conference; first page keeps the server's tags after the app starts. Server checks skip with a reason under the plain Vite preview |
 
@@ -16,7 +16,7 @@ run against the operational database except one read-only `SELECT @@…` (step 2
 
 | Check | Environment | Result |
 |---|---|---|
-| `php vendor/bin/phpunit` | host (pdo_sqlite) | **163 tests, 750 assertions, 1 skip** (hb-shape, Windows; runs in the image) |
+| `php vendor/bin/phpunit` | host (pdo_sqlite) | **166 tests, 772 assertions, 1 skip** (hb-shape, Windows; runs in the image) |
 | `php scripts/check-route-inventory.php` | host | exit 0: 368 canonical + 44 documented PHP-only routes |
 | `npx tsc -b`, `npm run lint` | host | 0 errors, 0 problems |
 | `npx vitest run` | host | **231/231** (28 files) |
@@ -24,11 +24,12 @@ run against the operational database except one read-only `SELECT @@…` (step 2
 | `nginx -t` with the changed `site.conf` | nginx-unprivileged 1.31 | syntax ok |
 | Lab integration: real MySQL 8 (127.0.0.1:3399, `conference_cms_php_feat` + synthetic fixtures), scratch PHP server | dev and production-mode (CLI) | statuses as designed (table below); **defect SEO-1 found and fixed** (sitemap 503: DATETIME as DateTimeImmutable); production sitemap valid XML (DOMDocument), 4 static + 4 published conferences, draft and deleted absent, lastmod = genuine change; `SEO_EXCLUDE_SLUGS` removes from sitemap and sets noindex; `Host: evil.example` never reflected |
 | Throwaway gateway + FPM stack (internal network, no DB, no ports, removed after) | real nginx + PHP-FPM | `/api` → `X-Robots-Tag: noindex`; page headers equal the old nginx ones; DB outage → 503 + `Retry-After: 120` + app shell; **PHP-FPM stopped → plain shell, 503, noindex, security headers**; gzip on |
+| Release-window check (SEO-5): throwaway stack where the PHP container has a **different build** (fake asset names) than the gateway | real nginx 1.31 + FPM | `/privacy` 200, `/nope` 404, `/c/x` 503, `/login` 200: each names the gateway's 6 asset files, 0 stale, 0 unprocessed SSI; `/_shell-assets.html` 404 from outside; busybox `grep` in node:22-alpine gives the same fragment as the test |
 | `e2e/seo.spec.ts` | Chromium, Firefox, WebKit (one worker each) | **6/6, 6/6, 6/6** |
 | Affected existing specs: `main`, `conferenceFeatures`, `adminPortal` | Chromium | **30/30** |
 | `responsive` + `usabilityAudit` | Chromium | **65/65** (after correcting the scratch server to test mode, see §6) |
 | Contract (Node/PHP) `95-reports`, `00-foundation` on the synced lab copy | lab | **20/20, 25/25** |
-| No cookies / identical HTML for every visitor | scratch server | no `Set-Cookie` on pages; HTML byte-identical with and without a session cookie; ETag → **304** |
+| No cookies / identical HTML for every visitor | scratch server | no `Set-Cookie` on pages; HTML byte-identical with and without a session cookie; ETag → 304 from PHP directly (through the gateway's SSI the ETag is dropped: full re-send) |
 
 ### Status codes measured on the lab (development mode = every copy except approved production)
 
@@ -92,6 +93,7 @@ Emulation only: **physical devices not tested**.
 | SEO-2 | performance choice | API preload double-fetched in WebKit | replaced by client-side early fetch (8d07f1c) |
 | SEO-3 | test environment | a rerun of `main` (2 tests) and a first `responsive` + `usabilityAudit` run (45 tests) failed at sign-in with "Too many attempts. Wait a minute and try again." (20 per 15 min, file store): the scratch PHP server ran in development mode with limits on; the lab's own browser runs use `NODE_ENV=test` | scratch server restarted in test mode: 19/19 and 65/65. Correct guard behaviour, not a defect |
 | SEO-4 | test environment | the first contract rerun used the lab's stale code copy | `lab.sh sync`, rerun: 20/20 with the new code |
+| SEO-5 | design (found in review, before release) | the PHP copies would have produced the page HTML while the gateway serves `/assets`: during `scalable.ps1 update` (new PHP copies first, gateway last, up to ~1 min) pages would name asset files the old gateway lacks | asset tags come from the gateway via SSI (`_shell-assets.html`); verified with mismatched builds |
 | DBE-4 | application (pre-existing) | XLSX report export at 10k participants: attendance 260 s (> 130 s gateway timeout → 504), registrations 49 s | fixed (ea6f4c9): 6.1 s / 3.8 s, byte-identical parts, same peak memory |
 
 ## 7. Not yet run (and why)

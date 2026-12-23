@@ -134,7 +134,7 @@ is done).
 | Browser, Firefox: 25 spec files (12-21, final passing runs) | 190 | 182 | 0 (feedback passed on rerun, see FV-10) | 8 skipped by design |
 | Browser, WebKit: 25 spec files (12-21, after FV-10/FV-13) | 25 files | 25 | 0 | camera case skipped (no media stack on Windows WebKit) |
 | Contract (Node/PHP) 88 scenarios (12-21) | 88 | 87 | 0 | 71 = documented intentional difference |
-| **12-23:** PHPUnit after SEO, DBE-4 and dependency updates | 163 | 162 | 0 | 1 skipped on Windows (hb-shape) |
+| **12-23:** PHPUnit after SEO, DBE-4, SEO-5 and dependency updates | 166 | 165 | 0 | 1 skipped on Windows (hb-shape) |
 | **12-23:** Vitest | 231 | 231 | 0 | 0 |
 | **12-23:** `e2e/seo.spec.ts` Chromium / Firefox / WebKit (PHP page handling) | 18 | 18 | 0 | 0 |
 | **12-23:** affected specs Chromium (`main`, `conferenceFeatures`, `adminPortal`, `responsive`, `usabilityAudit`, `analytics`, `seo` under Vite preview) | 103 | 99 | 0 | 4 skipped by design (seo server checks under the Vite preview) |
@@ -211,6 +211,7 @@ All recorded with times in CONFERENCE_FEATURES_PROGRESS.md, checkpoint 17. Summa
 | SEO-1 | application (new code, 12-23) | sitemap answered 503 on MySQL: DATETIME values arrive as `DateTimeImmutable` (unit tests run without MySQL) | normalised to UTC text inside the cached closure (3eacecb) | lab MySQL: valid sitemap, draft/deleted excluded |
 | DBE-4 | application (pre-existing, found 12-23 by step 26) | XLSX report exports at 10k participants: attendance 260 s (> the gateway's 130 s `fastcgi_read_timeout`: a 504), registrations 49 s; the empty-cell post-processing searched the whole sheet once per empty cell | each row and its cells indexed once (ea6f4c9) | attendance 6.1 s, registrations 3.8 s; all workbook parts byte-identical; peak memory unchanged; contract 95-reports 20/20 |
 | FV-14 | security (dependency) | es-toolkit < 1.53.1 (high, GHSA-mc5p-3gj7-h877) and league/commonmark < 2.11.1 (medium, GHSA-3jp3-hwvj-8g9p), published 12-22; neither reached by application code | lockfile updates only (491427e) | audits 0; Vitest, build, PHPUnit, analytics spec |
+| SEO-5 | design (new code, found in review before any release) | pages made by the PHP copies would name asset files the old gateway lacks during `scalable.ps1 update` (gateway recreated last, up to ~1 min) | asset tags come from the gateway via nginx SSI (`_shell-assets.html`, built in the web stage) | throwaway stack with mismatched builds: every page names the gateway's assets |
 | SEO-3 | test environment | 47 sign-in failures in two runs against the scratch PHP server: "Too many attempts" (it ran in development mode; the lab uses `NODE_ENV=test`) | scratch server in test mode | 19/19 and 65/65; correct guard behaviour |
 
 No application defect was found by the tests run before 12-23; 12-23 found DBE-4 (pre-existing) and SEO-1 (new code, before commit of the final state). The 24 code-review fixes and 4 responsive fixes from
@@ -231,7 +232,7 @@ code it ran on; later commits that touch the same area are named and their re-ru
 | 1 | Frontend type check, lint, unit tests, build | **PASS** | 12-23: tsc 0, ESLint 0, Vitest 231/231, build OK |
 | 2 | Frontend dependency audit | **PASS** | 12-23: 0 (prod and all) after FV-14 |
 | 3 | Browser console errors, loading/empty/error states, validation, unsaved changes, duplicate submission | **PARTIAL** | PASS in all three engines on the 12-21 code; after the 12-23 page changes `usabilityAudit` 11/11 and `main` 19/19 in Chromium; Firefox/WebKit re-run pending (memory) |
-| 4 | PHP syntax, PHPUnit | **PASS** | 12-23: PHPUnit 163 (1 skip: hb-shape on Windows; the image runs it); `php -l` on changed files; certificate tests in the image pending with the rebuild (code unchanged since 12-21) |
+| 4 | PHP syntax, PHPUnit | **PASS** | 12-23: PHPUnit 166 (1 skip: hb-shape on Windows; the image runs it); `php -l` on changed files; certificate tests in the image pending with the rebuild (code unchanged since 12-21) |
 | 5 | API integration, auth/session, RBAC, cross-conference isolation, validation, upload security | **PASS** | API suite 201/201 (12-21); 12-23 changes touch no API route or guard (page router returns to the kernel for `/api` and `/files`, tested) |
 | 6 | API contract regression (Node/PHP) | **PASS** | 87/88 + documented 71 (12-21); 12-23 `95-reports` 20/20 (XLSX change) and `00-foundation` 25/25 (unknown routes, files) on the synced copy |
 | 7 | Background worker and scheduler | **PASS** | test copy, candidate (12-21) |

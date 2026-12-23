@@ -61,6 +61,12 @@ final class SeoConfig
         return array_values(array_unique($slugs));
     }
 
+    /** Set by the gateway for page answers only (FastCGI parameter, never from a request header): see site.conf @page. */
+    public static function gatewayAssets(): bool
+    {
+        return self::setting('CMS_SSI_ASSETS') === '1';
+    }
+
     /** A setting from the environment; tests can replace it with Env::override(). */
     private static function setting(string $key): ?string
     {

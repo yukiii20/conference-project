@@ -98,7 +98,7 @@ layout shift).
 ### Caching and delivery (nginx)
 
 gzip for HTML, JS, CSS, JSON, SVG, calendar, CSV, and now XML and plain text; fingerprinted `/assets/*`
-`public, max-age=31536000, immutable`; pages `no-cache` with ETag (304 verified); public images ETag/Last-Modified from
+`public, max-age=31536000, immutable`; pages `no-cache` (PHP's ETag is dropped by nginx's SSI step, so pages of ~1.3 kB gzip are re-sent in full); public images ETag/Last-Modified from
 storage; Brotli not available in the nginx-unprivileged image without a custom module (not justified at this scale);
 HTTPS/HSTS by Caddy in production (`deploy/production`). Redis caching of public conference data and SEO lookups exists
 behind `PUBLIC_CACHE_SECONDS` (off by default; TTL-based invalidation, at most that many seconds stale).

@@ -17,6 +17,10 @@ PHP SeoRoutes::page
   2. conference: one indexed lookup (SeoData), same visibility rule as the public API
   3. fill the built index.html: the block between <!--seo:start--> and <!--seo:end--> becomes the page's own tags,
      <!--seo:body--> becomes a <noscript> summary; status 200 / 301 / 404 / 503
+  4. behind the gateway (FastCGI parameter CMS_SSI_ASSETS=1): the page's <script>/<link> asset tags are replaced by
+     <!--# include virtual="/_shell-assets.html" -->, which nginx (ssi on, @page only) fills from its own copy made at
+     build time — so the page always names assets that this gateway serves, even when the gateway and the PHP copies
+     run different releases for the minute of a rolling update (scalable.ps1 Switch-Version updates the gateway last)
 React starts → SeoRouteManager leaves the server's tags alone on the first page; from the first client-side
 navigation on, every managed tag is reset for the new address, and pages refine them (usePageMeta).
 ```
@@ -41,6 +45,7 @@ or framework change. Visitors and crawlers receive the same HTML and the same ap
 | `SeoConfig.php` | `APP_URL` base, indexing switch, excluded slugs, shell location |
 | `backend-php/docker/site.conf` | `try_files $uri @page`; `@shell` fallback (503); `X-Robots-Tag: noindex` on `/api`; gzip for XML/text |
 | `index.html` | the markers and plain defaults (used only when the file is served directly) |
+| `Dockerfile` (web stage) | writes `dist/_shell-assets.html` (the built asset tags; the build fails if none are found); `location = /_shell-assets.html` is `internal` |
 | `src/lib/seo.ts` | `SeoRouteManager`, `usePageMeta`, `applyPageMeta`, `absoluteUrl` |
 | `src/lib/seoRoutes.ts` | client copy of the route table |
 | `src/lib/prefetch.ts` | conference chunk and data start together on a direct landing (performance) |
@@ -110,7 +115,10 @@ the same visibility rule as its public API route and answers 404 when it is not 
 - No query string, token or request header is echoed into the head; redirects are built only from the route table or
   the stored slug, and `safeLocation()` refuses anything that is not a same-site path.
 - Pages set no cookies and read no session: the HTML is identical for every visitor and safe for shared caches, while
-  `Cache-Control: no-cache` keeps browsers revalidating (ETag/304 supported).
+  `Cache-Control: no-cache` keeps browsers revalidating. PHP sends an ETag, but nginx drops it when it processes the SSI
+  include, so through the gateway a page is re-sent in full (about 1.3 kB gzip) rather than answered with 304.
+- SSI is enabled only for page answers, and PHP HTML-escapes every value it writes, so `<!--#` can only come from the
+  built shell (tested with a conference named `<!--# echo var="http_cookie" -->`).
 - The sitemap and page lookups read only public conference columns; drafts, deleted conferences, non-public speakers and
   announcements not addressed to "all" never appear. The sitemap is capped at 50,000 URLs, is rate-limited like the
   other machine endpoints and answers 503 (never a partial list) if the database is unavailable.

@@ -215,7 +215,11 @@ final class SeoRoutes
         if (!$indexable) {
             $headers['X-Robots-Tag'] = self::NOINDEX;
         }
-        return Res::send(SeoShell::fill($shell, SeoHead::render($meta), $body), $status, $headers);
+        $html = SeoShell::fill($shell, SeoHead::render($meta), $body);
+        if (SeoConfig::gatewayAssets()) {
+            $html = SeoShell::gatewayAssets($html);
+        }
+        return Res::send($html, $status, $headers);
     }
 
     private static function noscript(string $html): string

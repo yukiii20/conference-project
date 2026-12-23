@@ -644,3 +644,10 @@ rebuild + Trivy (16), Docker test-copy re-run of the affected specs incl. `seo` 
 `usabilityAudit`/`responsive` (3), benchmarks C/D + step 25 (11), Linux rehearsal (29). Exact commands:
 FINAL_RELEASE_READINESS_REPORT.md "Stop point". Lab MySQL on 3399 left running (started for this session; `lab.sh down`
 stops it); synthetic SEO fixtures removed; scratch servers stopped; throwaway containers removed.
+
+**Addendum (2026-12-23, after the stop point above):** review of the release path found **SEO-5** (design, new code):
+`Switch-Version` starts new PHP copies first and recreates the gateway last, so PHP-made pages could name asset files the
+old gateway lacks for up to a minute. Fixed: the web stage writes `dist/_shell-assets.html`; nginx (`@page`, `ssi on`,
+FastCGI parameter via a server-level variable) includes it in place of PHP's asset tags. Verified: PHPUnit 166 (SeoTest
+47), route inventory 0, `nginx -t`, throwaway stack with deliberately mismatched builds (200/404/503 pages all name the
+gateway's 6 assets, 0 stale, fragment 404 from outside), busybox grep identical. Trade-off: no 304 for pages through SSI.

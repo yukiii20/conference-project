@@ -36,6 +36,25 @@ final class SeoShell
         return $html;
     }
 
+    /** The asset tags Vite writes into the built page (the Dockerfile extracts the same ones into _shell-assets.html). */
+    public const ASSET_TAG = '#<(script|link)[^>]*(src|href)="/assets/[^"]+"[^>]*>(</script>)?#';
+    public const ASSET_INCLUDE = '<!--# include virtual="/_shell-assets.html" -->';
+
+    /**
+     * Behind the gateway (it sets CMS_SSI_ASSETS): the page's own script and style tags are replaced by an SSI include
+     * of the gateway's copy, so a page and its assets always come from the same release.
+     */
+    public static function gatewayAssets(string $html): string
+    {
+        $count = 0;
+        $out = preg_replace(self::ASSET_TAG, '', $html, -1, $count);
+        if (!is_string($out) || $count === 0 || !str_contains($out, '</head>')) {
+            return $html;
+        }
+        $out = preg_replace('#\n[ \t]*(?=\n)#', '', $out) ?? $out;   // the lines the tags stood on
+        return str_replace('</head>', self::ASSET_INCLUDE . "\n  </head>", $out);
+    }
+
     public static function fill(string $shell, string $head, string $body): string
     {
         $start = strpos($shell, self::HEAD_START);
