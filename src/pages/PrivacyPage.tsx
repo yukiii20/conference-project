@@ -1,4 +1,3 @@
-import { useEffect } from 'react'
 import { LandingHeader } from '../components/landing/LandingHeader'
 import { LandingFooter } from '../components/landing/LandingFooter'
 import { SITE, LEGAL_LAST_UPDATED } from '../content/site'
@@ -8,14 +7,6 @@ import { SITE, LEGAL_LAST_UPDATED } from '../content/site'
 // it checked against your jurisdiction's requirements before public launch.
 
 export function PrivacyPage() {
-  useEffect(() => {
-    const prevTitle = document.title
-    document.title = `Privacy policy — ${SITE.name}`
-    return () => {
-      document.title = prevTitle
-    }
-  }, [])
-
   return (
     <div className="min-h-screen bg-page-bg text-text">
       <LandingHeader />

@@ -21,7 +21,6 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { api, ApiError } from '../lib/api'
-import { useNoIndex } from '../lib/noindex'
 import { EmailLogTab } from '../components/EmailLogTab'
 import { SuggestionsAdminTab } from '../components/SuggestionsAdminTab'
 import { AppShell, SidebarGroupLabel, SidebarNavButton, type SearchItem } from '../components/AppShell'
@@ -60,7 +59,6 @@ export function SuperAdminPage() {
 }
 
 function SuperAdminPageInner() {
-  useNoIndex()
   const [tab, setTab] = useState<AdminTab>('dashboard')
   const { beginEdit, markDirty, confirmLeave } = useDirtyGuard()
   // Every section change goes through the unsaved-changes guard, like the convenor and shared portals.

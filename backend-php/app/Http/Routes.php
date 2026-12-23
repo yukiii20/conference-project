@@ -134,6 +134,8 @@ final class Routes
         $add('/api/admin', 'App\\Modules\\Suggestions\\SuggestionRoutes', 'adminRouter');
         $add('/api/me', 'App\\Modules\\Me\\MeRoutes');
         $add('/api/announcements', 'App\\Modules\\Announcements\\AnnouncementRoutes');
+        // Last: robots.txt, sitemap.xml and the React pages (status code and <head> per address). Never /api or /files.
+        $add('', 'App\\Modules\\Seo\\SeoRoutes');
         return $m;
     }
 

@@ -17,6 +17,7 @@ import { HomePage } from "./pages/HomePage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { OLD_PORTAL_REDIRECTS } from "./pages/portal/sidebarConfig";
 import { ScrollToTop } from "./components/ScrollToTop";
+import { SeoRouteManager } from "./lib/seo";
 
 // Route-based code splitting for the big, role-gated portals - a visitor who
 // never signs in (or signs in as an attendee) never downloads any of this.
@@ -141,6 +142,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <ScrollToTop />
+      <SeoRouteManager />
       <AuthProvider>
         <ToastProvider>
           <SlowRequestBanner />

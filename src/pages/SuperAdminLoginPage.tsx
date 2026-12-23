@@ -57,19 +57,6 @@ export function SuperAdminLoginPage() {
   const [searchParams] = useSearchParams()
   const { refresh } = useAuth()
 
-  useEffect(() => {
-    const prevTitle = document.title
-    document.title = 'Administrator sign in'
-    const tag = document.createElement('meta')
-    tag.setAttribute('name', 'robots')
-    tag.setAttribute('content', 'noindex, nofollow')
-    document.head.appendChild(tag)
-    return () => {
-      document.title = prevTitle
-      document.head.removeChild(tag)
-    }
-  }, [])
-
   // Already signed in as an admin? Skip straight past the form.
   const [checkingSession, setCheckingSession] = useState(true)
 

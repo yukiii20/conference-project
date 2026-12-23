@@ -41,17 +41,6 @@ export function verificationIdFrom(input: string): string {
   return /^[A-Za-z0-9_-]{16,64}$/.test(id) ? id : ''
 }
 
-/** Keeps verification pages out of search engines (the server also sends X-Robots-Tag on the lookup). */
-function useNoIndex() {
-  useEffect(() => {
-    const meta = document.createElement('meta')
-    meta.name = 'robots'
-    meta.content = 'noindex, nofollow'
-    document.head.appendChild(meta)
-    return () => meta.remove()
-  }, [])
-}
-
 /**
  * Public certificate verification: anyone can check a certificate by its QR code or by typing its verification ID.
  * Shows only what is needed to check it (no e-mail, account or payment data). The QR code is a link to this
@@ -60,7 +49,6 @@ function useNoIndex() {
 export function VerifyCertificatePage() {
   const { token } = useParams<{ token: string }>()
   const navigate = useNavigate()
-  useNoIndex()
   const [result, setResult] = useState<PublicVerification | null>(null)
   const [loading, setLoading] = useState(Boolean(token))
   const [error, setError] = useState<string | null>(null)

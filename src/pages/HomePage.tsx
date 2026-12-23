@@ -26,7 +26,6 @@ import {
 } from '../components/landing/home/homeData'
 import { SITE } from '../content/site'
 import { usePlatformSettings } from '../lib/platformSettings'
-import { serializeJsonLd } from '../lib/jsonLd'
 
 type SectionId = 'conferences' | 'features' | 'how-it-works' | 'faq' | 'contact'
 
@@ -54,28 +53,6 @@ function toWindowMap(rows: DeadlineRow[] | undefined): Map<string, DeadlineWindo
   return new Map((rows ?? []).map((d) => [d.conference_id, { opens_at: d.opens_at, closes_at: d.closes_at }]))
 }
 
-/** Create-or-update a <meta>/<link> in <head>. */
-function setHeadTag(selector: string, create: () => HTMLElement, attr: string, value: string) {
-  let tag = document.head.querySelector<HTMLElement>(selector)
-  if (!tag) {
-    tag = create()
-    document.head.appendChild(tag)
-  }
-  tag.setAttribute(attr, value)
-}
-
-function metaTag(attrName: 'name' | 'property', key: string, content: string) {
-  setHeadTag(
-    `meta[${attrName}="${key}"]`,
-    () => {
-      const m = document.createElement('meta')
-      m.setAttribute(attrName, key)
-      return m
-    },
-    'content',
-    content,
-  )
-}
 
 export function HomePage() {
   const platformSettings = usePlatformSettings()
@@ -113,29 +90,6 @@ export function HomePage() {
     return () => {
       mountedRef.current = false
     }
-  }, [])
-
-  // ---- SEO: title, description, canonical, Open Graph -----------------------
-  useEffect(() => {
-    const url = `${window.location.origin}/`
-    document.title = SITE.seo.title
-    metaTag('name', 'description', SITE.seo.description)
-    metaTag('property', 'og:title', SITE.seo.title)
-    metaTag('property', 'og:description', SITE.seo.description)
-    metaTag('property', 'og:url', url)
-    metaTag('property', 'og:image', `${window.location.origin}/og-image.png`)
-    metaTag('name', 'twitter:title', SITE.seo.title)
-    metaTag('name', 'twitter:description', SITE.seo.description)
-    setHeadTag(
-      'link[rel="canonical"]',
-      () => {
-        const l = document.createElement('link')
-        l.setAttribute('rel', 'canonical')
-        return l
-      },
-      'href',
-      url,
-    )
   }, [])
 
   const loadConferences = useCallback(async () => {
@@ -283,29 +237,6 @@ export function HomePage() {
   const keyDates = useMemo(() => buildKeyDates(conferences, abstractWindows, registrationWindows), [conferences, abstractWindows, registrationWindows])
   const windows = useMemo(() => ({ abstracts: abstractWindows, registration: registrationWindows }), [abstractWindows, registrationWindows])
 
-  // Structured data: the site, plus the real upcoming conferences as Events.
-  const structuredData = useMemo(() => {
-    const origin = typeof window === 'undefined' ? '' : window.location.origin
-    const graph: unknown[] = [
-      { '@type': 'WebSite', name: SITE.name, url: `${origin}/`, description: SITE.seo.description },
-      { '@type': 'Organization', name: SITE.name, url: `${origin}/`, logo: `${origin}/logo.png`, email: contactEmail },
-      ...upcoming.slice(0, 10).map((c) => ({
-        '@type': 'Event',
-        name: c.name,
-        startDate: c.start_date,
-        endDate: c.end_date,
-        url: `${origin}/c/${c.slug}`,
-        eventStatus: 'https://schema.org/EventScheduled',
-        eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
-        ...(c.theme || c.tagline ? { description: c.theme || c.tagline } : {}),
-        ...(c.city || c.venue_name
-          ? { location: { '@type': 'Place', name: c.venue_name || c.city, address: [c.city, c.country].filter(Boolean).join(', ') } }
-          : {}),
-      })),
-    ]
-    return serializeJsonLd({ '@context': 'https://schema.org', '@graph': graph })
-  }, [upcoming, contactEmail])
-
   const sectionRef = (id: string) => (el: HTMLElement | null) => {
     sectionRefs.current[id] = el
   }
@@ -313,7 +244,6 @@ export function HomePage() {
 
   return (
     <div className="min-h-screen overflow-x-clip bg-page-bg text-text">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredData }} />
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-surface focus:px-4 focus:py-2 focus:text-brand focus:shadow-lg"

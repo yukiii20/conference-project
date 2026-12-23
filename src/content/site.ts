@@ -10,11 +10,6 @@ export const SITE = {
     return `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(this.contactEmail)}`
   },
 
-  seo: {
-    title: 'Conference Management System — discover academic conferences and share your research',
-    description:
-      'Discover academic conferences, submit research, take part in double-blind peer review, register and receive your certificate — every stage of the conference journey in one place.',
-  },
 
   hero: {
     headline: 'Where research meets the world.',

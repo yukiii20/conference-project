@@ -61,7 +61,10 @@ $phpOnly = ['POST /api/auth/verify-email', 'POST /api/auth/resend-verification',
     'GET /api/conferences/:parameter/certificates/:parameter/history',
     'GET /api/conferences/:parameter/certificates/eligibility',
     'GET /api/conferences/:parameter/my-certificate-eligibility',
-    'GET /api/certificates/verify/:parameter'];
+    'GET /api/certificates/verify/:parameter',
+    // Search-engine support (2026-12-23, SEO_IMPLEMENTATION_GUIDE.md): robots.txt, sitemap.xml and the React pages
+    // ("GET " is "/" after the trailing slash is removed). Not API routes; /api and /files never reach them.
+    'GET /robots.txt', 'GET /sitemap.xml', 'GET ', 'GET /*'];
 $missing = array_diff($canonical, $mounted);
 $unexpected = array_diff($mounted, $canonical, $phpOnly);
 $missingPhpOnly = array_diff($phpOnly, $mounted);

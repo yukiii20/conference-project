@@ -1,4 +1,3 @@
-import { useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ArrowRight, ExternalLink, Mail } from 'lucide-react'
 import { LandingHeader } from '../components/landing/LandingHeader'
@@ -130,14 +129,6 @@ export function TeamPage() {
     TEAM.findIndex((m) => m.id === selectedId),
   )
   const selected = TEAM[selectedIndex]!
-
-  useEffect(() => {
-    const prevTitle = document.title
-    document.title = `${TEAM_NAME} — the team behind ${SITE.name}`
-    return () => {
-      document.title = prevTitle
-    }
-  }, [])
 
   function select(member: TeamMember) {
     setParams({ member: member.id }, { replace: true, preventScrollReset: true })

@@ -4,28 +4,16 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/png" href="/logo.png" />
-    <title>Conference Management System — calls for papers, review and programmes</title>
+    <!-- The block between the seo markers is replaced per page by the server (backend-php/app/Modules/Seo):
+         title, description, canonical address, robots, Open Graph and structured data, with absolute URLs
+         built from APP_URL. These defaults are used only when the plain file is served (development, fallback). -->
+    <!--seo:start-->
+    <title>Conference Management System | Academic Conferences</title>
     <meta
       name="description"
-      content="Run your academic conference in one place: calls for papers, double-blind peer review, programme scheduling and participant management, from first abstract to final session."
+      content="Discover academic conferences, submit research, take part in double-blind peer review, register and receive your certificate — every stage of the conference journey in one place."
     />
-    <meta property="og:type" content="website" />
-    <meta property="og:title" content="Conference Management System — calls for papers, review and programmes" />
-    <meta
-      property="og:description"
-      content="Run your academic conference in one place: calls for papers, double-blind peer review, programme scheduling and participant management, from first abstract to final session."
-    />
-    <!-- Absolute on purpose: Facebook, LinkedIn, WhatsApp and X ignore relative image URLs. Update both if the domain changes. -->
-    <meta property="og:image" content="https://conference-project-eta.vercel.app/og-image.png" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Conference Management System — calls for papers, review and programmes" />
-    <meta
-      name="twitter:description"
-      content="Run your academic conference in one place: calls for papers, double-blind peer review, programme scheduling and participant management, from first abstract to final session."
-    />
-    <meta name="twitter:image" content="https://conference-project-eta.vercel.app/og-image.png" />
+    <!--seo:end-->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -35,6 +23,7 @@
   </head>
   <body>
     <div id="root"></div>
+    <!--seo:body-->
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

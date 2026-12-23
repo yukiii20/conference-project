@@ -29,6 +29,8 @@ import {
   type Track,
 } from './conference/types'
 import { SafeImage } from '../components/SafeImage'
+import { usePageMeta } from '../lib/seo'
+import { SITE_NAME } from '../lib/seoRoutes'
 
 const TIER_LABELS: Record<SupporterTier, string> = {
   organizer: 'Organizers',
@@ -55,14 +57,13 @@ function groupByDay(rows: ScheduleRow[]) {
     }))
 }
 
-function setMetaDescription(content: string) {
-  let tag = document.querySelector('meta[name="description"]')
-  if (!tag) {
-    tag = document.createElement('meta')
-    tag.setAttribute('name', 'description')
-    document.head.appendChild(tag)
-  }
-  tag.setAttribute('content', content)
+/** One or two sentences from what the page shows: tagline or theme, dates and place (no invented facts). */
+function conferenceMetaDescription(c: Conference): string {
+  const lead = (c.tagline || c.theme || '').trim().replace(/[.…]+$/, '')
+  const place = [c.venue_name, c.city].filter(Boolean).join(', ')
+  const facts = [formatDateRange(c.start_date, c.end_date), place].filter(Boolean).join(', ')
+  const text = lead ? `${lead}. ${facts}.` : `Academic conference, ${facts}.`
+  return text.length > 160 ? `${text.slice(0, 158).replace(/\s+\S*$/, '')}…` : text
 }
 
 export function ConferencePage() {
@@ -152,15 +153,21 @@ export function ConferencePage() {
     }
   }, [slug])
 
-  useEffect(() => {
-    if (!conference) return
-    const prevTitle = document.title
-    document.title = conference.name
-    setMetaDescription(conference.tagline ?? conference.theme ?? conference.name)
-    return () => {
-      document.title = prevTitle
-    }
-  }, [conference])
+  // Title, description, canonical address and link preview once the conference has loaded (or is known to be
+  // missing). The first page load already has the server's tags for this address; see lib/seo.ts.
+  usePageMeta(
+    conference
+      ? {
+          title: `${conference.name} | Conference Details`,
+          description: conferenceMetaDescription(conference),
+          canonicalPath: `/c/${encodeURIComponent(conference.slug)}`,
+          image: publicImageUrl(conference.banner_path),
+          imageAlt: conference.banner_path ? `Banner of ${conference.name}` : null,
+        }
+      : !loading && !error
+        ? { title: `Conference not found | ${SITE_NAME}`, noindex: true }
+        : null,
+  )
 
   // Measure the sticky header's real height (never hard-coded) so sections can
   // reserve that much scroll-margin-top, and the scroll-spy threshold matches it.
