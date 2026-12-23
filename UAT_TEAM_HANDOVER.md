@@ -21,7 +21,9 @@ affect the real system, and no real email is sent: every message the system "sen
 
 1. Agree with the owner which role(s) you test and when. Some steps wait for others (an author must submit before a
    reviewer can review): the order is at the top of `UAT_ROLE_INSTRUCTIONS.md`.
-2. Open the practice copy: on the owner's computer (http://localhost:8090), or your own copy (`UAT_GUIDE.md` §2).
+2. Open the practice copy: on the owner's computer (http://localhost:8090), through the demonstration address the owner
+   sends you privately (`https://<name>.ngrok-free.app`, with the testers' password; `UAT_DEMO_ACCESS.md` §4), or your
+   own copy (`UAT_GUIDE.md` §2).
 3. For each scenario: do the steps, write what actually happened, choose Pass / Fail / Blocked, give a usability
    score 1–5, and add a bug row for every problem (with a screenshot if you can).
 4. Check the mailbox page (http://localhost:8026) whenever a step should send a message.
@@ -39,6 +41,8 @@ affect the real system, and no real email is sent: every message the system "sen
   about 1.5 GB of free memory). Stop: `stop-scalable.bat`. Do not use `start-scalable.bat` for UAT: it starts the older
   images.
 - Check: `node scripts/uat-setup.mjs` → "Ready" (it only checks when the conference exists).
+- Demonstration address for testers elsewhere: `start-demo.bat` / `status-demo.bat` / `stop-demo.bat`
+  (`UAT_DEMO_ACCESS.md`; open it only when testing, close it afterwards).
 - QR ticket sheet: `%LOCALAPPDATA%\ConferenceCMS\scalable\uat-qr\index.html` (print it or show it on a second screen).
 - Reset to the start after a round of testing:
   `powershell -File scripts\scalable.ps1 restore -Backup %LOCALAPPDATA%\ConferenceCMS\scalable\backups\20261223-192117`

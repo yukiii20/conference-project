@@ -12,13 +12,13 @@ picture; a real camera adds focus, glare, low light, motion and permission promp
 ## 1. Safe set-up
 
 - **Practice copy only:** the UAT test copy on the final candidate images (`start-uat.bat`, UAT_GUIDE.md §2), synthetic
-  data, e-mail caught at http://localhost:8026. Never the live copy (port 8080), never real people, never a public
-  tunnel (ngrok, Cloudflare Tunnel and the like are forbidden: they would publish the copy on the internet).
+  data, e-mail caught at http://localhost:8026. Never the live copy (port 8080), never real people. The only allowed
+  tunnel is the owner-approved demonstration address with the testers' password (UAT_DEMO_ACCESS.md).
 - **The camera needs a secure address** (`https://` or `http://localhost`). Use one of (PHYSICAL_DEVICE_TEST_PLAN.md §2):
   - **Android over USB (available now, nothing exposed):** USB debugging on, `adb reverse tcp:8090 tcp:8090`, then
     Chrome on the phone at `http://localhost:8090`.
-  - **iPhone / iPad:** there is no USB forwarding for Safari, so the camera needs HTTPS on the local Wi-Fi (option W in
-    the device plan, **owner approval required**) or the future staging address with real HTTPS (option S).
+  - **iPhone / iPad (and any device):** the demonstration address (option N, HTTPS through ngrok, when the owner has
+    opened it). Otherwise option W or the future staging address (S).
 - **Signed in as staff:** `uat-staff@example.com` / `UatTest!2027`, role Staff, at
   `/c/uat-2027/login` → Check-in desk → **Scan**.
 - **Tickets:** open `%LOCALAPPDATA%\ConferenceCMS\scalable\uat-qr\index.html` on the owner's computer and show it on a

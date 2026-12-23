@@ -43,7 +43,12 @@ Docker Desktop (8 GB RAM; TEAM_SETUP.md sections 2–3):
    report the commit (`git rev-parse --short HEAD`) with your results.
 
 **C. Phones and tablets** reach the practice copy only as described in PHYSICAL_DEVICE_TEST_PLAN.md §2 (Android over
-USB now; iPhone, iPad and other computers need an option the owner must approve first). Never through a public tunnel.
+USB now; iPhone, iPad and other computers through the demonstration address below). No other tunnel or exposure.
+
+**D. The demonstration address (when the owner has opened it).** `https://<name>.ngrok-free.app/c/uat-2027`, an
+HTTPS tunnel to the same practice copy, behind a testers' password that the owner sends you privately
+(UAT_DEMO_ACCESS.md §4). Works from any phone, tablet or computer, cameras included. Caught e-mails stay on the owner's
+computer: ask the owner for an e-mail link when a step needs one.
 
 Your copy is yours: nothing you do there reaches the other testers or the real CMS.
 

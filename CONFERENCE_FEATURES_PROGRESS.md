@@ -718,3 +718,35 @@ A first Linux attempt was stopped at 2.57 GB, before any step ran.
 
 **Still frozen (checkpoint 25).** Remaining: UAT and physical devices (prepared), public hosting, and the owner approvals in
 FINAL_DEPLOYMENT_HANDOVER.md §12.
+
+## Checkpoint 26 (2026-12-23 evening): owner-approved GitHub integration; ngrok demo prepared (not opened)
+
+- GitHub (approved: push, and merge after CI). Read-only checks first:
+  - local = GitHub for `php-backend` fa80de4 and `main` fc03d12; fast-forward possible;
+  - no branch protection visible to this account (404 without admin);
+  - final scan of 533e289..HEAD and the tree: no secret patterns, no new addresses except synthetic and documented
+    ones, no `.env`, dumps or university files tracked.
+- **Found:** Vercel is connected (status on `main`), and `vercel.json` disabled builds only for `php-backend`. Pushing
+  `conference-features` would have started a public Vercel preview of the old Node-backed frontend. Fixed first:
+  `"conference-features": false` (5293b1a; same pattern as 24636e9). Render: `render.yaml` `autoDeploy: false`; no
+  Render status on any branch commit.
+- Push; PR #3 → php-backend; CI 8/8 pass (frontend, node-reference, php, image; push and pull_request runs); no
+  deployment created. Fast-forward merge pushed: `php-backend` = `conference-features` = 5293b1a; PR #3 merged
+  15:31 UTC; `main` and the default branch unchanged.
+- Demo tunnel (owner request; tunnel NOT opened, ngrok not installed yet):
+  - `deploy/scalable/demo.yaml` (test copy only: APP_URL/CLIENT_ORIGIN = DEMO_URL, CLIENT_ORIGINS localhost,
+    TRUST_PROXY=1, SEO_INDEXING=false);
+  - `scripts/demo.ps1` + start/stop/status-demo.bat: random testers' password (user-only ACL), ngrok traffic policy
+    basic-auth + X-Robots-Tag; asks for OPEN; checks 401 without and 200 with the password; stop restores localhost
+    settings.
+  - Verified locally with a placeholder address (no tunnel):
+    - config valid;
+    - origins 200 / 200 / 403;
+    - cookie HttpOnly; SameSite=Lax (no Secure: development mode);
+    - sign-in limit per client (A 429 after 21, B 19 left);
+    - e-mail links use the demo address;
+    - noindex everywhere;
+    - stop restored `http://localhost:8090`, TRUST_PROXY empty;
+    - live 8/8 untouched.
+  - UAT_DEMO_ACCESS.md (owner's ngrok account and token steps, what is and is not exposed, free-plan limits: 20,000
+    requests/month, live pages poll); UAT guide, device plan (option N), camera checklist, handovers updated.

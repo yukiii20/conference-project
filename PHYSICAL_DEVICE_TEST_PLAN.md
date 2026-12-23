@@ -20,18 +20,19 @@ Test every device class the team has; at least the starred rows.
 |---|---|---|
 | ★ Android phone (small, about 360 px wide) | Chrome; Firefox | U |
 | ★ Samsung Galaxy phone | **Samsung Internet**; Chrome | U |
-| ★ iPhone (SE / small, and a standard or large one) | Safari; Chrome on iOS (uses Apple's engine too) | W or S |
-| ★ iPad (Mini, Air or Pro) | Safari, portrait and landscape; with and without a keyboard | W or S |
-| Android tablet | Chrome; Samsung Internet on Samsung tablets | U |
+| ★ iPhone (SE / small, and a standard or large one) | Safari; Chrome on iOS (uses Apple's engine too) | N (or W, S) |
+| ★ iPad (Mini, Air or Pro) | Safari, portrait and landscape; with and without a keyboard | N (or W, S) |
+| Android tablet | Chrome; Samsung Internet on Samsung tablets | U or N |
 | ★ Windows laptop | Edge; Chrome; Firefox | L |
-| MacBook | Safari; Chrome; Firefox | W or S |
+| MacBook | Safari; Chrome; Firefox | N (or W, S) |
 | ★ Desktop with a large or ultrawide monitor (≥ 1920 px) | any two | L |
 | Projector or TV at 1920×1080 | the poll projector page | L |
 
 ## 2. How each device reaches the practice copy
 
 The practice copy (UAT_GUIDE.md §2) listens **only on the owner's computer** (127.0.0.1:8090). That is deliberate:
-nothing is exposed to the network. Never use a public tunnel (ngrok, Cloudflare Tunnel, port forwarding on the router).
+nothing is exposed to the network. The one exception is the owner-approved demonstration tunnel (option N); never use
+any other tunnel or port forwarding on the router.
 
 - **L — on the owner's computer (available now).** Any browser on that computer at http://localhost:8090.
 - **U — Android over USB (available now; nothing exposed).**
@@ -49,6 +50,10 @@ nothing is exposed to the network. Never use a public tunnel (ngrok, Cloudflare 
   sign-in and every change are refused by the origin guard), a Windows firewall rule limited to the private network,
   and the local root certificate installed on each test device and removed afterwards. It must be prepared and
   checked before use, on a trusted home or office network only, never on public Wi-Fi.
+- **N — the demonstration address (owner-approved ngrok HTTPS tunnel; UAT_DEMO_ACCESS.md).** When the owner has
+  opened it: `https://<name>.ngrok-free.app` with the testers' password. Works on **every** device (iPhone, iPad, Mac,
+  Android, Windows), cameras included, without any set-up on the device. This replaces W for most tests. Mind the free
+  plan's request quota (UAT_DEMO_ACCESS.md §5).
 - **S — staging on the public server (recommended for iPhone, iPad and Mac; after hosting is approved).** A separate
   staging copy with synthetic data on its own HTTPS subdomain (for example `uat.<domain>`), its own database and
   `EMAIL_MODE` that cannot deliver real mail, `SEO_INDEXING=false`. Every device can use it, including cameras.
@@ -74,7 +79,7 @@ orientation, the page address, a screenshot of synthetic data, and the steps. Do
 
 ## 5. Results matrix (fill in only after testing)
 
-| Device (model) | OS version | Browser + version | Access (L/U/W/S) | DV-1 | DV-2 | DV-3 | DV-4 | DV-5 | DV-6 | DV-7 | DV-8 | DV-9 | Tester | Date |
+| Device (model) | OS version | Browser + version | Access (L/U/N/W/S) | DV-1 | DV-2 | DV-3 | DV-4 | DV-5 | DV-6 | DV-7 | DV-8 | DV-9 | Tester | Date |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | | | | | | | | | | | | | | | |
 | | | | | | | | | | | | | | | |

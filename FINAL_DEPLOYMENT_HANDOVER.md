@@ -1,7 +1,14 @@
 # Final deployment handover
 
-Date 2026-12-23, branch `conference-features`. **Development is frozen.** Nothing is pushed, merged, released or
-deployed:
+Date 2026-12-23, branch `conference-features`. **Development is frozen.**
+
+**Update 2026-12-23 evening (owner-approved):**
+- **pushed and merged:** `php-backend` = `conference-features` = 5293b1a on GitHub, by fast-forward after CI 8/8
+  (PR #3). `main` is unchanged.
+- **demonstration tunnel prepared, not opened:** an ngrok HTTPS address for remote testers of the practice copy
+  (UAT_DEMO_ACCESS.md, `start-demo.bat`).
+
+Nothing is released or deployed:
 - the live copy and its database are unchanged;
 - no real e-mail was sent;
 - search indexing stays off.
@@ -93,7 +100,10 @@ All recorded in FINAL_RELEASE_READINESS_REPORT.md ("Totals", requirements 1–30
 
 UAT passes only when UAT_GUIDE.md §8 is met and you sign UAT_SIGNOFF_FORM.md.
 
-## 6. GitHub integration (exact commands: GITHUB_INTEGRATION_PLAN.md)
+## 6. GitHub integration — DONE 2026-12-23 (GITHUB_INTEGRATION_PLAN.md top)
+
+The commands below were used. Later local commits (the demo-tunnel preparation) need the same push → CI →
+fast-forward steps.
 
 ```bash
 git push -u origin conference-features                                   # APPROVAL "push"
@@ -181,14 +191,15 @@ Analytics stay off unless you approve them (cookieless self-hosted analytics rec
 
 ## 12. Required owner approvals (none has been given or used)
 
-1. Push `conference-features` to GitHub.
-2. Merge it into `php-backend` (fast-forward).
+1. ~~Push `conference-features` to GitHub~~ — approved and done 2026-12-23.
+2. ~~Merge it into `php-backend` (fast-forward)~~ — approved and done after CI (5293b1a).
 3. A fresh live backup (`backup-live.bat`).
 4. Each of the five schema changes on the live database (5 approvals).
 5. The live feature grants (`db-hardening.ps1 -Live feature-grants -Apply`).
 6. The live application update with the verified images.
 7. (If needed) any rollback.
-8. Exposing the practice copy on the local Wi-Fi for iPhone/iPad/Mac tests (optional; PHYSICAL_DEVICE_TEST_PLAN.md W).
+8. Opening the ngrok demonstration address for remote testers (UAT_DEMO_ACCESS.md; each time `start-demo.bat` asks
+   for OPEN). The local Wi-Fi option W is no longer needed.
 9. Installing Android platform tools for USB phone tests (software on this computer).
 10. Buying the server, domain, off-site storage, and a Brevo plan if needed.
 11. DNS changes.
@@ -236,10 +247,11 @@ Analytics stay off unless you approve them (cookieless self-hosted analytics rec
 6. When UAT_GUIDE.md §8 is met, sign `UAT_SIGNOFF_FORM.md`.
 7. Afterwards, `stop-scalable.bat`.
 
-**Then: GitHub (two approvals)**
+**GitHub: done** (pushed and merged 2026-12-23). For testers away from this computer: UAT_DEMO_ACCESS.md §2
+(ngrok account, token) and §3 (`start-demo.bat`).
 
-8. Tell Claude (or run yourself) "push approved": §6 first command. Check the four CI jobs are green.
-9. "Merge approved": §6 last command.
+8. (done) Push.
+9. (done) Merge.
 
 **Then: the live release on this computer (seven approvals, one quiet hour)**
 
@@ -260,7 +272,7 @@ Analytics stay off unless you approve them (cookieless self-hosted analytics rec
 | Topic | File |
 |---|---|
 | Final results, requirements, defects | FINAL_RELEASE_READINESS_REPORT.md, CONFERENCE_FEATURES_PROGRESS.md (checkpoints 17–25) |
-| Team testing | UAT_TEAM_HANDOVER.md, UAT_GUIDE.md, UAT_ROLE_INSTRUCTIONS.md, UAT_TRACKER.xlsx, UAT_QR_CAMERA_CHECKLIST.md, PHYSICAL_DEVICE_TEST_PLAN.md, UAT_CERTIFICATE_CHECKLIST.md, UAT_DEFECT_REPORT_TEMPLATE.md, UAT_SIGNOFF_FORM.md, ACCEPTANCE_TEST_PACK.md |
+| Team testing | UAT_TEAM_HANDOVER.md, UAT_DEMO_ACCESS.md, UAT_GUIDE.md, UAT_ROLE_INSTRUCTIONS.md, UAT_TRACKER.xlsx, UAT_QR_CAMERA_CHECKLIST.md, PHYSICAL_DEVICE_TEST_PLAN.md, UAT_CERTIFICATE_CHECKLIST.md, UAT_DEFECT_REPORT_TEMPLATE.md, UAT_SIGNOFF_FORM.md, ACCEPTANCE_TEST_PACK.md |
 | GitHub | GITHUB_INTEGRATION_PLAN.md, docs/code-review/PR_BODY_conference-features.md |
 | Live release | OPERATIONAL_DATABASE_RELEASE.md, DOCKER_RELEASE_PROCEDURE.md, DISASTER_RECOVERY.md |
 | Linux server | LINUX_DEPLOYMENT_VERIFICATION.md, PUBLIC_DEPLOYMENT_PLAN.md, deploy/production/cms.sh |

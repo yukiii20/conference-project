@@ -9,7 +9,7 @@ doing the check.
 
 - **Where:** the UAT practice copy (`http://localhost:8090`, synthetic data), started with `start-uat.bat` on the final
   verified candidate images (schema 7/7, feature permissions; UAT baseline 3). Never the live copy, never real
-  accounts, never a public tunnel.
+  accounts, no tunnel except the owner-approved demonstration address (UAT_DEMO_ACCESS.md).
 - **Accounts:** UAT_GUIDE.md §3 (synthetic `@example.com` accounts).
 - **Phones and the camera:** PHYSICAL_DEVICE_TEST_PLAN.md §2 (Android over USB now; iPhone/iPad/Mac need the Wi-Fi
   option the owner must approve, or the future staging site).

@@ -1,7 +1,15 @@
 # GitHub integration plan: `conference-features` → `php-backend`
 
-Prepared 2026-12-23. **Nothing has been pushed or merged.** Pushing (APPROVAL "push") and merging (APPROVAL "merge")
-each need the owner's written approval. `main` and the old Vercel/Render deployments that follow it stay unchanged.
+Prepared 2026-12-23. **Done on 2026-12-23 with the owner's approval** (push and merge after CI):
+- `vercel.json` first got `"conference-features": false` (5293b1a). Vercel is connected to the repository and would
+  otherwise have built a public preview of the branch; `php-backend` was already excluded.
+- `conference-features` was pushed.
+- PR #3 was created; CI passed 8/8 (frontend, node-reference, php, image: push run and pull-request run). No Vercel or
+  other deployment was created.
+- The merge was a fast-forward: `php-backend` = `conference-features` = **5293b1a** on GitHub; PR #3 is marked merged.
+- `main` (fc03d12), the default branch and every setting are unchanged.
+
+The plan below is kept for reference.
 
 ## 1. Checks done on 2026-12-23 (read only; nothing sent to GitHub except `git ls-remote`)
 

@@ -1,0 +1,21 @@
+# TEST copy (project cms-scalable) only, used by scripts\demo.ps1 together with candidate.yaml: the UAT practice copy
+# reached by approved testers through an ngrok HTTPS tunnel (UAT_DEMO_ACCESS.md). Never used with live.yaml.
+# Synthetic data only; e-mail still goes only to the local catcher (compose.yaml: SMTP_HOST mail-catcher,
+# EMAIL_RECIPIENTS allow-list); search indexing stays off (non-production mode is never indexable).
+x-demo-env: &demo-env
+  # Every link the system writes (e-mails, ticket images, certificate QR codes) uses the tunnel's https address.
+  APP_URL: ${DEMO_URL:?scripts\demo.ps1 sets DEMO_URL}
+  # Saving data is accepted only from the tunnel's origin and, for the owner, from this computer.
+  CLIENT_ORIGIN: ${DEMO_URL:?scripts\demo.ps1 sets DEMO_URL}
+  CLIENT_ORIGINS: http://localhost:${CMS_PORT:-8090}
+  # One proxy (the ngrok agent) in front of the gateway: the client address is the last X-Forwarded-For entry it adds,
+  # so sign-in limits count per tester instead of one shared address.
+  TRUST_PROXY: "1"
+  SEO_INDEXING: "false"
+services:
+  app:
+    environment: *demo-env
+  worker:
+    environment: *demo-env
+  scheduler:
+    environment: *demo-env

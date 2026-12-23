@@ -83,7 +83,8 @@ In the list, **Correct / ticket** on a person:
 ## Physical phone-camera test (owner; not yet done)
 
 Browsers allow the camera only in a **secure context**: an `https://` address with a trusted certificate, or
-`http://localhost`. Do **not** expose this computer's CMS through a public tunnel. Choose one:
+`http://localhost`. Do **not** expose this computer's CMS through a public tunnel (the only exception is the
+owner-approved demonstration tunnel to the UAT practice copy, UAT_DEMO_ACCESS.md). Choose one:
 
 - **Android + USB (simplest, nothing exposed):** enable USB debugging, connect the phone, run
   `adb reverse tcp:8090 tcp:8090` (the UAT test copy) and open `http://localhost:8090` in Chrome on the phone. For the
