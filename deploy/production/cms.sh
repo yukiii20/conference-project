@@ -84,8 +84,9 @@ GRANT SELECT, INSERT ON \`$DB\`.* TO '$DBUSER'@'%';
 CREATE TABLE $DB.roles (code VARCHAR(40) PRIMARY KEY);
 SQL
     )
-    # MySQL's own user (uid 999 in the image) reads it once.
-    chown 999:999 "$f" 2>/dev/null || true
+    # MySQL's own user (uid 999 in the image) reads it once: the folder too (mode 700), or the image's entrypoint cannot
+    # list it and the first start fails (found in the Linux rehearsal 2026-12-23; Windows bind mounts hid it).
+    chown 999:999 "$HOME_DIR/init" "$f" 2>/dev/null || true
     echo "written: $f (the same accounts as the operational copy; new passwords)" ;;
 
   up)
