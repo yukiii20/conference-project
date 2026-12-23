@@ -87,7 +87,7 @@ pages); `Disallow` only for machine endpoints and token-bearing links that must 
 - Description: tagline or theme, dates, venue/city/country, then the start of the description, as plain text (Markdown
   and HTML removed), ≤ 160 characters, cut at a word.
 - Canonical: `APP_URL` + path, never the query string (tracking parameters do not create duplicates). None on
-  non-indexable pages.
+  private pages; public pages keep it on every copy (on a non-production copy the page is noindex as a whole).
 - Open Graph / X: type, site name, title, description, URL, image (conference banner, else `/og-image.png` 1200×630),
   image alt; `summary_large_image`.
 - JSON-LD: home = `WebSite` + `Organization`; conference = `WebPage` + `Event` with name, URL, dates, offline attendance,
