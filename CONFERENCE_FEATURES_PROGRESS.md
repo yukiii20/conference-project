@@ -642,8 +642,7 @@ candidate rebuild after new changes, final package; new: SEO (phases 5–20).
 **Stop point (2026-12-23):** available memory 2.2–2.9 GB all session; no application was closed. Not started: candidate
 rebuild + Trivy (16), Docker test-copy re-run of the affected specs incl. `seo` (17, S18), Firefox/WebKit re-run of
 `usabilityAudit`/`responsive` (3), benchmarks C/D + step 25 (11), Linux rehearsal (29). Exact commands:
-FINAL_RELEASE_READINESS_REPORT.md "Stop point". Lab MySQL on 3399 left running (started for this session; `lab.sh down`
-stops it); synthetic SEO fixtures removed; scratch servers stopped; throwaway containers removed.
+FINAL_RELEASE_READINESS_REPORT.md "Stop point". Lab MySQL on 3399 stopped again (`lab.sh down`); synthetic SEO fixtures removed; scratch servers stopped; throwaway containers removed.
 
 **Addendum (2026-12-23, after the stop point above):** review of the release path found **SEO-5** (design, new code):
 `Switch-Version` starts new PHP copies first and recreates the gateway last, so PHP-made pages could name asset files the
