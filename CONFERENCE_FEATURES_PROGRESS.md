@@ -664,3 +664,11 @@ was not closed. Stopped VS Code's Pylance and TypeScript language servers (≈ 1
 minute. Restarted Windows Explorer (575 → 240 MB): free memory peaked at 4.04 GB and fell back to 3.42–3.49 GB within
 45 s. No stable 4 GB; nothing started. Remaining large users: VS Code ≈ 3 GB (hosts this session), WSL/Docker VM ≈ 1.9 GB
 (operational copy; not touched), Malwarebytes and Defender (not touched).
+
+### 2026-12-23 — checkpoint 24 (session restarted outside VS Code; 5.6–5.8 GB free)
+
+| Stage | Result |
+|---|---|
+| 1 Candidate images from HEAD (b46b36a) | `conference-cms:candidate` sha256:9173d543…, `conference-cms-gateway:candidate` sha256:fbed2144… (gateway stage uncached); 12-21 images kept as `:candidate-20261221`; `nginx -t` OK in the image, `/var/www/web/_shell-assets.html` present |
+| 1 Trivy 0.77.0 (pinned digest), HIGH/CRITICAL fixable | app (debian 12.15) **0**, gateway (alpine 3.24.2) **0** (JSON count) |
+| 1 Certificate tests in the app image (image PHP 8.3.38 + hb-shape, network none) | CertificateUnicodeTest + PdfFontsTest **9/9** |
