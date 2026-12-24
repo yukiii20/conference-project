@@ -373,10 +373,10 @@ export function ConferencePage() {
           </>
         )}
         <div
-          className="relative mx-auto flex max-w-7xl flex-col items-center gap-8 px-4 py-16 text-center sm:px-6 md:flex-row md:items-center md:gap-12 md:py-20 md:text-left"
+          className="relative mx-auto flex max-w-7xl flex-col items-center gap-6 px-4 py-10 text-center sm:gap-8 sm:px-6 sm:py-16 md:flex-row md:items-center md:gap-12 md:py-20 md:text-left [@media(max-height:500px)]:py-6"
           style={{ color: heroTextColor }}
         >
-          <div className="flex w-full justify-center md:w-auto md:flex-none">
+          <div className="flex w-full justify-center md:w-auto md:flex-none [@media(max-height:500px)]:hidden">
             <ConferenceBadgeAnimation
               key={conference.slug}
               code={conference.code}
@@ -407,14 +407,14 @@ export function ConferencePage() {
                   <Link
                     to={signupHref}
                     style={{ backgroundColor: '#ffffff', color: accent }}
-                    className="rounded-xl px-5 py-3 font-medium shadow-sm hover:opacity-90"
+                    className="inline-flex min-h-11 items-center justify-center rounded-xl px-5 py-3 font-medium shadow-sm hover:opacity-90 max-sm:w-full"
                   >
                     Submit an abstract
                   </Link>
                   <Link
                     to={signupHref}
                     style={{ borderColor: heroTextColor, color: heroTextColor }}
-                    className="rounded-md border px-5 py-2.5 font-medium hover:bg-white/10"
+                    className="inline-flex min-h-11 items-center justify-center rounded-md border px-5 py-2.5 font-medium hover:bg-white/10 max-sm:flex-1"
                   >
                     Register
                   </Link>
@@ -423,7 +423,7 @@ export function ConferencePage() {
               <Link
                 to={loginHref}
                 style={{ borderColor: heroTextColor, color: heroTextColor }}
-                className="rounded-md border px-5 py-2.5 font-medium hover:bg-white/10"
+                className="inline-flex min-h-11 items-center justify-center rounded-md border px-5 py-2.5 font-medium hover:bg-white/10 max-sm:flex-1"
               >
                 Sign in
               </Link>
@@ -813,12 +813,12 @@ export function ConferencePage() {
           <p className="mt-4 rounded-xl border border-dashed border-border bg-surface/60 px-4 py-5 text-center text-sm text-ink/70">Key dates will be announced soon.</p>
         ) : (
           <div className="mt-6 overflow-x-auto rounded-xl border border-border-soft bg-surface shadow-card">
-            <table className="w-full min-w-[480px] text-left text-sm">
+            <table className="w-full text-left text-sm sm:min-w-[480px]">
               <thead>
                 <tr className="border-b border-line text-ink/70">
-                  <th className="px-4 py-3 font-medium">Milestone</th>
-                  <th className="px-4 py-3 font-medium">Date</th>
-                  <th className="px-4 py-3 font-medium">Status</th>
+                  <th className="px-3 py-3 font-medium sm:px-4">Milestone</th>
+                  <th className="px-3 py-3 font-medium sm:px-4">Date</th>
+                  <th className="px-3 py-3 font-medium sm:px-4">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -830,9 +830,9 @@ export function ConferencePage() {
                     const isPast = new Date(closes).getTime() < Date.now()
                     return (
                       <tr key={d.deadline_type}>
-                        <td className="px-4 py-3">{DEADLINE_LABELS[d.deadline_type] ?? d.deadline_type}</td>
-                        <td className="px-4 py-3 whitespace-nowrap">{formatKathmandu(closes)}</td>
-                        <td className="px-4 py-3">{isPast ? (
+                        <td className="px-3 py-3 sm:px-4">{DEADLINE_LABELS[d.deadline_type] ?? d.deadline_type}</td>
+                        <td className="px-3 py-3 sm:whitespace-nowrap sm:px-4">{formatKathmandu(closes)}</td>
+                        <td className="px-3 py-3 sm:px-4">{isPast ? (
                           <span className="inline-flex rounded-full bg-surface-muted/60 px-2.5 py-0.5 text-xs font-medium text-ink/70">Closed</span>
                         ) : (
                           <span className="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-medium text-success">

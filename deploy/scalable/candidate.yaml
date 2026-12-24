@@ -1,10 +1,12 @@
 # Test copy (project cms-scalable) only: run the release candidate images instead of :local. Never used with live.yaml.
+# UAT_IMAGE_TAG (in the test copy's scalable.env) picks another candidate for the practice copy, e.g. mobile-candidate
+# (MOBILE_UX_IMPROVEMENT_REPORT.md). Unset = the verified :candidate images, exactly as before.
 services:
   gateway:
-    image: conference-cms-gateway:candidate
+    image: conference-cms-gateway:${UAT_IMAGE_TAG:-candidate}
   app:
-    image: conference-cms:candidate
+    image: conference-cms:${UAT_IMAGE_TAG:-candidate}
   worker:
-    image: conference-cms:candidate
+    image: conference-cms:${UAT_IMAGE_TAG:-candidate}
   scheduler:
-    image: conference-cms:candidate
+    image: conference-cms:${UAT_IMAGE_TAG:-candidate}

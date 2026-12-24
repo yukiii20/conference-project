@@ -471,6 +471,9 @@ export function SignUpForm({
           <FormField label="Phone number" htmlFor="su-phone" error={errors.phone}>
             <Input
               id="su-phone"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
               value={form.phone}
               onChange={(e) => update('phone', e.target.value)}
               onBlur={() => blurField('phone')}

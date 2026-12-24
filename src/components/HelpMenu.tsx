@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { CircleHelp, FileText, Keyboard, Mail, Shield } from 'lucide-react'
 import { SITE } from '../content/site'
 import { DropdownMenu } from './ui/Menu'
@@ -67,5 +68,26 @@ export function HelpMenu() {
         </dl>
       </Modal>
     </>
+  )
+}
+
+/**
+ * The same help destinations as plain links, for the phone navigation drawer: below 640 px the top bar has no room
+ * for the Help button. (Keyboard shortcuts are left out there; a tablet or computer keeps the top-bar menu.)
+ */
+export function HelpLinks({ onNavigate }: { onNavigate?: () => void }) {
+  const link = 'flex min-h-11 items-center gap-2.5 rounded-lg px-3 text-sm text-white/70 hover:bg-white/5 hover:text-white'
+  return (
+    <div role="group" aria-label="Help" className="space-y-0.5">
+      <a href={SITE.contactGmailHref} className={link} target="_blank" rel="noopener noreferrer" onClick={onNavigate}>
+        <Mail size={17} aria-hidden="true" /> Contact support
+      </a>
+      <Link to="/privacy" className={link} onClick={onNavigate}>
+        <Shield size={17} aria-hidden="true" /> Privacy policy
+      </Link>
+      <Link to="/terms" className={link} onClick={onNavigate}>
+        <FileText size={17} aria-hidden="true" /> Terms of use
+      </Link>
+    </div>
   )
 }

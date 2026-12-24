@@ -28,7 +28,8 @@ function Media({ conference, past }: { conference: Conference; past: boolean }) 
   const banner = publicImageUrl(conference.banner_path)
   const [failed, setFailed] = useState(false)
   return (
-    <div className={`relative h-16 overflow-hidden ${past ? 'grayscale-[0.55]' : ''}`}>
+    // Fills the banner area behind the badges (which set its height: at least h-16, taller only when the badges need it).
+    <div className={`absolute inset-0 overflow-hidden ${past ? 'grayscale-[0.55]' : ''}`}>
       {banner && !failed ? (
         <img
           src={banner}
@@ -71,13 +72,13 @@ function AvailabilityLine({ label, window, kind }: { label: string; window: Dead
     tone = 'text-text-muted'
   }
   return (
-    <p className={`flex items-center gap-1.5 truncate text-[11px] font-medium ${tone}`}>
+    <p className={`flex items-center gap-1.5 text-[13px] font-medium min-[480px]:text-[11px] ${tone}`}>
       {kind === 'abstracts' ? (
         <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${state === 'open' ? 'bg-success' : state === 'upcoming' ? 'bg-gold' : 'bg-border-strong'}`} aria-hidden="true" />
       ) : (
         <Ticket size={12} aria-hidden="true" className="shrink-0" />
       )}
-      {text}
+      <span className="min-w-0 break-words">{text}</span>
     </p>
   )
 }
@@ -98,37 +99,41 @@ function ConferenceCard({ conference: c, windows, featured }: { conference: Conf
       aria-label={`${c.name} — view conference`}
       className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border-soft bg-surface shadow-card transition duration-300 ease-out hover:-translate-y-1 hover:border-border hover:shadow-[0_24px_48px_-24px_rgb(16_28_50/0.35)]"
     >
-      <div className="relative">
+      {/* The two badges share one row: on a narrow card or with enlarged browser text the status badge wraps inside
+          its own width and the code moves below it, instead of the two overlapping (UAT, Samsung Internet). */}
+      <div className="relative min-h-20 min-[480px]:min-h-16">
         <Media conference={c} past={past} />
-        <span className={`absolute left-2 top-2 rounded-full px-1.5 py-px text-[9.5px] font-semibold tracking-wide shadow-sm backdrop-blur ${chipTone}`}>
-          {featured ? 'Featured · ' : ''}
-          {statusLabel}
-        </span>
-        {c.code ? (
-          <span className="absolute right-2 top-2 rounded bg-black/25 px-1 py-px font-mono text-[9.5px] font-medium tracking-wide text-white/90 backdrop-blur-sm">
-            {c.code}
+        <div className="relative flex flex-wrap items-start justify-between gap-1 p-2 pb-5">
+          <span data-card-chip className={`min-w-0 max-w-full break-words rounded-full px-2 py-0.5 text-[11px] font-semibold tracking-wide shadow-sm backdrop-blur min-[480px]:px-1.5 min-[480px]:py-px min-[480px]:text-[9.5px] ${chipTone}`}>
+            {featured ? 'Featured · ' : ''}
+            {statusLabel}
           </span>
-        ) : null}
+          {c.code ? (
+            <span data-card-chip className="ml-auto max-w-full shrink-0 break-all rounded bg-black/25 px-1.5 py-0.5 font-mono text-[11px] font-medium min-[480px]:px-1 min-[480px]:py-px min-[480px]:text-[9.5px] tracking-wide text-white/90 backdrop-blur-sm">
+              {c.code}
+            </span>
+          ) : null}
+        </div>
       </div>
 
-      <div className="relative flex flex-1 flex-col px-3 pb-3">
+      <div className="relative flex flex-1 flex-col px-4 pb-4 min-[480px]:px-3 min-[480px]:pb-3">
         <ConferenceLogo
           conference={c}
-          className="relative z-10 -mt-4 h-8 w-8 rounded-lg border-2 border-surface text-[10px] shadow-sm"
+          className="relative z-10 -mt-5 h-10 w-10 rounded-lg border-2 border-surface text-[11px] shadow-sm min-[480px]:-mt-4 min-[480px]:h-8 min-[480px]:w-8 min-[480px]:text-[10px]"
         />
-        <h3 className="mt-1.5 line-clamp-2 font-display text-sm font-semibold leading-snug text-text">{c.name}</h3>
+        <h3 className="mt-1.5 break-words font-display text-base font-semibold leading-snug text-text min-[480px]:text-sm">{c.name}</h3>
 
-        <dl className="mt-2 space-y-0.5 text-[11px] text-text-muted">
+        <dl className="mt-2 space-y-1 text-[13px] text-text-muted min-[480px]:space-y-0.5 min-[480px]:text-[11px]">
           <div className="flex items-center gap-1.5">
             <dt className="sr-only">Dates</dt>
             <CalendarDays size={12} aria-hidden="true" className="shrink-0 text-brand/70" />
-            <dd>{formatDateRange(c.start_date, c.end_date)}</dd>
+            <dd className="min-w-0">{formatDateRange(c.start_date, c.end_date)}</dd>
           </div>
           {where ? (
             <div className="flex items-center gap-1.5">
               <dt className="sr-only">Location</dt>
               <MapPin size={12} aria-hidden="true" className="shrink-0 text-brand/70" />
-              <dd className="truncate">{where}</dd>
+              <dd className="min-w-0 break-words">{where}</dd>
             </div>
           ) : null}
         </dl>
@@ -140,7 +145,7 @@ function ConferenceCard({ conference: c, windows, featured }: { conference: Conf
           </div>
         ) : null}
 
-        <span className="mt-auto inline-flex items-center gap-1 pt-2 text-xs font-semibold text-brand">
+        <span className="mt-auto inline-flex items-center gap-1 pt-3 text-sm font-semibold text-brand min-[480px]:pt-2 min-[480px]:text-xs">
           View
           <ArrowRight size={13} aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1" />
         </span>
@@ -152,7 +157,7 @@ function ConferenceCard({ conference: c, windows, featured }: { conference: Conf
 function SkeletonCard() {
   return (
     <div className="animate-pulse overflow-hidden rounded-2xl border border-border-soft bg-surface">
-      <div className="h-16 bg-surface-muted" />
+      <div className="h-20 bg-surface-muted min-[480px]:h-16" />
       <div className="px-3 pb-3">
         <div className="relative -mt-4 h-8 w-8 rounded-lg border-2 border-surface bg-surface-muted" />
         <div className="mt-4 h-5 w-3/4 rounded bg-surface-muted" />
@@ -271,7 +276,7 @@ export const ConferenceDiscovery = memo(function ConferenceDiscovery({
           </button>
         </div>
       ) : loading ? (
-        <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+        <div className="mt-8 grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
           {[0, 1, 2, 3].map((i) => (
             <SkeletonCard key={i} />
           ))}
@@ -315,7 +320,7 @@ export const ConferenceDiscovery = memo(function ConferenceDiscovery({
           </div>
         </div>
       ) : (
-        <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+        <div className="mt-8 grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
           {ordered.map((c, i) => (
             <Reveal key={c.id} delay={Math.min(i, 5) * 70} className="h-full">
               <ConferenceCard conference={c} windows={windows} featured={c.id === spotlight} />

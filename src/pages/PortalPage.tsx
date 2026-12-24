@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../lib/authContext'
 import { getRoleDefinition } from '../lib/roles'
-import { AppShell, ShellConferenceContext, type Crumb, type SearchItem } from '../components/AppShell'
+import { LayoutDashboard, ListChecks, MessageCircleQuestion, Ticket } from 'lucide-react'
+import { AppShell, ShellConferenceContext, type BottomNavItem, type Crumb, type SearchItem } from '../components/AppShell'
 import { PortalSidebar } from './portal/PortalSidebar'
 import { DashboardTab } from './portal/DashboardTab'
 import { MyAgendaTab } from './portal/MyAgendaTab'
@@ -21,7 +22,7 @@ import { ReviewerSection } from './portal/sections/ReviewerSection'
 import { SessionChairSection } from './portal/sections/SessionChairSection'
 import { StaffSection } from './portal/sections/StaffSection'
 import { DirtyGuardProvider, useDirtyGuard } from './convenor/DirtyGuard'
-import { PORTAL_SECTIONS, visibleSections } from './portal/sidebarConfig'
+import { isAudienceOnly, PORTAL_SECTIONS, visibleSections, type PortalSectionId } from './portal/sidebarConfig'
 import { ConferenceEndedNotice } from '../components/ConferenceEndedNotice'
 import { ConferenceEndedContext, useConferenceEndedBySlug } from '../lib/conferenceEndedContext'
 
@@ -54,6 +55,13 @@ type PortalConference = { id: string; name: string; slug: string }
  * per visitor from the roles they actually hold, in the conference currently
  * selected — a user with several roles sees all of them in one place.
  */
+const BOTTOM_NAV: Array<{ id: PortalSectionId; label: string; icon: ReactNode }> = [
+  { id: 'dashboard', label: 'Home', icon: <LayoutDashboard size={20} aria-hidden="true" /> },
+  { id: 'ticket', label: 'Ticket', icon: <Ticket size={20} aria-hidden="true" /> },
+  { id: 'programme', label: 'Programme', icon: <ListChecks size={20} aria-hidden="true" /> },
+  { id: 'qa', label: 'Q&A', icon: <MessageCircleQuestion size={20} aria-hidden="true" /> },
+]
+
 export function PortalPage() {
   return (
     <DirtyGuardProvider>
@@ -121,6 +129,12 @@ function PortalPageInner() {
     ...(activeSection && activeSection.id !== 'dashboard' ? [{ label: activeSection.label }] : [{ label: 'Dashboard' }]),
   ]
 
+  // Audience members at the event come back to the same four pages all day: on phones those sit in a bottom bar
+  // (the drawer, "More", keeps every section). Other roles keep the drawer only.
+  const bottomNav: BottomNavItem[] | undefined = isAudienceOnly(rolesAnywhere)
+    ? BOTTOM_NAV.filter((b) => sectionIds.has(b.id)).map((b) => ({ to: `${base}/${b.id}`, label: b.label, icon: b.icon }))
+    : undefined
+
   const sectionKey = sections.map((s) => s.id).join(',')
   const searchItems = useMemo<SearchItem[]>(
     () => sections.map((s) => ({ id: `portal-${s.id}`, label: s.label, group: 'My portal', keywords: PORTAL_SEARCH_KEYWORDS[s.id], to: `${base}/${s.id}` })),
@@ -140,6 +154,7 @@ function PortalPageInner() {
       crumbs={crumbs}
       search={searchItems}
       beforeNavigate={confirmLeave}
+      bottomNav={bottomNav}
     >
       <main
           className="min-w-0"

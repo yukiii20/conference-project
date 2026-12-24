@@ -460,7 +460,7 @@ export const ConferenceNav = forwardRef<HTMLElement, ConferenceNavProps>(functio
           ) : (
             <span
               style={{ backgroundColor: accent, color: accentText }}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md px-0.5 text-center text-[10px] font-bold leading-none"
+              className="flex h-9 min-w-9 max-w-[6rem] shrink-0 items-center justify-center whitespace-nowrap rounded-md px-1 text-center text-[10px] font-bold leading-none"
             >
               {conference.code}
             </span>

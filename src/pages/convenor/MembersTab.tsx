@@ -541,6 +541,9 @@ export function MembersTab({ conferenceId }: { conferenceId: string }) {
           <Input
             value={invite.phone}
             onChange={(e) => setInvite((p) => ({ ...p, phone: e.target.value }))}
+            type="tel"
+            inputMode="tel"
+            autoComplete="off"
             placeholder="Phone"
             className="text-sm"
           />

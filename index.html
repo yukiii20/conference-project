@@ -2,7 +2,14 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- interactive-widget=resizes-content: on Android Chrome the on-screen keyboard shrinks the layout (as iOS Safari
+         effectively does), so bottom sheets and dialog buttons stay above it instead of underneath. Zoom stays allowed. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
+    <!-- Browser toolbar colour on Android Chrome / Samsung Internet: the light page background (no new theme). -->
+    <meta name="theme-color" content="#f7f5f0" />
+    <!-- The site has one (light) design. Without this, browsers that force a dark theme on pages that declare none
+         (Samsung Internet's dark mode, Chrome's auto-dark) recolour it: dark backgrounds, low-contrast text. -->
+    <meta name="color-scheme" content="only light" />
     <link rel="icon" type="image/png" href="/logo.png" />
     <!-- The block between the seo markers is replaced per page by the server (backend-php/app/Modules/Seo):
          title, description, canonical address, robots, Open Graph and structured data, with absolute URLs

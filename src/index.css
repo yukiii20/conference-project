@@ -72,6 +72,9 @@
 
 html {
   scroll-behavior: smooth;
+  /* Light-only design: keeps browser-forced dark modes off (with the color-scheme meta tag in index.html) and form
+     controls and scrollbars light. */
+  color-scheme: only light;
 }
 
 body {
@@ -159,6 +162,93 @@ input[type='number']::-webkit-inner-spin-button {
     accent-color: var(--color-button);
     cursor: pointer;
   }
+}
+
+/* Touch screens (phones, tablets): mouse-sized controls are hard to hit with a thumb. Only `pointer: coarse` devices
+   are affected, so desktop layouts stay exactly as they are. Not in a layer, so these minimums win over the compact
+   utility sizes (h-4 checkboxes, min-h-8 links) used across the portals. Aim: about 44 px (WCAG 2.5.5 advice). */
+@media (pointer: coarse) {
+  input[type='checkbox'],
+  input[type='radio'] {
+    min-width: 1.5rem;
+    min-height: 1.5rem;
+  }
+  /* A tap on a ticked label row counts as hitting the box, so the row is the target. */
+  label:has(> input[type='checkbox']),
+  label:has(> input[type='radio']) {
+    min-height: 2.75rem;
+  }
+  select,
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='color']) {
+    min-height: 2.75rem;
+  }
+  /* Stand-alone buttons and links (row actions such as Edit, Delete, Payments, Remove are small text buttons in the
+     desktop design) get a thumb-sized box. Buttons centre their content; of the links, only flex ones (which centre
+     their content too) are included, so a block link's text never sits at the top of a tall box. Links inside
+     running text are unchanged. data-compact-target opts a control out where 44 px cannot fit. */
+  button:not([data-compact-target]):not(.sr-only),
+  a[href][class*='flex']:not([data-compact-target]):not(.sr-only),
+  summary,
+  [role='button']:not([data-compact-target]),
+  [role='tab'],
+  [role='menuitem'] {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+  /* No 300 ms double-tap-to-zoom wait on controls; pinch zoom stays available. */
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  label,
+  [role='button'],
+  [role='tab'] {
+    touch-action: manipulation;
+  }
+}
+
+/* iPhone and iPad Safari zoom the whole page into any field whose text is smaller than 16 px, and do not zoom back.
+   The shared fields are already 16 px on phones; a few compact filters set their own smaller text. Only iOS/iPadOS
+   (the one engine with -webkit-touch-callout) gets 16 px there; other browsers keep the design sizes. */
+@supports (-webkit-touch-callout: none) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+}
+
+/* Visible native file pickers (receipt, paper, logo uploads): the browser's own small grey "Choose File" button becomes
+   the app's secondary button, large enough to tap. The chosen file name still shows beside it. */
+input[type='file']::file-selector-button {
+  margin-right: 0.75rem;
+  min-height: 2.5rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+input[type='file']::file-selector-button:hover {
+  background-color: var(--color-page-bg);
+}
+@media (pointer: coarse) {
+  input[type='file']::file-selector-button {
+    min-height: 2.75rem;
+  }
+}
+
+/* A focused field that the browser scrolls into view (tapping it, the keyboard opening, Next on the keyboard) stops
+   clear of the sticky top bar and of a bottom navigation bar, instead of underneath them. */
+input,
+select,
+textarea {
+  scroll-margin-top: 5.5rem;
+  scroll-margin-bottom: 5.5rem;
 }
 
 @keyframes conf-panel-fade {
@@ -613,5 +703,12 @@ input[type='number']::-webkit-inner-spin-button {
     clip-path: none !important;
     opacity: 1 !important;
     transform: none !important;
+  }
+}
+
+/* Phone bottom navigation (AppShell `bottomNav`): toasts and other bottom-anchored messages sit above it. */
+@media (max-width: 767px) {
+  :root:has([data-bottom-nav]) {
+    --app-bottom-inset: calc(3.5rem + env(safe-area-inset-bottom));
   }
 }

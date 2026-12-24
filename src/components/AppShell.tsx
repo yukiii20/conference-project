@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from 'react'
-import { Link, NavLink, useLocation } from 'react-router-dom'
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { ChevronRight, Menu, PanelLeftClose, PanelLeftOpen, Search, X } from 'lucide-react'
 import { PortalHeader } from './PortalHeader'
 import { LogoMark } from './landing/LandingHeader'
 import { CommandPalette, isTypingTarget, type SearchItem } from './CommandPalette'
-import { HelpMenu } from './HelpMenu'
+import { HelpLinks, HelpMenu } from './HelpMenu'
 import { Tooltip } from './ui/Tooltip'
 import { useMediaQuery } from './ui/Popover'
 
@@ -17,6 +17,9 @@ const ACCOUNT_SEARCH_ITEMS: SearchItem[] = [
 ]
 
 export type Crumb = { label: string; to?: string }
+
+/** A destination in the phone bottom bar (frequent event-day pages); see AppShell's `bottomNav`. */
+export type BottomNavItem = { to: string; label: string; icon: ReactNode }
 
 const COLLAPSE_KEY = 'cms.sidebarCollapsed'
 
@@ -46,6 +49,7 @@ export function AppShell({
   crumbs,
   search = [],
   beforeNavigate,
+  bottomNav,
   children,
 }: {
   /** id of the <aside> - the mobile "Menu" button's aria-controls target. */
@@ -61,12 +65,22 @@ export function AppShell({
   search?: SearchItem[]
   /** Unsaved-changes guard: return false to stay on the page. */
   beforeNavigate?: (proceed?: () => void) => boolean
+  /**
+   * Phones only (below 768 px): a bar of up to four frequent destinations plus "More" (the drawer), within thumb
+   * reach. Give it only where people return to the same few pages all day (the audience portal at the event).
+   */
+  bottomNav?: BottomNavItem[]
   children: ReactNode
 }) {
   const [collapsed, setCollapsed] = useState(readCollapsed)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
   const location = useLocation()
+  const navigate = useNavigate()
+  const isDesktop = useMediaQuery('(min-width: 768px)')
+  const menuButtonRef = useRef<HTMLButtonElement>(null)
+  const drawerCloseRef = useRef<HTMLButtonElement>(null)
+  const sidebarRef = useRef<HTMLElement>(null)
   const searchItems = useMemo(() => [...search, ...ACCOUNT_SEARCH_ITEMS], [search])
 
   // Global shortcuts: Ctrl/⌘ K or "/" opens search, "[" toggles the sidebar rail.
@@ -107,8 +121,49 @@ export function AppShell({
     return () => document.removeEventListener('keydown', onKey)
   }, [mobileOpen])
 
+  // Phone drawer behaves like a dialog: focus moves into it, the page behind does not scroll (or take focus: inert,
+  // below), and closing it returns focus to the button that opened it.
+  const drawerOpen = mobileOpen && !isDesktop
+  useEffect(() => {
+    if (!drawerOpen) return
+    const previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    drawerCloseRef.current?.focus()
+    const sidebar = sidebarRef.current
+    const menuButton = menuButtonRef.current
+    return () => {
+      document.body.style.overflow = previous
+      if (sidebar?.contains(document.activeElement) || document.activeElement === document.body) menuButton?.focus()
+    }
+  }, [drawerOpen])
+
+  // The bottom bar steps aside while the on-screen keyboard is up (a field has focus), so it never sits on top of
+  // the field or the form's buttons.
+  const [typing, setTyping] = useState(false)
+  useEffect(() => {
+    if (!bottomNav?.length) return
+    const update = () => {
+      const el = document.activeElement
+      setTyping(isTypingTarget(el) && !['checkbox', 'radio', 'button', 'submit'].includes((el as HTMLInputElement).type))
+    }
+    // After focusout the next element is not focused yet: look once the move has finished.
+    let timer = 0
+    const later = () => {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(update, 0)
+    }
+    document.addEventListener('focusin', update)
+    document.addEventListener('focusout', later)
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener('focusin', update)
+      document.removeEventListener('focusout', later)
+    }
+  }, [bottomNav?.length])
+
   const menuButton = (
     <button
+      ref={menuButtonRef}
       type="button"
       onClick={() => setMobileOpen((v) => !v)}
       aria-expanded={mobileOpen}
@@ -137,7 +192,9 @@ export function AppShell({
       ) : null}
 
       <aside
+        ref={sidebarRef}
         id={sidebarId}
+        aria-label={drawerOpen ? 'Navigation menu' : undefined}
         className={`fixed inset-y-0 left-0 z-50 flex w-[17rem] max-w-[85vw] flex-col bg-brand text-white shadow-pop transition-[transform,width] duration-200 ease-out md:sticky md:top-0 md:z-auto md:h-screen md:max-w-none md:translate-x-0 md:shadow-none ${
           collapsed ? 'md:w-[4.75rem]' : 'md:w-64'
         } ${mobileOpen ? 'translate-x-0' : '-translate-x-full max-md:invisible'}`}
@@ -151,10 +208,11 @@ export function AppShell({
           </Link>
           {/* On phones the open drawer covers the header's menu button, so it carries its own close button. */}
           <button
+            ref={drawerCloseRef}
             type="button"
             onClick={() => setMobileOpen(false)}
             aria-label="Close menu"
-            className="-mr-2 ml-auto inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg text-white/70 hover:bg-white/10 hover:text-white md:hidden"
+            className="-mr-2 ml-auto inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-white/70 hover:bg-white/10 hover:text-white md:hidden"
           >
             <X size={20} aria-hidden="true" />
           </button>
@@ -169,7 +227,22 @@ export function AppShell({
         </div>
 
         <div className={`sidebar-scroll min-h-0 flex-1 overflow-y-auto pb-4 ${collapsed ? 'md:px-2.5 md:pt-4' : ''} px-3 pt-2`}>
+          <button
+            type="button"
+            onClick={() => {
+              setMobileOpen(false)
+              setPaletteOpen(true)
+            }}
+            className="mb-2 flex min-h-11 w-full items-center gap-2.5 rounded-lg border border-white/15 bg-white/5 px-3 text-sm text-white/75 hover:bg-white/10 hover:text-white sm:hidden"
+          >
+            <Search size={17} aria-hidden="true" />
+            Search pages and sections
+          </button>
           {renderNav({ collapsed, onNavigate: () => setMobileOpen(false) })}
+          {/* Phones: Help is not in the crowded top bar, so it is here. */}
+          <div className="mt-4 border-t border-white/10 pt-3 sm:hidden">
+            <HelpLinks onNavigate={() => setMobileOpen(false)} />
+          </div>
         </div>
 
         <div className="hidden shrink-0 border-t border-white/10 p-3 md:block">
@@ -188,23 +261,78 @@ export function AppShell({
         </div>
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col" inert={drawerOpen || undefined}>
         <PortalHeader
           roleLabel={roleLabel}
           leading={menuButton}
           tools={
             <>
-              <SearchButton onClick={() => setPaletteOpen(true)} />
-              <HelpMenu />
+              {/* Phones: Search and Help move into the menu drawer, so the page name keeps room in the bar. */}
+              <span className="flex items-center gap-1.5 max-sm:hidden sm:gap-2.5">
+                <SearchButton onClick={() => setPaletteOpen(true)} />
+                <HelpMenu />
+              </span>
             </>
           }
         >
           <Breadcrumbs crumbs={crumbs} />
         </PortalHeader>
-        <div id="app-content" tabIndex={-1} className="mx-auto w-full max-w-[1320px] flex-1 animate-fade-in px-4 py-6 focus:outline-none sm:px-6 sm:py-8 lg:px-10">
+        <div
+          id="app-content"
+          tabIndex={-1}
+          className={`mx-auto w-full max-w-[1320px] flex-1 animate-fade-in px-4 py-6 focus:outline-none sm:px-6 sm:py-8 lg:px-10 ${bottomNav?.length ? 'max-md:pb-24' : ''}`}
+        >
           {children}
         </div>
       </div>
+
+      {bottomNav?.length && !typing ? (
+        <nav
+          aria-label="Sections"
+          data-bottom-nav
+          inert={drawerOpen || undefined}
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-border-soft bg-surface/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgb(16_28_50/0.06)] backdrop-blur-md md:hidden"
+        >
+          <ul className="mx-auto flex max-w-lg">
+            {bottomNav.slice(0, 4).map((item) => (
+              <li key={item.to} className="min-w-0 flex-1">
+                <NavLink
+                  to={item.to}
+                  onClick={(e) => {
+                    if (beforeNavigate && !beforeNavigate(() => navigate(item.to))) e.preventDefault()
+                  }}
+                  className={({ isActive }) =>
+                    `flex min-h-14 flex-col items-center justify-center gap-0.5 px-0.5 text-[11px] font-medium tracking-tight transition-colors min-[400px]:text-xs ${
+                      isActive ? 'text-button' : 'text-text-muted hover:text-text'
+                    }`
+                  }
+                >
+                  {({ isActive }) => (
+                    <>
+                      <span className={`flex h-7 w-12 items-center justify-center rounded-full ${isActive ? 'bg-indigo-soft' : ''}`}>{item.icon}</span>
+                      <span className="max-w-full truncate">{item.label}</span>
+                    </>
+                  )}
+                </NavLink>
+              </li>
+            ))}
+            <li className="min-w-0 flex-1">
+              <button
+                type="button"
+                onClick={() => setMobileOpen(true)}
+                aria-controls={sidebarId}
+                aria-expanded={mobileOpen}
+                className="flex min-h-14 w-full flex-col items-center justify-center gap-0.5 px-0.5 text-[11px] font-medium tracking-tight text-text-muted hover:text-text min-[400px]:text-xs"
+              >
+                <span className="flex h-7 w-12 items-center justify-center rounded-full">
+                  <Menu size={20} aria-hidden="true" />
+                </span>
+                More
+              </button>
+            </li>
+          </ul>
+        </nav>
+      ) : null}
 
       <CommandPalette items={searchItems} open={paletteOpen} onOpenChange={setPaletteOpen} beforeNavigate={beforeNavigate} />
     </div>

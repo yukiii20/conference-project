@@ -105,6 +105,9 @@ export function VerifyCertificatePage() {
             onChange={(e) => setInput(e.target.value)}
             placeholder="Verification ID"
             autoComplete="off"
+            autoCapitalize="none"
+            autoCorrect="off"
+            enterKeyHint="go"
             spellCheck={false}
             aria-invalid={inputError ? true : undefined}
             aria-describedby={inputError ? 'verification-id-error' : undefined}

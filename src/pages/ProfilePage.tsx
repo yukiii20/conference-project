@@ -182,6 +182,9 @@ function ProfilePageInner() {
             <FormField label="Phone number" htmlFor="phone" error={errors.phone}>
               <Input
                 id="phone"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
                 value={form.phone}
                 onChange={(e) => update('phone', e.target.value)}
                 placeholder="98XXXXXXXX"

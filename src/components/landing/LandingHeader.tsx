@@ -24,6 +24,14 @@ export const LandingHeader = forwardRef<HTMLElement, LandingHeaderProps>(functio
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
+  // Escape closes the phone menu, like every other overlay in the app.
+  useEffect(() => {
+    if (!mobileOpen) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMobileOpen(false)
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [mobileOpen])
+
   const navLinkClass = (active: boolean) =>
     `relative rounded-md px-3 py-2 text-sm font-medium transition-colors ${
       active ? 'text-brand' : 'text-text-muted hover:text-text'
@@ -85,7 +93,7 @@ export const LandingHeader = forwardRef<HTMLElement, LandingHeaderProps>(functio
           aria-controls="landing-mobile-menu"
           aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
           onClick={() => setMobileOpen((v) => !v)}
-          className="-mr-2 rounded-lg p-2 text-text hover:bg-surface-muted/60 lg:hidden"
+          className="-mr-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-text hover:bg-surface-muted/60 lg:hidden"
         >
           {mobileOpen ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
         </button>
@@ -126,14 +134,14 @@ export const LandingHeader = forwardRef<HTMLElement, LandingHeaderProps>(functio
             <Link
               to="/login"
               onClick={() => setMobileOpen(false)}
-              className="rounded-lg border border-border px-3 py-2.5 text-center text-sm font-medium text-text"
+              className="flex min-h-11 items-center justify-center rounded-lg border border-border px-3 py-2.5 text-center text-sm font-medium text-text"
             >
               Sign in
             </Link>
             <Link
               to="/signup"
               onClick={() => setMobileOpen(false)}
-              className="rounded-lg bg-brand px-3 py-2.5 text-center text-sm font-medium text-on-brand"
+              className="flex min-h-11 items-center justify-center rounded-lg bg-brand px-3 py-2.5 text-center text-sm font-medium text-on-brand"
             >
               Register
             </Link>

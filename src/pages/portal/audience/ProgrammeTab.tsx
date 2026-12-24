@@ -3,7 +3,7 @@ import { useConferenceEnded } from '../../../lib/conferenceEndedContext'
 import { Link } from 'react-router-dom'
 import { CalendarPlus, MonitorPlay, Star } from 'lucide-react'
 import { api, ApiError, API_BASE } from '../../../lib/api'
-import { formatKathmandu, formatKathmanduTime } from '../../../lib/datetime'
+import { formatKathmandu, formatKathmanduTime, kathmanduDateKey } from '../../../lib/datetime'
 import {
   EMPTY_FILTERS,
   filterSessions,
@@ -26,6 +26,20 @@ const MODE_LABEL: Record<AudienceSession['delivery_mode'], string> = { in_person
 
 function dayLabel(key: string): string {
   return new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(`${key}T00:00:00`))
+}
+
+function dayHeading(key: string): string {
+  return new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${key}T00:00:00`))
+}
+
+/** Sessions (already in programme order) split by conference day, for the day-by-day timeline. */
+function byDay(sessions: AudienceSession[]): Array<[string, AudienceSession[]]> {
+  const groups = new Map<string, AudienceSession[]>()
+  for (const s of sessions) {
+    const key = kathmanduDateKey(s.starts_at)
+    groups.set(key, [...(groups.get(key) ?? []), s])
+  }
+  return [...groups.entries()]
 }
 
 /**
@@ -136,7 +150,9 @@ export function ProgrammeTab({ conferenceId }: { conferenceId: string | null }) 
             </div>
           ) : null}
 
-          <div className="sticky top-0 z-10 -mx-4 mt-4 space-y-2 border-b border-border-soft bg-page-bg/95 px-4 py-3 backdrop-blur">
+          {/* Sticky below the top bar on tablets and computers only: on a phone this block (search and three filters) would
+              take a third of the screen while scrolling the programme. */}
+          <div className="z-10 -mx-4 mt-4 space-y-2 border-b border-border-soft bg-page-bg/95 px-4 py-3 backdrop-blur md:sticky md:top-16">
             <Input
               type="search"
               value={filters.query}
@@ -201,16 +217,27 @@ export function ProgrammeTab({ conferenceId }: { conferenceId: string | null }) 
               onAction={() => setFilters(EMPTY_FILTERS)}
             />
           ) : (
-            <ul className="mt-3 space-y-3">
-              {visible.map((s) => {
+            // A vertical timeline: one heading per day, sessions down a line in time order, the time first in each.
+            <div className="mt-4 space-y-6">
+              {byDay(visible).map(([day, daySessions]) => (
+              <section key={day} aria-labelledby={`programme-day-${day}`}>
+              <h2 id={`programme-day-${day}`} className="text-sm font-semibold uppercase tracking-wide text-text-muted">
+                {dayHeading(day)}
+              </h2>
+              <ol className="mt-2 space-y-3 border-l-2 border-border-soft pl-4 sm:pl-5">
+              {daySessions.map((s) => {
                 const join = joinState(s)
                 const cancelled = s.status === 'cancelled'
                 return (
-                  <li key={s.id} className={`rounded-xl border border-border bg-surface p-4 ${cancelled ? 'opacity-70' : ''}`}>
+                  <li key={s.id} className={`relative rounded-xl border border-border bg-surface p-4 ${cancelled ? 'opacity-70' : ''}`}>
+                    <span aria-hidden="true" className="absolute -left-[22px] top-5 h-2.5 w-2.5 rounded-full bg-button ring-4 ring-page-bg sm:-left-[26px]" />
                     <div className="flex items-start gap-3">
                       <div className="min-w-0 flex-1">
-                        <p className="text-xs text-text-muted">
-                          {formatKathmandu(s.starts_at, { dateOnly: true })} · {formatKathmanduTime(s.starts_at)}–{formatKathmanduTime(s.ends_at)}
+                        <p className="text-sm text-text-muted">
+                          <span className="sr-only">{formatKathmandu(s.starts_at, { dateOnly: true })}, </span>
+                          <span className="font-semibold tabular-nums text-text">
+                            {formatKathmanduTime(s.starts_at)}–{formatKathmanduTime(s.ends_at)}
+                          </span>
                           {s.room && s.delivery_mode !== 'online' ? ` · ${s.room.name}` : ''}
                         </p>
                         <h3 className={`mt-0.5 font-medium text-text ${cancelled ? 'line-through' : ''}`}>{s.title}</h3>
@@ -282,7 +309,10 @@ export function ProgrammeTab({ conferenceId }: { conferenceId: string | null }) 
                   </li>
                 )
               })}
-            </ul>
+              </ol>
+              </section>
+              ))}
+            </div>
           )}
         </>
       )}

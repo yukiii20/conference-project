@@ -16,10 +16,10 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   link: 'text-button underline-offset-4 hover:underline disabled:opacity-50',
 }
 
-// All sizes keep a >=40px tap target even where padding alone wouldn't (icon-only sm).
+// All sizes keep a >=40px tap target even where padding alone wouldn't (icon-only sm), and 44px on touch screens.
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: 'min-h-10 px-3 text-sm gap-1.5',
-  md: 'min-h-10 px-4 py-2 text-sm gap-2',
+  sm: 'min-h-10 pointer-coarse:min-h-11 px-3 text-sm gap-1.5',
+  md: 'min-h-10 pointer-coarse:min-h-11 px-4 py-2 text-sm gap-2',
   lg: 'min-h-11 px-5 py-2.5 text-base gap-2',
 }
 

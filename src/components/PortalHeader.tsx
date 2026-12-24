@@ -91,7 +91,7 @@ export function PortalHeader({
           >
             <Avatar photoPath={user?.photo_path ?? null} name={displayName} size="h-8 w-8" />
             <span className="hidden max-w-[10rem] truncate font-medium md:inline">{displayName}</span>
-            <ChevronDownIcon className={`h-4 w-4 flex-shrink-0 text-text-muted transition-transform ${menuOpen ? 'rotate-180' : ''}`} />
+            <ChevronDownIcon className={`h-4 w-4 flex-shrink-0 text-text-muted transition-transform max-sm:hidden ${menuOpen ? 'rotate-180' : ''}`} />
           </button>
 
           {menuOpen ? (

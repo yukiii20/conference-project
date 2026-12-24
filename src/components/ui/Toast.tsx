@@ -56,7 +56,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={value}>
       {children}
       {createPortal(
-        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[80] flex flex-col items-center gap-2 p-4 sm:items-end">
+        <div // Above a phone bottom navigation bar when one is shown (--app-bottom-inset, index.css).
+        className="pointer-events-none fixed inset-x-0 bottom-[var(--app-bottom-inset,0px)] z-[80] flex flex-col items-center gap-2 p-4 sm:items-end">
           {toasts.map((t) => {
             const Icon = VARIANT_ICON[t.variant]
             return (
@@ -71,7 +72,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   type="button"
                   aria-label="Dismiss"
                   onClick={() => dismiss(t.id)}
-                  className="flex-shrink-0 opacity-70 hover:opacity-100"
+                  className="-m-2 flex min-h-8 min-w-8 flex-shrink-0 items-center justify-center p-2 opacity-70 hover:opacity-100 pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:-my-3"
                 >
                   <XIcon className="h-4 w-4" />
                 </button>

@@ -375,6 +375,8 @@ export function ConferenceDetailsTab({ conferenceId }: { conferenceId: string })
           </label>
           <Input
             id="contact_phone"
+            type="tel"
+            inputMode="tel"
             value={form.contact_phone}
             onChange={(e) => update('contact_phone', e.target.value)}
             placeholder="98XXXXXXXX"

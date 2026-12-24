@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { BrowserQRCodeReader } from '@zxing/browser'
 import type { IScannerControls } from '@zxing/browser'
 import {
@@ -21,6 +21,7 @@ import { decodeQrImageFile, imageFileFromClipboard, QrImageError, ACCEPTED_QR_IM
 import { formatKathmanduTime } from '../../lib/datetime'
 import { Alert, Button, Input } from '../ui'
 import { Icon } from '../ui/Icon'
+import { useMediaQuery } from '../ui/Popover'
 import { StatusChip } from '../ui/Badge'
 import { toneBannerClasses, type StatusTone } from '../../lib/status'
 
@@ -90,6 +91,35 @@ function canCheckIn(result: CheckinLookupResult): boolean {
 }
 
 type Banner = { tone: StatusTone; icon: LucideIcon; title: string; message: string }
+
+/** navigator.onLine, live. "Offline" is a hint only: the server is still what decides whether a check-in was saved. */
+function useOnline(): boolean {
+  return useSyncExternalStore(
+    (onChange) => {
+      window.addEventListener('online', onChange)
+      window.addEventListener('offline', onChange)
+      return () => {
+        window.removeEventListener('online', onChange)
+        window.removeEventListener('offline', onChange)
+      }
+    },
+    () => navigator.onLine,
+    () => true,
+  )
+}
+
+/**
+ * A short buzz on phones that support it (Android; iPhones ignore it), so the desk can scan without looking at the
+ * screen: one pulse = checked in, three = look at the screen (already checked in, revoked, not found ...).
+ */
+function signalOutcome(tone: StatusTone) {
+  if (tone === 'info' || typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return
+  try {
+    navigator.vibrate(tone === 'success' ? 70 : [90, 60, 90, 60, 90])
+  } catch {
+    // Not allowed here (no recent tap, or the browser refuses): the message on screen is enough.
+  }
+}
 
 /**
  * Maps a scan or check-in failure to a clear banner, reusing the server's own message text: revoked or replaced
@@ -300,6 +330,32 @@ export function CheckInPanel({
   )
 
   const endpoints = endpointsFor(conferenceId, scope)
+  const online = useOnline()
+
+  // Each new outcome: buzz (phones), and bring the result into view when it is below the camera, off screen.
+  const resultRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const tone: StatusTone | null = justCheckedIn
+      ? 'success'
+      : notFound
+        ? notFound.tone
+        : simpleResult
+          ? simpleResult.tone
+          : result
+            ? canCheckIn(result)
+              ? 'info'
+              : 'warning'
+            : null
+    if (!tone) return
+    signalOutcome(tone)
+    const el = resultRef.current
+    if (!el) return
+    const box = el.getBoundingClientRect()
+    if (box.top < 64 || box.top > window.innerHeight - 80) {
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      el.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' })
+    }
+  }, [justCheckedIn, notFound, simpleResult, result])
 
   function selectTab(next: CheckInTab) {
     setTab(next)
@@ -426,7 +482,15 @@ export function CheckInPanel({
 
   return (
     <div>
-      <div role="tablist" className="flex flex-wrap gap-2 border-b border-border">
+      {!online ? (
+        <div className="mb-3">
+          <Alert variant="warning">
+            This device is offline. Check-in needs a connection: nothing can be recorded until it is back.
+          </Alert>
+        </div>
+      ) : null}
+      {/* Phones: three equal tabs in one row (no wrapping onto a second line). */}
+      <div role="tablist" className="grid grid-cols-3 gap-1 border-b border-border sm:flex sm:flex-wrap sm:gap-2">
         {TABS.map((t) => {
           const isActive = t.id === tab
           return (
@@ -436,7 +500,7 @@ export function CheckInPanel({
               role="tab"
               aria-selected={isActive}
               onClick={() => selectTab(t.id)}
-              className={`flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors ${
+              className={`flex min-h-11 flex-col items-center justify-center gap-1 border-b-2 px-1 py-2 text-center text-xs font-medium leading-tight transition-colors sm:flex-row sm:gap-1.5 sm:whitespace-nowrap sm:px-3 sm:py-2.5 sm:text-sm ${
                 isActive ? 'border-brand text-brand' : 'border-transparent text-text-muted hover:text-text'
               }`}
             >
@@ -495,7 +559,7 @@ export function CheckInPanel({
         ) : null}
       </div>
 
-      <div className="mt-4" data-testid="checkin-result">
+      <div ref={resultRef} className="mt-4 scroll-mt-20" data-testid="checkin-result" aria-live="polite">
         {isSessionScope
           ? simpleResult && (
               <StatusBanner tone={simpleResult.tone} icon={simpleResult.icon} title={simpleResult.title} message={simpleResult.message} />
@@ -521,6 +585,10 @@ function ScanTab({ onDecoded, busy }: { onDecoded: (token: string) => void; busy
   const [cameraOn, setCameraOn] = useState(false)
   const [cameraSupported, setCameraSupported] = useState(false)
   const [cameraMessage, setCameraMessage] = useState<string | null>(null)
+  // Waiting for the camera (permission prompt, lens starting): shown so a slow start is not mistaken for a failure.
+  const [starting, setStarting] = useState(false)
+  // After a ticket was read the camera stops (one scan, one result); the button then offers the next scan.
+  const [scannedOnce, setScannedOnce] = useState(false)
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const readerRef = useRef<BrowserQRCodeReader | null>(null)
   const controlsRef = useRef<IScannerControls | null>(null)
@@ -540,6 +608,7 @@ function ScanTab({ onDecoded, busy }: { onDecoded: (token: string) => void; busy
 
   function stopCamera() {
     activeRef.current = false
+    setStarting(false)
     controlsRef.current?.stop()
     controlsRef.current = null
     setCameraOn(false)
@@ -565,6 +634,7 @@ function ScanTab({ onDecoded, busy }: { onDecoded: (token: string) => void; busy
     try {
       if (!readerRef.current) readerRef.current = new BrowserQRCodeReader()
       setCameraOn(true)
+      setStarting(true)
       const controls = await readerRef.current.decodeFromConstraints(
         { video: { facingMode } },
         videoRef.current!,
@@ -572,6 +642,7 @@ function ScanTab({ onDecoded, busy }: { onDecoded: (token: string) => void; busy
           if (result && !scannedRef.current) {
             scannedRef.current = true
             stopCamera()
+            setScannedOnce(true)
             onDecoded(extractCheckinToken(result.getText()))
           }
         },
@@ -581,9 +652,11 @@ function ScanTab({ onDecoded, busy }: { onDecoded: (token: string) => void; busy
         return
       }
       controlsRef.current = controls
+      setStarting(false)
     } catch (err) {
       if (attempt !== startRef.current) return
       activeRef.current = false
+      setStarting(false)
       setCameraOn(false)
       const name = err instanceof Error ? err.name : ''
       setCameraMessage(
@@ -619,19 +692,38 @@ function ScanTab({ onDecoded, busy }: { onDecoded: (token: string) => void; busy
       ) : null}
       {/* Always mounted (just hidden when off) so videoRef.current is a real
           DOM node before startCamera ever calls decodeFromConstraints. */}
-      <video ref={videoRef} className={`w-full max-w-sm rounded-md bg-black ${cameraOn ? '' : 'hidden'}`} muted autoPlay playsInline />
+      {/* Square preview with a scan frame: on a phone it fills the width, so the ticket is easy to aim at. */}
+      <div className={`relative mx-auto w-full max-w-sm overflow-hidden rounded-xl bg-black ${cameraOn ? '' : 'hidden'}`}>
+        <video ref={videoRef} className="aspect-square w-full object-cover" muted autoPlay playsInline />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-[14%] rounded-2xl border-2 border-white/85 shadow-[0_0_0_100vmax_rgb(0_0_0/0.35)]" />
+        {starting ? (
+          <p className="absolute inset-x-0 bottom-3 text-center text-sm font-medium text-white">Starting camera…</p>
+        ) : null}
+      </div>
       {cameraOn ? (
-        <div className="mt-2 flex flex-wrap gap-2">
-          <Button type="button" variant="secondary" size="sm" onClick={stopCamera} iconLeft={<Icon icon={CameraOff} size={16} />}>
-            Stop camera
-          </Button>
-          <Button type="button" variant="secondary" size="sm" onClick={switchCamera} iconLeft={<Icon icon={SwitchCamera} size={16} />}>
-            Switch camera
-          </Button>
-        </div>
+        <>
+          <p className="mx-auto mt-2 max-w-sm text-center text-sm text-text-muted" role="status">
+            {starting ? 'Allow the camera if the browser asks.' : 'Hold the ticket QR code inside the frame.'}
+          </p>
+          <div className="mx-auto mt-3 flex max-w-sm gap-2">
+            <Button type="button" variant="secondary" className="flex-1" onClick={stopCamera} iconLeft={<Icon icon={CameraOff} size={16} />}>
+              Stop camera
+            </Button>
+            <Button type="button" variant="secondary" className="flex-1" onClick={switchCamera} iconLeft={<Icon icon={SwitchCamera} size={16} />}>
+              Switch camera
+            </Button>
+          </div>
+        </>
       ) : (
-        <Button type="button" size="sm" onClick={() => void startCamera()} disabled={busy} iconLeft={<Icon icon={Camera} size={16} />}>
-          Start camera
+        <Button
+          type="button"
+          size="lg"
+          className="w-full sm:w-auto"
+          onClick={() => void startCamera()}
+          disabled={busy}
+          iconLeft={<Icon icon={Camera} size={18} />}
+        >
+          {scannedOnce ? 'Scan next ticket' : 'Start camera'}
         </Button>
       )}
     </div>
@@ -652,6 +744,8 @@ function UploadTab({
   const [dragOver, setDragOver] = useState(false)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const dropRef = useRef<HTMLDivElement | null>(null)
+  // Phones and tablets cannot drag files or press Ctrl+V: their instructions say "photo or screenshot" instead.
+  const touch = useMediaQuery('(pointer: coarse)')
 
   useEffect(() => {
     return () => {
@@ -712,7 +806,7 @@ function UploadTab({
       ) : (
         <Icon icon={Upload} size={28} className="mx-auto mb-2 text-text-muted" />
       )}
-      <p className="text-sm text-text">Drag and drop a QR image here, or</p>
+      <p className="text-sm text-text">{touch ? 'A photo or screenshot of the ticket QR code:' : 'Drag and drop a QR image here, or'}</p>
       <input
         ref={fileInputRef}
         type="file"
@@ -727,15 +821,16 @@ function UploadTab({
       <Button
         type="button"
         variant="secondary"
-        size="sm"
-        className="mt-2"
+        className="mt-2 max-sm:w-full"
         disabled={decoding || busy}
         loading={decoding}
         onClick={() => fileInputRef.current?.click()}
       >
-        {decoding ? 'Reading…' : 'Choose file'}
+        {decoding ? 'Reading…' : touch ? 'Choose photo' : 'Choose file'}
       </Button>
-      <p className="mt-2 text-xs text-text-muted">PNG, JPG or WEBP, up to 5 MB. Or click here and paste (Ctrl+V) a screenshot.</p>
+      <p className="mt-2 text-xs text-text-muted">
+        {touch ? 'PNG, JPG or WEBP, up to 5 MB.' : 'PNG, JPG or WEBP, up to 5 MB. Or click here and paste (Ctrl+V) a screenshot.'}
+      </p>
     </div>
   )
 }
@@ -795,11 +890,17 @@ function CodeTab({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={onSubmitCode ? 'Ticket code (e.g. A112-R0001), name or email' : 'Name, email or ticket code'}
-          className="flex-1"
+          aria-label={onSubmitCode ? 'Ticket code, name or email' : 'Name, email or ticket code'}
+          className="min-w-0 flex-1"
+          type="search"
+          enterKeyHint="search"
           autoComplete="off"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
         />
         {onSubmitCode ? (
-          <Button type="submit" size="sm" iconLeft={<Icon icon={Search} size={16} />}>
+          <Button type="submit" className="shrink-0" iconLeft={<Icon icon={Search} size={16} />}>
             Look up
           </Button>
         ) : null}
@@ -808,7 +909,7 @@ function CodeTab({
         <ul className="mt-2 space-y-1">
           {results.map((r) => (
             <li key={r.id} className="flex items-center justify-between gap-2 rounded-md border border-border px-3 py-2 text-sm">
-              <span>
+              <span className="min-w-0 break-words">
                 {r.full_name} <span className="text-text-muted">({r.registration_number}, {r.category_name})</span>
               </span>
               <Button type="button" size="sm" variant="secondary" onClick={() => handlePick(r)}>

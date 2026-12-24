@@ -321,12 +321,14 @@ export function RegistrationPanel({
               registration desk; they can issue a new one.
             </p>
           ) : registration.status === 'confirmed' || registration.status === 'waitlisted' ? (
-            <div className="mt-4 flex flex-wrap items-center gap-4">
+            // Phones: the QR is shown large and centred on white (what the desk's camera reads best), with the actions
+            // full width below it; Cancel registration is kept apart from them so it is not tapped by mistake.
+            <div className="mt-4 flex flex-col items-stretch gap-4 sm:flex-row sm:flex-wrap sm:items-center">
               {registration.status === 'confirmed' ? (
               <img
                 src={`${API_BASE}/conferences/${conferenceId}/my-registration/qr.png`}
                 alt="Your check-in QR code"
-                className="h-36 w-36 rounded-md border border-line"
+                className="mx-auto aspect-square w-full max-w-[16rem] rounded-md border border-line bg-white p-2 sm:mx-0 sm:h-36 sm:w-36 sm:p-0"
               />
               ) : null}
               <div className="space-y-2">
@@ -334,7 +336,7 @@ export function RegistrationPanel({
                   <Link
                     to={`/c/${encodeURIComponent(ticketSlug)}/ticket`}
                     style={{ backgroundColor: accent }}
-                    className="block rounded-md px-3 py-1.5 text-center text-sm font-medium text-white hover:opacity-90"
+                    className="flex min-h-11 items-center justify-center rounded-md px-3 py-1.5 text-center text-sm font-medium text-white hover:opacity-90 sm:block sm:min-h-0"
                   >
                     Open ticket (print, save, email)
                   </Link>
@@ -343,7 +345,7 @@ export function RegistrationPanel({
                 <a
                   href={`${API_BASE}/conferences/${conferenceId}/my-registration/qr.png`}
                   download="ticket-qr.png"
-                  className="block rounded-md border border-line px-3 py-1.5 text-sm hover:bg-background"
+                  className="flex min-h-11 items-center justify-center rounded-md border border-line px-3 py-1.5 text-sm hover:bg-background sm:block sm:min-h-0"
                 >
                   Download QR (PNG)
                 </a>
@@ -353,7 +355,7 @@ export function RegistrationPanel({
                     type="button"
                     onClick={() => setConfirmingCancel(true)}
                     disabled={busy}
-                    className="block min-h-10 rounded-md border border-red-200 px-4 py-2 text-sm text-red-600 hover:bg-red-50 disabled:opacity-50"
+                    className="block min-h-10 rounded-md border border-red-200 px-4 py-2 text-sm text-red-600 hover:bg-red-50 disabled:opacity-50 max-sm:!mt-6 max-sm:w-full"
                   >
                     Cancel registration
                   </button>
