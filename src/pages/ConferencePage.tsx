@@ -442,7 +442,7 @@ export function ConferencePage() {
       >
         <div className="grid gap-8 md:grid-cols-2 md:items-center">
           <div>
-            <h2 className="font-display text-3xl font-semibold tracking-tight">About {conference.name}</h2>
+            <h2 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">About {conference.name}</h2>
             {conference.tagline ? (
               <p className="mt-2 text-lg font-medium text-ink/70">{conference.tagline}</p>
             ) : null}
@@ -508,9 +508,9 @@ export function ConferencePage() {
         style={sectionStyle}
         className="mx-auto max-w-7xl px-4 py-6 sm:px-6"
       >
-        <h2 className="font-display text-3xl font-semibold tracking-tight">Announcements</h2>
+        <h2 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">Announcements</h2>
         {announcements.length === 0 ? (
-          <p className="mt-4 rounded-xl border border-dashed border-border bg-surface/60 px-4 py-5 text-center text-sm text-ink/70">No announcements yet.</p>
+          <p className="mt-3 rounded-xl border border-dashed border-border bg-surface/60 px-4 py-4 text-center text-sm text-ink/70 sm:mt-4 sm:py-5">No announcements yet.</p>
         ) : (
           <ul className="mt-6 space-y-4">
             {announcements.map((a) => (
@@ -532,9 +532,9 @@ export function ConferencePage() {
         style={sectionStyle}
         className="mx-auto max-w-7xl px-4 py-6 sm:px-6"
       >
-        <h2 className="font-display text-3xl font-semibold tracking-tight">Committees</h2>
+        <h2 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">Committees</h2>
         {committees.length === 0 ? (
-          <p className="mt-4 rounded-xl border border-dashed border-border bg-surface/60 px-4 py-5 text-center text-sm text-ink/70">Committees will be announced soon.</p>
+          <p className="mt-3 rounded-xl border border-dashed border-border bg-surface/60 px-4 py-4 text-center text-sm text-ink/70 sm:mt-4 sm:py-5">Committees will be announced soon.</p>
         ) : (
           <div className="mt-6 space-y-8">
             {committees.map((c) => (
@@ -568,9 +568,9 @@ export function ConferencePage() {
         style={sectionStyle}
         className="mx-auto max-w-7xl px-4 py-6 sm:px-6"
       >
-        <h2 className="font-display text-3xl font-semibold tracking-tight">Speakers</h2>
+        <h2 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">Speakers</h2>
         {speakers.length === 0 ? (
-          <p className="mt-4 rounded-xl border border-dashed border-border bg-surface/60 px-4 py-5 text-center text-sm text-ink/70">Speakers will be announced soon.</p>
+          <p className="mt-3 rounded-xl border border-dashed border-border bg-surface/60 px-4 py-4 text-center text-sm text-ink/70 sm:mt-4 sm:py-5">Speakers will be announced soon.</p>
         ) : (
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {speakers.map((s) => {
@@ -608,9 +608,9 @@ export function ConferencePage() {
         style={sectionStyle}
         className="mx-auto max-w-7xl px-4 py-6 sm:px-6"
       >
-        <h2 className="font-display text-3xl font-semibold tracking-tight">Supporters</h2>
+        <h2 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">Supporters</h2>
         {groupedSupporters.length === 0 ? (
-          <p className="mt-4 rounded-xl border border-dashed border-border bg-surface/60 px-4 py-5 text-center text-sm text-ink/70">Supporters will be announced soon.</p>
+          <p className="mt-3 rounded-xl border border-dashed border-border bg-surface/60 px-4 py-4 text-center text-sm text-ink/70 sm:mt-4 sm:py-5">Supporters will be announced soon.</p>
         ) : (
           <div className="mt-6 space-y-8">
             {groupedSupporters.map((group) => (
@@ -654,7 +654,7 @@ export function ConferencePage() {
         className="mx-auto max-w-7xl px-4 py-6 sm:px-6"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-display text-3xl font-semibold tracking-tight">Programme</h2>
+          <h2 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">Programme</h2>
           {groupedSchedule.length > 0 ? (
             <a
               href={`/api/conferences/${conference.id}/sessions/public/programme.pdf`}
@@ -679,7 +679,7 @@ export function ConferencePage() {
           ) : null}
         </div>
         {groupedSchedule.length === 0 ? (
-          <p className="mt-4 rounded-xl border border-dashed border-border bg-surface/60 px-4 py-5 text-center text-sm text-ink/70">The programme will be announced soon.</p>
+          <p className="mt-3 rounded-xl border border-dashed border-border bg-surface/60 px-4 py-4 text-center text-sm text-ink/70 sm:mt-4 sm:py-5">The programme will be announced soon.</p>
         ) : (
           <div className="mt-6 space-y-8">
             {groupedSchedule.map((day) => (
@@ -759,7 +759,7 @@ export function ConferencePage() {
         style={sectionStyle}
         className="mx-auto max-w-7xl px-4 py-6 sm:px-6"
       >
-        <h2 className="font-display text-3xl font-semibold tracking-tight">Registration</h2>
+        <h2 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">Registration</h2>
         <div className="mt-4">
           {ended ? (
             <p className="text-sm text-ink/70">Registration is closed because this conference has ended.</p>
@@ -777,7 +777,7 @@ export function ConferencePage() {
         style={sectionStyle}
         className="mx-auto max-w-7xl px-4 py-6 sm:px-6"
       >
-        <h2 className="font-display text-3xl font-semibold tracking-tight">Location</h2>
+        <h2 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">Location</h2>
         <div className="mt-6 grid gap-6 md:grid-cols-2">
           <div>
             {conference.venue_name ? <p className="font-medium text-ink">{conference.venue_name}</p> : null}
@@ -803,7 +803,7 @@ export function ConferencePage() {
         style={sectionStyle}
         className="mx-auto max-w-7xl px-4 py-6 sm:px-6"
       >
-        <h2 className="font-display text-3xl font-semibold tracking-tight">Key dates</h2>
+        <h2 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">Key dates</h2>
         {nextDeadline && daysUntilNext !== null ? (
           <p className="mt-2 text-sm font-medium" style={{ color: accent }}>
             Next deadline: {DEADLINE_LABELS[nextDeadline.deadline_type] ?? nextDeadline.deadline_type} in{' '}
@@ -811,7 +811,7 @@ export function ConferencePage() {
           </p>
         ) : null}
         {deadlines.length === 0 ? (
-          <p className="mt-4 rounded-xl border border-dashed border-border bg-surface/60 px-4 py-5 text-center text-sm text-ink/70">Key dates will be announced soon.</p>
+          <p className="mt-3 rounded-xl border border-dashed border-border bg-surface/60 px-4 py-4 text-center text-sm text-ink/70 sm:mt-4 sm:py-5">Key dates will be announced soon.</p>
         ) : (
           <div className="mt-6 overflow-x-auto rounded-xl border border-border-soft bg-surface shadow-card">
             <table className="w-full text-left text-sm sm:min-w-[480px]">

@@ -528,6 +528,7 @@ export function CheckInPanel({
         {tab === 'upload' ? <UploadTab onDecoded={handleDecodedToken} busy={busy} onImageError={(m) => setNotFound(m)} /> : null}
         {tab === 'code' ? (
           <CodeTab
+            busy={busy}
             searchUrl={endpoints.search}
             onPickResult={(r) => {
               if (isSessionScope) {
@@ -839,7 +840,10 @@ function CodeTab({
   searchUrl,
   onPickResult,
   onSubmitCode,
+  busy = false,
 }: {
+  /** A lookup or check-in is in progress: the button shows it and Enter cannot send the same code again. */
+  busy?: boolean
   searchUrl: string
   /** Picking a result from the search-as-you-type list below — always has an id, so session scope can check in directly without the conference-wide lookup. */
   onPickResult: (result: SearchResult) => void
@@ -872,7 +876,7 @@ function CodeTab({
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     const trimmed = query.trim()
-    if (!trimmed || !onSubmitCode) return
+    if (!trimmed || !onSubmitCode || busy) return
     setResults([])
     onSubmitCode(trimmed)
   }
@@ -900,7 +904,7 @@ function CodeTab({
           spellCheck={false}
         />
         {onSubmitCode ? (
-          <Button type="submit" className="shrink-0" iconLeft={<Icon icon={Search} size={16} />}>
+          <Button type="submit" className="shrink-0" loading={busy} disabled={busy} iconLeft={<Icon icon={Search} size={16} />}>
             Look up
           </Button>
         ) : null}

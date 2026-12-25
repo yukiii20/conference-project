@@ -41,7 +41,7 @@ export const NewsAndDates = memo(function NewsAndDates({ announcements, keyDates
   const both = announcements.length > 0 && keyDates.length > 0
 
   return (
-    <div className="mx-auto max-w-[1240px] px-4 py-24 sm:px-6 lg:py-28">
+    <div className="mx-auto max-w-[1240px] px-4 py-14 sm:py-20 sm:px-6 lg:py-28">
       <Reveal>
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-ink">News & key dates</p>
         <h2 className="mt-3 max-w-2xl font-display text-4xl font-semibold tracking-[-0.015em] text-brand sm:text-5xl">What's happening now.</h2>

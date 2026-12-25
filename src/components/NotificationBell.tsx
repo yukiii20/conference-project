@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { announceNotificationsChanged, onNotificationsChanged } from '../lib/notificationsSync'
 import { useNavigate } from 'react-router-dom'
 import { Bell } from 'lucide-react'
 import { api, ApiError } from '../lib/api'
@@ -41,7 +42,11 @@ export function NotificationBell() {
   useEffect(() => {
     load()
     const interval = setInterval(load, POLL_MS)
-    return () => clearInterval(interval)
+    const stop = onNotificationsChanged(() => void load())
+    return () => {
+      clearInterval(interval)
+      stop()
+    }
   }, [load])
 
   useEffect(() => {
@@ -75,17 +80,24 @@ export function NotificationBell() {
         prev.map((n) => (n.id === notification.id ? { ...n, read_at: new Date().toISOString() } : n)),
       )
       // Best effort: a failed "mark as read" only leaves the dot on until the next refresh.
-      api.post(`/me/notifications/${notification.id}/read`).catch(() => {})
+      api.post(`/me/notifications/${notification.id}/read`).then(announceNotificationsChanged, () => {})
     }
     if (notification.link_path) navigate(notification.link_path)
   }
 
+  const [markingAll, setMarkingAll] = useState(false)
+  // Waits for the server before showing everything as read (and the button can't send it twice meanwhile).
   async function handleMarkAllRead() {
-    setNotifications((prev) => prev.map((n) => ({ ...n, read_at: n.read_at ?? new Date().toISOString() })))
+    if (markingAll) return
+    setMarkingAll(true)
     try {
       await api.post('/me/notifications/read-all')
+      setNotifications((prev) => prev.map((n) => ({ ...n, read_at: n.read_at ?? new Date().toISOString() })))
+      announceNotificationsChanged()
     } catch {
       await load()
+    } finally {
+      setMarkingAll(false)
     }
   }
 
@@ -117,7 +129,7 @@ export function NotificationBell() {
         <div className="absolute right-0 z-20 mt-2 w-[min(90vw,24rem)] animate-pop-in overflow-hidden rounded-xl border border-border-soft bg-surface text-text shadow-pop max-sm:fixed max-sm:inset-x-2 max-sm:top-[4.25rem] max-sm:mt-0 max-sm:w-auto">
           <div className="flex items-center justify-between border-b border-border-soft px-4 py-3">
             <span className="text-sm font-semibold">Notifications</span>
-            <button type="button" onClick={handleMarkAllRead} className="-my-2 -mr-2 min-h-10 rounded-lg px-2 text-xs font-medium text-button hover:underline disabled:opacity-50 disabled:no-underline pointer-coarse:min-h-11" disabled={unreadCount === 0}>
+            <button type="button" onClick={handleMarkAllRead} className="-my-2 -mr-2 min-h-10 rounded-lg px-2 text-xs font-medium text-button hover:underline disabled:opacity-50 disabled:no-underline pointer-coarse:min-h-11" disabled={unreadCount === 0 || markingAll}>
               Mark all read
             </button>
           </div>

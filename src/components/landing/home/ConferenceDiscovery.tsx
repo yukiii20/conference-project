@@ -211,7 +211,7 @@ export const ConferenceDiscovery = memo(function ConferenceDiscovery({
   const emptyMessage = term && conferences.length > 0 ? SITE.conferences.emptyStates.search : SITE.conferences.emptyStates[tab]
 
   return (
-    <div className="mx-auto max-w-[1240px] px-4 py-24 sm:px-6 lg:py-28">
+    <div className="mx-auto max-w-[1240px] px-4 py-14 sm:py-20 sm:px-6 lg:py-28">
       <Reveal>
         <div className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
           <div className="max-w-2xl">

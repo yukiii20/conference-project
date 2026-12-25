@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { announceNotificationsChanged, onNotificationsChanged } from '../../lib/notificationsSync'
 import { useNavigate } from 'react-router-dom'
 import { api, ApiError } from '../../lib/api'
 import type { NotificationRow } from '../../lib/types'
@@ -32,23 +33,31 @@ export function NotificationsTab() {
 
   useEffect(() => {
     load()
+    return onNotificationsChanged(() => void load())
   }, [load])
 
   async function handleSelect(n: NotificationRow) {
     if (!n.read_at) {
       setNotifications((prev) => prev.map((row) => (row.id === n.id ? { ...row, read_at: new Date().toISOString() } : row)))
       // Best effort: a failed "mark as read" only leaves it unread until the next refresh.
-      api.post(`/me/notifications/${n.id}/read`).catch(() => {})
+      api.post(`/me/notifications/${n.id}/read`).then(announceNotificationsChanged, () => {})
     }
     if (n.link_path) navigate(n.link_path)
   }
 
+  const [markingAll, setMarkingAll] = useState(false)
+  // Waits for the server before showing everything as read (and the button can't send it twice meanwhile).
   async function handleMarkAllRead() {
-    setNotifications((prev) => prev.map((n) => ({ ...n, read_at: n.read_at ?? new Date().toISOString() })))
+    if (markingAll) return
+    setMarkingAll(true)
     try {
       await api.post('/me/notifications/read-all')
+      setNotifications((prev) => prev.map((n) => ({ ...n, read_at: n.read_at ?? new Date().toISOString() })))
+      announceNotificationsChanged()
     } catch {
       await load()
+    } finally {
+      setMarkingAll(false)
     }
   }
 
@@ -57,7 +66,7 @@ export function NotificationsTab() {
       <PageHeader
         title="Notifications"
         actions={
-          <Button type="button" variant="link" onClick={handleMarkAllRead} disabled={unreadCount === 0}>
+          <Button type="button" variant="link" onClick={handleMarkAllRead} disabled={unreadCount === 0} loading={markingAll}>
             Mark all read
           </Button>
         }

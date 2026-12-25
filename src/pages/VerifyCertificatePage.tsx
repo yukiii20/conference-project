@@ -112,7 +112,9 @@ export function VerifyCertificatePage() {
             aria-invalid={inputError ? true : undefined}
             aria-describedby={inputError ? 'verification-id-error' : undefined}
           />
-          <Button type="submit">Verify</Button>
+          <Button type="submit" loading={loading} disabled={loading}>
+            Verify
+          </Button>
         </form>
         {inputError ? (
           <p id="verification-id-error" className="mt-1 text-sm text-danger">

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Save } from 'lucide-react'
 import { api, ApiError } from '../../lib/api'
+import { useAuth } from '../../lib/authContext'
 import { conferenceDetailsSchema, portalTextsSchema, type ConferenceDetailsInput } from '../../lib/validation'
 import { useToast } from '../../components/ui/Toast'
 import { Alert, Button, Input, Spinner, Textarea } from '../../components/ui'
@@ -173,6 +174,7 @@ export function ConferenceDetailsTab({ conferenceId }: { conferenceId: string })
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState<string | null>(null)
   const { showToast } = useToast()
+  const { refresh } = useAuth()
 
   useEffect(() => {
     let cancelled = false
@@ -224,6 +226,9 @@ export function ConferenceDetailsTab({ conferenceId }: { conferenceId: string })
     try {
       await api.patch(`/conferences/${conferenceId}`, parsed.data)
       showToast('Conference details saved.', 'success')
+      // The portal header and breadcrumb take the conference name from the session: re-read it so a renamed
+      // conference shows its new name straight away instead of after a page refresh.
+      void refresh()
     } catch (err) {
       const message = err instanceof ApiError ? err.message : 'Could not save this.'
       setFormError(message)

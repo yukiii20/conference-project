@@ -27,6 +27,19 @@ Confirmed defects (root cause found):
    WebKit (measured). The cover also claims 2:06; the video is 2:20.
 4. **Receipt upload** used the browser's raw file input ("Choose File / No file chosen").
 
+## Phase 2 — fixes (commit 2968bee)
+
+Stale data (D1, D2), video (D3), file picker (D4), image sizes and cache (D5), wording, signature false failure (D6).
+
+## Phase 3 — stale shared state, loading feedback, whitespace (2026-12-25)
+
+- Conference renamed → session re-read (header/breadcrumb); sidebar badges recount after any save (debounced 400 ms).
+- Notifications: bell and page re-read each other after a confirmed "mark read"; "Mark all read" waits for the server.
+- Check-in code lookup and certificate Verify show busy state and ignore repeats.
+- Whitespace: tool `scripts/whitespace-audit.mjs`; phone home page 16,147 → 15,395 px, desktop unchanged.
+- Regression spec `e2e/uiUx.spec.ts` (written; lab run pending ≥ 4 GB RAM).
+- Checks: tsc clean, eslint 0, vitest 28/234, build OK, PHPUnit 173/173 (in the app image, no network).
+
 ## Next
 
-Phase 2: fixes for 1–4 plus shared file picker; then wording audit, image measurements, whitespace, loading states.
+Lab browser run (Chromium, Firefox, WebKit, one at a time) when ≥ 4 GB RAM is free; reports.

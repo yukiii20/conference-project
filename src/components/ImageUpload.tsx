@@ -248,7 +248,7 @@ export function ImageUpload({
       </div>
       {uploading && pendingName ? <UploadProgress fileName={pendingName} progress={progress} /> : null}
       {!uploading && hasImage && displayName ? <p className="truncate text-xs text-text-muted" title={displayName}>{displayName}</p> : null}
-      <p className="text-xs text-text-muted">{typesLabel}, up to {maxSizeMB} MB.</p>
+      <p className="whitespace-nowrap text-xs text-text-muted">{typesLabel}, up to {maxSizeMB} MB.</p>
     </div>
   )
 

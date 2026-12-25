@@ -72,7 +72,7 @@ function LivePreview({
             <img src={logoUrl} alt="" onError={() => markFailed(logoUrl)} className="h-9 w-9 shrink-0 rounded bg-white/90 object-contain p-0.5" />
           ) : (
             <span
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-white/90 text-xs font-semibold"
+              className="flex h-9 min-w-9 max-w-[6rem] shrink-0 items-center justify-center whitespace-nowrap rounded bg-white/90 px-1 text-[10px] font-bold leading-none"
               style={{ color: accent }}
             >
               {code || '--'}

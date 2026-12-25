@@ -130,7 +130,7 @@ function ProfilePageInner() {
     <div className="min-h-screen bg-page-bg">
       <PortalHeader roleLabel="Account" />
       <main
-        className="mx-auto max-w-2xl px-4 py-10"
+        className="mx-auto max-w-2xl px-4 py-6 sm:py-10"
         onFocusCapture={beginEdit}
         onPointerDownCapture={beginEdit}
         onKeyDownCapture={beginEdit}

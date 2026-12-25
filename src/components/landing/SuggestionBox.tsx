@@ -84,7 +84,7 @@ export function SuggestionBox() {
   return (
     <section
       id="suggestions"
-      className="mx-auto max-w-[1200px] px-4 py-20 sm:px-6"
+      className="mx-auto max-w-[1200px] px-4 py-14 sm:px-6 sm:py-20"
     >
       <Reveal>
         <div className="mx-auto max-w-[640px] text-center">

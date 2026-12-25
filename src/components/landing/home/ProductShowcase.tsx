@@ -133,7 +133,7 @@ export const ProductShowcase = memo(function ProductShowcase() {
         <div className="absolute inset-0 opacity-[0.06] [background-image:linear-gradient(to_right,white_1px,transparent_1px),linear-gradient(to_bottom,white_1px,transparent_1px)] [background-size:64px_64px] [mask-image:radial-gradient(ellipse_at_center,black_20%,transparent_70%)]" />
       </div>
 
-      <div className="relative mx-auto max-w-[1240px] px-4 py-24 sm:px-6 lg:py-32">
+      <div className="relative mx-auto max-w-[1240px] px-4 py-14 sm:py-20 sm:px-6 lg:py-32">
         <Reveal>
           <div className="max-w-3xl">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">The platform</p>
@@ -147,7 +147,7 @@ export const ProductShowcase = memo(function ProductShowcase() {
           </div>
         </Reveal>
 
-        <div className="mt-14 grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.4fr)] lg:gap-14">
+        <div className="mt-10 sm:mt-14 grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.4fr)] lg:gap-14">
           {/* Story list */}
           <Reveal delay={80} className="min-w-0">
             <div role="tablist" aria-label="Platform capabilities" aria-orientation="vertical" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-2 lg:mx-0 lg:block lg:space-y-1 lg:overflow-visible lg:px-0 lg:pb-0">
@@ -240,7 +240,7 @@ export const ProductShowcase = memo(function ProductShowcase() {
           </Reveal>
         </div>
 
-        <Reveal delay={100} className="mt-20">
+        <Reveal delay={100} className="mt-12 sm:mt-20">
           <div className="border-t border-white/10 pt-10">
             <p className="text-sm font-medium text-white/60">Also built in</p>
             <ul className="mt-5 grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">

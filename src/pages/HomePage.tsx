@@ -323,7 +323,7 @@ export function HomePage() {
           style={scrollMargin}
           className="bg-gradient-to-b from-brand to-page-bg to-[55%]"
         >
-          <div className="mx-auto max-w-[1240px] px-4 pb-24 sm:px-6 lg:pb-28">
+          <div className="mx-auto max-w-[1240px] px-4 pb-14 sm:px-6 sm:pb-20 lg:pb-28">
             <Reveal>
               <div className="mx-auto max-w-2xl text-center text-white">
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">Product tour</p>
@@ -404,7 +404,7 @@ export function HomePage() {
         </section>
 
         <section id="faq" ref={sectionRef('faq')} style={scrollMargin} className="border-t border-brand/[0.07]">
-          <div className="mx-auto grid max-w-[1240px] gap-12 px-4 py-24 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20 lg:py-28">
+          <div className="mx-auto grid max-w-[1240px] gap-10 px-4 py-14 sm:gap-12 sm:px-6 sm:py-20 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20 lg:py-28">
             <Reveal>
               <div className="lg:sticky lg:top-28">
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-ink">Help</p>

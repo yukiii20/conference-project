@@ -16,7 +16,7 @@ export function EmptyState({
   icon?: ReactNode
 }) {
   return (
-    <div className="flex flex-col items-center gap-2 py-12 text-center">
+    <div className="flex flex-col items-center gap-2 py-8 text-center sm:py-12">
       {icon ? (
         <span className="mb-1 flex h-12 w-12 items-center justify-center rounded-full bg-indigo-soft text-button [&_svg]:h-6 [&_svg]:w-6">
           {icon}

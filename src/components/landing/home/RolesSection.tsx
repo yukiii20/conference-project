@@ -64,7 +64,7 @@ function RoleTile({
 
 export const RolesSection = memo(function RolesSection() {
   return (
-    <div className="mx-auto max-w-[1240px] px-4 py-24 sm:px-6 lg:py-32">
+    <div className="mx-auto max-w-[1240px] px-4 py-14 sm:py-20 sm:px-6 lg:py-32">
       <Reveal>
         <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
           <div className="max-w-2xl">

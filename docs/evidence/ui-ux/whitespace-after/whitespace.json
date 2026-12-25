@@ -1,0 +1,501 @@
+[
+  {
+    "group": "public",
+    "page": "/",
+    "width": 390,
+    "docHeight": 15395,
+    "viewport": 844,
+    "bands": []
+  },
+  {
+    "group": "public",
+    "page": "/",
+    "width": 1280,
+    "docHeight": 11120,
+    "viewport": 900,
+    "bands": [
+      {
+        "from": 7400,
+        "to": 7577,
+        "size": 177,
+        "above": "Administrator dashboard",
+        "below": "Researchers attending a seminar in a lecture room"
+      },
+      {
+        "from": 10450,
+        "to": 10594,
+        "size": 144,
+        "above": "CategoryFeatureBugQuestionOtherYour message *0/200",
+        "below": "Organising a conference?We'll set it up for you: c"
+      },
+      {
+        "from": 2513,
+        "to": 2641,
+        "size": 128,
+        "above": "News and key dates",
+        "below": "The platform"
+      },
+      {
+        "from": 3720,
+        "to": 3848,
+        "size": 128,
+        "above": "Session timer for chairs",
+        "below": "Product tour"
+      },
+      {
+        "from": 5786,
+        "to": 5914,
+        "size": 128,
+        "above": "How it works",
+        "below": "Built for every role"
+      },
+      {
+        "from": 8412,
+        "to": 8540,
+        "size": 128,
+        "above": "Live totals across every published conference on t",
+        "below": "HelpFrequently asked questionsCan't find what you'"
+      }
+    ]
+  },
+  {
+    "group": "public",
+    "page": "/c/uat-2027",
+    "width": 390,
+    "docHeight": 2565,
+    "viewport": 844,
+    "bands": []
+  },
+  {
+    "group": "public",
+    "page": "/c/uat-2027",
+    "width": 1280,
+    "docHeight": 2444,
+    "viewport": 900,
+    "bands": []
+  },
+  {
+    "group": "public",
+    "page": "/c/uat-2027/login",
+    "width": 390,
+    "docHeight": 844,
+    "viewport": 844,
+    "bands": [
+      {
+        "from": 722,
+        "to": 844,
+        "size": 122,
+        "above": "New to UAT 2027? Create an account or request a ro",
+        "below": "(end of page)"
+      }
+    ]
+  },
+  {
+    "group": "public",
+    "page": "/c/uat-2027/login",
+    "width": 1280,
+    "docHeight": 900,
+    "viewport": 900,
+    "bands": []
+  },
+  {
+    "group": "public",
+    "page": "/c/uat-2027/signup",
+    "width": 390,
+    "docHeight": 1106,
+    "viewport": 844,
+    "bands": []
+  },
+  {
+    "group": "public",
+    "page": "/c/uat-2027/signup",
+    "width": 1280,
+    "docHeight": 900,
+    "viewport": 900,
+    "bands": []
+  },
+  {
+    "group": "public",
+    "page": "/login",
+    "width": 390,
+    "docHeight": 844,
+    "viewport": 844,
+    "bands": [
+      {
+        "from": 724,
+        "to": 844,
+        "size": 120,
+        "above": "Platform administrator? Admin sign-in",
+        "below": "(end of page)"
+      }
+    ]
+  },
+  {
+    "group": "public",
+    "page": "/login",
+    "width": 1280,
+    "docHeight": 900,
+    "viewport": 900,
+    "bands": []
+  },
+  {
+    "group": "public",
+    "page": "/verify",
+    "width": 390,
+    "docHeight": 844,
+    "viewport": 844,
+    "bands": [
+      {
+        "from": 552,
+        "to": 844,
+        "size": 292,
+        "above": "Certificate verificationScan the QR code on a cert",
+        "below": "(end of page)"
+      }
+    ]
+  },
+  {
+    "group": "public",
+    "page": "/verify",
+    "width": 1280,
+    "docHeight": 900,
+    "viewport": 900,
+    "bands": [
+      {
+        "from": 561,
+        "to": 900,
+        "size": 339,
+        "above": "Certificate verificationScan the QR code on a cert",
+        "below": "(end of page)"
+      }
+    ]
+  },
+  {
+    "group": "attendee",
+    "page": "/portal/dashboard",
+    "width": 390,
+    "docHeight": 1248,
+    "viewport": 844,
+    "bands": []
+  },
+  {
+    "group": "attendee",
+    "page": "/portal/dashboard",
+    "width": 1280,
+    "docHeight": 1022,
+    "viewport": 900,
+    "bands": []
+  },
+  {
+    "group": "attendee",
+    "page": "/portal/ticket",
+    "width": 390,
+    "docHeight": 1113,
+    "viewport": 844,
+    "bands": []
+  },
+  {
+    "group": "attendee",
+    "page": "/portal/ticket",
+    "width": 1280,
+    "docHeight": 900,
+    "viewport": 900,
+    "bands": []
+  },
+  {
+    "group": "attendee",
+    "page": "/portal/programme",
+    "width": 390,
+    "docHeight": 903,
+    "viewport": 844,
+    "bands": []
+  },
+  {
+    "group": "attendee",
+    "page": "/portal/programme",
+    "width": 1280,
+    "docHeight": 900,
+    "viewport": 900,
+    "bands": [
+      {
+        "from": 679,
+        "to": 835,
+        "size": 156,
+        "above": "Profile",
+        "below": "Collapse"
+      }
+    ]
+  },
+  {
+    "group": "attendee",
+    "page": "/portal/certificates",
+    "width": 390,
+    "docHeight": 844,
+    "viewport": 844,
+    "bands": [
+      {
+        "from": 623,
+        "to": 787,
+        "size": 165,
+        "above": "No certificates yet.",
+        "below": "Sections"
+      }
+    ]
+  },
+  {
+    "group": "attendee",
+    "page": "/portal/certificates",
+    "width": 1280,
+    "docHeight": 900,
+    "viewport": 900,
+    "bands": [
+      {
+        "from": 679,
+        "to": 835,
+        "size": 156,
+        "above": "Profile",
+        "below": "Collapse"
+      }
+    ]
+  },
+  {
+    "group": "attendee",
+    "page": "/portal/notifications",
+    "width": 390,
+    "docHeight": 844,
+    "viewport": 844,
+    "bands": [
+      {
+        "from": 335,
+        "to": 787,
+        "size": 452,
+        "above": "No notifications yet.",
+        "below": "Sections"
+      }
+    ]
+  },
+  {
+    "group": "attendee",
+    "page": "/portal/notifications",
+    "width": 1280,
+    "docHeight": 900,
+    "viewport": 900,
+    "bands": [
+      {
+        "from": 679,
+        "to": 835,
+        "size": 156,
+        "above": "Profile",
+        "below": "Collapse"
+      }
+    ]
+  },
+  {
+    "group": "attendee",
+    "page": "/profile",
+    "width": 390,
+    "docHeight": 1665,
+    "viewport": 844,
+    "bands": []
+  },
+  {
+    "group": "attendee",
+    "page": "/profile",
+    "width": 1280,
+    "docHeight": 1472,
+    "viewport": 900,
+    "bands": []
+  },
+  {
+    "group": "author",
+    "page": "/portal/author",
+    "width": 390,
+    "docHeight": 844,
+    "viewport": 844,
+    "bands": [
+      {
+        "from": 457,
+        "to": 844,
+        "size": 388,
+        "above": "You haven't submitted anything yet.",
+        "below": "(end of page)"
+      }
+    ]
+  },
+  {
+    "group": "author",
+    "page": "/portal/author",
+    "width": 1280,
+    "docHeight": 900,
+    "viewport": 900,
+    "bands": [
+      {
+        "from": 551,
+        "to": 835,
+        "size": 284,
+        "above": "Notifications",
+        "below": "Collapse"
+      }
+    ]
+  },
+  {
+    "group": "reviewer",
+    "page": "/portal/reviewer",
+    "width": 390,
+    "docHeight": 844,
+    "viewport": 844,
+    "bands": [
+      {
+        "from": 449,
+        "to": 844,
+        "size": 396,
+        "above": "No review assignments yet.",
+        "below": "(end of page)"
+      }
+    ]
+  },
+  {
+    "group": "reviewer",
+    "page": "/portal/reviewer",
+    "width": 1280,
+    "docHeight": 900,
+    "viewport": 900,
+    "bands": [
+      {
+        "from": 551,
+        "to": 835,
+        "size": 284,
+        "above": "Notifications",
+        "below": "Collapse"
+      }
+    ]
+  },
+  {
+    "group": "convenor",
+    "page": "/convenor/dashboard",
+    "width": 390,
+    "docHeight": 3361,
+    "viewport": 844,
+    "bands": []
+  },
+  {
+    "group": "convenor",
+    "page": "/convenor/dashboard",
+    "width": 1280,
+    "docHeight": 1786,
+    "viewport": 900,
+    "bands": []
+  },
+  {
+    "group": "convenor",
+    "page": "/convenor/event/attendance",
+    "width": 390,
+    "docHeight": 26871,
+    "viewport": 844,
+    "bands": []
+  },
+  {
+    "group": "convenor",
+    "page": "/convenor/event/attendance",
+    "width": 1280,
+    "docHeight": 9196,
+    "viewport": 900,
+    "bands": []
+  },
+  {
+    "group": "convenor",
+    "page": "/convenor/papers/submissions",
+    "width": 390,
+    "docHeight": 844,
+    "viewport": 844,
+    "bands": [
+      {
+        "from": 639,
+        "to": 844,
+        "size": 205,
+        "above": "No submissions match.No one has submitted yet.",
+        "below": "(end of page)"
+      }
+    ]
+  },
+  {
+    "group": "convenor",
+    "page": "/convenor/papers/submissions",
+    "width": 1280,
+    "docHeight": 900,
+    "viewport": 900,
+    "bands": [
+      {
+        "from": 676,
+        "to": 835,
+        "size": 160,
+        "above": "No submissions match.No one has submitted yet.",
+        "below": "Collapse"
+      }
+    ]
+  },
+  {
+    "group": "convenor",
+    "page": "/convenor/people/members",
+    "width": 390,
+    "docHeight": 4127,
+    "viewport": 844,
+    "bands": []
+  },
+  {
+    "group": "convenor",
+    "page": "/convenor/people/members",
+    "width": 1280,
+    "docHeight": 3343,
+    "viewport": 900,
+    "bands": []
+  },
+  {
+    "group": "convenor",
+    "page": "/convenor/setup/branding",
+    "width": 390,
+    "docHeight": 1278,
+    "viewport": 844,
+    "bands": []
+  },
+  {
+    "group": "convenor",
+    "page": "/convenor/setup/branding",
+    "width": 1280,
+    "docHeight": 1090,
+    "viewport": 900,
+    "bands": []
+  },
+  {
+    "group": "manager",
+    "page": "/manager/dashboard",
+    "width": 390,
+    "docHeight": 2966,
+    "viewport": 844,
+    "bands": []
+  },
+  {
+    "group": "manager",
+    "page": "/manager/dashboard",
+    "width": 1280,
+    "docHeight": 1400,
+    "viewport": 900,
+    "bands": []
+  },
+  {
+    "group": "superadmin",
+    "page": "/super-admin",
+    "width": 390,
+    "docHeight": 2087,
+    "viewport": 844,
+    "bands": []
+  },
+  {
+    "group": "superadmin",
+    "page": "/super-admin",
+    "width": 1280,
+    "docHeight": 1327,
+    "viewport": 900,
+    "bands": []
+  }
+]

@@ -50,7 +50,7 @@ export const JourneyTimeline = memo(function JourneyTimeline() {
   const reached = Math.floor(progress * STEPS.length + 0.35)
 
   return (
-    <div className="mx-auto grid max-w-[1240px] gap-14 px-4 py-24 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20 lg:py-32">
+    <div className="mx-auto grid max-w-[1240px] gap-14 px-4 py-14 sm:py-20 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20 lg:py-32">
       <div className="lg:sticky lg:top-28 lg:self-start">
         <Reveal>
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-ink">How it works</p>

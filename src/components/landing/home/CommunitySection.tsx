@@ -37,7 +37,7 @@ export const CommunitySection = memo(function CommunitySection({ stats, tracks }
 
   return (
     <div className="relative overflow-hidden">
-      <div className="mx-auto max-w-[1240px] px-4 py-24 sm:px-6 lg:py-32">
+      <div className="mx-auto max-w-[1240px] px-4 py-14 sm:py-20 sm:px-6 lg:py-32">
         <div className="grid gap-14 lg:grid-cols-[1fr_1.1fr] lg:items-center lg:gap-20">
           <div>
             <Reveal>
@@ -84,7 +84,7 @@ export const CommunitySection = memo(function CommunitySection({ stats, tracks }
         </div>
 
         {figures.length > 0 ? (
-          <Reveal className="mt-20">
+          <Reveal className="mt-12 sm:mt-20">
             <dl className={`grid gap-px overflow-hidden rounded-[24px] border border-border-soft bg-border-soft ${figures.length >= 4 ? 'grid-cols-2 lg:grid-cols-4' : figures.length === 3 ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2'}`}>
               {figures.map((f) => (
                 <div key={f.label} className="flex flex-col-reverse bg-surface px-6 py-8 sm:px-8">

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router-dom'
-import { api, setAdminViewAs } from '../lib/api'
+import { API_SAVED_EVENT, api, setAdminViewAs } from '../lib/api'
 import { useAuth } from '../lib/authContext'
 import { AdminViewAsProvider } from '../lib/adminViewAsContext'
 import { AppShell, ShellConferenceContext, type Crumb, type SearchItem } from '../components/AppShell'
@@ -121,8 +121,21 @@ function ConvenorPageInner({ viewAs }: { viewAs?: ViewAsInfo }) {
 
     checkAbstractDates()
     loadBadgeCounts()
+    // ...and after a save on the current page (approving a role request, assigning a reviewer, setting the abstract
+    // dates), coalesced so a burst of saves costs one recount.
+    let timer: number | undefined
+    const onSaved = () => {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => {
+        checkAbstractDates()
+        loadBadgeCounts()
+      }, 400)
+    }
+    window.addEventListener(API_SAVED_EVENT, onSaved)
     return () => {
       cancelled = true
+      window.clearTimeout(timer)
+      window.removeEventListener(API_SAVED_EVENT, onSaved)
     }
     // Re-run on every navigation so badges/the missing-dates banner stay fresh
     // after an action taken on another tab (e.g. approving a role request).

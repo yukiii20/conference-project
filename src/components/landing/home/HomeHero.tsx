@@ -208,7 +208,7 @@ export const HomeHero = memo(function HomeHero({
       {/* One flat warm panel behind the photo - nothing animated in the background. */}
       <div className="absolute inset-y-0 right-0 -z-10 hidden w-[38%] bg-gold-soft/60 lg:block" aria-hidden="true" />
 
-      <div className="mx-auto grid max-w-[1240px] items-center gap-12 px-4 pb-16 pt-10 sm:px-6 sm:pt-14 lg:min-h-[calc(100svh-4rem)] lg:grid-cols-[1fr_1.02fr] lg:gap-16 lg:pb-20 lg:pt-10">
+      <div className="mx-auto grid max-w-[1240px] items-center gap-12 px-4 pb-12 pt-10 sm:pb-16 sm:px-6 sm:pt-14 lg:min-h-[calc(100svh-4rem)] lg:grid-cols-[1fr_1.02fr] lg:gap-16 lg:pb-20 lg:pt-10">
         {/* Editorial column */}
         <div className="relative">
           <div className="home-rise" style={{ animationDelay: '60ms' }}>
