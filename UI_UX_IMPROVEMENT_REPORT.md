@@ -1,7 +1,7 @@
 # UI/UX, performance and functional fixes — report
 
 Prepared 2026-12-25 on branch **`ui-ux-fixes`** (from `mobile-ux-improvements` @ 5cd3bfb). Commits: `2968bee`
-(phase 2), `1e4bd3d` (phase 3), plus the report commit. **Not pushed, not merged, not released.** The operational
+(phase 2), `10eff07` (phase 3), plus the report commit. **Not pushed, not merged, not released.** The operational
 copy (`cms-live`, port 8080) was not used or changed; the practice copy (UAT, 8090) was only read (GET requests,
 headless browser, sign-in of the synthetic `@example.com` accounts). No database record, migration, index or e-mail.
 
