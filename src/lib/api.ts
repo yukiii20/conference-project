@@ -41,6 +41,46 @@ function clearGetCache(): void {
   pendingGets.clear()
 }
 
+// A few public answers (conference list and page, public programme, platform settings) carry
+// `Cache-Control: public, max-age=60, stale-while-revalidate=300`, so the browser's own HTTP cache may hand back the
+// pre-save version for up to six minutes, even after the in-memory cache above was cleared: a replaced logo or an
+// edited conference stayed old until a hard refresh. For that long after a successful write in this browser (any
+// tab: the time is shared through localStorage), reads ask the server to revalidate (`cache: 'no-cache'`): an
+// unchanged answer still comes back as a cheap 304 thanks to its ETag, so nothing is downloaded twice.
+const REVALIDATE_AFTER_WRITE_MS = 6 * 60_000
+const LAST_WRITE_KEY = 'cms:last-write'
+let lastWriteAt = 0
+
+function noteWrite(): void {
+  lastWriteAt = Date.now()
+  try {
+    window.localStorage.setItem(LAST_WRITE_KEY, String(lastWriteAt))
+  } catch {
+    // Private mode or storage disabled: this tab still knows.
+  }
+}
+
+function wroteRecently(): boolean {
+  let last = lastWriteAt
+  try {
+    last = Math.max(last, Number(window.localStorage.getItem(LAST_WRITE_KEY)) || 0)
+  } catch {
+    // ignore
+  }
+  return last > 0 && Date.now() - last < REVALIDATE_AFTER_WRITE_MS
+}
+
+/** The fetch cache mode for a GET: revalidate when asked for fresh data or after a recent write, otherwise default. */
+export function getCacheMode(fresh?: boolean): RequestCache {
+  return fresh || wroteRecently() ? 'no-cache' : 'default'
+}
+
+/** Called after every successful write: forget cached reads and make the next reads revalidate. */
+function afterWrite(): void {
+  clearGetCache()
+  noteWrite()
+}
+
 export class ApiError extends Error {
   status: number
   fields?: Record<string, string>
@@ -61,6 +101,12 @@ type RequestOptions = {
   query?: Record<string, string | undefined>
   /** GET only: skip the 20-second cache (an explicit "Refresh", or polling a status that changes by itself). */
   fresh?: boolean
+}
+
+/** "/api/conferences/1/logo" or `${API_BASE}/conferences/1/logo` → "/conferences/1/logo" (a path for this client). */
+export function toApiPath(url: string): string {
+  if (API_BASE !== '/api' && url.startsWith(API_BASE)) return url.slice(API_BASE.length)
+  return url.startsWith('/api/') ? url.slice(4) : url
 }
 
 function buildUrl(path: string, query?: Record<string, string | undefined>): string {
@@ -167,6 +213,7 @@ async function performFetch(url: string, method: string, options: RequestOptions
         credentials: 'include',
         headers: Object.keys(headers).length > 0 ? headers : undefined,
         body: options.body ? JSON.stringify(options.body) : undefined,
+        cache: method === 'GET' ? getCacheMode(options.fresh) : undefined,
         signal: method === 'GET' && typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal ? AbortSignal.timeout(READ_TIMEOUT_MS) : undefined,
       }),
     )
@@ -194,7 +241,7 @@ async function apiRequest<T>(path: string, options: RequestOptions = {}): Promis
   if (method !== 'GET') {
     savesInFlight++
     const data = await performFetch(url, method, options).finally(() => savesInFlight--)
-    clearGetCache()
+    afterWrite()
     // Lets the unsaved-changes guard (DirtyGuard) know a save went through, including saves
     // made by a plain button rather than a <form> submit.
     if (typeof window !== 'undefined') window.dispatchEvent(new Event(API_SAVED_EVENT))
@@ -262,7 +309,7 @@ async function apiUpload<T>(path: string, formData: FormData, onProgress?: (p: U
   const isJson = res.headers.get('content-type')?.includes('application/json')
   const data = isJson ? await res.json().catch(() => null) : null
 
-  clearGetCache()
+  afterWrite()
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(API_SAVED_EVENT))
   return data as T
 }
@@ -285,6 +332,12 @@ async function apiPostBlob(path: string, body: unknown): Promise<Blob> {
 export function clearApiCacheForTesting(): void {
   clearGetCache()
   pendingGets.clear()
+  lastWriteAt = 0
+  try {
+    window.localStorage.removeItem(LAST_WRITE_KEY)
+  } catch {
+    // ignore
+  }
 }
 
 export const api = {

@@ -58,8 +58,9 @@ export function PrivacyPage() {
           <section>
             <h2>Where it is stored</h2>
             <p>
-              Data is stored in our own MySQL database and private file storage. Access is controlled by role-based
-              permissions enforced by the backend, so accounts only see what their role allows.
+              Account and conference records are kept in the platform's database, and uploaded documents (papers,
+              receipts, certificates) in private file storage that is reachable only through the platform. Every
+              request is checked against your role on the server, so each account sees only what its role allows.
             </p>
           </section>
 

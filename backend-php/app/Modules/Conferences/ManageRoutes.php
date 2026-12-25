@@ -38,7 +38,7 @@ final class ManageRoutes
                 if (!$file instanceof UploadedFile) {
                     throw new BadRequestError('Choose an image to upload.');
                 }
-                $image = RasterImage::process($file, $limit * 1024 * 1024);
+                $image = RasterImage::process($file, $limit * 1024 * 1024, null, $slot === 'logo' ? RasterImage::LOGO_MAX_SIDE : RasterImage::BANNER_MAX_SIDE);
                 $id = $req->params['id'];
                 $path = "conferences/$id/" . Crypto::uuid() . '.' . $image['ext'];
                 $storage = Storage::driver();

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { api, clearApiCacheForTesting } from './api'
+import { api, clearApiCacheForTesting, toApiPath } from './api'
 
 function jsonResponse(body: unknown, ok = true) {
   return {
@@ -52,6 +52,37 @@ describe('api GET cache', () => {
     expect(await api.get('/thing')).toEqual({ value: 'new' })
 
     expect(fetchMock).toHaveBeenCalledTimes(3)
+  })
+
+  it('lets the browser HTTP cache answer reads until a write, then revalidates them (stale logo / conference fix)', async () => {
+    const fetchMock = vi.fn(async (..._args: unknown[]) => jsonResponse({ ok: true }))
+    vi.stubGlobal('fetch', fetchMock)
+    const modeOf = (call: number) => (fetchMock.mock.calls[call]?.[1] as RequestInit | undefined)?.cache
+
+    await api.get('/conferences/public')
+    expect(modeOf(0)).toBe('default')
+    await api.get('/conferences/other', undefined, { fresh: true })
+    expect(modeOf(1)).toBe('no-cache')
+
+    await api.patch('/conferences/c1', { name: 'New name' })
+    expect(modeOf(2)).toBeUndefined()
+    await api.get('/conferences/public')
+    // Public answers say max-age=60 + stale-while-revalidate=300: after a save the browser must ask again (ETag/304).
+    expect(modeOf(3)).toBe('no-cache')
+  })
+
+  it('an upload clears cached reads too, so the list re-read after it shows the new picture', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({ speakers: [{ photo_path: 'old.png' }] }))
+      .mockResolvedValueOnce(jsonResponse({ path: 'new.png' }))
+      .mockResolvedValueOnce(jsonResponse({ speakers: [{ photo_path: 'new.png' }] }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await api.get('/conferences/c1/speakers')
+    await api.upload('/conferences/c1/speakers/s1/photo', new FormData())
+    expect(await api.get('/conferences/c1/speakers')).toEqual({ speakers: [{ photo_path: 'new.png' }] })
+    expect((fetchMock.mock.calls[2]?.[1] as RequestInit).cache).toBe('no-cache')
   })
 
   it('caches GET requests separately per query string', async () => {
@@ -153,5 +184,13 @@ describe('api errors without a usable answer', () => {
     await expect(api.get('/conferences/x/papers')).rejects.toMatchObject({ status: 401 })
     await api.get('/auth/session')
     expect(fetchMock.mock.calls.filter(([u]) => String(u).includes('/auth/session'))).toHaveLength(2)
+  })
+})
+
+describe('toApiPath', () => {
+  it('turns the full URLs the image uploader is given into client paths', () => {
+    expect(toApiPath('/api/conferences/c1/logo')).toBe('/conferences/c1/logo')
+    expect(toApiPath('/api/me/photo')).toBe('/me/photo')
+    expect(toApiPath('/conferences/c1/logo')).toBe('/conferences/c1/logo')
   })
 })

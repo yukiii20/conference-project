@@ -1,19 +1,20 @@
 import { useRef, useState } from 'react'
 import { publicImageUrl } from '../lib/storage'
 import { useIsAdminViewAsReadOnly } from '../lib/adminViewAsContext'
-import { isAdminViewAs } from '../lib/api'
+import { ApiError, api, toApiPath, type UploadProgress as UploadProgressValue } from '../lib/api'
 import { ConfirmDialog } from './ui/Modal'
 import { Alert, Button } from './ui'
+import { UploadProgress } from './ui/UploadProgress'
 
 const DEFAULT_ACCEPT = ['image/png', 'image/jpeg', 'image/webp']
 
-/**
- * These two requests do not go through the shared API client, so they add the read-only view-as header themselves:
- * the server refuses writes only when it is present, and without it an administrator in "View as" could change images
- * (code review audit, CR-24).
- */
-function viewAsHeaders(): Record<string, string> | undefined {
-  return isAdminViewAs() ? { 'X-Admin-View-As': '1' } : undefined
+// Callers pass full URLs ("/api/…" or `${API_BASE}/…`). Going through the shared API client (instead of a raw fetch,
+// as before) clears its cached reads after the upload: the list or profile re-read straight after used to come back
+// with the old picture for up to 20 s, so a new logo, banner, speaker photo or sponsor logo appeared only after a
+// manual refresh. The client also sends the read-only view-as header (CR-24) and reports upload progress.
+
+function errorMessage(err: unknown, fallback: string): string {
+  return err instanceof ApiError || err instanceof Error ? err.message || fallback : fallback
 }
 
 type ImageUploadProps = {
@@ -43,16 +44,6 @@ type ImageUploadProps = {
   replaceButtonText?: string
 }
 
-async function parseJsonSafely(res: Response): Promise<{ error?: { message?: string }; path?: string } | null> {
-  const isJson = res.headers.get('content-type')?.includes('application/json')
-  if (!isJson) return null
-  try {
-    return await res.json()
-  } catch {
-    return null
-  }
-}
-
 export function ImageUpload({
   label,
   currentPath,
@@ -70,6 +61,8 @@ export function ImageUpload({
 }: ImageUploadProps) {
   const [preview, setPreview] = useState<string | null>(null)
   const [uploading, setUploading] = useState(false)
+  const [progress, setProgress] = useState<UploadProgressValue | null>(null)
+  const [pendingName, setPendingName] = useState<string | null>(null)
   const [removing, setRemoving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
@@ -112,6 +105,8 @@ export function ImageUpload({
     previewObjectUrl.current = objectUrl
     setPreview(objectUrl)
     setUploading(true)
+    setProgress(null)
+    setPendingName(file.name)
 
     try {
       let uploadFile = file
@@ -121,19 +116,20 @@ export function ImageUpload({
 
       const formData = new FormData()
       formData.append('file', uploadFile)
-      const res = await fetch(uploadUrl, { method: 'POST', body: formData, credentials: 'include', headers: viewAsHeaders() })
-      const data = await parseJsonSafely(res)
-      if (!res.ok || !data?.path) {
-        throw new Error(data?.error?.message ?? 'Upload failed. Please try again.')
-      }
+      // Most image endpoints answer { path }; the certificate signature endpoint answers { message } only. A 2xx is a
+      // success either way (the old check treated a missing path as a failure, so every saved signature said
+      // "Upload failed"); the caller re-reads its record when it needs the new path.
+      const data = await api.upload<{ path?: string } | null>(toApiPath(uploadUrl), formData, setProgress)
 
-      onSaved(data.path)
+      onSaved(data?.path ?? '')
       setSuccess(`${capitalize(label)} updated.`)
       setFileName(file.name)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Upload failed. Please try again.')
+      setError(errorMessage(err, 'Upload failed. Please try again.'))
     } finally {
       setUploading(false)
+      setProgress(null)
+      setPendingName(null)
       clearPreview()
       if (inputRef.current) inputRef.current.value = ''
     }
@@ -153,16 +149,12 @@ export function ImageUpload({
     setRemoving(true)
 
     try {
-      const res = await fetch(removeUrl, { method: 'DELETE', credentials: 'include', headers: viewAsHeaders() })
-      const data = await parseJsonSafely(res)
-      if (!res.ok) {
-        throw new Error(data?.error?.message ?? 'Could not remove this image.')
-      }
+      await api.del(toApiPath(removeUrl))
       onRemoved()
       setSuccess(`${capitalize(label)} removed.`)
       setFileName(null)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not remove this image.')
+      setError(errorMessage(err, 'Could not remove this image.'))
     } finally {
       setRemoving(false)
     }
@@ -215,6 +207,7 @@ export function ImageUpload({
     </div>
   )
 
+  const typesLabel = accept.map((t) => (t.split('/')[1] ?? t).replace('jpeg', 'JPG').toUpperCase()).join(', ')
   const resolvedUploadText = uploadButtonText ?? `Upload ${label}`
   const resolvedReplaceText = replaceButtonText ?? `Replace ${label}`
   // The server only ever returns a randomised storage path, never the
@@ -253,7 +246,9 @@ export function ImageUpload({
           </Button>
         ) : null}
       </div>
-      {hasImage && displayName ? <p className="truncate text-xs text-text-muted">{displayName}</p> : null}
+      {uploading && pendingName ? <UploadProgress fileName={pendingName} progress={progress} /> : null}
+      {!uploading && hasImage && displayName ? <p className="truncate text-xs text-text-muted" title={displayName}>{displayName}</p> : null}
+      <p className="text-xs text-text-muted">{typesLabel}, up to {maxSizeMB} MB.</p>
     </div>
   )
 

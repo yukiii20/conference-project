@@ -11,6 +11,7 @@ use App\Http\Req;
 use App\Http\Res;
 use App\Http\Router;
 use App\Storage\PublicImage;
+use App\Storage\RasterImage;
 use App\Validation\Z;
 
 final class SupporterRoutes
@@ -54,7 +55,7 @@ final class SupporterRoutes
         });
         $router->post('/:id/supporters/:supporterId/logo', $permission, RateLimit::upload(), static function (Req $req) {
             $key = PublicImage::replace($req->files, 'conferences/' . $req->params['id'] . '/supporters', 2 * 1024 * 1024,
-                static fn (string $path) => SupporterService::setLogo($req->user->id, $req->params['id'], $req->params['supporterId'], $path));
+                static fn (string $path) => SupporterService::setLogo($req->user->id, $req->params['id'], $req->params['supporterId'], $path), null, RasterImage::PHOTO_MAX_SIDE);
             return Res::json(['path' => $key]);
         });
         $router->delete('/:id/supporters/:supporterId/logo', $permission, static function (Req $req) {

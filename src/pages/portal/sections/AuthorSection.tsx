@@ -11,6 +11,7 @@ type Track = { id: string; name: string }
 export function AuthorSection({ conferenceId }: { conferenceId: string }) {
   const [tracks, setTracks] = useState<Track[]>([])
   const [maxAbstractWords, setMaxAbstractWords] = useState(300)
+  const [maxFileSizeMb, setMaxFileSizeMb] = useState<number | null>(null)
   const [guidelines, setGuidelines] = useState<string | null>(null)
   const [tab, setTab] = useState<Tab>('submissions')
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -20,12 +21,13 @@ export function AuthorSection({ conferenceId }: { conferenceId: string }) {
     let cancelled = false
     async function reload() {
       try {
-        const data = await api.get<{ tracks: Track[]; settings: { max_abstract_words: number }; submission_guidelines: string | null }>(
+        const data = await api.get<{ tracks: Track[]; settings: { max_abstract_words: number; max_file_size_mb?: number }; submission_guidelines: string | null }>(
           `/conferences/${conferenceId}/author-form`,
         )
         if (cancelled) return
         setTracks(data.tracks)
         setMaxAbstractWords(data.settings.max_abstract_words)
+        setMaxFileSizeMb(typeof data.settings.max_file_size_mb === 'number' ? data.settings.max_file_size_mb : null)
         setGuidelines(data.submission_guidelines?.trim() ? data.submission_guidelines : null)
       } catch {
         if (cancelled) return
@@ -81,6 +83,7 @@ export function AuthorSection({ conferenceId }: { conferenceId: string }) {
           submissionId={null}
           tracks={tracks}
           maxAbstractWords={maxAbstractWords}
+          maxFileSizeMb={maxFileSizeMb}
           onSaved={handleSaved}
         />
       ) : selectedId ? (
@@ -93,6 +96,7 @@ export function AuthorSection({ conferenceId }: { conferenceId: string }) {
             submissionId={selectedId}
             tracks={tracks}
             maxAbstractWords={maxAbstractWords}
+            maxFileSizeMb={maxFileSizeMb}
             onSaved={handleSaved}
           />
         </>

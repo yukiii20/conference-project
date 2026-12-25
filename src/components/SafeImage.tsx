@@ -18,8 +18,12 @@ export function SafeImage({
 }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null)
   if (!src || failedSrc === src) return <>{fallback}</>
+  // Uploaded pictures (speaker photos, sponsor logos) are mostly further down the page: the browser fetches them as
+  // they come near the screen, decoding off the main thread. Callers can still pass loading="eager".
   return (
     <img
+      loading="lazy"
+      decoding="async"
       {...rest}
       src={src}
       onError={(e) => {

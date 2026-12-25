@@ -1,5 +1,6 @@
 import type { UploadProgress as UploadProgressValue } from '../../lib/api'
 import { UploadProgress } from '../../components/ui/UploadProgress'
+import { FilePicker } from '../../components/ui/FilePicker'
 import { useEffect, useState, type FormEvent } from 'react'
 import { API_BASE, api, ApiError } from '../../lib/api'
 import { kathmanduToday } from '../../lib/datetime'
@@ -67,12 +68,24 @@ export function ReceiptUploadForm({
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState<UploadProgressValue | null>(null)
 
+  function fileProblem(f: File | null): string | null {
+    if (!f) return 'Choose your receipt file.'
+    if (!ACCEPT.includes(f.type)) return 'Upload a JPG, PNG or PDF file.'
+    if (f.size > MAX_BYTES) return 'The receipt must be 5 MB or smaller.'
+    return null
+  }
+
+  function pick(f: File | null) {
+    setFile(f)
+    setErrors(({ file: _dropped, ...rest }) => (f && fileProblem(f) ? { ...rest, file: fileProblem(f)! } : rest))
+  }
+
   async function submit(e: FormEvent) {
     e.preventDefault()
+    if (busy) return
     const next: Record<string, string> = {}
-    if (!file) next.file = 'Choose your receipt file.'
-    else if (!ACCEPT.includes(file.type)) next.file = 'Upload a JPG, PNG or PDF file.'
-    else if (file.size > MAX_BYTES) next.file = 'The receipt must be 5 MB or smaller.'
+    const problem = fileProblem(file)
+    if (problem) next.file = problem
     if (amount.trim() === '' || Number.isNaN(Number(amount)) || Number(amount) < 0) next.amount = 'Enter the amount you paid.'
     if (!paidOn) next.paid_on = 'Enter the payment date.'
     if (!reference.trim()) next.reference = 'Enter the payment reference or transaction ID.'
@@ -108,20 +121,22 @@ export function ReceiptUploadForm({
   return (
     <form onSubmit={submit} noValidate className="mt-4 space-y-3 rounded-md border border-line p-4" data-testid="receipt-form">
       <p className="text-sm font-medium text-ink">Upload your payment receipt</p>
-      {message ? <p className="text-sm text-red-600">{message}</p> : null}
-      <div>
-        <label htmlFor="receipt-file" className="text-xs font-medium text-ink/70">
-          Receipt (JPG, PNG or PDF, up to 5 MB)
-        </label>
-        <input
-          id="receipt-file"
-          type="file"
-          accept="image/jpeg,image/png,application/pdf"
-          onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-          className="mt-1 block w-full text-sm"
-        />
-        {err('file')}
-      </div>
+      {message ? (
+        <p className="text-sm text-red-600" role="alert">
+          {message}
+        </p>
+      ) : null}
+      <FilePicker
+        id="receipt-file"
+        label="Receipt"
+        hint="A photo or scan of your receipt: JPG, PNG or PDF, up to 5 MB."
+        accept="image/jpeg,image/png,application/pdf"
+        file={file}
+        onChange={pick}
+        disabled={busy}
+        error={errors.file}
+        buttonText="Choose receipt file"
+      />
       <div className="grid gap-3 sm:grid-cols-3">
         <div>
           <label htmlFor="receipt-amount" className="text-xs font-medium text-ink/70">
@@ -149,7 +164,8 @@ export function ReceiptUploadForm({
         type="submit"
         disabled={busy}
         style={{ backgroundColor: accent }}
-        className="rounded-md px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
+        aria-busy={busy || undefined}
+        className="min-h-10 w-full rounded-md px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50 sm:w-auto pointer-coarse:min-h-11"
       >
         {busy ? 'Uploading…' : 'Upload receipt'}
       </button>

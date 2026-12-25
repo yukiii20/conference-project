@@ -243,7 +243,7 @@ export function TemplatesSection({ conferenceId, onChanged }: { conferenceId: st
                 <div className="space-y-4">
                   <div>
                     <p className="text-xs font-medium text-text-muted">Certificate background</p>
-                    <p className="text-xs text-text-muted/70">PNG or JPG, A4 landscape, at least 2480 x 1754 px. Tip: hide the border frame if your image has one.</p>
+                    <p className="text-xs text-text-muted/70">A4 landscape, at least 2480 x 1754 px. Tip: hide the border frame if your image has one.</p>
                     <div className="mt-2">
                       <ImageUpload
                         label="certificate background"
@@ -253,6 +253,7 @@ export function TemplatesSection({ conferenceId, onChanged }: { conferenceId: st
                         onSaved={() => load()}
                         onRemoved={() => load()}
                         maxSizeMB={5}
+                        accept={['image/png', 'image/jpeg']}
                         aspect="square"
                         size="sm"
                         uploadButtonText="Upload background"
@@ -275,6 +276,7 @@ export function TemplatesSection({ conferenceId, onChanged }: { conferenceId: st
                             onSaved={() => load()}
                             onRemoved={() => load()}
                             maxSizeMB={2}
+                            accept={['image/png', 'image/jpeg']}
                             aspect="square"
                             size="sm"
                             uploadButtonText={`Upload ${positionLabel.toLowerCase()}`}

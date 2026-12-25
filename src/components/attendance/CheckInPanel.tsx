@@ -677,7 +677,7 @@ function ScanTab({ onDecoded, busy }: { onDecoded: (token: string) => void; busy
     return (
       <Alert variant="info">
         {typeof window !== 'undefined' && !window.isSecureContext
-          ? 'The camera only works on an HTTPS address or on localhost. Use Upload QR image or Enter ticket code.'
+          ? 'The camera needs a secure (https://) connection, and this address does not have one. Use Upload QR image or Enter ticket code instead.'
           : 'Camera not available — use Upload QR image or Enter ticket code.'}
       </Alert>
     )

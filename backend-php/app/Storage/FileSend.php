@@ -14,7 +14,13 @@ final class FileSend
 {
     public const FILE_MISSING_CODE = 'file_missing';
     public const FILE_MISSING_MESSAGE = 'This file is missing from storage. Please ask the author to upload it again.';
-    public const PUBLIC_FILE_CACHE_CONTROL = 'public, max-age=3600';
+    /**
+     * Every public file is stored under a fresh random key (UUID) when it is uploaded and is never overwritten, so a
+     * URL always names the same bytes: browsers may keep it for 30 days without asking again. A replaced logo or photo
+     * has a new URL and shows at once. (It was 1 hour, after which every image on a page cost a revalidation round
+     * trip through PHP and storage; UI_UX_IMPROVEMENT_REPORT, intentional difference from the Node reference.)
+     */
+    public const PUBLIC_FILE_CACHE_CONTROL = 'public, max-age=2592000, immutable';
 
     public static function missing(?string $message = null): AppError
     {

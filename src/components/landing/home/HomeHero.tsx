@@ -15,7 +15,7 @@ export function ConferenceLogo({ conference, className }: { conference: Conferen
   if (logoUrl && !failed) {
     return (
       <span className={`flex items-center justify-center overflow-hidden bg-white ${className}`}>
-        <img src={logoUrl} alt="" loading="lazy" className="h-full w-full object-contain p-1.5" onError={() => setFailed(true)} />
+        <img src={logoUrl} alt="" decoding="async" className="h-full w-full object-contain p-1.5" onError={() => setFailed(true)} />
       </span>
     )
   }

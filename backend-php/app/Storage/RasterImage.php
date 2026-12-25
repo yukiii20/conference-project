@@ -13,8 +13,19 @@ final class RasterImage
     /** Decoded size limit; 25 MP covers ordinary 12-24 MP photos and bounds memory to about 100 MB per copy. */
     public const MAX_PIXELS = 25_000_000;
 
-    /** @return array{bytes:string,ext:string} */
-    public static function process(UploadedFile $file, int $maxBytes, ?int $squareSize = null): array
+    /** Longest side for pictures shown on screen (UI_UX_IMPROVEMENT_REPORT: a 12 MP phone photo used as a logo was
+     *  stored and sent at 4000 × 3000, 3.5 MB, for a 36–160 px display). Print images (certificate background,
+     *  signatures) pass no limit and keep their full resolution. */
+    public const LOGO_MAX_SIDE = 1024;
+    public const BANNER_MAX_SIDE = 2400;
+    public const PHOTO_MAX_SIDE = 800;
+
+    /**
+     * @param int|null $maxSide When set, an image whose longer side is larger is scaled down (aspect ratio kept);
+     *                          smaller images are never enlarged.
+     * @return array{bytes:string,ext:string}
+     */
+    public static function process(UploadedFile $file, int $maxBytes, ?int $squareSize = null, ?int $maxSide = null): array
     {
         if ($file->getError() === UPLOAD_ERR_INI_SIZE || $file->getError() === UPLOAD_ERR_FORM_SIZE) {
             throw new BadRequestError('This file is too large.');
@@ -57,6 +68,9 @@ final class RasterImage
             imagealphablending($image, false);
             imagecopyresampled($image, $source, 0, 0, $x, $y, $squareSize, $squareSize, $side, $side);
         }
+        if ($squareSize === null && $maxSide !== null) {
+            $image = self::fitWithin($image, $maxSide);
+        }
         imagesavealpha($image, true);
         ob_start();
         try {
@@ -71,5 +85,24 @@ final class RasterImage
         }
         if (!$ok || !is_string($bytes)) throw new \RuntimeException('Could not process the uploaded image.');
         return ['bytes'=>$bytes, 'ext'=>$ext];
+    }
+
+    /** Scales $image down so its longer side is at most $maxSide, keeping transparency. */
+    public static function fitWithin(\GdImage $image, int $maxSide): \GdImage
+    {
+        $width = imagesx($image);
+        $height = imagesy($image);
+        if ($maxSide < 1 || max($width, $height) <= $maxSide) {
+            return $image;
+        }
+        $scale = $maxSide / max($width, $height);
+        $newWidth = max(1, (int) round($width * $scale));
+        $newHeight = max(1, (int) round($height * $scale));
+        $resized = imagecreatetruecolor($newWidth, $newHeight);
+        imagealphablending($resized, false);
+        imagesavealpha($resized, true);
+        imagefill($resized, 0, 0, imagecolorallocatealpha($resized, 0, 0, 0, 127));
+        imagecopyresampled($resized, $image, 0, 0, 0, 0, $newWidth, $newHeight, $width, $height);
+        return $resized;
     }
 }

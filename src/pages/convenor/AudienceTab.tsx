@@ -1,5 +1,6 @@
 import type { UploadProgress as UploadProgressValue } from '../../lib/api'
 import { UploadProgress } from '../../components/ui/UploadProgress'
+import { FilePicker } from '../../components/ui/FilePicker'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Download, Eye, EyeOff, Trash2, Upload } from 'lucide-react'
 import { API_BASE, api, ApiError } from '../../lib/api'
@@ -176,6 +177,7 @@ function MaterialsManager({ conferenceId }: { conferenceId: string }) {
 
   async function upload(e: React.FormEvent) {
     e.preventDefault()
+    if (uploading) return
     setFormError(null)
     if (!file) return setFormError('Choose a file to upload.')
     if (title.trim().length < 2) return setFormError('Give the file a title.')
@@ -236,20 +238,21 @@ function MaterialsManager({ conferenceId }: { conferenceId: string }) {
       <form onSubmit={upload} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title, e.g. Venue map" aria-label="Title" maxLength={200} data-no-dirty />
         <Input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Short description (optional)" aria-label="Description" maxLength={1000} data-no-dirty />
-        <input
-          ref={fileRef}
-          type="file"
-          accept=".pdf,.docx,.pptx,.png,.jpg,.jpeg"
-          onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-          className="text-sm"
-          aria-label="File"
-          data-no-dirty
-        />
+        <div className="sm:col-span-2">
+          <FilePicker
+            label="File"
+            hint="PDF, Word, PowerPoint, PNG or JPG, up to 25 MB."
+            accept=".pdf,.docx,.pptx,.png,.jpg,.jpeg"
+            file={file}
+            onChange={setFile}
+            disabled={uploading}
+            inputRef={fileRef}
+          />
+        </div>
         <Button type="submit" loading={uploading} className="w-full sm:w-auto">
           <Upload aria-hidden className="h-4 w-4" /> Upload
         </Button>
         {uploading && file ? <UploadProgress fileName={file.name} progress={progress} /> : null}
-        <p className="text-xs text-text-muted sm:col-span-2">PDF, Word, PowerPoint, PNG or JPG, up to 25 MB.</p>
       </form>
       {formError ? <Alert variant="danger">{formError}</Alert> : null}
       {error ? <Alert variant="danger">{error}</Alert> : null}

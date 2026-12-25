@@ -80,6 +80,9 @@ export function HomePage() {
   const demoVideoRef = useRef<HTMLVideoElement | null>(null)
   // The cover (a real dashboard screen + play button) shows until the video first plays.
   const [demoStarted, setDemoStarted] = useState(false)
+  const [demoFailed, setDemoFailed] = useState(false)
+  // Set by "Watch the demo": move keyboard focus to the player once it has its controls (see handleWatchDemo).
+  const focusDemoRef = useRef(false)
   const ignoreSpyRef = useRef(false)
   const ignoreSpyTimeoutRef = useRef<number | undefined>(undefined)
   const initialHashHandledRef = useRef(false)
@@ -214,14 +217,35 @@ export function HomePage() {
   const goContact = useCallback(() => handleNavigate('contact'), [handleNavigate])
   const goFeedback = useCallback(() => handleNavigate('suggestions'), [handleNavigate])
 
+  // "Watch the demo" starts the tour and hands keyboard focus to the player. The player only becomes focusable once it
+  // shows its controls (a <video> without `controls` is not focusable), so focusing it in the same click left focus
+  // on the "Watch the demo" button: Space, the usual key to pause, then pressed that button again, which called
+  // play() and the video never paused. The player now gets its controls first and focus moves in the effect below.
   const handleWatchDemo = useCallback(() => {
     if (demoSectionRef.current) scrollToSection(demoSectionRef.current)
+    focusDemoRef.current = true
+    setDemoStarted(true)
+    demoVideoRef.current?.play().catch(() => {
+      // Autoplay can still be blocked; the visible controls are the fallback.
+    })
+  }, [])
+
+  useEffect(() => {
+    if (!demoStarted || !focusDemoRef.current) return
+    focusDemoRef.current = false
+    demoVideoRef.current?.focus({ preventScroll: true })
+  }, [demoStarted])
+
+  // Leaving the page (or the tab) never leaves the tour talking in the background.
+  useEffect(() => {
+    const onHidden = () => {
+      if (document.visibilityState === 'hidden') demoVideoRef.current?.pause()
+    }
+    document.addEventListener('visibilitychange', onHidden)
     const video = demoVideoRef.current
-    if (video) {
-      video.focus({ preventScroll: true })
-      video.play().catch(() => {
-        // Autoplay can still be blocked; the visible controls are the fallback.
-      })
+    return () => {
+      document.removeEventListener('visibilitychange', onHidden)
+      video?.pause()
     }
   }, [])
 
@@ -316,21 +340,35 @@ export function HomePage() {
                     playsInline
                     preload="none"
                     poster="/images/product/convenor-dashboard.webp"
-                    onPlay={() => setDemoStarted(true)}
+                    onPlay={() => {
+                      setDemoStarted(true)
+                      setDemoFailed(false)
+                    }}
+                    onError={() => setDemoFailed(true)}
                     className="h-full w-full bg-black"
                   >
-                    <source src="/video/product-video-web.mp4" type="video/mp4" />
+                    <source src="/video/product-video-web.mp4" type="video/mp4" onError={() => setDemoFailed(true)} />
                     <track kind="captions" src="/video/demo.vtt" srcLang="en" label="English" default />
                   </video>
+                  {demoFailed ? (
+                    <div role="alert" className="absolute inset-x-0 bottom-0 bg-black/80 px-4 py-3 text-center text-sm text-white">
+                      The video could not be played in this browser.{' '}
+                      <a href="/video/product-video-web.mp4" className="font-medium underline" download>
+                        Download the video (MP4, 5 MB)
+                      </a>
+                    </div>
+                  ) : null}
                   {!demoStarted ? (
                     <button
                       type="button"
                       onClick={() => {
+                        // The cover disappears; focus goes to the player so Space pauses it.
+                        focusDemoRef.current = true
                         setDemoStarted(true)
                         demoVideoRef.current?.play().catch(() => {})
                       }}
                       className="group absolute inset-0 flex flex-col items-center justify-center text-white"
-                      aria-label="Play the product tour (2 minutes)"
+                      aria-label="Play the product tour (2 minutes 20 seconds)"
                     >
                       <img
                         src="/images/product/convenor-dashboard.webp"
@@ -344,7 +382,7 @@ export function HomePage() {
                         <Play size={34} fill="currentColor" className="ml-1.5" aria-hidden="true" />
                       </span>
                       <span className="relative mt-5 text-lg font-semibold sm:text-xl">Watch the product tour</span>
-                      <span className="relative mt-1 text-sm text-white/75">2:06 · narrated · captions on</span>
+                      <span className="relative mt-1 text-sm text-white/75">2:20 · narrated · captions on</span>
                     </button>
                   ) : null}
                 </div>

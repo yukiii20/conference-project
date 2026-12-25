@@ -175,7 +175,7 @@ export function LogoTab({ conferenceId }: { conferenceId: string }) {
         <div>
           <p className="text-sm font-medium text-text">Logo</p>
           <p className="mt-1 text-xs text-text-muted">
-            Square image, up to {MAX_LOGO_MB} MB. Shown top-left on the conference page.
+            A square image works best. Shown top-left on the conference page.
           </p>
           <div className="mt-2">
             <ImageUpload
@@ -241,7 +241,7 @@ export function LogoTab({ conferenceId }: { conferenceId: string }) {
         <div className="border-t border-border pt-6">
           <p className="text-sm font-medium text-text">Banner image</p>
           <p className="mt-1 text-xs text-text-muted">
-            PNG, JPG, or WEBP, up to {MAX_BANNER_MB} MB. Shown behind the conference name.
+            A wide image works best. Shown behind the conference name.
           </p>
           <div className="mt-2">
             <ImageUpload

@@ -99,15 +99,19 @@ export function SubmissionDetail({
   submissionId,
   tracks,
   maxAbstractWords,
+  maxFileSizeMb = null,
   onSaved,
 }: {
   conferenceId: string
   submissionId: string | null
   tracks: Track[]
   maxAbstractWords: number
+  /** The conference's per-file limit (review settings); the server enforces it either way. */
+  maxFileSizeMb?: number | null
   onSaved: (id: string) => void
 }) {
   const { showToast } = useToast()
+  const sizeNote = maxFileSizeMb ? ` Up to ${maxFileSizeMb} MB.` : ''
   const [id, setId] = useState<string | null>(submissionId)
   const [core, setCore] = useState(EMPTY_CORE)
   const [keywords, setKeywords] = useState<string[]>([])
@@ -410,7 +414,9 @@ export function SubmissionDetail({
     setUploadErrorState(null)
     const ref = fileInputRefs[kind].current
 
-    const validationError = validateSubmissionFile(kind, file)
+    const validationError =
+      validateSubmissionFile(kind, file) ??
+      (maxFileSizeMb && file.size > maxFileSizeMb * 1024 * 1024 ? `This file is ${(file.size / 1024 / 1024).toFixed(1)} MB. The limit is ${maxFileSizeMb} MB.` : null)
     if (validationError) {
       setUploadErrorState({ kind, message: validationError })
       if (ref) ref.value = ''
@@ -529,7 +535,7 @@ export function SubmissionDetail({
             <div>
               <label className="block text-sm font-medium text-text">Abstract file (optional)</label>
               <p className="mt-1 text-xs text-text-muted">
-                You can type the abstract above, upload it as a file, or both. PDF, Word, or an image (PNG/JPG/WEBP).
+                You can type the abstract above, upload it as a file, or both. PDF, Word, or an image (PNG/JPG/WEBP).{sizeNote}
                 {!id ? ' Save a draft first to enable the upload.' : ''}
               </p>
               <div className="mt-1">
@@ -743,7 +749,7 @@ export function SubmissionDetail({
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label className="block text-sm text-text-muted">Full paper</label>
-                  <p className="mt-1 text-xs text-text-muted">{SUBMISSION_FILE_RULES.full_paper.helpText}</p>
+                  <p className="mt-1 text-xs text-text-muted">{SUBMISSION_FILE_RULES.full_paper.helpText}{sizeNote}</p>
                   <div className="mt-1">
                     <input
                       ref={fullPaperFileInputRef}
@@ -773,7 +779,7 @@ export function SubmissionDetail({
                 </div>
                 <div>
                   <label className="block text-sm text-text-muted">Presentation</label>
-                  <p className="mt-1 text-xs text-text-muted">{SUBMISSION_FILE_RULES.slides.helpText}</p>
+                  <p className="mt-1 text-xs text-text-muted">{SUBMISSION_FILE_RULES.slides.helpText}{sizeNote}</p>
                   <div className="mt-1">
                     <input
                       ref={slidesFileInputRef}

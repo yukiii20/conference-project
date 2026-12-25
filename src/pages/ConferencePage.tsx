@@ -360,7 +360,7 @@ export function ConferencePage() {
       >
         {bannerUrl ? (
           <>
-            <img src={bannerUrl} alt="" className="absolute inset-0 h-full w-full object-cover" onError={() => setBannerFailed(true)} />
+            <img src={bannerUrl} alt="" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover" onError={() => setBannerFailed(true)} />
             <div className="absolute inset-0" style={{ backgroundColor: hexToRgba(heroOverlayColor, 0.65) }} />
           </>
         ) : (
@@ -461,6 +461,7 @@ export function ConferencePage() {
               src={publicImageUrl(conference.banner_path) ?? undefined}
               alt={`${conference.name} banner`}
               loading="lazy"
+              decoding="async"
               className="max-h-80 w-full rounded-2xl object-cover shadow-card"
             />
           ) : null}
