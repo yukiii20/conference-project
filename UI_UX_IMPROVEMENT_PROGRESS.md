@@ -40,6 +40,15 @@ Stale data (D1, D2), video (D3), file picker (D4), image sizes and cache (D5), w
 - Regression spec `e2e/uiUx.spec.ts` (written; lab run pending ≥ 4 GB RAM).
 - Checks: tsc clean, eslint 0, vitest 28/234, build OK, PHPUnit 173/173 (in the app image, no network).
 
-## Next
+## Phase 4 — reports (2026-12-25)
 
-Lab browser run (Chromium, Firefox, WebKit, one at a time) when ≥ 4 GB RAM is free; reports.
+UI_UX_IMPROVEMENT_REPORT.md, MOBILE_RESPONSIVENESS_REPORT.md, IMAGE_PERFORMANCE_REPORT.md,
+UI_REGRESSION_TEST_REPORT.md written; PARITY_REPORT.md records the two intentional differences (public image cache
+header, image downscaling). Evidence trimmed to JSON + 3 comparison JPGs (476 KB).
+
+## Next (resume here)
+
+1. Free ≥ 4 GB RAM (memory was 0.7 GB at the end), then run the lab: Chromium, Firefox, WebKit one at a time, incl.
+   `e2e/uiUx.spec.ts`; then `lab.sh contract`. Commands in UI_REGRESSION_TEST_REPORT.md.
+2. Fix anything found; update UI_REGRESSION_TEST_REPORT.md.
+3. With the owner's approval: separate image tag for UAT (never touch :candidate/:local), backup, switch UAT.

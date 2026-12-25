@@ -707,3 +707,15 @@ Two of the three routes this reconciliation found with genuinely zero verificati
   (SEO_ROUTE_INVENTORY.md). The gateway adds `X-Robots-Tag: noindex` to `/api` answers (nginx, outside the contract).
 - **XLSX report exports (DBE-4, 2026-12-23):** faster empty-cell post-processing with byte-identical workbook parts;
   contract `95-reports` 20/20.
+
+## UI/UX improvement pass (2026-12-25, branch `ui-ux-fixes`): two intentional PHP-only differences
+
+No route, request or JSON response changed. Re-run the contract suite (`scripts/test-lab/lab.sh contract`) before
+release; it was not run in this pass (memory below the 4 GB floor).
+
+- `GET /files/public/*` answers `Cache-Control: public, max-age=2592000, immutable` (Node: `public, max-age=3600`).
+  Every public file is written under a fresh UUID key and never overwritten (`PublicFileCacheTest`), so a URL always
+  names the same bytes; a replaced image has a new URL. Missing files stay `no-store`; private files unchanged.
+- Uploaded on-screen images are scaled down when larger: conference logo 1024 px, banner 2400 px, sponsor logo 800 px
+  (longer side; Node kept the full size). Response shape (`{ path }`) unchanged; images within the limit are stored as
+  before; certificate background and signatures unchanged (print). `RasterImageMaxSideTest`.
