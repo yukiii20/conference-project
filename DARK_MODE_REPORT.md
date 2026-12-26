@@ -5,7 +5,7 @@ No database, backend, API, schema or dependency changes. UAT data and the operat
 
 | | |
 |---|---|
-| Status | Implemented. Dark-mode browser suite passes in Chromium, Firefox and WebKit; before/after screenshots captured and compared; full existing browser suite passes in Chromium (one failure from an older branch, see below). **Full existing suites in Firefox and WebKit not completed**: the run was stopped by Claude Code for low memory partway through Firefox. |
+| Status | Implemented and verified. Dark-mode browser suite passes in Chromium, Firefox and WebKit; before/after screenshots captured and compared; full existing browser suites run in all three browsers with **no failure caused by dark mode** (the remaining failures fail identically on the pre-dark-mode build; see below). |
 | Commits | 9a73aaa (phase 1: tokens, theme menu, no-flash start-up, tests); 373cb10 (phase 2: token refinements after the smoke look, this report); 95fec49 (phase 3: fixes from the lab run); 4465c2e (header height kept); evidence and report update |
 | Default | **System default** (follows the device). Change `readStoredPreference()`'s fallback in `src/lib/theme.ts` and the inline script in `index.html` together to default to Light instead. |
 
@@ -107,8 +107,14 @@ Focus rings use a `--color-focus` token (light `#4f5fc0`, dark `#a9b4f5`, ≥ 3:
 | Lab browser suite (`e2e/darkMode.spec.ts`), 22 tests | **pass in Chromium, Firefox and WebKit** (first Chromium run: 3 failures, fixed: see Findings) |
 | Before/after screenshots | 15 pages × desktop 1366 × 900, tablet 820 × 1180, phone 390 × 844: 45 "before" (light, commit 5421805) and 90 "after" (light + dark); curated set in `docs/evidence/dark-mode/` |
 | Light before/after pixel comparison (`docs/evidence/dark-mode/light-comparison.txt`) | Sign-in, sign-up, conference sign-in, verify: only the ◐ icon differs (or nothing). Headers on desktop/tablet: the icon plus the neighbouring items moved over to make room. Home hero: identical except ±1 px text rounding. Super-admin dashboard: plus the live "free disk space" figure. One layout change: on a 390 px phone the super-admin sign-in brand name wraps to three lines instead of two (the header has no room for the icon otherwise). |
-| Existing browser suites, Chromium (29 files) | **28 pass**; `uiUx` 1 of 5 fails: a test from the earlier `ui-ux-fixes` branch, never run in the lab before, expects the screen-reader-only file input to be "hidden", but Playwright counts a 1 × 1 px `sr-only` element as visible. Not caused by dark mode (this branch only changed that component's error text colour token). |
-| Existing browser suites, Firefox and WebKit | **not completed**: stopped for low memory during Firefox (no results recorded); to be re-run |
+| Existing browser suites, Chromium (29 files) | **28 pass**; `uiUx` 1 of 5 fails (D4, below) |
+| Existing browser suites, Firefox (29 files) | **28 pass**; `uiUx` 1 of 5 fails (D4). `responsive` and `uxResilience` first failed with "connection refused" when the lab's preview server shut down mid-spec (the known lab issue FV-10 in `lab.sh`); both pass on re-run (54/54, 5/5) |
+| Existing browser suites, WebKit (29 files) | 17 pass; 12 files have failures. **All of them fail the same way on the pre-dark-mode build** (5421805, same lab, same specs: identical counts and test names; `e2e-results-webkit.baseline-5421805.txt` in the lab), so none is caused by dark mode. Causes: (1) WebKit logs `Viewport argument key "interactive-widget" not recognized and ignored.` for the viewport tag added in the mobile UX pass (5cd3bfb), and the "no console errors" checks count it (abstractBook, agenda, audience, convenorPortal, feedback, main incl. 3 knock-on sign-up steps, portal, sessionTimer, usabilityAudit); (2) `responsive` @ 768 px: 2 sidebar-click timeouts; (3) `uiUx` D3 (video error notice) and D4. |
+
+`uiUx` D4 (all browsers): a test from the earlier `ui-ux-fixes` branch, never run in the lab before, expects the
+screen-reader-only file input to be "hidden", but Playwright counts a 1 × 1 px `sr-only` element as visible. A test
+issue, not a dark-mode one (this branch only changed that component's error text colour token). These pre-existing
+items belong to the mobile-UX / UI-UX branches and were left unchanged here.
 
 ### Findings from the lab run (fixed)
 
