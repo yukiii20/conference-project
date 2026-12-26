@@ -58,7 +58,7 @@ export function AuthShell({
           </ul>
         </div>
 
-        <p className="relative text-sm text-on-brand/50">© {new Date().getFullYear()} {SITE.name}</p>
+        <p className="relative text-sm text-on-brand-faint">© {new Date().getFullYear()} {SITE.name}</p>
       </aside>
 
       <main className="flex min-w-0 flex-1 flex-col">

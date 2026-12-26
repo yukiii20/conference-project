@@ -51,8 +51,11 @@ async function signInAsAdmin(page: Page) {
 
 /** Sets the stored choice before any page script runs (the same key the app uses). */
 async function presetTheme(page: Page, theme: 'light' | 'dark' | null) {
+  // Once per tab: a later reload must keep whatever the test (or the user) chose since.
   await page.addInitScript((t) => {
     try {
+      if (sessionStorage.getItem('e2e-theme-preset')) return
+      sessionStorage.setItem('e2e-theme-preset', '1')
       if (t) localStorage.setItem('cms-theme', t)
       else localStorage.removeItem('cms-theme')
     } catch {

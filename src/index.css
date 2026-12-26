@@ -35,6 +35,8 @@
   --color-text: #1e293b;
   --color-text-muted: #5e6676;
   --color-on-brand: #ffffff;
+  /* Small print on navy bands (copyright, 404 label): white at half strength, a little stronger in dark. */
+  --color-on-brand-faint: color-mix(in oklab, #ffffff 50%, transparent);
   --color-indigo: #5969c9;
   --color-indigo-soft: #eef0fb;
   /* Muted gold: decorative only (rules, dots, icon accents) - too light for text
@@ -174,6 +176,7 @@ html {
     --color-text: #e6e9f0;
     --color-text-muted: #a3adbf;
     --color-on-brand: #ffffff;
+    --color-on-brand-faint: color-mix(in oklab, #ffffff 60%, transparent);
     --color-indigo: #5969c9;
     --color-indigo-soft: #212b4e;
     --color-gold: #d9b982;
@@ -293,6 +296,7 @@ html {
     --color-text: #1e293b;
     --color-text-muted: #5e6676;
     --color-on-brand: #ffffff;
+    --color-on-brand-faint: color-mix(in oklab, #ffffff 50%, transparent);
     --color-indigo: #5969c9;
     --color-indigo-soft: #eef0fb;
     --color-gold: #d9b982;

@@ -4,7 +4,7 @@ export function NotFoundPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-brand px-4 text-on-brand">
       <div className="max-w-md text-center">
-        <p className="text-sm font-semibold uppercase tracking-wide text-on-brand/50">404</p>
+        <p className="text-sm font-semibold uppercase tracking-wide text-on-brand-faint">404</p>
         <h1 className="mt-2 text-3xl font-semibold">Page not found</h1>
         <p className="mt-3 text-on-brand/70">
           The page you're looking for doesn't exist, or may have moved.
