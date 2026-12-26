@@ -85,3 +85,26 @@ Changed (commit f121e8c):
   is the documented concurrent-upload difference. No new difference.
 
 Memory at this point: 2.6 GB available (Chrome open again) — image build, Trivy and browser suites wait for ≥ 4 GB.
+
+### Phases 4, 7–17, 20 — documents and the changes they needed (2026-12-26)
+
+| Phase | Result | Commit |
+|---|---|---|
+| 4 Hosting | HOSTING_COST_COMPARISON.md: prices re-checked today; Hetzner CX plans "not available" to new orders since mid-2026 → recommendation **Vultr 2 vCPU/4 GB India (≈ $20)**, Hetzner CX33 if orderable | 9bc1113 |
+| 5 Domain/HTTPS | DOMAIN_DNS_HTTPS_GUIDE.md; finding: stored certificate PDFs keep the QR address of their issue time (none on live today) | 9bc1113 |
+| 6 Server | SERVER_SETUP_GUIDE.md (lock-out-safe SSH, ufw, fail2ban, unattended upgrades, Docker repo, permissions, tunnel access) | 9bc1113 |
+| 7 Database | DATABASE_DEPLOYMENT_GUIDE.md (review table, 5 pending changes, path A/B, rollback); fix: `MYSQL_MEM_LIMIT` (the plan's 1G/4G buffers did not fit the fixed 900 MiB limit) | 09bbfb8 |
+| 9 E-mail | EMAIL_PRODUCTION_GUIDE.md (workflows, SPF/DKIM/DMARC, IP, webhook, recipient policy per environment, no re-send of old mail) | 9bc1113 |
+| 11 Security | PRODUCTION_SECURITY_CHECKLIST.md; review of the 12-26 backend diff; **nesbot/carbon 3.17.0** (2 advisories published today); npm 0/0 | 9bc1113, 09bbfb8 |
+| 13 DR | DISASTER_RECOVERY.md public-server section: RPO/RTO, layers, PITR (Ubuntu `mysql-server-core-8.0` 8.0.46 ships `mysqlbinlog`; checked), full server recovery | abe6e7a |
+| 14 Monitoring | scheduler heartbeat (new job + test), `cms.sh health` heartbeats + container restarts; MONITORING_AND_ALERTING.md §8 | 6fa7ae2 |
+| 15 CI/CD | `npm audit --omit=dev` in CI; `release.yml` (manual, build + Trivy gate + saved images); Vercel disabled for release branches; actionlint clean | 09bbfb8 |
+| 17 Privacy | TERMS_OF_USE_DRAFT.md (with the decisions list); existing privacy/retention/erasure/incident drafts reused | 09bbfb8 |
+| 20 Procedure | DEPLOYMENT_GUIDE.md Part 1: 21 steps, approvals marked, rollback per stage | b7ab445, edd169d |
+
+PHPUnit after all backend changes: 175/175 (last run before a cosmetic test edit; re-run at the final stage).
+
+**Blocked by memory (0.7–1.4 GB available; Chrome ≈ 2.3–3.5 GB is open again):** final candidate image build + Trivy,
+full browser suites on the final code (Chromium, Firefox, WebKit; backend now synced), migration rehearsal on today's
+live backup (20261226-130003), security/lifecycle probes on the test copy (backup → run → restore of the UAT data),
+and the isolated Linux rehearsal of the new `cms.sh` commands (release, rollback TAG, erase-person, aliases, health).
