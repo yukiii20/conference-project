@@ -205,7 +205,7 @@ export function SuperAdminLoginPage() {
         </Link>
         <span className="sa-login__divider" aria-hidden="true" />
         <span className="sa-login__brand-sub">Administration</span>
-        <ThemeToggle className="ml-auto" />
+        <ThemeToggle className="-my-1.5 ml-auto max-sm:-mr-5 max-sm:-ml-2" />
       </header>
 
       <main className="sa-login__main">

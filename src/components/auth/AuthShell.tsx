@@ -67,7 +67,7 @@ export function AuthShell({
             <ArrowLeft size={16} aria-hidden="true" />
             Home
           </Link>
-          <ThemeToggle />
+          <ThemeToggle className="-my-1" />
         </div>
 
         <div className="flex flex-1 items-start justify-center px-4 pb-12 pt-2 sm:items-center sm:px-8 sm:pt-0">

@@ -239,7 +239,7 @@ export function ConferenceAuthShell({
             <ArrowLeft size={16} aria-hidden="true" className="flex-shrink-0" />
             <span className="truncate">{conference.short_name || conference.name}</span>
           </Link>
-          <ThemeToggle />
+          <ThemeToggle className="-my-1" />
         </div>
 
         <div className="flex flex-1 items-start justify-center px-4 pb-12 pt-2 sm:items-center sm:px-8 sm:pt-0">
