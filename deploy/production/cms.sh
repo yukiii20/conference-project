@@ -208,7 +208,8 @@ SQL
     #   sha256sum app.tar gateway.tar > SHA256SUMS.txt      (copy the three files to the server, e.g. /root/release)
     public_site; caddy_aliases
     dir="${2:?the folder with app.tar, gateway.tar and SHA256SUMS.txt}"
-    sums="$(tr -d '\r' < "$dir/SHA256SUMS.txt" | grep -E '  \*?(app|gateway)\.tar$' | awk '{print tolower($1)"  "$2}')"
+    # Text mode ("hash  file") and binary mode ("hash *file", e.g. Git Bash on Windows) are both accepted.
+    sums="$(tr -d '\r' < "$dir/SHA256SUMS.txt" | grep -E ' [ *](app|gateway)\.tar$' | awk '{f=$2; sub(/^\*/, "", f); print tolower($1)"  "f}')"
     [ "$(printf '%s\n' "$sums" | grep -c .)" = 2 ] || die "SHA256SUMS.txt in $dir does not list app.tar and gateway.tar"
     (cd "$dir" && printf '%s\n' "$sums" | sha256sum -c --quiet) || die "checksums do not match"
     "$0" backup
@@ -265,7 +266,7 @@ SQL
       done <<< "$now"
     fi
     printf '%s' "$now" > "$st"
-    [ $bad = 0 ] && echo "OK: every container runs, $URL/api/health answers, scheduler and worker heartbeats are current"; exit $bad ;;
+    [ $bad = 0 ] && echo "OK: every container runs, $URL/api/health answers, no stale heartbeat, no new restart"; exit $bad ;;
 
   email)
     root_sql -e "SELECT CONCAT(status, ': ', COUNT(*)) FROM \`$DB\`.email_logs GROUP BY status ORDER BY status"
