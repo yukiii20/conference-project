@@ -1,0 +1,87 @@
+# Final hosting preparation — progress (resume from here)
+
+Started 2026-12-26 on branch `final-hosting` (from `dark-mode` @ 1caddae). Nothing bought, pushed, merged, released or
+deployed; the operational database and current UAT data are untouched. Update this file after every phase.
+
+## Phase 1 — Current state (2026-12-26, read-only checks)
+
+| Item | State |
+|---|---|
+| Branch / commit | `final-hosting`, starting at 1caddae = `php-backend` (4fc27f2, on GitHub) + 12 local commits: demo tunnel (ba93943), mobile UX (5cd3bfb), UI/UX fixes (2968bee, 10eff07, 8e64ec8, 5421805), dark mode (9a73aaa … 1caddae). None pushed |
+| Latest verified release candidate | commit 533e289; images `conference-cms:candidate-20261223a` **2af64ffe6e19** / `conference-cms-gateway:candidate-20261223a` **fbed2144ed0a** (FINAL_DEPLOYMENT_HANDOVER.md §2). Trivy 0 HIGH/CRITICAL with a fix on 12-23 |
+| `:candidate` tag now | 4d5a5bcae9a1 / 2adca8107d63, built 2026-12-23 16:19 UTC (after the verified pair, which was kept as `:candidate-20261223a`); used by the practice copy. Not touched |
+| Operational Docker (live, `cms-live`) | 8/8 containers up and healthy, images `conference-cms:local` 4f067f48b594 / gateway 4ac83d8fd011 (the 2026-12-11 release). The conference-features release has **not** been applied (needs the approvals in FINAL_DEPLOYMENT_HANDOVER.md §12) |
+| UAT practice copy (`cms-scalable`) | running on `:candidate` (4d5a5bcae9a1); UAT baseline 3 = backup 20261223-192117 (KEEP). Not reset |
+| Pending UI/UX and dark-mode work | in the 12 local commits above; browser-verified in the lab on 2026-12-26 (DARK_MODE_REPORT.md): Chromium 28/29, Firefox 28/29, WebKit 17/29 with the same WebKit failures on the pre-dark-mode build (test-harness and older-branch issues, Phase 2) |
+| Backend changes not yet in any candidate | ui-ux-fixes: `FileSend` cache headers, `RasterImage` size limit, `PublicImage`, supporter/conference logo routes (+2 unit tests). PHPUnit and the contract suite still to run on them |
+| Pending database migrations | live: 2 of 7 reviewed changes applied; 5 pending (`2026-12-16_schema_changes`, `2026-12-15_attendance`, `_certificates`, `_live_qa_polls`, `_feature_indexes`), each needing approval; rehearsed on a copy of a live backup (12-23) |
+| Production deployment scripts | `deploy/production/cms.sh` (secrets, init, up, status, health, backup, verify, migrate, schema, grants, monitor, schedule, update, rollback, logs), `compose.production.yaml`, `production.env.example`; rehearsed on an Ubuntu 24.04 userland 2026-12-23 (LINUX_DEPLOYMENT_VERIFICATION.md, limits L-1 … L-7) |
+| Security configuration | origin and view-as guards, Redis-shared rate limits, append-only audit log, least-privilege DB accounts, binlog 14 d on live, no `root@'%'`, CSP/HSTS headers, `cap_drop: ALL`, `no-new-privileges` (FINAL_SECURITY_REPORT.md, DATABASE_SECURITY_REPORT.md) |
+| Tests completed earlier | see FINAL_RELEASE_READINESS_REPORT.md (requirements 1–30, SEO S1–S18), FINAL_DEPLOYMENT_HANDOVER.md §3 |
+| Outstanding (from before) | manual UAT, physical devices, real cameras, certificates on paper (none done); server, domain, Brevo domain, off-site backups (not bought); erase-person tool port to `cms.sh` (PUBLIC_DEPLOYMENT_PLAN.md §15) |
+| Resources | 52 GB free disk; memory 2.7–4.3 GB available (heavy stages only at ≥ 4 GB) |
+
+## Plan for this phase (what is new; everything else is reused)
+
+1. Close the browser-test issues found on 2026-12-26 (WebKit viewport warning in console checks, uiUx D3/D4,
+   WebKit 768 px timeouts).
+2. PHPUnit (in the image) and the contract suite for the ui-ux backend changes.
+3. Production code/config review: hard-coded URLs, startup fail-safe, `cms.sh` limits L-1/L-2/L-4, erase-person on
+   the server, Caddy image pin.
+4. Final candidate images under new tags (never `:candidate`/`:local`), Trivy, dependency audits.
+5. Isolated Linux rehearsal of the final candidate (update, rollback, restart).
+6. Current hosting prices; the requested documents (consolidated, no conflicting copies).
+
+## Log
+
+### Phase 2 — frontend and UI/UX verification (2026-12-26) — done
+
+Reused: the UI/UX pass (UI_UX_IMPROVEMENT_REPORT.md: whitespace, file pickers, video pause, image sizes, stale data
+after edits, busy states, duplicate-submit guards, wording), the mobile pass (MOBILE_UX_IMPROVEMENT_REPORT.md) and
+dark mode (DARK_MODE_REPORT.md). Their regression specs (`uiUx`, `mobileUx`, `darkMode`, `responsive`,
+`responsiveDevices`, `usabilityAudit`, the seven role dashboards) ran in the lab in all three engines on 2026-12-26.
+
+New defects found and fixed (commit 03e8184):
+- **WebKit drawer loop at 768 px (real, user-visible with classic scrollbars):** measured with a probe — the
+  drawer's scroll lock removed the scrollbar, WebKit's width media query (which excludes the scrollbar) flipped from
+  760 to 768 px, the layout switched to the desktop sidebar, the lock was released, and so on. The lock now pins the
+  page (fixed body, empty scrollbar track) when scrollbars take space; the drawer uses the shared lock. WebKit
+  `responsive` 52/54 → **54/54**.
+- Test harness: WebKit's console line about the valid `interactive-widget` viewport key (from the mobile pass) failed
+  every "no console errors" check in WebKit; ignored by name only (`e2e/browserNoise.ts`). WebKit abstractBook,
+  agenda, audience, convenorPortal, feedback, main (19), portal (13), sessionTimer, usabilityAudit (11): **all pass**.
+- `uiUx` D4 test checked an sr-only input with `toBeHidden` (always "visible" to Playwright): now checks its 1 × 1 size.
+- `uiUx` D3 in WebKit: media requests bypass `page.route` (measured: route never hit, real file played); skipped in
+  WebKit only, still covered by Chromium/Firefox.
+Public wording scan (landing, conference, auth pages, content): no developer terms in visible text (only code comments).
+Unit tests 334/334, lint, types OK. Full Chromium/Firefox re-run follows on the final candidate (the lock change
+touches every engine).
+
+### Phases 3, 5, 6, 8 — production configuration review (2026-12-26) — done, rehearsal pending
+
+Reviewed (unchanged, already correct): only Caddy publishes ports; MySQL/Redis/storage on the internal network;
+`TRUST_PROXY=1` (Caddy replaces X-Forwarded-* from the internet); production start-up refuses a weak
+`SESSION_SECRET`, non-https `APP_URL`/`CLIENT_ORIGIN`, a test database, file-based rate limits, missing
+Brevo/storage settings (`backend-php/app/Core/Env.php`); `APP_DEBUG=false` in the image and compose; links in
+e-mails, certificates, QR codes and invitations are built from `APP_URL` only; no localhost/ngrok/Vercel/Render
+address in runtime code (only defaults that production overrides, and local-catcher detection); no demo credentials in
+runtime code; `EMAIL_RECIPIENTS=open` with an empty allow-list on the server (real recipients receive mail; dev, UAT and
+lab keep their allow-lists); `EMAIL_WORKER_NOT_BEFORE` set by `cms.sh migrate` (old queued mail never sent).
+
+Changed (commit f121e8c):
+- `cms.sh release DIR`: loads the **verified, scanned** images (`docker save` files + SHA-256) instead of building (L-1).
+- `update`/`release` keep the running images as `:previous` and `:pre-<time>` (L-2); `rollback [TAG]`.
+- `rollback` recreates only app/worker/scheduler/gateway (L-4; ~39 s outage with MySQL restart before).
+- `cms.sh erasure-report` / `erase-person` — port of the Windows tool (open item "before launch").
+- Caddy 2.11.9, MySQL 8.0.46, Redis 7.4.12 pinned by digest (the versions live runs and the rehearsal used).
+- `deploy/production/Caddyfile` + `SITE_ALIASES` (e.g. `www.` → 301 to `https://SITE`); checked with `caddy adapt`.
+- shellcheck: only the existing, intentional SC2206.
+
+### Backend verification of the UI/UX changes (2026-12-26)
+- PHPUnit inside the image (code read-only, no network): **173/173**, 793 assertions.
+- Lab backend copy was older than the branch (synced now; earlier lab browser runs today used the older backend).
+- Contract suite (Node reference vs PHP, fresh run): **82/88 identical**; 5 differ only by the documented public-file
+  `Cache-Control: public, max-age=2592000, immutable` (PARITY_REPORT.md, UI_UX_IMPROVEMENT_REPORT.md D5), scenario 71
+  is the documented concurrent-upload difference. No new difference.
+
+Memory at this point: 2.6 GB available (Chrome open again) — image build, Trivy and browser suites wait for ≥ 4 GB.
