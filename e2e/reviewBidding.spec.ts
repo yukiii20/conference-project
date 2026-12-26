@@ -95,7 +95,11 @@ test('reviewer bidding -> auto-assign -> manual reminder', async ({ page }) => {
   const biddingSection = page.locator('div.border-t', { hasText: 'Reviewer bidding' })
   await biddingSection.locator('input[type="datetime-local"]').nth(0).fill(fmtLocal(biddingStart))
   await biddingSection.locator('input[type="datetime-local"]').nth(1).fill(fmtLocal(biddingEnd))
+  // Wait for this save itself: the "Saved." toast of the Key dates step can still be on screen, and signing out
+  // while this request is in flight left bidding closed (seen once in Firefox, 2026-12-26).
+  const saved = page.waitForResponse((r) => r.request().method() === 'PATCH' && /\/settings$/.test(new URL(r.url()).pathname))
   await page.getByRole('button', { name: 'Save settings' }).click()
+  expect((await saved).ok()).toBe(true)
   await expect(page.getByText('Saved.').first()).toBeVisible()
 
   // 3. Author submits a paper.

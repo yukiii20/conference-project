@@ -203,6 +203,9 @@ test('author registers to attend from My ticket, staff checks them in, convenor 
   await expect(page.getByText(/Issued \d+, already had one: \d+\./)).toBeVisible()
   await expect(page.locator('tr', { hasText: fullName })).toBeVisible()
   await page.getByRole('button', { name: 'Release now' }).click()
+  // Wait for the release itself before signing out (a slower engine otherwise left the request unfinished and the
+  // certificate unreleased: WebKit, 2026-12-26).
+  await expect(page.getByText(/Released \d+ certificate\(s\)|Nothing new to release\./)).toBeVisible()
 
   // 4. The author downloads their certificate from the shared My certificates section.
   await signIn(page, email, 'author')
