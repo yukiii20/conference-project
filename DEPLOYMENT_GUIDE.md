@@ -1,5 +1,168 @@
 # Deployment guide
 
+**Part 1 is the procedure of record for the public Linux server (2026-12-26).** Nothing has been bought or deployed.
+Every step marked **APPROVAL** needs your explicit go-ahead at that moment. Commands run on the server as your admin
+user with `sudo`, from `/srv/conference-cms/app`, unless marked **(this computer)**. `cms.sh` means
+`deploy/production/cms.sh`. Part 2 (appendix) is the earlier material, kept for the alternatives (Render, several
+servers); where it differs, Part 1 applies.
+
+Related guides: SERVER_SETUP_GUIDE.md (Linux hardening), DOMAIN_DNS_HTTPS_GUIDE.md, EMAIL_PRODUCTION_GUIDE.md,
+DATABASE_DEPLOYMENT_GUIDE.md, DISASTER_RECOVERY.md, MONITORING_AND_ALERTING.md, PRODUCTION_SECURITY_CHECKLIST.md,
+HOSTING_COST_COMPARISON.md, SEO_PRODUCTION_CHECKLIST.md.
+
+# Part 1 — Final production deployment procedure
+
+## Stage A — Prepare (no effect on the running CMS on this computer)
+
+**1. Select the server — APPROVAL (purchase).** HOSTING_COST_COMPARISON.md §6: Ubuntu 24.04 LTS, 2 vCPU / 4 GB /
+80 GB (Vultr, Mumbai or Bangalore) or Hetzner CX33 if orderable; your SSH key added at creation; provider firewall
+TCP 22/80/443 + UDP 443. *Rollback:* destroy the server (nothing is on it yet).
+
+**2. Register the domain — APPROVAL (purchase, DNS).** DOMAIN_DNS_HTTPS_GUIDE.md §1–2. Create the `A` record for the
+chosen host name now (TTL 300 s) so the certificate can be issued in step 12; `www.` only if wanted.
+*Rollback:* delete the record.
+
+**3. Connect through SSH.** **(this computer)** `ssh root@<server-ip>` with your key; then SERVER_SETUP_GUIDE.md §2
+(personal admin user; keep two sessions open).
+
+**4. Secure the server.** SERVER_SETUP_GUIDE.md §3–§6 (keys only, no root login, ufw 22/80/443, fail2ban, automatic
+security updates). *Rollback:* the still-open session or the provider's web console; remove
+`/etc/ssh/sshd_config.d/10-conference-cms.conf` and `systemctl reload ssh`.
+
+**5. Install Docker** from Docker's repository: SERVER_SETUP_GUIDE.md §7 (`docker compose version` v5.x).
+*Rollback:* `apt purge docker-ce docker-ce-cli containerd.io docker-compose-plugin`.
+
+**6. Retrieve the verified release — APPROVAL (push, if the release is made by CI).**
+```bash
+sudo git clone https://github.com/yukiii20/conference-project /srv/conference-cms/app
+cd /srv/conference-cms/app && sudo git checkout <verified commit>        # FINAL_DEPLOYMENT_HANDOVER.md §2
+```
+Images — use the scanned ones, not a new build (L-1). Either GitHub *Actions → Release images → Run workflow* with
+the verified commit (after the push), download the artifact; or **(this computer)**:
+`docker save conference-cms:<final tag> -o app.tar`, `docker save conference-cms-gateway:<final tag> -o gateway.tar`,
+`sha256sum app.tar gateway.tar > SHA256SUMS.txt`, then `scp app.tar gateway.tar SHA256SUMS.txt <you>@<server-ip>:release/`.
+On the server:
+```bash
+sudo mkdir -p /root/release && sudo mv ~/release/* /root/release/ && cd /root/release && sudo sha256sum -c SHA256SUMS.txt
+sudo docker load -i app.tar && sudo docker load -i gateway.tar
+sudo docker tag conference-cms:<final tag> conference-cms:local && sudo docker tag conference-cms-gateway:<final tag> conference-cms-gateway:local
+export CMS_NO_BUILD=1        # from here on, every cms.sh command starts these images instead of building (sudo -E keeps it)
+```
+*Rollback:* `docker image rm` the loaded images.
+
+**7. Configure production secrets.** SERVER_SETUP_GUIDE.md §8–§9:
+```bash
+sudo install -d -m 700 /etc/conference-cms /var/backups/conference-cms
+sudo install -m 600 deploy/production/production.env.example /etc/conference-cms/production.env
+sudo nano /etc/conference-cms/production.env     # SITE, SITE_ALIASES, MAIL_FROM, BREVO_API_KEY (new server key),
+                                                 # HEALTHCHECK_URL, EMAIL_WORKER_ENABLED=false for now, sizes (§2 of
+                                                 # HOSTING_COST_COMPARISON.md: APP_REPLICAS, MYSQL_BUFFER, MYSQL_MEM_LIMIT)
+sudo -E deploy/production/cms.sh secrets
+```
+Copy the filled file into your password manager. *Rollback:* edit the file; nothing runs yet.
+
+**8. Configure MySQL, Redis and storage.** `sudo -E deploy/production/cms.sh init` (MySQL first-start file: database,
+locked owner account, application account; Redis and storage take their passwords from production.env; all three stay
+on the internal network). *Rollback:* `sudo rm -r /srv/conference-cms/init` before step 9.
+
+**9. Start the empty stack once** (proves the server, the images and HTTPS before any data moves):
+```bash
+sudo -E deploy/production/cms.sh up          # all containers healthy, binary log 14 days, /api/health over HTTPS
+sudo ss -tlnp                                 # only 22, 80, 443
+```
+*Rollback:* `sudo -E deploy/production/cms.sh stop`.
+
+## Stage B — Move the data (planned window ≈ 30 minutes; announce it)
+
+**10. Restore or migrate the verified database — APPROVAL (live backup, move window).**
+**(this computer)** `backup-live.bat` (verified backup), then `stop-live.bat` (nothing changes and nothing is sent
+from here any more). Copy that backup **without its `config` folder** (it holds this computer's passwords):
+`scp %LOCALAPPDATA%\ConferenceCMS\live\backups\<newest>\{database.sql.gz,files.tar.gz,SHA256SUMS.txt} <you>@<server-ip>:migrate/`.
+On the server:
+```bash
+sudo mkdir -p /root/migrate && sudo mv ~/migrate/* /root/migrate/
+sudo -E deploy/production/cms.sh migrate /root/migrate     # checksums, restore, grants, monitoring accounts, files, e-mail cut-off
+sudo -E deploy/production/cms.sh status
+```
+*Rollback:* `cms.sh stop` on the server and `start-live.bat` on this computer (unchanged since the backup).
+
+**11. Apply approved schema changes — APPROVAL (one per change)** and **approved database permissions — APPROVAL.**
+DATABASE_DEPLOYMENT_GUIDE.md §4: Path A (already applied on live before the move: `cms.sh schema status` says 7 of
+7; `cms.sh grants` reports "exactly as app-privileges.txt") or Path B (five `cms.sh schema apply next`, `adopt`,
+`verify`, `grants --apply`). *Rollback:* DATABASE_DEPLOYMENT_GUIDE.md §6.
+
+**12. Start the application.** Set `EMAIL_WORKER_ENABLED=true` in production.env (`EMAIL_WORKER_NOT_BEFORE` was set by
+migrate), then:
+```bash
+sudo -E deploy/production/cms.sh up && sudo -E deploy/production/cms.sh health
+```
+*Rollback:* `EMAIL_WORKER_ENABLED=false` + `cms.sh up` (mail waits in the queue); or back to this computer (step 10).
+
+**13. DNS and HTTPS.** DOMAIN_DNS_HTTPS_GUIDE.md §4 checks: http → https, aliases → canonical, certificate issuer
+Let's Encrypt, `/api/health` `{"ok":true}`. *Rollback:* DNS back (if a previous site existed) — none today.
+
+**14. Configure Brevo — APPROVAL (DNS records, new key, IP).** EMAIL_PRODUCTION_GUIDE.md §2–§3: sender domain with
+SPF/DKIM/DMARC, server key, server IPv4 authorised, webhook with the Bearer secret. *Rollback:* remove the key in
+Brevo; `EMAIL_WORKER_ENABLED=false`.
+
+**15. Configure backup storage — APPROVAL (bucket account).** Create the R2/B2 bucket and a key limited to it;
+`/etc/conference-cms/restic.env` (600) as in PUBLIC_DEPLOYMENT_PLAN.md §10; once:
+`sudo docker run --rm --env-file /etc/conference-cms/restic.env restic/restic:0.17.3 init`; then
+```bash
+sudo -E deploy/production/cms.sh backup && sudo -E deploy/production/cms.sh verify
+sudo -E deploy/production/cms.sh schedule      # cron: backup 02:30, verify Sunday 04:00, health every 5 min, disk hourly
+```
+Restore test from the off-site copy (DISASTER_RECOVERY.md "Full server recovery" step 3, into `/tmp/r`, then
+`cms.sh verify /tmp/r/backups/<ts>`). *Rollback:* remove `restic.env` (local backups continue).
+
+**16. Enable monitoring.** External uptime check + certificate expiry + Healthchecks.io heartbeat (MONITORING_AND_ALERTING.md
+§8); optional `sudo -E deploy/production/cms.sh monitor alerts` (Prometheus rules, 528 MB). *Rollback:* `cms.sh monitor off`.
+
+## Stage C — Verify and open
+
+**17. Production smoke tests.**
+```bash
+sudo -E deploy/production/cms.sh health && sudo -E deploy/production/cms.sh email && sudo -E deploy/production/cms.sh grants
+curl -sI https://<SITE>/ | grep -iE "strict-transport|content-security|x-frame"        # security headers
+curl -s -o /dev/null -w '%{http_code}\n' https://<SITE>/c/does-not-exist               # 404
+curl -s https://<SITE>/robots.txt                                                      # "Disallow: /" while SEO_INDEXING=false
+```
+In a browser: home, a conference page, sign-in, one private file download as its owner, a ticket QR, a certificate
+verification link; the synthetic-data check in PRODUCTION_SECURITY_CHECKLIST.md §4. *Rollback:* step 12/10.
+
+**18. Verify administrator access.** Sign in at `https://<SITE>/super-admin/login` with the existing Super Admin account
+(migrated with its password hash), open Users and the Email log; sign in as a convenor. Re-send pending invitations so
+their links use the public address.
+
+**19. Send one individually approved test e-mail — APPROVAL ("real e-mail").**
+`sudo docker compose -p cms exec app php artisan emails:test --database=conference_cms_local --to=<your address>`;
+confirm inbox delivery, SPF/DKIM/DMARC pass, and "Delivered" in the Email log (webhook).
+
+**20. Enable public access — APPROVAL ("go live").** Announce the address; keep this computer's live copy stopped
+(and its `ConferenceCMS-DockerLive` / `ConferenceCMS-LiveBackup` tasks disabled) for two weeks as the fallback; publish
+the privacy notice and terms (PRIVACY_NOTICE_DRAFT.md, TERMS_OF_USE_DRAFT.md, after the university's review).
+*Rollback:* stop the server's containers, `start-live.bat` here (data since the move would have to be carried back by
+a backup — decide before going back).
+
+**21. Enable SEO indexing — APPROVAL ("public indexing"), only after 17–20.** SEO_PRODUCTION_CHECKLIST.md:
+`SEO_INDEXING=true` in production.env, `cms.sh up`, check robots/sitemap/canonical, Google Search Console (DNS TXT),
+submit the sitemap. *Rollback:* `SEO_INDEXING=false`, `cms.sh up`; remove the sitemap in Search Console.
+
+## Later releases and rollback
+
+| Action | Command |
+|---|---|
+| Release a new verified version | CI green → *Release images* workflow (or `docker save` here) → copy to `/root/release` → `sudo -E deploy/production/cms.sh release /root/release` (backup, keeps `:previous` and `:pre-<time>`, loads, restarts) |
+| Roll back the application | `sudo -E deploy/production/cms.sh rollback` (to `:previous`) or `rollback pre-<time>`; only app/worker/scheduler/gateway restart |
+| Roll back a schema change | DATABASE_DEPLOYMENT_GUIDE.md §6 |
+| Recover data / the whole server | DISASTER_RECOVERY.md (public server section) |
+
+Prevent accidental old deployments: Vercel builds are disabled for every release branch (`vercel.json`), the Render
+blueprint has `autoDeploy: false`, and the old Node services follow `main` only — switch them off after the move
+(REMAINING_TASKS.md).
+
+# Part 2 — Appendix: earlier deployment notes (2026-12-04 … 12-16)
+
 Status 2026-12-04: the production image is built and tested on this computer, including https, secure cookies, the first
 administrator and an empty production database. **Nothing is deployed publicly**, and no real domain, real server or real
 email domain has been tested.
