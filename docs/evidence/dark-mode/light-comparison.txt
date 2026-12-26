@@ -1,0 +1,47 @@
+# Light screenshots, before (5421805) vs after (this branch): changed pixels (sum of RGB difference > 6) and bounding box
+# 1366x900 desktop, 820x1180 tablet, 390x844 phone; Chromium; lab seed data only
+conference--desktop--light.png	6796	box 71,25-1116,39
+conference--phone--light.png	124	box 305,25-318,38
+conference--tablet--light.png	124	box 727,25-740,38
+conference-login--desktop--light.png	124	box 1307,25-1320,38
+conference-login--phone--light.png	124	box 347,25-360,38
+conference-login--tablet--light.png	124	box 761,25-774,38
+dashboard-author--desktop--light.png	6964	box 544,12-928,51
+dashboard-author--phone--light.png	124	box 211,25-224,38
+dashboard-author--tablet--light.png	572	box 414,22-530,40
+dashboard-convenor--desktop--light.png	8075	box 386,12-908,51
+dashboard-convenor--phone--light.png	124	box 211,25-224,38
+dashboard-convenor--tablet--light.png	564	box 394,22-510,40
+dashboard-manager--desktop--light.png	7996	box 395,12-914,51
+dashboard-manager--phone--light.png	124	box 211,25-224,38
+dashboard-manager--tablet--light.png	572	box 400,22-516,40
+dashboard-reviewer--desktop--light.png	7154	box 515,12-912,51
+dashboard-reviewer--phone--light.png	124	box 211,25-224,38
+dashboard-reviewer--tablet--light.png	572	box 398,22-514,40
+dashboard-session-chair--desktop--light.png	8491	box 326,12-938,51
+dashboard-session-chair--phone--light.png	124	box 211,25-224,38
+dashboard-session-chair--tablet--light.png	572	box 424,22-540,40
+dashboard-staff--desktop--light.png	6705	box 570,12-941,51
+dashboard-staff--phone--light.png	124	box 211,25-224,38
+dashboard-staff--tablet--light.png	564	box 427,22-543,40
+dashboard-super-admin--desktop--light.png	7432	box 700,12-1277,846
+dashboard-super-admin--phone--light.png	124	box 251,25-264,38
+dashboard-super-admin--tablet--light.png	564	box 460,22-576,40
+home--desktop--light.png	15712	box 87,25-1065,594
+home--phone--light.png	335	box 263,25-320,38
+home--tablet--light.png	124	box 729,25-742,38
+login--desktop--light.png	124	box 1307,25-1320,38
+login--phone--light.png	124	box 347,25-360,38
+login--tablet--light.png	124	box 761,25-774,38
+signup--desktop--light.png	124	box 1307,25-1320,38
+signup--phone--light.png	124	box 347,25-360,38
+signup--tablet--light.png	124	box 761,25-774,38
+super-admin-login--desktop--light.png	124	box 1315,35-1328,48
+super-admin-login--phone--light.png	61934	box 20,44-372,607
+super-admin-login--tablet--light.png	124	box 769,35-782,48
+team--desktop--light.png	3356	box 499,25-1065,38
+team--phone--light.png	335	box 263,25-320,38
+team--tablet--light.png	124	box 729,25-742,38
+verify--desktop--light.png	0	
+verify--phone--light.png	0	
+verify--tablet--light.png	0	

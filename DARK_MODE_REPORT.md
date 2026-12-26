@@ -5,8 +5,8 @@ No database, backend, API, schema or dependency changes. UAT data and the operat
 
 | | |
 |---|---|
-| Status | Implemented and verified by unit tests, type-check, lint and production build. **Lab browser run (Chromium, Firefox, WebKit) and the before/after screenshot set are pending**: free memory was 1.3–1.6 GB, below the 4 GB floor for heavy tests. Steps in [Resume](#resume-browser-stage). |
-| Commits | 9a73aaa (phase 1: tokens, theme menu, no-flash start-up, tests); phase 2 (token refinements after the smoke look, this report) |
+| Status | Implemented. Dark-mode browser suite passes in Chromium, Firefox and WebKit; before/after screenshots captured and compared; full existing browser suite passes in Chromium (one failure from an older branch, see below). **Full existing suites in Firefox and WebKit not completed**: the run was stopped by Claude Code for low memory partway through Firefox. |
+| Commits | 9a73aaa (phase 1: tokens, theme menu, no-flash start-up, tests); 373cb10 (phase 2: token refinements after the smoke look, this report); 95fec49 (phase 3: fixes from the lab run); 4465c2e (header height kept); evidence and report update |
 | Default | **System default** (follows the device). Change `readStoredPreference()`'s fallback in `src/lib/theme.ts` and the inline script in `index.html` together to default to Light instead. |
 
 ## What the user sees
@@ -104,9 +104,17 @@ Focus rings use a `--color-focus` token (light `#4f5fc0`, dark `#a9b4f5`, ≥ 3:
 | Token test | every colour token has a dark value; island = light values; no pure-black surfaces; 36 text/background pairs ≥ 4.5:1 (≥ 3:1 for outlines, focus and chart marks) in dark; white text ≥ 4.5:1 on every dark fill |
 | Runtime test | default/system/explicit resolution, blocked storage, save + apply + meta tags, and the pre-paint script itself (run in isolation) for 5 stored/device combinations |
 | Smoke look (one headless Chromium page, static build without API) | home, sign-in, super-admin sign-in in both themes. Found and fixed: brown hero band (dark `gold-soft`) and navy CTAs too close to the page colour (dark `brand` lifted). |
-| Lab browser suite (`e2e/darkMode.spec.ts`) — Chromium, Firefox, WebKit | **pending** (memory) |
-| Before/after screenshots, phone/tablet/desktop | **pending** (memory) |
-| Existing browser suites (regression) | **pending** (memory); light design unchanged by construction (ink = fill in light; tones and chart values identical) — to be confirmed by the light before/after pixel comparison |
+| Lab browser suite (`e2e/darkMode.spec.ts`), 22 tests | **pass in Chromium, Firefox and WebKit** (first Chromium run: 3 failures, fixed: see Findings) |
+| Before/after screenshots | 15 pages × desktop 1366 × 900, tablet 820 × 1180, phone 390 × 844: 45 "before" (light, commit 5421805) and 90 "after" (light + dark); curated set in `docs/evidence/dark-mode/` |
+| Light before/after pixel comparison (`docs/evidence/dark-mode/light-comparison.txt`) | Sign-in, sign-up, conference sign-in, verify: only the ◐ icon differs (or nothing). Headers on desktop/tablet: the icon plus the neighbouring items moved over to make room. Home hero: identical except ±1 px text rounding. Super-admin dashboard: plus the live "free disk space" figure. One layout change: on a 390 px phone the super-admin sign-in brand name wraps to three lines instead of two (the header has no room for the icon otherwise). |
+| Existing browser suites, Chromium (29 files) | **28 pass**; `uiUx` 1 of 5 fails: a test from the earlier `ui-ux-fixes` branch, never run in the lab before, expects the screen-reader-only file input to be "hidden", but Playwright counts a 1 × 1 px `sr-only` element as visible. Not caused by dark mode (this branch only changed that component's error text colour token). |
+| Existing browser suites, Firefox and WebKit | **not completed**: stopped for low memory during Firefox (no results recorded); to be re-run |
+
+### Findings from the lab run (fixed)
+
+- **Faint small print on the dark navy band** (sign-in panel copyright, 404 label): white at 50 % gave 4.35:1 on the lifted dark navy. New token `on-brand-faint`: exactly the old white/50 in light, white/60 (5.5:1) in dark.
+- **The ◐ button made sign-in headers taller** (8–12 px, moving the whole form down in light mode). Negative vertical margins keep the original header height; the 40 px touch target is unchanged.
+- Test fix: the theme preset in `darkMode.spec.ts` now applies once per tab, so a reload keeps a choice made during the test.
 
 Known light-mode values that predate this work and were deliberately not changed (light design to be preserved):
 indigo heading text and the `border-strong` field outline (2.4:1) are below the strict thresholds.
@@ -121,7 +129,7 @@ and a contrast audit (every visible text element on a plain background, WCAG 4.5
 failure that appears in dark but not in light, for 8 public pages and the 7 role dashboards on desktop and phone.
 With `DARK_MODE_SHOTS=<folder>` it captures every page at 1366 × 900, 820 × 1180 and 390 × 844 in both themes.
 
-## Resume: browser stage
+## Re-running the browser stage
 
 Only with ≥ 4 GB free memory (check first; see the heavy-testing note in the project memory). One browser at a time,
 against the isolated lab (127.0.0.1:3399) only; never the practice copy's data or the operational database.
