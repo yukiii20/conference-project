@@ -264,7 +264,7 @@ export function SignUpForm({
           {joinedMessage ?? createdMessage ?? 'The convenor must approve it before you can sign in.'}
         </p>
         {showSignInLink ? (
-          <Link to={signInHref} className="conference-link mt-6 inline-block font-medium text-brand underline">
+          <Link to={signInHref} className="conference-link mt-6 inline-block font-medium text-brand-ink underline">
             Back to sign in
           </Link>
         ) : null}
@@ -322,7 +322,7 @@ export function SignUpForm({
 
         {showSignInLink && joinNotice ? (
           <p className="text-center text-sm text-text-muted">
-            <Link to={signInHref} className="conference-link font-medium text-brand underline">
+            <Link to={signInHref} className="conference-link font-medium text-brand-ink underline">
               Go to sign in
             </Link>
           </p>
@@ -352,7 +352,7 @@ export function SignUpForm({
         <div className="mt-4">
           <h2 className="font-medium text-text">Choose your role</h2>
           {errors.role ? (
-            <p className="mt-1 text-sm text-danger" role="alert">
+            <p className="mt-1 text-sm text-danger-ink" role="alert">
               {errors.role}
             </p>
           ) : null}
@@ -386,7 +386,7 @@ export function SignUpForm({
         <div className="mt-4">
           <h2 className="font-medium text-text">Choose a conference</h2>
           {errors.conference_id ? (
-            <p className="mt-1 text-sm text-danger" role="alert">
+            <p className="mt-1 text-sm text-danger-ink" role="alert">
               {errors.conference_id}
             </p>
           ) : null}
@@ -397,7 +397,7 @@ export function SignUpForm({
                   There's nowhere to sign up yet — no conference on this platform has been published for
                   attendees to join. Check back once one has, or browse what's here so far.
                 </p>
-                <Link to="/" className="font-medium text-button underline underline-offset-2">
+                <Link to="/" className="font-medium text-button-ink underline underline-offset-2">
                   Browse conferences
                 </Link>
               </div>
@@ -522,7 +522,7 @@ export function SignUpForm({
               }}
             />
             {errors.terms ? (
-              <p className="mt-1 text-sm text-danger" role="alert">
+              <p className="mt-1 text-sm text-danger-ink" role="alert">
                 {errors.terms}
               </p>
             ) : null}
@@ -542,7 +542,7 @@ export function SignUpForm({
       {showSignInLink ? (
         <p className="mt-6 text-center text-sm text-text-muted">
           Already have an account?{' '}
-          <Link to={signInHref} className="conference-link font-medium text-brand underline">
+          <Link to={signInHref} className="conference-link font-medium text-brand-ink underline">
             Sign in
           </Link>
         </p>

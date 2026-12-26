@@ -117,7 +117,7 @@ export function TemplatesSection({ conferenceId, onChanged }: { conferenceId: st
                   href={`${API_BASE}/conferences/${conferenceId}/certificate-templates/${t.id}/preview.pdf`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-xs text-button hover:underline"
+                  className="text-xs text-button-ink hover:underline"
                 >
                   Preview
                 </a>

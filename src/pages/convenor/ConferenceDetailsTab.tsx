@@ -67,7 +67,7 @@ function PortalTextsSection({ conferenceId, data }: { conferenceId: string; data
   return (
     <div className="mt-10 max-w-2xl border-t border-border pt-8">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-display text-xl font-semibold text-brand">Portal texts</h2>
+        <h2 className="font-display text-xl font-semibold text-brand-ink">Portal texts</h2>
         {data.slug ? (
           <a
             href={`/c/${data.slug}`}
@@ -104,7 +104,7 @@ function PortalTextsSection({ conferenceId, data }: { conferenceId: string; data
             className="mt-1"
             error={Boolean(errors.welcome_text)}
           />
-          {errors.welcome_text ? <p className="mt-1 text-sm text-danger">{errors.welcome_text}</p> : null}
+          {errors.welcome_text ? <p className="mt-1 text-sm text-danger-ink">{errors.welcome_text}</p> : null}
         </div>
 
         <div>
@@ -127,7 +127,7 @@ function PortalTextsSection({ conferenceId, data }: { conferenceId: string; data
             className="mt-1"
             error={Boolean(errors.submission_guidelines)}
           />
-          {errors.submission_guidelines ? <p className="mt-1 text-sm text-danger">{errors.submission_guidelines}</p> : null}
+          {errors.submission_guidelines ? <p className="mt-1 text-sm text-danger-ink">{errors.submission_guidelines}</p> : null}
         </div>
 
         <Button type="submit" loading={saving} iconLeft={<Icon icon={Save} size={16} />}>
@@ -282,7 +282,7 @@ export function ConferenceDetailsTab({ conferenceId }: { conferenceId: string })
             className="mt-1"
             error={Boolean(errors.name)}
           />
-          {errors.name ? <p className="mt-1 text-sm text-danger">{errors.name}</p> : null}
+          {errors.name ? <p className="mt-1 text-sm text-danger-ink">{errors.name}</p> : null}
         </div>
 
         <div>
@@ -296,7 +296,7 @@ export function ConferenceDetailsTab({ conferenceId }: { conferenceId: string })
             className="mt-1"
             error={Boolean(errors.short_name)}
           />
-          {errors.short_name ? <p className="mt-1 text-sm text-danger">{errors.short_name}</p> : null}
+          {errors.short_name ? <p className="mt-1 text-sm text-danger-ink">{errors.short_name}</p> : null}
         </div>
 
         <div>
@@ -310,7 +310,7 @@ export function ConferenceDetailsTab({ conferenceId }: { conferenceId: string })
             className="mt-1"
             error={Boolean(errors.theme)}
           />
-          {errors.theme ? <p className="mt-1 text-sm text-danger">{errors.theme}</p> : null}
+          {errors.theme ? <p className="mt-1 text-sm text-danger-ink">{errors.theme}</p> : null}
         </div>
 
         <div>
@@ -325,7 +325,7 @@ export function ConferenceDetailsTab({ conferenceId }: { conferenceId: string })
             className="mt-1"
             error={Boolean(errors.description)}
           />
-          {errors.description ? <p className="mt-1 text-sm text-danger">{errors.description}</p> : null}
+          {errors.description ? <p className="mt-1 text-sm text-danger-ink">{errors.description}</p> : null}
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -341,7 +341,7 @@ export function ConferenceDetailsTab({ conferenceId }: { conferenceId: string })
               className="mt-1"
               error={Boolean(errors.start_date)}
             />
-            {errors.start_date ? <p className="mt-1 text-sm text-danger">{errors.start_date}</p> : null}
+            {errors.start_date ? <p className="mt-1 text-sm text-danger-ink">{errors.start_date}</p> : null}
           </div>
           <div>
             <label htmlFor="end_date" className="block text-sm font-medium text-text">
@@ -355,7 +355,7 @@ export function ConferenceDetailsTab({ conferenceId }: { conferenceId: string })
               className="mt-1"
               error={Boolean(errors.end_date)}
             />
-            {errors.end_date ? <p className="mt-1 text-sm text-danger">{errors.end_date}</p> : null}
+            {errors.end_date ? <p className="mt-1 text-sm text-danger-ink">{errors.end_date}</p> : null}
           </div>
         </div>
 
@@ -371,7 +371,7 @@ export function ConferenceDetailsTab({ conferenceId }: { conferenceId: string })
             className="mt-1"
             error={Boolean(errors.contact_email)}
           />
-          {errors.contact_email ? <p className="mt-1 text-sm text-danger">{errors.contact_email}</p> : null}
+          {errors.contact_email ? <p className="mt-1 text-sm text-danger-ink">{errors.contact_email}</p> : null}
         </div>
 
         <div>
@@ -388,7 +388,7 @@ export function ConferenceDetailsTab({ conferenceId }: { conferenceId: string })
             className="mt-1"
             error={Boolean(errors.contact_phone)}
           />
-          {errors.contact_phone ? <p className="mt-1 text-sm text-danger">{errors.contact_phone}</p> : null}
+          {errors.contact_phone ? <p className="mt-1 text-sm text-danger-ink">{errors.contact_phone}</p> : null}
         </div>
 
         <div>
@@ -403,7 +403,7 @@ export function ConferenceDetailsTab({ conferenceId }: { conferenceId: string })
             className="mt-1"
             error={Boolean(errors.website_url)}
           />
-          {errors.website_url ? <p className="mt-1 text-sm text-danger">{errors.website_url}</p> : null}
+          {errors.website_url ? <p className="mt-1 text-sm text-danger-ink">{errors.website_url}</p> : null}
         </div>
 
         <Button type="submit" loading={saving} iconLeft={<Icon icon={Save} size={16} />}>

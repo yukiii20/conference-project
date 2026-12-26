@@ -483,7 +483,7 @@ export function BulkEmailTab({ conferenceId }: { conferenceId: string }) {
                           <Badge tone={r.delivery_status === 'failed' || r.delivery_status === 'bounced' ? 'danger' : r.delivery_status === 'sent' || r.delivery_status === 'delivered' ? 'success' : 'neutral'}>
                             {r.delivery_status ? DELIVERY_LABELS[r.delivery_status] ?? r.delivery_status : 'Unknown'}
                           </Badge>
-                          {r.error_message ? <div className="mt-0.5 text-xs text-danger">{r.error_message}</div> : null}
+                          {r.error_message ? <div className="mt-0.5 text-xs text-danger-ink">{r.error_message}</div> : null}
                         </td>
                       </tr>
                     ))}

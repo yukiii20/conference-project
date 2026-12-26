@@ -39,7 +39,7 @@ export function TabbedSection({ basePath, tabs }: { basePath: string; tabs: TabW
                 onClick={(e) => handleTabClick(e, t.id)}
                 aria-current={active ? 'page' : undefined}
                 className={`-mb-px border-b-2 px-0.5 py-3 text-sm font-medium transition-colors ${
-                  active ? 'border-button text-brand' : 'border-transparent text-text-muted hover:border-border hover:text-text'
+                  active ? 'border-button text-brand-ink' : 'border-transparent text-text-muted hover:border-border hover:text-text'
                 }`}
               >
                 {t.label}

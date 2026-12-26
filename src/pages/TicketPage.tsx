@@ -188,18 +188,18 @@ export function TicketPage() {
           </div>
         ) : state === 'signed_out' ? (
           <Notice title="Sign in to see your ticket">
-            <Link to={`${conferenceHref}/login`} className="font-medium text-button underline">
+            <Link to={`${conferenceHref}/login`} className="font-medium text-button-ink underline">
               Sign in
             </Link>{' '}
             or{' '}
-            <Link to={`${conferenceHref}/signup`} className="font-medium text-button underline">
+            <Link to={`${conferenceHref}/signup`} className="font-medium text-button-ink underline">
               sign up as Audience
             </Link>
             .
           </Notice>
         ) : state === 'wrong_conference' ? (
           <Notice title="You are signed in to a different conference">
-            <Link to={`${conferenceHref}/login`} className="font-medium text-button underline">
+            <Link to={`${conferenceHref}/login`} className="font-medium text-button-ink underline">
               Sign in at this conference
             </Link>{' '}
             to see its ticket.
@@ -207,7 +207,7 @@ export function TicketPage() {
         ) : state === 'none' ? (
           <Notice title="No ticket yet">
             You are not registered for this conference.{' '}
-            <Link to={`${conferenceHref}#registration`} className="font-medium text-button underline">
+            <Link to={`${conferenceHref}#registration`} className="font-medium text-button-ink underline">
               Register now
             </Link>
             .
@@ -215,7 +215,7 @@ export function TicketPage() {
         ) : (
           <Notice title="Could not load your ticket">
             {message ?? 'Something went wrong.'}{' '}
-            <button type="button" onClick={load} className="font-medium text-button underline">
+            <button type="button" onClick={load} className="font-medium text-button-ink underline">
               Try again
             </button>
           </Notice>
@@ -309,7 +309,7 @@ export function TicketPage() {
         </button>
       </div>
       {emailState.text ? (
-        <p className={`no-print mt-2 text-center text-sm ${emailState.error ? 'text-danger' : 'text-success'}`} role="status">
+        <p className={`no-print mt-2 text-center text-sm ${emailState.error ? 'text-danger-ink' : 'text-success-ink'}`} role="status">
           {emailState.text}
         </p>
       ) : null}
@@ -318,10 +318,10 @@ export function TicketPage() {
         Tip: this page keeps working without signal once it has opened here. Add it to your home screen for quick access.
       </p>
       <nav className="no-print mt-4 flex flex-wrap justify-center gap-x-4 gap-y-2 text-sm">
-        <Link to="/portal/dashboard" className="font-medium text-button underline-offset-4 hover:underline">
+        <Link to="/portal/dashboard" className="font-medium text-button-ink underline-offset-4 hover:underline">
           My portal
         </Link>
-        <Link to={conferenceHref} className="font-medium text-button underline-offset-4 hover:underline">
+        <Link to={conferenceHref} className="font-medium text-button-ink underline-offset-4 hover:underline">
           Conference page
         </Link>
       </nav>

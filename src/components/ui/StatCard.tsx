@@ -48,11 +48,11 @@ export function StatCard({
     <div className="flex h-full flex-col rounded-xl border border-border-soft bg-surface p-5 shadow-card transition-[box-shadow,border-color,transform] duration-200 group-hover:-translate-y-0.5 group-hover:border-border group-hover:shadow-card-hover">
       <div className="flex items-start justify-between gap-3">
         <p className="text-sm font-medium text-text-muted">{label}</p>
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-soft text-button">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-soft text-button-ink">
           <Icon icon={icon} size={18} />
         </span>
       </div>
-      <p className="mt-3 font-display text-3xl font-semibold tracking-tight text-brand">
+      <p className="mt-3 font-display text-3xl font-semibold tracking-tight text-brand-ink">
         {typeof value === 'number' ? <AnimatedNumber value={value} /> : value}
       </p>
       {hint ? <p className="mt-1 text-xs text-text-muted">{hint}</p> : null}

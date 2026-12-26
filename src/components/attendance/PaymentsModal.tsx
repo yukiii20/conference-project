@@ -162,7 +162,7 @@ export function PaymentsModal({
             </div>
             <div className="rounded-lg border border-border-soft p-3">
               <dt className="text-text-muted">Balance</dt>
-              <dd className={`mt-1 font-semibold ${balance > 0 ? 'text-danger' : 'text-success'}`}>{balance > 0 ? formatMoney(balance, data.currency) : 'Settled'}</dd>
+              <dd className={`mt-1 font-semibold ${balance > 0 ? 'text-danger-ink' : 'text-success-ink'}`}>{balance > 0 ? formatMoney(balance, data.currency) : 'Settled'}</dd>
             </div>
           </dl>
 
@@ -198,7 +198,7 @@ export function PaymentsModal({
                           </Button>
                         </span>
                       ) : (
-                        <Button size="sm" variant="link" className="!text-danger" onClick={() => setVoidingId(p.id)}>
+                        <Button size="sm" variant="link" className="!text-danger-ink" onClick={() => setVoidingId(p.id)}>
                           Void
                         </Button>
                       )

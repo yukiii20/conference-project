@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { api, ApiError } from '../lib/api'
 import { publicImageUrl } from '../lib/storage'
 import { formatDateRange, formatKathmandu, formatKathmanduTime, kathmanduDateKey } from '../lib/datetime'
-import { darken, getAccessibleTextColor, hexToRgba, resolveConferenceBrand } from '../lib/color'
+import { darken, getAccessibleTextColor, hexToRgba, resolveConferenceBrand, themedInk } from '../lib/color'
 import { SUPPORTER_TIERS, type SupporterTier } from '../lib/validation'
 import { ConferenceNav, SECTIONS, type SectionId } from './conference/ConferenceNav'
 import { RegistrationPanel } from './conference/RegistrationPanel'
@@ -273,7 +273,7 @@ export function ConferencePage() {
   if (error) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background px-4 text-ink">
-        <div className="max-w-md rounded-xl border border-line bg-white p-8 text-center shadow-sm">
+        <div className="max-w-md rounded-xl border border-line bg-surface p-8 text-center shadow-sm">
           <p className="text-sm text-red-600">{error}</p>
         </div>
       </div>
@@ -283,10 +283,10 @@ export function ConferencePage() {
   if (!conference) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background px-4 text-ink">
-        <div className="max-w-md rounded-xl border border-line bg-white p-8 text-center shadow-sm">
+        <div className="max-w-md rounded-xl border border-line bg-surface p-8 text-center shadow-sm">
           <h1 className="text-xl font-semibold">Conference not found</h1>
           <p className="mt-2 text-sm text-ink/70">This conference doesn't exist or hasn't been published yet.</p>
-          <Link to="/" className="mt-6 inline-block font-medium text-button underline">
+          <Link to="/" className="mt-6 inline-block font-medium text-button-ink underline">
             ← Back to all conferences
           </Link>
         </div>
@@ -660,7 +660,7 @@ export function ConferencePage() {
               href={`/api/conferences/${conference.id}/sessions/public/programme.pdf`}
               target="_blank"
               rel="noopener noreferrer"
-              style={{ color: accent }}
+              style={{ color: themedInk(accent) }}
               className="rounded-md border px-3 py-1.5 text-sm font-medium hover:bg-background"
             >
               Download programme (PDF)
@@ -671,7 +671,7 @@ export function ConferencePage() {
               href={abstractBook.url}
               target="_blank"
               rel="noopener noreferrer"
-              style={{ color: accent }}
+              style={{ color: themedInk(accent) }}
               className="rounded-md border px-3 py-1.5 text-sm font-medium hover:bg-background"
             >
               Book of abstracts (PDF)
@@ -701,7 +701,7 @@ export function ConferencePage() {
                         <div className="flex shrink-0 items-center gap-1">
                           <a
                             href={`/api/conferences/${conference.id}/sessions/public/${row.id}/ics`}
-                            style={{ color: accent }}
+                            style={{ color: themedInk(accent) }}
                             className="text-xs font-medium hover:underline"
                           >
                             Add to calendar
@@ -805,7 +805,7 @@ export function ConferencePage() {
       >
         <h2 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">Key dates</h2>
         {nextDeadline && daysUntilNext !== null ? (
-          <p className="mt-2 text-sm font-medium" style={{ color: accent }}>
+          <p className="mt-2 text-sm font-medium" style={{ color: themedInk(accent) }}>
             Next deadline: {DEADLINE_LABELS[nextDeadline.deadline_type] ?? nextDeadline.deadline_type} in{' '}
             {daysUntilNext === 0 ? 'less than a day' : `${daysUntilNext} day${daysUntilNext === 1 ? '' : 's'}`}
           </p>
@@ -836,7 +836,7 @@ export function ConferencePage() {
                         <td className="px-3 py-3 sm:px-4">{isPast ? (
                           <span className="inline-flex rounded-full bg-surface-muted/60 px-2.5 py-0.5 text-xs font-medium text-ink/70">Closed</span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-medium text-success">
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-medium text-success-ink">
                             <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
                             Open
                           </span>

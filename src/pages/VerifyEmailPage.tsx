@@ -104,7 +104,7 @@ function VerifyEmailContent({ slug, conference }: { slug: string | null; confere
         </div>
         {error ? (
           <p className="mt-4 text-center text-sm">
-            <Link to={signInHref} className="conference-link text-brand underline">
+            <Link to={signInHref} className="conference-link text-brand-ink underline">
               Sign in to ask for a new link
             </Link>
           </p>

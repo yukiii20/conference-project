@@ -303,7 +303,7 @@ export function AppShell({
                   }}
                   className={({ isActive }) =>
                     `flex min-h-14 flex-col items-center justify-center gap-0.5 px-0.5 text-[11px] font-medium tracking-tight transition-colors min-[400px]:text-xs ${
-                      isActive ? 'text-button' : 'text-text-muted hover:text-text'
+                      isActive ? 'text-button-ink' : 'text-text-muted hover:text-text'
                     }`
                   }
                 >

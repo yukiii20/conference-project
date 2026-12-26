@@ -4,6 +4,7 @@ import './index.css'
 import App from './App'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { prefetchForCurrentPath } from './lib/prefetch'
+import { initTheme } from './lib/theme'
 
 /**
  * Identity comes only from the MySQL-backed session cookie via
@@ -22,6 +23,7 @@ function clearLeftoverAuthSdkKeys() {
   }
 }
 
+initTheme()
 clearLeftoverAuthSdkKeys()
 prefetchForCurrentPath(window.location.pathname)
 

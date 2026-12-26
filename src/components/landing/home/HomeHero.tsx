@@ -73,7 +73,7 @@ function JourneyCard() {
   }, [])
   const shown = Math.min(step, JOURNEY.length - 1)
   return (
-    <div className="w-[240px] rounded-xl border border-border-soft bg-white p-4 shadow-[0_12px_30px_-18px_rgb(16_28_50/0.45)]" aria-hidden="true">
+    <div className="w-[240px] rounded-xl border border-border-soft bg-surface p-4 shadow-[0_12px_30px_-18px_rgb(16_28_50/0.45)]" aria-hidden="true">
       <div className="flex items-center justify-between">
         <p className="text-xs font-medium text-text-muted">What happens to a paper</p>
         <span className="font-mono text-[11px] text-text-muted">
@@ -94,7 +94,7 @@ function JourneyCard() {
             <li key={j.label} className="flex items-center gap-3 text-[calc(13px*var(--home-scale,1))]">
               <span
                 className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-all duration-500 ${
-                  done ? 'bg-brand text-on-brand' : 'border border-border bg-white text-text-muted'
+                  done ? 'bg-brand text-on-brand' : 'border border-border bg-surface text-text-muted'
                 }`}
               >
                 <Icon size={12} strokeWidth={2.5} />
@@ -112,7 +112,7 @@ function HeroStat({ label, value }: { label: string; value: number | null }) {
   return (
     <div className="flex flex-col-reverse px-4 first:pl-0 last:pr-0 sm:px-6">
       <dt className="mt-1 text-xs leading-tight text-text-muted sm:text-[calc(13px*var(--home-scale,1))]">{label}</dt>
-      <dd className="font-display text-3xl font-semibold text-brand sm:text-4xl">
+      <dd className="font-display text-3xl font-semibold text-brand-ink sm:text-4xl">
         {value === null ? <span className="inline-block h-8 w-10 animate-pulse rounded bg-surface-muted align-middle" /> : <CountUp value={value} />}
       </dd>
     </div>
@@ -130,10 +130,10 @@ function FeaturedCard({
   abstractsOpen: boolean
   loading: boolean
 }) {
-  if (loading) return <div className="h-[150px] w-full animate-pulse rounded-xl bg-white/70" />
+  if (loading) return <div className="h-[150px] w-full animate-pulse rounded-xl bg-surface/70" />
   if (!conference) {
     return (
-      <div className="rounded-xl border border-border-soft bg-white p-5">
+      <div className="rounded-xl border border-border-soft bg-surface p-5">
         <p className="text-xs font-medium text-text-muted">Coming soon</p>
         <p className="mt-2 font-display text-lg font-semibold leading-snug text-text">New conferences are announced here first.</p>
         <p className="mt-1 text-sm text-text-muted">Organising one? We'll set it up for you.</p>
@@ -144,12 +144,12 @@ function FeaturedCard({
   return (
     <Link
       to={`/c/${conference.slug}`}
-      className="group block rounded-xl border border-border-soft bg-white p-5 shadow-[0_18px_40px_-24px_rgb(16_28_50/0.5)] transition duration-300 hover:border-border"
+      className="group block rounded-xl border border-border-soft bg-surface p-5 shadow-[0_18px_40px_-24px_rgb(16_28_50/0.5)] transition duration-300 hover:border-border"
     >
       <div className="flex items-center justify-between gap-3">
         <p className="text-xs font-medium text-text-muted">Next up</p>
         {abstractsOpen ? (
-          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-success">
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-success-ink">
             <span className="h-2 w-2 rounded-full bg-success" aria-hidden="true" />
             {abstracts?.closes_at ? `Abstracts close ${shortDate(abstracts.closes_at)}` : 'Accepting abstracts'}
           </span>
@@ -172,7 +172,7 @@ function FeaturedCard({
             ) : null}
           </p>
         </div>
-        <ArrowRight size={18} aria-hidden="true" className="ml-auto mt-1 shrink-0 text-brand transition group-hover:translate-x-1" />
+        <ArrowRight size={18} aria-hidden="true" className="ml-auto mt-1 shrink-0 text-brand-ink transition group-hover:translate-x-1" />
       </div>
     </Link>
   )
@@ -216,11 +216,11 @@ export const HomeHero = memo(function HomeHero({
               <button
                 type="button"
                 onClick={onExplore}
-                className="group inline-flex items-center gap-2 text-sm text-text-muted hover:text-brand"
+                className="group inline-flex items-center gap-2 text-sm text-text-muted hover:text-brand-ink"
               >
                 <span className="h-2 w-2 rounded-full bg-success" aria-hidden="true" />
                 <span>
-                  <span className="font-semibold text-brand">{stats.open}</span> {stats.open === 1 ? 'conference is' : 'conferences are'} taking
+                  <span className="font-semibold text-brand-ink">{stats.open}</span> {stats.open === 1 ? 'conference is' : 'conferences are'} taking
                   abstracts right now
                 </span>
                 <ArrowRight size={14} aria-hidden="true" className="transition-transform group-hover:translate-x-0.5" />
@@ -232,7 +232,7 @@ export const HomeHero = memo(function HomeHero({
 
           <h1
             id="home-hero-title"
-            className="home-settle mt-5 max-w-[15ch] font-display text-[calc(2.6rem*var(--home-scale,1))] font-semibold leading-[1.04] tracking-[-0.02em] text-brand sm:text-6xl lg:text-[calc(4.4rem*var(--home-scale,1))]"
+            className="home-settle mt-5 max-w-[15ch] font-display text-[calc(2.6rem*var(--home-scale,1))] font-semibold leading-[1.04] tracking-[-0.02em] text-brand-ink sm:text-6xl lg:text-[calc(4.4rem*var(--home-scale,1))]"
             style={{ animationDelay: '140ms' }}
           >
             {headline}
@@ -254,16 +254,16 @@ export const HomeHero = memo(function HomeHero({
             <button
               type="button"
               onClick={onDiscover}
-              className="inline-flex items-center justify-center rounded-full border border-brand/15 bg-white/70 px-6 py-3.5 text-[calc(15px*var(--home-scale,1))] font-medium text-brand backdrop-blur transition duration-300 hover:border-brand/35 hover:bg-white"
+              className="inline-flex items-center justify-center rounded-full border border-brand/15 bg-surface/70 px-6 py-3.5 text-[calc(15px*var(--home-scale,1))] font-medium text-brand-ink backdrop-blur transition duration-300 hover:border-brand/35 hover:bg-surface"
             >
               Discover the platform
             </button>
             <button
               type="button"
               onClick={onWatchDemo}
-              className="group inline-flex items-center justify-center gap-2 px-2 py-3 text-[calc(15px*var(--home-scale,1))] font-medium text-text transition hover:text-indigo"
+              className="group inline-flex items-center justify-center gap-2 px-2 py-3 text-[calc(15px*var(--home-scale,1))] font-medium text-text transition hover:text-indigo-ink"
             >
-              <PlayCircle size={20} aria-hidden="true" className="text-indigo transition-transform duration-300 group-hover:scale-110" />
+              <PlayCircle size={20} aria-hidden="true" className="text-indigo-ink transition-transform duration-300 group-hover:scale-110" />
               Watch the demo
             </button>
           </div>

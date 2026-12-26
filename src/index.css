@@ -55,6 +55,48 @@
   /* Dark bands (public footer, auth brand panel, portal sidebar). */
   --color-footer: #0b1424;
 
+  /* Text ("ink") twins of colours that are also used as fills behind white text. In light mode each ink equals its
+     fill, so nothing changes; in dark mode the fill stays deep (white text still reads on it) while the ink turns
+     light (it must read on dark surfaces). Use text-*-ink for text and icons, bg-* for fills. */
+  --color-brand-ink: #101c32;
+  --color-button-ink: #4f5fc0;
+  --color-danger-ink: #b42318;
+  --color-success-ink: #166534;
+  --color-indigo-ink: #5969c9;
+  /* Deep gold fill behind white text (the Team page tile); --color-gold-ink is the text colour. */
+  --color-gold-deep: #8a6a2e;
+  /* Keyboard focus ring. */
+  --color-focus: #4f5fc0;
+  /* Edge for navy pop-ups (tooltips, the slow-request pill): none in light mode, a faint line on dark surfaces. */
+  --color-pop-edge: transparent;
+
+  /* Status tones (src/lib/status.ts): pill chips (bg/fg) and bordered banners (banner, banner-border, banner-fg). */
+  --color-tone-neutral-bg: #eef0f3;
+  --color-tone-neutral-fg: #475063;
+  --color-tone-neutral-banner: #f4f5f7;
+  --color-tone-neutral-banner-border: #dadde3;
+  --color-tone-neutral-banner-fg: #3b4456;
+  --color-tone-info-bg: #eef0fb;
+  --color-tone-info-fg: #3443a0;
+  --color-tone-info-banner: #f3f4fc;
+  --color-tone-info-banner-border: #cdd2f3;
+  --color-tone-info-banner-fg: #2f3c92;
+  --color-tone-warning-bg: #fbf3e2;
+  --color-tone-warning-fg: #8a5a0f;
+  --color-tone-warning-banner: #fdf8ec;
+  --color-tone-warning-banner-border: #eed9ae;
+  --color-tone-warning-banner-fg: #7a4f0c;
+  --color-tone-success-bg: #e8f5ec;
+  --color-tone-success-fg: #166534;
+  --color-tone-success-banner: #f1f9f3;
+  --color-tone-success-banner-border: #b9dfc4;
+  --color-tone-success-banner-fg: #14592e;
+  --color-tone-danger-bg: #fdecec;
+  --color-tone-danger-fg: #9b1c1c;
+  --color-tone-danger-banner: #fef4f4;
+  --color-tone-danger-banner-border: #f2c2c2;
+  --color-tone-danger-banner-fg: #8f1a1a;
+
   /* Typography: Inter for UI text, Source Serif 4 for editorial headings
      (font-display). Loaded in index.html. */
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -72,9 +114,227 @@
 
 html {
   scroll-behavior: smooth;
-  /* Light-only design: keeps browser-forced dark modes off (with the color-scheme meta tag in index.html) and form
-     controls and scrollbars light. */
+  /* The page draws its own light and dark designs. `only` tells browsers that force a dark theme on pages
+     (Samsung Internet's dark mode, Chrome's auto-dark) to leave the chosen one alone, and makes native form controls,
+     date pickers and scrollbars follow it. The theme comes from public/theme-init.js (data-theme on <html>). */
   color-scheme: only light;
+}
+
+/* Chart colours (src/lib/chartTheme.ts refers to these by var(), so charts switch with the theme without
+   re-rendering). Categorical slots validated with the dataviz validator on #ffffff (light) and #162236 (dark). */
+:root {
+  --chart-surface: #ffffff;
+  --chart-ink-primary: #1e293b;
+  --chart-ink-secondary: #475063;
+  --chart-ink-muted: #5e6676;
+  --chart-grid: #ece9e2;
+  --chart-baseline: #a3a9b5;
+  --chart-seq-100: #e3e6f8;
+  --chart-seq-300: #9ca6e2;
+  --chart-seq-500: #4f5fc0;
+  --chart-seq-700: #26336f;
+  --chart-cat-1: #2a78d6;
+  --chart-cat-2: #eb6834;
+  --chart-cat-3: #1baf7a;
+  --chart-cat-4: #eda100;
+  --chart-status-good: #0ca30c;
+  --chart-status-warning: #fab219;
+  --chart-status-serious: #ec835a;
+  --chart-status-critical: #d03b3b;
+}
+
+/* ------------------------------------------------------------------
+   Dark theme. Only token values change: every component keeps its classes. Screen only, so printing (tickets,
+   receipts, certificates, the abstract book) always uses the light design. Deep navy surfaces from the brand's own
+   Midnight Navy (never pure black), ivory-tinted text, the same indigo and gold accents. Contrast is checked by
+   src/lib/themeTokens.test.ts.
+   ------------------------------------------------------------------ */
+@media screen {
+  :root[data-theme='dark'] {
+    color-scheme: only dark;
+
+    --color-ink: #e6e9f0;
+    --color-background: #0f1828;
+    --color-line: #2e3d55;
+    --color-button: #5565cc;
+    --color-button-hover: #4a5ac2;
+    --color-button-active: #3f4eb0;
+    --color-outline-hover: #1f2949;
+    --color-danger: #c4392e;
+    --color-danger-hover: #d24a3f;
+
+    --color-page-bg: #0f1828;
+    --color-surface: #162236;
+    --color-surface-muted: #1c2a40;
+    --color-border: #2e3d55;
+    --color-border-soft: #243248;
+    --color-border-strong: #64748f;
+    --color-brand: #1e2d4b;
+    --color-brand-hover: #2a3c60;
+    --color-text: #e6e9f0;
+    --color-text-muted: #a3adbf;
+    --color-on-brand: #ffffff;
+    --color-indigo: #5969c9;
+    --color-indigo-soft: #212b4e;
+    --color-gold: #d9b982;
+    --color-gold-soft: #382f20;
+    --color-gold-ink: #e2c68e;
+    --color-gold-ink-on-soft: #e8cd96;
+    --color-success: #1f7a45;
+    --color-footer: #0a111e;
+
+    --color-brand-ink: #eef1f8;
+    --color-button-ink: #a9b4f5;
+    --color-danger-ink: #ff9389;
+    --color-success-ink: #74d394;
+    --color-indigo-ink: #a3adf0;
+    --color-gold-deep: #8a6a2e;
+    --color-focus: #a9b4f5;
+    --color-pop-edge: #3a4a66;
+
+    --color-tone-neutral-bg: #263247;
+    --color-tone-neutral-fg: #c7cdd8;
+    --color-tone-neutral-banner: #1b2639;
+    --color-tone-neutral-banner-border: #34435c;
+    --color-tone-neutral-banner-fg: #d5dae3;
+    --color-tone-info-bg: #232d55;
+    --color-tone-info-fg: #b9c2f8;
+    --color-tone-info-banner: #1a2345;
+    --color-tone-info-banner-border: #36427c;
+    --color-tone-info-banner-fg: #c5ccf8;
+    --color-tone-warning-bg: #3a2e17;
+    --color-tone-warning-fg: #f0c779;
+    --color-tone-warning-banner: #2b2313;
+    --color-tone-warning-banner-border: #5c4720;
+    --color-tone-warning-banner-fg: #f2d08e;
+    --color-tone-success-bg: #173823;
+    --color-tone-success-fg: #8adba3;
+    --color-tone-success-banner: #132c1d;
+    --color-tone-success-banner-border: #2b5a3a;
+    --color-tone-success-banner-fg: #9be0b0;
+    --color-tone-danger-bg: #44211f;
+    --color-tone-danger-fg: #ffaaa2;
+    --color-tone-danger-banner: #341a1a;
+    --color-tone-danger-banner-border: #6a2f2c;
+    --color-tone-danger-banner-fg: #ffb4ad;
+
+    /* The few raw Tailwind palette colours still in markup (conference-page alerts, programme session-type chips). */
+    --color-red-50: #341a1a;
+    --color-red-200: #6a2f2c;
+    --color-red-600: #ff9389;
+    --color-red-700: #ffaaa2;
+    --color-green-50: #173823;
+    --color-emerald-50: #143529;
+    --color-emerald-500: #34c28e;
+    --color-emerald-800: #7fdcb6;
+    --color-sky-50: #132f45;
+    --color-sky-500: #38b2ec;
+    --color-sky-800: #8fd0f5;
+    --color-violet-50: #2b2350;
+    --color-violet-500: #9d7ef5;
+    --color-violet-800: #c9b8fb;
+
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 2px 8px -2px rgb(0 0 0 / 0.35);
+    --shadow-card-hover: 0 2px 4px rgb(0 0 0 / 0.35), 0 14px 28px -12px rgb(0 0 0 / 0.55);
+    --shadow-pop: 0 10px 38px -10px rgb(0 0 0 / 0.65), 0 4px 12px -6px rgb(0 0 0 / 0.45);
+
+    --chart-surface: #162236;
+    --chart-ink-primary: #e6e9f0;
+    --chart-ink-secondary: #c1c8d4;
+    --chart-ink-muted: #a3adbf;
+    --chart-grid: #26344b;
+    --chart-baseline: #64748f;
+    --chart-seq-100: #26336f;
+    --chart-seq-300: #4f5fc0;
+    --chart-seq-500: #8592e6;
+    --chart-seq-700: #c3caf6;
+    --chart-cat-1: #338ced;
+    --chart-cat-2: #e76624;
+    --chart-cat-3: #00a888;
+    --chart-cat-4: #d28e05;
+    --chart-status-good: #0aac23;
+    --chart-status-warning: #fbb315;
+    --chart-status-serious: #ec835a;
+    --chart-status-critical: #eb6263;
+  }
+
+  /* Logos are never recoloured: one drawn for a light page (dark lettering on transparency) gets a small white plate
+     in the dark theme instead. */
+  :root[data-theme='dark'] .logo-plate {
+    background-color: #ffffff;
+    border-radius: 0.375rem;
+    padding: 0.125rem 0.25rem;
+  }
+
+  /* Light islands: content that is a physical or official artefact (QR codes, certificate and badge previews,
+     e-mail previews, uploaded documents) keeps the light design inside a dark page. Put data-theme="light" on its
+     container. The values repeat the light ones above (themeTokens.test.ts checks they stay equal). */
+  :root[data-theme='dark'] [data-theme='light'] {
+    color-scheme: only light;
+    color: #1e293b;
+
+    --color-ink: #1e293b;
+    --color-background: #f7f5f0;
+    --color-line: #d9d5cb;
+    --color-button: #4f5fc0;
+    --color-button-hover: #4251ad;
+    --color-button-active: #374596;
+    --color-outline-hover: #eef0fb;
+    --color-danger: #b42318;
+    --color-danger-hover: #912018;
+    --color-page-bg: #f7f5f0;
+    --color-surface: #ffffff;
+    --color-surface-muted: #efece5;
+    --color-border: #d9d5cb;
+    --color-border-soft: #e8e5de;
+    --color-border-strong: #a3a9b5;
+    --color-brand: #101c32;
+    --color-brand-hover: #1c2b4a;
+    --color-text: #1e293b;
+    --color-text-muted: #5e6676;
+    --color-on-brand: #ffffff;
+    --color-indigo: #5969c9;
+    --color-indigo-soft: #eef0fb;
+    --color-gold: #d9b982;
+    --color-gold-soft: #f5ecdb;
+    --color-gold-ink: #8a6a2e;
+    --color-gold-ink-on-soft: #806229;
+    --color-success: #166534;
+    --color-footer: #0b1424;
+    --color-brand-ink: #101c32;
+    --color-button-ink: #4f5fc0;
+    --color-danger-ink: #b42318;
+    --color-success-ink: #166534;
+    --color-indigo-ink: #5969c9;
+    --color-gold-deep: #8a6a2e;
+    --color-focus: #4f5fc0;
+    --color-pop-edge: transparent;
+    --color-tone-neutral-bg: #eef0f3;
+    --color-tone-neutral-fg: #475063;
+    --color-tone-neutral-banner: #f4f5f7;
+    --color-tone-neutral-banner-border: #dadde3;
+    --color-tone-neutral-banner-fg: #3b4456;
+    --color-tone-info-bg: #eef0fb;
+    --color-tone-info-fg: #3443a0;
+    --color-tone-info-banner: #f3f4fc;
+    --color-tone-info-banner-border: #cdd2f3;
+    --color-tone-info-banner-fg: #2f3c92;
+    --color-tone-warning-bg: #fbf3e2;
+    --color-tone-warning-fg: #8a5a0f;
+    --color-tone-warning-banner: #fdf8ec;
+    --color-tone-warning-banner-border: #eed9ae;
+    --color-tone-warning-banner-fg: #7a4f0c;
+    --color-tone-success-bg: #e8f5ec;
+    --color-tone-success-fg: #166534;
+    --color-tone-success-banner: #f1f9f3;
+    --color-tone-success-banner-border: #b9dfc4;
+    --color-tone-success-banner-fg: #14592e;
+    --color-tone-danger-bg: #fdecec;
+    --color-tone-danger-fg: #9b1c1c;
+    --color-tone-danger-banner: #fef4f4;
+    --color-tone-danger-banner-border: #f2c2c2;
+    --color-tone-danger-banner-fg: #8f1a1a;
+  }
 }
 
 body {
@@ -91,7 +351,7 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-button);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
   border-radius: 2px;
 }
@@ -191,7 +451,8 @@ input[type='number']::-webkit-inner-spin-button {
   summary,
   [role='button']:not([data-compact-target]),
   [role='tab'],
-  [role='menuitem'] {
+  [role='menuitem'],
+  [role='menuitemradio'] {
     min-height: 2.75rem;
     min-width: 2.75rem;
   }
@@ -274,15 +535,29 @@ textarea {
 
 /* Super admin login — plain institutional design. Scoped to this page only. */
 .sa-login {
+  /* Local palette (light), with a dark set below. */
+  --sa-bg: #f6f7f9;
+  --sa-bar: #0a1a33;
+  --sa-heading: #0a1a33;
+  --sa-rule: #cbd5e1;
+  --sa-muted: #475569;
+  --sa-ink: #0f172a;
+  --sa-field: #ffffff;
+  --sa-accent: #1f3f73;
+  --sa-accent-hover: #12284c;
+  --sa-accent-ink: #1f3f73;
+  --sa-focus-ring: rgba(31, 63, 115, 0.25);
+  --sa-danger: #b42318;
+  --sa-notice-bg: #fef3f2;
   min-height: 100vh;
-  background: #f6f7f9;
+  background: var(--sa-bg);
   display: flex;
   flex-direction: column;
 }
 
 .sa-login__topbar {
   height: 4px;
-  background: #0a1a33;
+  background: var(--sa-bar);
   flex-shrink: 0;
 }
 
@@ -310,20 +585,20 @@ textarea {
   font-family: 'Source Serif 4', serif;
   font-size: 16px;
   font-weight: 400;
-  color: #0a1a33;
+  color: var(--sa-heading);
 }
 
 .sa-login__divider {
   width: 1px;
   height: 16px;
-  background: #cbd5e1;
+  background: var(--sa-rule);
 }
 
 .sa-login__brand-sub {
   font-family: 'IBM Plex Sans', sans-serif;
   font-size: 14px;
   font-weight: 400;
-  color: #475569;
+  color: var(--sa-muted);
 }
 
 .sa-login__main {
@@ -343,7 +618,7 @@ textarea {
   font-family: 'Source Serif 4', serif;
   font-size: 32px;
   font-weight: 600;
-  color: #0a1a33;
+  color: var(--sa-heading);
   margin: 0;
 }
 
@@ -351,7 +626,7 @@ textarea {
   font-family: 'IBM Plex Sans', sans-serif;
   font-size: 15px;
   font-weight: 400;
-  color: #475569;
+  color: var(--sa-muted);
   margin: 8px 0 0;
 }
 
@@ -363,13 +638,13 @@ textarea {
 }
 
 .sa-login__notice {
-  border-left: 3px solid #b42318;
-  background: #fef3f2;
+  border-left: 3px solid var(--sa-danger);
+  background: var(--sa-notice-bg);
   padding: 12px 16px;
   font-family: 'IBM Plex Sans', sans-serif;
   font-size: 14px;
   font-weight: 400;
-  color: #0f172a;
+  color: var(--sa-ink);
 }
 
 .sa-login__fields {
@@ -384,7 +659,7 @@ textarea {
   font-family: 'IBM Plex Sans', sans-serif;
   font-size: 14px;
   font-weight: 500;
-  color: #0f172a;
+  color: var(--sa-ink);
   margin-bottom: 8px;
 }
 
@@ -392,24 +667,24 @@ textarea {
   width: 100%;
   height: 44px;
   box-sizing: border-box;
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
+  background: var(--sa-field);
+  border: 1px solid var(--sa-rule);
   border-radius: 4px;
   font-family: 'IBM Plex Sans', sans-serif;
   font-size: 15px;
   font-weight: 400;
   padding: 0 12px;
-  color: #0f172a;
+  color: var(--sa-ink);
 }
 
 .sa-login__input:focus {
   outline: none;
-  border-color: #1f3f73;
-  box-shadow: 0 0 0 2px rgba(31, 63, 115, 0.25);
+  border-color: var(--sa-accent-ink);
+  box-shadow: 0 0 0 2px var(--sa-focus-ring);
 }
 
 .sa-login__input[aria-invalid='true'] {
-  border-color: #b42318;
+  border-color: var(--sa-danger);
 }
 
 .sa-login__input--password {
@@ -421,7 +696,7 @@ textarea {
   font-family: 'IBM Plex Sans', sans-serif;
   font-size: 13px;
   font-weight: 400;
-  color: #b42318;
+  color: var(--sa-danger);
 }
 
 .sa-login__field-hint {
@@ -429,7 +704,7 @@ textarea {
   font-family: 'IBM Plex Sans', sans-serif;
   font-size: 13px;
   font-weight: 400;
-  color: #475569;
+  color: var(--sa-muted);
 }
 
 .sa-login__password-wrap {
@@ -450,7 +725,7 @@ textarea {
   font-family: 'IBM Plex Sans', sans-serif;
   font-size: 14px;
   font-weight: 500;
-  color: #1f3f73;
+  color: var(--sa-accent-ink);
   cursor: pointer;
 }
 
@@ -464,7 +739,7 @@ textarea {
   height: 44px;
   border: none;
   border-radius: 4px;
-  background: #1f3f73;
+  background: var(--sa-accent);
   color: #ffffff;
   font-family: 'IBM Plex Sans', sans-serif;
   font-size: 15px;
@@ -473,7 +748,7 @@ textarea {
 }
 
 .sa-login__submit:hover:not(:disabled) {
-  background: #12284c;
+  background: var(--sa-accent-hover);
 }
 
 .sa-login__submit:disabled {
@@ -487,7 +762,7 @@ textarea {
   font-family: 'IBM Plex Sans', sans-serif;
   font-size: 14px;
   font-weight: 400;
-  color: #1f3f73;
+  color: var(--sa-accent-ink);
   text-decoration: underline;
 }
 
@@ -498,8 +773,26 @@ textarea {
   font-family: 'IBM Plex Sans', sans-serif;
   font-size: 13px;
   font-weight: 400;
-  color: #475569;
+  color: var(--sa-muted);
   gap: 8px;
+}
+
+@media screen {
+  :root[data-theme='dark'] .sa-login {
+    --sa-bg: #0f1828;
+    --sa-bar: #2a3c60;
+    --sa-heading: #eef1f8;
+    --sa-rule: #3a4a64;
+    --sa-muted: #a3adbf;
+    --sa-ink: #e6e9f0;
+    --sa-field: #162236;
+    --sa-accent: #34548f;
+    --sa-accent-hover: #3f62a3;
+    --sa-accent-ink: #a9c1ef;
+    --sa-focus-ring: rgba(169, 193, 239, 0.3);
+    --sa-danger: #ff9389;
+    --sa-notice-bg: #341a1a;
+  }
 }
 
 @media (max-width: 639px) {

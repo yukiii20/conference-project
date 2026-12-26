@@ -195,7 +195,7 @@ export function DashboardTab({
               to={`${base}/${q.path}`}
               className="group flex items-center gap-3 rounded-xl border border-border-soft bg-surface p-3.5 shadow-card transition hover:-translate-y-0.5 hover:border-border hover:shadow-card-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-button"
             >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-soft text-button">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-soft text-button-ink">
                 <Icon icon={q.icon} size={18} />
               </span>
               <span className="min-w-0 text-sm font-medium text-text">{q.label}</span>
@@ -208,7 +208,7 @@ export function DashboardTab({
         <Panel
           title={
             <span className="flex items-center gap-2">
-              <Icon icon={ListChecks} size={18} className="text-button" />
+              <Icon icon={ListChecks} size={18} className="text-button-ink" />
               To-dos
             </span>
           }
@@ -218,7 +218,7 @@ export function DashboardTab({
             <SkeletonText lines={3} />
           ) : todos.length === 0 ? (
             <div className="flex items-center gap-3 rounded-lg bg-success/5 px-4 py-3 text-sm text-text-muted">
-              <Icon icon={CheckCircle2} className="text-success" />
+              <Icon icon={CheckCircle2} className="text-success-ink" />
               Nothing needs your attention right now.
             </div>
           ) : (
@@ -251,7 +251,7 @@ export function DashboardTab({
           <Panel
             title={
               <span className="flex items-center gap-2">
-                <Icon icon={CalendarDays} size={18} className="text-button" />
+                <Icon icon={CalendarDays} size={18} className="text-button-ink" />
                 Next key dates
               </span>
             }

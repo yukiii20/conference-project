@@ -196,9 +196,9 @@ export function SessionsSection({
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-xl font-semibold text-brand">Sessions</h2>
+          <h2 className="font-display text-xl font-semibold text-brand-ink">Sessions</h2>
           {clashes.size > 0 ? (
-            <p className="mt-1 inline-flex items-center gap-1.5 text-sm font-medium text-danger">
+            <p className="mt-1 inline-flex items-center gap-1.5 text-sm font-medium text-danger-ink">
               <span className="h-2 w-2 rounded-full bg-danger" aria-hidden="true" />
               {clashes.size} sessions overlap in the same room
             </p>
@@ -280,7 +280,7 @@ export function SessionsSection({
                                   {formatKathmanduTime(s.starts_at)}–{formatKathmanduTime(s.ends_at)}
                                 </span>
                               </span>
-                              {clash ? <span className="mt-1 block text-xs font-semibold text-danger">Room clash</span> : null}
+                              {clash ? <span className="mt-1 block text-xs font-semibold text-danger-ink">Room clash</span> : null}
                             </button>
                           )
                         })}
@@ -337,7 +337,7 @@ export function SessionsSection({
                           {formatKathmandu(s.starts_at)} – {formatKathmandu(s.ends_at)}
                         </>
                       )}
-                      {clashes.has(s.id) ? <span className="mt-0.5 block text-xs font-semibold text-danger">Room clash</span> : null}
+                      {clashes.has(s.id) ? <span className="mt-0.5 block text-xs font-semibold text-danger-ink">Room clash</span> : null}
                     </td>
                     <td className="px-3 py-3">
                       <StatusChip status={s.status} />
@@ -356,7 +356,7 @@ export function SessionsSection({
                           size="sm"
                           aria-label="Delete"
                           title="Delete"
-                          className="text-danger hover:bg-danger/10"
+                          className="text-danger-ink hover:bg-danger/10"
                           onClick={() => setConfirmingDeleteSession(s)}
                           disabled={busyId === s.id}
                         >

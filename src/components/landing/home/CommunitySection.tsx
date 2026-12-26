@@ -42,7 +42,7 @@ export const CommunitySection = memo(function CommunitySection({ stats, tracks }
           <div>
             <Reveal>
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-ink">Academic community</p>
-              <h2 className="mt-3 font-display text-4xl font-semibold tracking-[-0.015em] text-brand sm:text-5xl">
+              <h2 className="mt-3 font-display text-4xl font-semibold tracking-[-0.015em] text-brand-ink sm:text-5xl">
                 Bringing ideas, researchers and institutions together.
               </h2>
               <p className="mt-5 max-w-xl text-lg leading-relaxed text-text-muted">
@@ -56,7 +56,7 @@ export const CommunitySection = memo(function CommunitySection({ stats, tracks }
                 return (
                   <Reveal key={item.title} delay={i * 70}>
                     <div className="border-t border-border pt-5">
-                      <Icon size={20} aria-hidden="true" className="text-indigo" />
+                      <Icon size={20} aria-hidden="true" className="text-indigo-ink" />
                       <h3 className="mt-3 font-semibold text-text">{item.title}</h3>
                       <p className="mt-1.5 text-sm leading-relaxed text-text-muted">{item.description}</p>
                     </div>
@@ -89,7 +89,7 @@ export const CommunitySection = memo(function CommunitySection({ stats, tracks }
               {figures.map((f) => (
                 <div key={f.label} className="flex flex-col-reverse bg-surface px-6 py-8 sm:px-8">
                   <dt className="mt-2 text-sm text-text-muted">{f.label}</dt>
-                  <dd className="font-display text-4xl font-semibold text-brand sm:text-5xl">
+                  <dd className="font-display text-4xl font-semibold text-brand-ink sm:text-5xl">
                     <CountUp value={f.value} />
                   </dd>
                 </div>

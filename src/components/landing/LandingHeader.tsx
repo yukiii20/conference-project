@@ -2,6 +2,8 @@ import { forwardRef, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Menu, X } from 'lucide-react'
 import { SITE } from '../../content/site'
+import { useTheme } from '../../lib/theme'
+import { ThemeToggle } from '../ThemeToggle'
 
 type LandingHeaderProps = {
   /** Currently active section id, when rendered on the home page (enables scroll-spy highlighting). */
@@ -34,7 +36,7 @@ export const LandingHeader = forwardRef<HTMLElement, LandingHeaderProps>(functio
 
   const navLinkClass = (active: boolean) =>
     `relative rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-      active ? 'text-brand' : 'text-text-muted hover:text-text'
+      active ? 'text-brand-ink' : 'text-text-muted hover:text-text'
     }`
 
   return (
@@ -73,6 +75,7 @@ export const LandingHeader = forwardRef<HTMLElement, LandingHeaderProps>(functio
         </nav>
 
         <div className="hidden items-center gap-2 lg:flex">
+          <ThemeToggle />
           <Link
             to="/login"
             className="rounded-lg px-4 py-2 text-sm font-medium text-text hover:bg-surface-muted/60"
@@ -87,16 +90,19 @@ export const LandingHeader = forwardRef<HTMLElement, LandingHeaderProps>(functio
           </Link>
         </div>
 
+        <div className="-mr-2 flex items-center gap-1 lg:hidden">
+        <ThemeToggle />
         <button
           type="button"
           aria-expanded={mobileOpen}
           aria-controls="landing-mobile-menu"
           aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
           onClick={() => setMobileOpen((v) => !v)}
-          className="-mr-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-text hover:bg-surface-muted/60 lg:hidden"
+          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-text hover:bg-surface-muted/60"
         >
           {mobileOpen ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
         </button>
+        </div>
       </div>
 
       {mobileOpen ? (
@@ -113,7 +119,7 @@ export const LandingHeader = forwardRef<HTMLElement, LandingHeaderProps>(functio
                   }}
                   aria-current={activeSection === item.id ? 'true' : undefined}
                   className={`rounded-lg px-3 py-3 text-left text-base ${
-                    activeSection === item.id ? 'bg-surface font-medium text-brand' : 'text-text'
+                    activeSection === item.id ? 'bg-surface font-medium text-brand-ink' : 'text-text'
                   }`}
                 >
                   {item.label}
@@ -152,11 +158,16 @@ export const LandingHeader = forwardRef<HTMLElement, LandingHeaderProps>(functio
   )
 })
 
-/** The platform logo; falls back to the text name if /logo.png fails to load. */
-export function LogoMark({ size = 28, onDark = false }: { size?: number; onDark?: boolean }) {
+/**
+ * The platform logo; falls back to the text name if /logo.png fails to load. Its lettering is navy on transparent,
+ * so on navy bands and in the dark theme it sits on a small white plate (the logo itself is never recoloured).
+ */
+export function LogoMark({ size = 28, onDark: onDarkBand = false }: { size?: number; onDark?: boolean }) {
   const [failed, setFailed] = useState(false)
+  const darkTheme = useTheme().resolved === 'dark'
+  const onDark = onDarkBand || darkTheme
   if (failed) {
-    return <span className={`font-bold ${onDark ? 'text-white' : 'text-brand'}`}>{SITE.shortName}</span>
+    return <span className={`font-bold ${onDarkBand ? 'text-white' : 'text-brand-ink'}`}>{SITE.shortName}</span>
   }
   return (
     <span

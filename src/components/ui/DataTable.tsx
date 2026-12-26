@@ -279,7 +279,7 @@ export function DataTable<T>({
               </button>
             </span>
           ))}
-          <button type="button" onClick={clearAll} className="ml-1 min-h-8 px-1 text-xs font-medium text-button hover:underline">
+          <button type="button" onClick={clearAll} className="ml-1 min-h-8 px-1 text-xs font-medium text-button-ink hover:underline">
             Clear all
           </button>
         </div>
@@ -287,14 +287,14 @@ export function DataTable<T>({
 
       {showSelection ? (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-button/20 bg-indigo-soft px-3 py-2 text-sm sm:px-4" role="region" aria-label="Bulk actions">
-          <span className="font-medium text-brand" aria-live="polite">
+          <span className="font-medium text-brand-ink" aria-live="polite">
             {selected.size} selected
           </span>
           {selected.size < sorted.length && allOnPageSelected ? (
             <button
               type="button"
               onClick={() => setSelected(new Set(sorted.map(rowKey)))}
-              className="min-h-8 text-sm font-medium text-button hover:underline"
+              className="min-h-8 text-sm font-medium text-button-ink hover:underline"
             >
               Select all {sorted.length} {isFiltered ? 'matching' : ''}
             </button>
@@ -318,7 +318,7 @@ export function DataTable<T>({
       ) : sorted.length === 0 ? (
         <div className="flex flex-col items-center gap-2 px-4 py-12 text-center">
           <p className="font-medium text-text">No results match your search or filters.</p>
-          <button type="button" onClick={clearAll} className="min-h-10 text-sm font-medium text-button hover:underline">
+          <button type="button" onClick={clearAll} className="min-h-10 text-sm font-medium text-button-ink hover:underline">
             Clear search and filters
           </button>
         </div>
@@ -651,7 +651,7 @@ function Pager({
 
 function toolbarButtonClass(active: boolean) {
   return `inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition-colors ${
-    active ? 'border-button/40 bg-indigo-soft text-button' : 'border-border bg-surface text-text hover:border-border-strong hover:bg-page-bg'
+    active ? 'border-button/40 bg-indigo-soft text-button-ink' : 'border-border bg-surface text-text hover:border-border-strong hover:bg-page-bg'
   }`
 }
 

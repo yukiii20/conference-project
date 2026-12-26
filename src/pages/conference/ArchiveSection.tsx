@@ -3,6 +3,7 @@ import { Download, FileText, Search } from 'lucide-react'
 import { API_BASE, api } from '../../lib/api'
 import { formatKathmandu } from '../../lib/datetime'
 import { doiOrLinkHref } from './PublicationSection'
+import { themedInk } from '../../lib/color'
 
 /** changes-nov2, Part 3: the "Archive" section of an ended conference's public page. */
 type ArchivePaper = {
@@ -70,7 +71,7 @@ function PaperItem({ paper, accent }: { paper: ArchivePaper; accent: string }) {
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
           className="text-sm font-medium underline-offset-4 hover:underline"
-          style={{ color: accent }}
+          style={{ color: themedInk(accent) }}
         >
           {open ? 'Hide abstract' : 'Read abstract'}
         </button>
@@ -156,7 +157,7 @@ export function ArchiveSection({ conferenceId, accent, style }: { conferenceId: 
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search titles, speakers or abstracts"
-                className="w-full rounded-md border border-line bg-white py-2 pl-9 pr-3 text-sm"
+                className="w-full rounded-md border border-line bg-surface py-2 pl-9 pr-3 text-sm"
               />
             </label>
             {archive.tracks.length > 1 ? (
@@ -164,7 +165,7 @@ export function ArchiveSection({ conferenceId, accent, style }: { conferenceId: 
                 aria-label="Filter by track"
                 value={trackId}
                 onChange={(e) => setTrackId(e.target.value)}
-                className="rounded-md border border-line bg-white px-3 py-2 text-sm"
+                className="rounded-md border border-line bg-surface px-3 py-2 text-sm"
               >
                 <option value="">All tracks</option>
                 {archive.tracks.map((t) => (

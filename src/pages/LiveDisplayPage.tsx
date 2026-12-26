@@ -92,7 +92,7 @@ export function LiveDisplayPage() {
             <ol className="mt-4 space-y-4">
               {data.questions.map((q) => (
                 <li key={q.id} className={`flex gap-5 rounded-2xl bg-surface p-5 ${q.is_highlighted ? 'ring-4' : ''}`} style={q.is_highlighted ? { ['--tw-ring-color' as string]: accent } : undefined}>
-                  <span className="flex w-20 shrink-0 flex-col items-center justify-center rounded-xl bg-indigo-soft text-button">
+                  <span className="flex w-20 shrink-0 flex-col items-center justify-center rounded-xl bg-indigo-soft text-button-ink">
                     <span className="text-3xl font-semibold leading-none">{q.vote_count}</span>
                     <span className="text-sm">votes</span>
                   </span>

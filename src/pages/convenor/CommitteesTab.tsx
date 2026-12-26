@@ -83,7 +83,7 @@ function MemberAddForm({ conferenceId, committeeId, onAdded }: { conferenceId: s
 
   return (
     <form onSubmit={handleAdd} className="mt-3 rounded-md border border-dashed border-border-soft bg-surface-muted p-3">
-      {error ? <p className="mb-2 text-xs text-danger">{error}</p> : null}
+      {error ? <p className="mb-2 text-xs text-danger-ink">{error}</p> : null}
       <div className="flex flex-wrap items-center gap-2">
         <Input
           value={emailLookup}
@@ -292,7 +292,7 @@ export function CommitteesTab({ conferenceId }: { conferenceId: string }) {
                       <button type="button" onClick={() => handleMoveMember(c, mi, 'down')} disabled={mi === c.members.length - 1} className="text-xs text-text-muted hover:text-text disabled:opacity-30">
                         ↓
                       </button>
-                      <button type="button" onClick={() => handleRemoveMember(c.id, m.id)} className="text-xs text-danger hover:underline">
+                      <button type="button" onClick={() => handleRemoveMember(c.id, m.id)} className="text-xs text-danger-ink hover:underline">
                         Remove
                       </button>
                     </span>

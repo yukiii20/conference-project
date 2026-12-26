@@ -162,11 +162,11 @@ export function CommandPalette({
                     onMouseMove={() => setActive(index)}
                     onClick={() => choose(item)}
                     className={`flex min-h-10 cursor-pointer items-center justify-between gap-3 rounded-md px-3 py-2 text-sm ${
-                      isActive ? 'bg-indigo-soft text-brand' : 'text-text'
+                      isActive ? 'bg-indigo-soft text-brand-ink' : 'text-text'
                     }`}
                   >
                     <span className="truncate">{item.label}</span>
-                    {isActive ? <CornerDownLeft size={14} aria-hidden="true" className="shrink-0 text-button" /> : null}
+                    {isActive ? <CornerDownLeft size={14} aria-hidden="true" className="shrink-0 text-button-ink" /> : null}
                   </div>
                 </li>
               )

@@ -346,12 +346,12 @@ export function MembersTab({ conferenceId }: { conferenceId: string }) {
                             onBlur={(e) => handleMaxReviewLoad(m, e.target.value)}
                             className="w-24 text-xs"
                           />
-                          <button type="button" onClick={() => openTracks(m)} className="text-xs font-medium text-button underline">
+                          <button type="button" onClick={() => openTracks(m)} className="text-xs font-medium text-button-ink underline">
                             Tracks
                           </button>
                         </div>
                       ) : null}
-                      {rowErrors[m.id] ? <p className="mt-1 text-xs text-danger">{rowErrors[m.id]}</p> : null}
+                      {rowErrors[m.id] ? <p className="mt-1 text-xs text-danger-ink">{rowErrors[m.id]}</p> : null}
                     </td>
                     <td className="px-3 py-2">
                       <StatusChip status={m.status} labels={{ active: 'active', removed: 'removed' }} />
@@ -363,7 +363,7 @@ export function MembersTab({ conferenceId }: { conferenceId: string }) {
                           type="button"
                           onClick={() => setConfirmRemove(m)}
                           disabled={busyId === m.id}
-                          className="text-xs font-medium text-danger hover:underline disabled:opacity-50"
+                          className="text-xs font-medium text-danger-ink hover:underline disabled:opacity-50"
                         >
                           Remove
                         </button>
@@ -442,11 +442,11 @@ export function MembersTab({ conferenceId }: { conferenceId: string }) {
                       <td className="px-3 py-2">{inv.full_name}</td>
                       <td className="px-3 py-2">
                         {inv.email}
-                        {inv.email_status === 'failed' ? <p className="mt-1 text-xs text-danger">Email not delivered. Resend it.</p> : null}
+                        {inv.email_status === 'failed' ? <p className="mt-1 text-xs text-danger-ink">Email not delivered. Resend it.</p> : null}
                       </td>
                       <td className="px-3 py-2">{ROLE_LABELS[inv.role_code] ?? inv.role_code}</td>
                       <td className="px-3 py-2 text-text-muted">
-                        {inv.expired ? <span className="text-danger">Expired</span> : formatKathmandu(inv.expires_at, { dateOnly: true })}
+                        {inv.expired ? <span className="text-danger-ink">Expired</span> : formatKathmandu(inv.expires_at, { dateOnly: true })}
                       </td>
                       <td className="px-3 py-2">
                         <div className="flex justify-end gap-1">

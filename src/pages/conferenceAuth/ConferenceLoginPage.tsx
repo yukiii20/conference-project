@@ -39,7 +39,7 @@ function BrandedLogin({ conference }: { conference: BrandedConference }) {
       footer={
         <>
           New to {conference.short_name || conference.name}?{' '}
-          <Link to={`/c/${encodedSlug}/signup`} className="conference-link font-medium text-brand underline-offset-4 hover:underline">
+          <Link to={`/c/${encodedSlug}/signup`} className="conference-link font-medium text-brand-ink underline-offset-4 hover:underline">
             Create an account or request a role
           </Link>
         </>

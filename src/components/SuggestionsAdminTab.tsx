@@ -213,7 +213,7 @@ export function SuggestionsAdminTab({ onCountsChange }: { onCountsChange?: (newC
         <button
           type="button"
           onClick={() => openDetail(r.id)}
-          className="max-w-[320px] text-left text-text underline-offset-2 hover:text-brand hover:underline"
+          className="max-w-[320px] text-left text-text underline-offset-2 hover:text-brand-ink hover:underline"
           title="View full text"
         >
           {truncate(r.message)}
@@ -262,7 +262,7 @@ export function SuggestionsAdminTab({ onCountsChange }: { onCountsChange?: (newC
             type="button"
             aria-label="Delete suggestion"
             onClick={() => setConfirmDeleteId(r.id)}
-            className={`${ICON_BUTTON_CLASSES} text-danger`}
+            className={`${ICON_BUTTON_CLASSES} text-danger-ink`}
           >
             <Icon icon={Trash2} size={16} />
           </button>
@@ -291,7 +291,7 @@ export function SuggestionsAdminTab({ onCountsChange }: { onCountsChange?: (newC
               aria-selected={isActive}
               onClick={() => changeStatusTab(id)}
               className={`flex-shrink-0 whitespace-nowrap border-b-2 px-1 py-3 text-sm font-medium transition-colors ${
-                isActive ? 'border-brand text-brand' : 'border-transparent text-text-muted hover:text-text'
+                isActive ? 'border-brand text-brand-ink' : 'border-transparent text-text-muted hover:text-text'
               }`}
             >
               {id === 'all' ? 'All' : id === 'in_progress' ? 'In progress' : statusLabel(id)}
@@ -424,7 +424,7 @@ function SuggestionDetail({
       <div>
         <p className="text-sm font-medium text-text">{suggestion.name ?? 'Anonymous'}</p>
         {suggestion.email ? (
-          <a href={`mailto:${suggestion.email}`} className="text-sm text-brand hover:underline">
+          <a href={`mailto:${suggestion.email}`} className="text-sm text-brand-ink hover:underline">
             {suggestion.email}
           </a>
         ) : null}

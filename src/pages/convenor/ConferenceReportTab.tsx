@@ -142,7 +142,7 @@ export function ConferenceReportTab({ conferenceId }: { conferenceId: string }) 
         {report.has_pdf ? (
           <div className="flex flex-wrap items-center gap-3 text-sm">
             <Icon icon={FileText} size={16} />
-            <a href={`${API_BASE}/conferences/${conferenceId}/conference-report/pdf`} target="_blank" rel="noopener noreferrer" className="font-medium text-indigo hover:underline">
+            <a href={`${API_BASE}/conferences/${conferenceId}/conference-report/pdf`} target="_blank" rel="noopener noreferrer" className="font-medium text-indigo-ink hover:underline">
               {report.pdf_original_name ?? 'conference-report.pdf'}
             </a>
             <Button

@@ -225,7 +225,7 @@ export function QaTab({ conferenceId }: { conferenceId: string | null }) {
                       <input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} />
                       Hide my name from other participants
                     </label>
-                    <span className={`text-xs ${draft.length >= MAX ? 'text-danger' : 'text-text-muted'}`} aria-live="polite">
+                    <span className={`text-xs ${draft.length >= MAX ? 'text-danger-ink' : 'text-text-muted'}`} aria-live="polite">
                       {draft.length}/{MAX} · {qa.my_count} of {qa.limit} asked
                     </span>
                   </div>
@@ -237,7 +237,7 @@ export function QaTab({ conferenceId }: { conferenceId: string | null }) {
                 </form>
               )}
               {notice ? (
-                <p className={`mt-2 text-sm ${notice.error ? 'text-danger' : 'text-success'}`} role="status">
+                <p className={`mt-2 text-sm ${notice.error ? 'text-danger-ink' : 'text-success-ink'}`} role="status">
                   {notice.text}
                 </p>
               ) : null}
@@ -269,7 +269,7 @@ export function QaTab({ conferenceId }: { conferenceId: string | null }) {
                         aria-pressed={q.voted_by_me}
                         aria-label={q.voted_by_me ? 'Remove your vote' : 'Vote for this question'}
                         className={`flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-lg border text-xs font-semibold disabled:opacity-60 ${
-                          q.voted_by_me ? 'border-button bg-indigo-soft text-button' : 'border-border text-text'
+                          q.voted_by_me ? 'border-button bg-indigo-soft text-button-ink' : 'border-border text-text'
                         }`}
                       >
                         <ThumbsUp size={16} aria-hidden="true" fill={q.voted_by_me ? 'currentColor' : 'none'} />

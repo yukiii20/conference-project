@@ -249,7 +249,7 @@ export function MyAgendaTab({ conferenceId: portalConferenceId }: { conferenceId
                                       href={conference.location_map_url}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="text-button hover:underline"
+                                      className="text-button-ink hover:underline"
                                     >
                                       Map
                                     </a>
@@ -265,7 +265,7 @@ export function MyAgendaTab({ conferenceId: portalConferenceId }: { conferenceId
                               ))}
                             </div>
                             {s.clashes_with.length > 0 ? (
-                              <p className="mt-2 flex items-start gap-1 text-sm font-medium text-danger">
+                              <p className="mt-2 flex items-start gap-1 text-sm font-medium text-danger-ink">
                                 <AlertTriangle aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
                                 Time clash with {s.clashes_with.map((id) => titles.get(id) ?? 'another session').join(', ')}
                               </p>
@@ -281,7 +281,7 @@ export function MyAgendaTab({ conferenceId: portalConferenceId }: { conferenceId
                             />
                             <a
                               href={`${API_BASE}/conferences/${conferenceId}/sessions/public/${s.id}/ics`}
-                              className="text-xs font-medium text-button hover:underline"
+                              className="text-xs font-medium text-button-ink hover:underline"
                             >
                               .ics
                             </a>

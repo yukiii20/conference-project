@@ -166,7 +166,7 @@ export function FeesSection({ conferenceId, categories, onChanged }: { conferenc
           <Button variant="link" size="sm" onClick={() => startEdit(f)}>
             Edit
           </Button>
-          <Button variant="link" size="sm" className="!text-danger" onClick={() => setDeletingId(f.id)}>
+          <Button variant="link" size="sm" className="!text-danger-ink" onClick={() => setDeletingId(f.id)}>
             Delete
           </Button>
         </div>
@@ -176,7 +176,7 @@ export function FeesSection({ conferenceId, categories, onChanged }: { conferenc
 
   return (
     <div>
-      <h2 className="font-display text-xl font-semibold text-brand">Prices</h2>
+      <h2 className="font-display text-xl font-semibold text-brand-ink">Prices</h2>
       <p className="mt-1 text-sm text-text-muted">
         A category without a price is free. Add one price per period (for example early bird, then regular); periods for the same category
         can't overlap. People pay you directly — record each payment from the registrations list below.

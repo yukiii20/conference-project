@@ -31,7 +31,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       return (
         <div className="flex min-h-screen items-center justify-center bg-page-bg px-4 text-text">
           <div className="max-w-md rounded-xl border border-border bg-surface p-8 text-center shadow-sm">
-            <h1 className="text-xl font-semibold text-brand">Something went wrong</h1>
+            <h1 className="text-xl font-semibold text-brand-ink">Something went wrong</h1>
             <p className="mt-2 text-sm text-text-muted">
               This page hit an unexpected error. Reloading usually fixes it; if it keeps happening, please let us know.
             </p>

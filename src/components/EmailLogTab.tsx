@@ -299,7 +299,7 @@ export function EmailLogTab({ scope }: { scope: Scope }) {
             </span>
             {r.error_message ? (
               <span
-                className={`mt-1 block truncate text-xs ${r.status === 'queued' ? 'text-text-muted' : 'text-danger'}`}
+                className={`mt-1 block truncate text-xs ${r.status === 'queued' ? 'text-text-muted' : 'text-danger-ink'}`}
                 title={r.error_message}
               >
                 {r.error_message.replace(WAITING_PREFIX, '')}
@@ -404,7 +404,7 @@ export function EmailLogTab({ scope }: { scope: Scope }) {
               }`}
             >
               <span className="block text-xs text-text-muted">{t.label}</span>
-              <span className="mt-0.5 block font-display text-xl font-semibold tabular-nums text-brand">
+              <span className="mt-0.5 block font-display text-xl font-semibold tabular-nums text-brand-ink">
                 {summary ? (t.value ?? 0).toLocaleString('en-US') : '…'}
               </span>
             </button>
@@ -722,7 +722,7 @@ function EmailDetails({
         <p className="mt-1 text-xs text-text-muted">Links that sign people in are hidden in this preview.</p>
         <div className="mt-2 overflow-hidden rounded-lg border border-border-soft">
           {failedPreview ? (
-            <p className="p-4 text-sm text-danger">{failedPreview}</p>
+            <p className="p-4 text-sm text-danger-ink">{failedPreview}</p>
           ) : !shown ? (
             <p className="p-4 text-sm text-text-muted">Loading the preview…</p>
           ) : shown.note ? (

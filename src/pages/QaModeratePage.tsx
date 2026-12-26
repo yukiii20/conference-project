@@ -122,9 +122,9 @@ function QaModeratePageInner() {
             <header className="sticky top-0 z-10 -mx-4 border-b border-border-soft bg-page-bg/95 px-4 pb-3 backdrop-blur">
               <p className="text-xs text-text-muted">
                 Q&A · {formatKathmanduTime(data.session.starts_at)}–{formatKathmanduTime(data.session.ends_at)} ·{' '}
-                {data.room.open ? <span className="font-medium text-success">open</span> : 'closed'}
+                {data.room.open ? <span className="font-medium text-success-ink">open</span> : 'closed'}
                 {data.room.state !== 'scheduled' ? ' (set by a moderator)' : ''}
-                {live.error ? <span className="ml-1 text-danger"> · connection problem, retrying</span> : null}
+                {live.error ? <span className="ml-1 text-danger-ink"> · connection problem, retrying</span> : null}
               </p>
               <h1 className="font-display text-lg font-semibold text-text">{data.session.title}</h1>
               <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
@@ -161,7 +161,7 @@ function QaModeratePageInner() {
               </div>
             </header>
             {actionError ? (
-              <p className="mt-2 text-sm text-danger" role="alert">
+              <p className="mt-2 text-sm text-danger-ink" role="alert">
                 {actionError}
               </p>
             ) : null}
@@ -172,7 +172,7 @@ function QaModeratePageInner() {
                 {visible.map((q) => (
                   <li key={q.id} className={`rounded-xl border bg-surface p-4 ${q.is_highlighted ? 'border-button' : 'border-border'} ${q.status === 'hidden' ? 'opacity-60' : ''}`}>
                     <div className="flex items-start gap-3">
-                      <span className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-lg bg-indigo-soft text-button">
+                      <span className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-lg bg-indigo-soft text-button-ink">
                         <span className="text-lg font-semibold leading-none">{q.vote_count}</span>
                         <span className="text-[10px]">votes</span>
                       </span>
@@ -277,7 +277,7 @@ function ActionButton({ onClick, disabled, icon, label, danger }: { onClick: () 
       onClick={onClick}
       disabled={disabled}
       className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg border text-sm font-medium disabled:opacity-50 ${
-        danger ? 'border-danger/30 text-danger' : 'border-border text-text'
+        danger ? 'border-danger/30 text-danger-ink' : 'border-border text-text'
       }`}
     >
       <span aria-hidden="true">{icon}</span>

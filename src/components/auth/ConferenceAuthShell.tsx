@@ -2,11 +2,12 @@ import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } 
 import { Link } from 'react-router-dom'
 import { ArrowLeft, CalendarDays, MapPin, SearchX } from 'lucide-react'
 import { api, ApiError } from '../../lib/api'
-import { resolveConferenceBrand, type ConferenceBrand } from '../../lib/color'
+import { lightDark, resolveConferenceBrand, type ConferenceBrand } from '../../lib/color'
 import { publicImageUrl } from '../../lib/storage'
 import { SITE } from '../../content/site'
 import { Button } from '../ui/Button'
 import { Skeleton } from '../ui/Spinner'
+import { ThemeToggle } from '../ThemeToggle'
 
 /** The public fields a branded sign-in page needs (from GET /api/conferences/:slug). */
 export type BrandedConference = {
@@ -77,14 +78,16 @@ export function conferenceAuthPath(slug: string, page: 'login' | 'signup' | 'for
  * shared UI components. The colour has already been validated as #rrggbb by
  * resolveConferenceBrand (anything else falls back to the platform default).
  *
- * The two rules below cover what a token can't: the primary button hard-codes
- * white text (wrong on a light conference colour), and outline/link text
- * needs a shade dark enough to read on white. The selectors and values are
- * static — only CSS variables carry the conference's colour.
+ * Text and tint tokens follow the theme (light-dark(): a shade that reads on
+ * white in light mode, a lighter one on the dark surfaces in dark mode).
+ *
+ * The rules below cover what a token can't: the primary button hard-codes
+ * white text (wrong on a light conference colour), and .conference-link text.
+ * The selectors and values are static — only CSS variables carry the
+ * conference's colour.
  */
 const BRAND_SCOPE_CSS = `
 [data-conference-brand] .bg-button.text-white { color: var(--conference-on-color); }
-[data-conference-brand] .text-button { color: var(--conference-text); }
 [data-conference-brand] .conference-link { color: var(--conference-text); }
 `
 
@@ -93,10 +96,12 @@ export function brandStyle(brand: ConferenceBrand): CSSProperties {
     '--color-button': brand.color,
     '--color-button-hover': brand.hover,
     '--color-button-active': brand.active,
-    '--color-outline-hover': brand.tint,
-    '--color-indigo-soft': brand.tint,
+    '--color-outline-hover': lightDark(brand.tint, brand.tintDark),
+    '--color-indigo-soft': lightDark(brand.tint, brand.tintDark),
+    '--color-button-ink': lightDark(brand.text, brand.textDark),
+    '--color-focus': lightDark(brand.color, brand.textDark),
     '--conference-on-color': brand.onColor,
-    '--conference-text': brand.text,
+    '--conference-text': lightDark(brand.text, brand.textDark),
   } as CSSProperties
 }
 
@@ -234,6 +239,7 @@ export function ConferenceAuthShell({
             <ArrowLeft size={16} aria-hidden="true" className="flex-shrink-0" />
             <span className="truncate">{conference.short_name || conference.name}</span>
           </Link>
+          <ThemeToggle />
         </div>
 
         <div className="flex flex-1 items-start justify-center px-4 pb-12 pt-2 sm:items-center sm:px-8 sm:pt-0">

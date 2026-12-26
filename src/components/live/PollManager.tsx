@@ -100,7 +100,7 @@ export function PollManager({ conferenceId, sessionId, polls, onChanged }: { con
         ) : null}
       </div>
       {error ? (
-        <p className="mt-2 text-sm text-danger" role="alert">
+        <p className="mt-2 text-sm text-danger-ink" role="alert">
           {error}
         </p>
       ) : null}

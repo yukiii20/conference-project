@@ -44,7 +44,7 @@ function RoleTile({
         dark ? 'border-brand bg-brand text-white' : 'border-border-soft bg-surface hover:shadow-[0_24px_48px_-28px_rgb(16_28_50/0.35)]'
       } ${children ? '' : 'pb-7'} ${className}`}
     >
-      <span className={`flex h-11 w-11 items-center justify-center rounded-2xl ${dark ? 'bg-gold text-brand' : 'bg-indigo-soft text-indigo'}`}>
+      <span className={`flex h-11 w-11 items-center justify-center rounded-2xl ${dark ? 'bg-gold text-brand' : 'bg-indigo-soft text-indigo-ink'}`}>
         <Icon size={20} aria-hidden="true" />
       </span>
       <h3 className={`mt-5 font-display text-2xl font-semibold ${dark ? 'text-white' : 'text-text'}`}>{title}</h3>
@@ -69,7 +69,7 @@ export const RolesSection = memo(function RolesSection() {
         <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
           <div className="max-w-2xl">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-ink">Built for every role</p>
-            <h2 className="mt-3 font-display text-4xl font-semibold tracking-[-0.015em] text-brand sm:text-5xl">Six roles. One shared workspace.</h2>
+            <h2 className="mt-3 font-display text-4xl font-semibold tracking-[-0.015em] text-brand-ink sm:text-5xl">Six roles. One shared workspace.</h2>
           </div>
           <p className="max-w-sm text-sm leading-relaxed text-text-muted">{SITE.roles.note}</p>
         </div>

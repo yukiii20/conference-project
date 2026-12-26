@@ -313,7 +313,7 @@ function SessionsPanel({ conferenceId, sessions, onSaved }: { conferenceId: stri
   return (
     <div>
       <h3 className="font-display text-base font-semibold text-text">Session attendance</h3>
-      {error ? <p className="mt-1 text-sm text-danger" role="alert">{error}</p> : null}
+      {error ? <p className="mt-1 text-sm text-danger-ink" role="alert">{error}</p> : null}
       {sessions.length === 0 ? <p className="mt-2 text-sm text-text-muted">No published sessions.</p> : null}
       <ul className="mt-2 space-y-2 text-sm">
         {sessions.map((x) => (
@@ -429,7 +429,7 @@ function AttendeeActions({ conferenceId, attendee, sessions, today, onDone, onCa
       <FormField label="Reason (required, kept in the activity log)">
         <Textarea rows={2} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
       </FormField>
-      {error ? <p className="mt-1 text-sm text-danger" role="alert">{error}</p> : null}
+      {error ? <p className="mt-1 text-sm text-danger-ink" role="alert">{error}</p> : null}
       <div className="mt-3 flex flex-wrap gap-2">
         <Button size="sm" loading={busy} onClick={correct}>
           Save correction

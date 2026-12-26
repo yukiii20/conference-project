@@ -117,7 +117,7 @@ export function VerifyCertificatePage() {
           </Button>
         </form>
         {inputError ? (
-          <p id="verification-id-error" className="mt-1 text-sm text-danger">
+          <p id="verification-id-error" className="mt-1 text-sm text-danger-ink">
             {inputError}
           </p>
         ) : null}

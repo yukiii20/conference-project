@@ -7,6 +7,7 @@ import { useAuth } from '../../lib/authContext'
 import { ConfirmDialog } from '../../components/ui/Modal'
 import { useConferenceEnded } from '../../lib/conferenceEndedContext'
 import { PaymentInstructions, ReceiptUploadForm, usePaymentInfo } from './ReceiptUpload'
+import { themedInk } from '../../lib/color'
 
 type Category = {
   id: string
@@ -156,10 +157,10 @@ export function RegistrationPanel({
 
   if (!user) {
     return (
-      <div className="rounded-lg border border-dashed border-line bg-white px-4 py-6 text-sm text-ink/70">
+      <div className="rounded-lg border border-dashed border-line bg-surface px-4 py-6 text-sm text-ink/70">
         <Link
           to={conferenceSlug ? `/c/${encodeURIComponent(conferenceSlug)}/login` : '/login'}
-          style={{ color: accent }}
+          style={{ color: themedInk(accent) }}
           className="font-medium underline"
         >
           Sign in
@@ -179,14 +180,14 @@ export function RegistrationPanel({
         ) : categories.length === 0 ? (
           <p className="text-sm text-ink/70">Registration is not open yet.</p>
         ) : (
-          <div className="rounded-lg border border-line bg-white p-5">
+          <div className="rounded-lg border border-line bg-surface p-5">
             <p className="text-sm font-medium text-ink">Register to attend</p>
             <div className="mt-2 flex flex-wrap items-end gap-2">
               <select
                 aria-label="Registration category"
                 value={categoryId}
                 onChange={(e) => setCategoryId(e.target.value)}
-                className="rounded-md border border-line bg-white px-3 py-2 text-sm focus:border-button"
+                className="rounded-md border border-line bg-surface px-3 py-2 text-sm focus:border-button"
               >
                 <option value="">Choose a category</option>
                 {categories.map((c) => (
@@ -222,7 +223,7 @@ export function RegistrationPanel({
           </div>
         )
       ) : (
-        <div className="rounded-lg border border-line bg-white p-5">
+        <div className="rounded-lg border border-line bg-surface p-5">
           <p className="text-sm font-medium text-ink">Your ticket</p>
           <p className="mt-2 font-mono text-lg">{registration.registration_number}</p>
           <p className="mt-1 text-sm text-ink/70">{registration.category_name}</p>
@@ -377,7 +378,7 @@ export function RegistrationPanel({
       />
 
       {certificates.length > 0 ? (
-        <div className="rounded-lg border border-line bg-white p-5">
+        <div className="rounded-lg border border-line bg-surface p-5">
           <p className="text-sm font-medium text-ink">Your certificates</p>
           <ul className="mt-2 space-y-1">
             {certificates.map((c) => (
@@ -390,7 +391,7 @@ export function RegistrationPanel({
                     href={`${API_BASE}/conferences/${conferenceId}/certificates/${c.id}/download`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    style={{ color: accent }}
+                    style={{ color: themedInk(accent) }}
                     className="font-medium hover:underline"
                   >
                     Download

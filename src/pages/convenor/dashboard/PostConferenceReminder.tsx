@@ -29,7 +29,7 @@ export function PostConferenceReminder({ conferenceId, base }: { conferenceId: s
       data-testid="post-conference-reminder"
     >
       <div className="flex min-w-0 items-start gap-3">
-        <Mail size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-button" />
+        <Mail size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-button-ink" />
         <div className="min-w-0">
           <h2 className="text-sm font-semibold text-text">The conference has ended</h2>
           <p className="mt-0.5 text-sm text-text-muted">Send a thank-you email with links to certificates, the report, publication details and the archive.</p>

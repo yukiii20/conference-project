@@ -166,7 +166,7 @@ function PrintBadgeLink({ conferenceId, registrationId }: { conferenceId: string
   return (
     <a
       href={`${API_BASE}/conferences/${conferenceId}/registrations/${registrationId}/badge.pdf`}
-      className="inline-flex min-h-8 items-center text-sm font-medium text-button underline-offset-2 hover:underline"
+      className="inline-flex min-h-8 items-center text-sm font-medium text-button-ink underline-offset-2 hover:underline"
     >
       Print badge
     </a>
@@ -501,7 +501,7 @@ export function CheckInPanel({
               aria-selected={isActive}
               onClick={() => selectTab(t.id)}
               className={`flex min-h-11 flex-col items-center justify-center gap-1 border-b-2 px-1 py-2 text-center text-xs font-medium leading-tight transition-colors sm:flex-row sm:gap-1.5 sm:whitespace-nowrap sm:px-3 sm:py-2.5 sm:text-sm ${
-                isActive ? 'border-brand text-brand' : 'border-transparent text-text-muted hover:text-text'
+                isActive ? 'border-brand text-brand-ink' : 'border-transparent text-text-muted hover:text-text'
               }`}
             >
               <Icon icon={t.icon} size={16} />
@@ -517,7 +517,7 @@ export function CheckInPanel({
             type="checkbox"
             checked={verifyOnly}
             onChange={(e) => setVerifyOnly(e.target.checked)}
-            className="h-4 w-4 rounded border-border text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-button"
+            className="h-4 w-4 rounded border-border text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-button"
           />
           Verify only — don't check in, just show the result
         </label>

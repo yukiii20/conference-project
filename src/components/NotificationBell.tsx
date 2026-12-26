@@ -129,12 +129,12 @@ export function NotificationBell() {
         <div className="absolute right-0 z-20 mt-2 w-[min(90vw,24rem)] animate-pop-in overflow-hidden rounded-xl border border-border-soft bg-surface text-text shadow-pop max-sm:fixed max-sm:inset-x-2 max-sm:top-[4.25rem] max-sm:mt-0 max-sm:w-auto">
           <div className="flex items-center justify-between border-b border-border-soft px-4 py-3">
             <span className="text-sm font-semibold">Notifications</span>
-            <button type="button" onClick={handleMarkAllRead} className="-my-2 -mr-2 min-h-10 rounded-lg px-2 text-xs font-medium text-button hover:underline disabled:opacity-50 disabled:no-underline pointer-coarse:min-h-11" disabled={unreadCount === 0 || markingAll}>
+            <button type="button" onClick={handleMarkAllRead} className="-my-2 -mr-2 min-h-10 rounded-lg px-2 text-xs font-medium text-button-ink hover:underline disabled:opacity-50 disabled:no-underline pointer-coarse:min-h-11" disabled={unreadCount === 0 || markingAll}>
               Mark all read
             </button>
           </div>
 
-          {error ? <p className="px-3 py-3 text-sm text-danger">{error}</p> : null}
+          {error ? <p className="px-3 py-3 text-sm text-danger-ink">{error}</p> : null}
 
           <ul className="max-h-96 divide-y divide-border-soft overflow-y-auto overscroll-contain max-sm:max-h-[calc(100dvh-10rem)]">
             {notifications.length === 0 && !error ? (

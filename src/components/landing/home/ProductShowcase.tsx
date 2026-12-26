@@ -209,7 +209,7 @@ export const ProductShowcase = memo(function ProductShowcase() {
             <div id="showcase-panel" role="tabpanel" aria-labelledby={`showcase-tab-${story.id}`} className="relative">
               <p className="mb-4 text-sm leading-relaxed text-white/70 lg:hidden">{story.description}</p>
               <div className="relative rounded-[22px] bg-white/[0.06] p-2 ring-1 ring-white/10 shadow-[0_50px_100px_-40px_rgb(0_0_0/0.7)] sm:p-3">
-                <div className="overflow-hidden rounded-[16px] bg-[#f7f3ee]">
+                <div data-theme="light" className="overflow-hidden rounded-[16px] bg-[#f7f3ee]">
                   <div className="flex items-center gap-1.5 border-b border-black/5 bg-white/80 px-4 py-2.5" aria-hidden="true">
                     <span className="h-2.5 w-2.5 rounded-full bg-[#e7b3a6]" />
                     <span className="h-2.5 w-2.5 rounded-full bg-[#ecd59f]" />

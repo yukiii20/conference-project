@@ -49,7 +49,7 @@ export function PaymentSettingsSection({ conferenceId }: { conferenceId: string 
 
   return (
     <section className="mt-10" data-testid="payment-settings">
-      <h2 className="font-display text-xl font-semibold text-brand">Payment instructions</h2>
+      <h2 className="font-display text-xl font-semibold text-brand-ink">Payment instructions</h2>
       <p className="mt-1 text-sm text-text-muted">
         Shown on the registration form for paid categories. Participants then upload a receipt (JPG, PNG or PDF), and you confirm or reject it in the
         Registrations list below.

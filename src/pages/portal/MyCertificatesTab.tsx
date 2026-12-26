@@ -93,7 +93,7 @@ export function MyCertificatesTab() {
                   <p className="mt-1 font-mono text-xs text-text-muted">{c.certificate_number}</p>
                   <p className="text-xs text-text-muted">Issued {formatKathmandu(c.issued_at, { dateOnly: true })}</p>
                   {c.status === 'revoked' ? (
-                    <p className="mt-1 text-xs font-medium text-danger">
+                    <p className="mt-1 text-xs font-medium text-danger-ink">
                       Revoked{c.revoked_reason ? `: ${c.revoked_reason}` : ''}
                     </p>
                   ) : null}

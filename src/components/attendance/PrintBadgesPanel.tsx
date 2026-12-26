@@ -118,7 +118,7 @@ export function PrintBadgesPanel({ conferenceId }: { conferenceId: string }) {
       render: (c) => (
         <a
           href={`${API_BASE}/conferences/${conferenceId}/registrations/${c.registration_id}/badge.pdf`}
-          className="text-sm font-medium text-button underline-offset-2 hover:underline"
+          className="text-sm font-medium text-button-ink underline-offset-2 hover:underline"
         >
           Print
         </a>

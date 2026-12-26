@@ -12,7 +12,7 @@ export function NotFoundPage() {
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <Link
             to="/"
-            className="rounded-md bg-surface px-5 py-2.5 font-medium text-brand hover:opacity-90"
+            className="rounded-md bg-surface px-5 py-2.5 font-medium text-brand-ink hover:opacity-90"
           >
             Go to home
           </Link>

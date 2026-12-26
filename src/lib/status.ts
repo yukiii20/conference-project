@@ -6,22 +6,23 @@
  */
 export type StatusTone = 'neutral' | 'info' | 'warning' | 'success' | 'danger'
 
-// Navy/ivory/indigo palette — withdrawn/inactive/draft-style statuses use 'neutral'.
+// Navy/ivory/indigo palette — withdrawn/inactive/draft-style statuses use 'neutral'. The colours are theme tokens
+// (--color-tone-* in src/index.css), so chips and banners switch with the light/dark theme.
 const TONE_CLASSES: Record<StatusTone, string> = {
-  neutral: 'bg-[#EEF0F3] text-[#475063] ring-1 ring-inset ring-[#475063]/10',
-  info: 'bg-[#EEF0FB] text-[#3443A0] ring-1 ring-inset ring-[#3443A0]/15',
-  warning: 'bg-[#FBF3E2] text-[#8A5A0F] ring-1 ring-inset ring-[#8A5A0F]/15',
-  success: 'bg-[#E8F5EC] text-[#166534] ring-1 ring-inset ring-[#166534]/15',
-  danger: 'bg-[#FDECEC] text-[#9B1C1C] ring-1 ring-inset ring-[#9B1C1C]/15',
+  neutral: 'bg-tone-neutral-bg text-tone-neutral-fg ring-1 ring-inset ring-tone-neutral-fg/10',
+  info: 'bg-tone-info-bg text-tone-info-fg ring-1 ring-inset ring-tone-info-fg/15',
+  warning: 'bg-tone-warning-bg text-tone-warning-fg ring-1 ring-inset ring-tone-warning-fg/15',
+  success: 'bg-tone-success-bg text-tone-success-fg ring-1 ring-inset ring-tone-success-fg/15',
+  danger: 'bg-tone-danger-bg text-tone-danger-fg ring-1 ring-inset ring-tone-danger-fg/15',
 }
 
 // Same tones, plus a border — for banners (Alert, Toast) rather than small pill chips.
 const TONE_BANNER_CLASSES: Record<StatusTone, string> = {
-  neutral: 'border-[#DADDE3] bg-[#F4F5F7] text-[#3B4456]',
-  info: 'border-[#CDD2F3] bg-[#F3F4FC] text-[#2F3C92]',
-  warning: 'border-[#EED9AE] bg-[#FDF8EC] text-[#7A4F0C]',
-  success: 'border-[#B9DFC4] bg-[#F1F9F3] text-[#14592E]',
-  danger: 'border-[#F2C2C2] bg-[#FEF4F4] text-[#8F1A1A]',
+  neutral: 'border-tone-neutral-banner-border bg-tone-neutral-banner text-tone-neutral-banner-fg',
+  info: 'border-tone-info-banner-border bg-tone-info-banner text-tone-info-banner-fg',
+  warning: 'border-tone-warning-banner-border bg-tone-warning-banner text-tone-warning-banner-fg',
+  success: 'border-tone-success-banner-border bg-tone-success-banner text-tone-success-banner-fg',
+  danger: 'border-tone-danger-banner-border bg-tone-danger-banner text-tone-danger-banner-fg',
 }
 
 /**

@@ -95,7 +95,7 @@ export function AudienceCategoryPicker({
       <legend className="text-sm font-medium text-text">Registration category</legend>
       {options.closes_at ? <p className="mt-0.5 text-xs text-text-muted">Registration closes {formatKathmandu(options.closes_at)}.</p> : null}
       {error ? (
-        <p className="mt-1 text-sm text-danger" role="alert">
+        <p className="mt-1 text-sm text-danger-ink" role="alert">
           {error}
         </p>
       ) : null}

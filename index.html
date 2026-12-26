@@ -5,11 +5,28 @@
     <!-- interactive-widget=resizes-content: on Android Chrome the on-screen keyboard shrinks the layout (as iOS Safari
          effectively does), so bottom sheets and dialog buttons stay above it instead of underneath. Zoom stays allowed. -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
-    <!-- Browser toolbar colour on Android Chrome / Samsung Internet: the light page background (no new theme). -->
+    <!-- Browser toolbar colour on Android Chrome / Samsung Internet: the page background of the active theme. -->
     <meta name="theme-color" content="#f7f5f0" />
-    <!-- The site has one (light) design. Without this, browsers that force a dark theme on pages that declare none
-         (Samsung Internet's dark mode, Chrome's auto-dark) recolour it: dark backgrounds, low-contrast text. -->
+    <!-- The site draws its own light and dark designs. "only" stops browsers that force a dark theme on pages
+         (Samsung Internet's dark mode, Chrome's auto-dark) from recolouring either one. The script below switches both
+         tags to the chosen theme. -->
     <meta name="color-scheme" content="only light" />
+    <!-- Theme before first paint (no light flash): the saved choice (localStorage "cms-theme": light | dark; absent =
+         follow the device), as data-theme on <html>. Keep in step with src/lib/theme.ts. -->
+    <script>
+      (function () {
+        var p = null
+        try {
+          p = localStorage.getItem('cms-theme')
+        } catch (e) {}
+        var t = p === 'dark' || p === 'light' ? p : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+        document.documentElement.setAttribute('data-theme', t)
+        var m = document.querySelector('meta[name="color-scheme"]')
+        if (m) m.setAttribute('content', 'only ' + t)
+        m = document.querySelector('meta[name="theme-color"]')
+        if (m) m.setAttribute('content', t === 'dark' ? '#0f1828' : '#f7f5f0')
+      })()
+    </script>
     <link rel="icon" type="image/png" href="/logo.png" />
     <!-- The block between the seo markers is replaced per page by the server (backend-php/app/Modules/Seo):
          title, description, canonical address, robots, Open Graph and structured data, with absolute URLs

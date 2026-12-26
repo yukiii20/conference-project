@@ -68,7 +68,7 @@ export function Tooltip({
               id={id}
               role="tooltip"
               style={{ position: 'fixed', top: style.top, left: style.left, visibility: style.visibility }}
-              className="pointer-events-none z-[90] max-w-xs animate-fade-in rounded-md bg-brand px-2.5 py-1.5 text-xs font-medium leading-snug text-white shadow-pop"
+              className="pointer-events-none z-[90] max-w-xs animate-fade-in rounded-md bg-brand px-2.5 py-1.5 text-xs font-medium leading-snug text-white shadow-pop ring-1 ring-pop-edge"
             >
               {content}
             </div>,

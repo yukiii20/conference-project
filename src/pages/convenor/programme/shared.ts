@@ -88,13 +88,13 @@ export const EMPTY_SLOT_FORM = { label: '', starts_at: '', ends_at: '' }
 
 /** Left-rail + chip colours per session type, so the grid reads at a glance. */
 export const SESSION_TYPE_STYLES: Record<(typeof SESSION_TYPES)[number], { rail: string; chip: string }> = {
-  paper: { rail: 'border-l-indigo', chip: 'bg-indigo-soft text-button' },
+  paper: { rail: 'border-l-indigo', chip: 'bg-indigo-soft text-button-ink' },
   keynote: { rail: 'border-l-gold', chip: 'bg-gold-soft text-gold-ink' },
   panel: { rail: 'border-l-emerald-500', chip: 'bg-emerald-50 text-emerald-800' },
   workshop: { rail: 'border-l-sky-500', chip: 'bg-sky-50 text-sky-800' },
   poster: { rail: 'border-l-violet-500', chip: 'bg-violet-50 text-violet-800' },
-  opening: { rail: 'border-l-brand', chip: 'bg-brand/10 text-brand' },
-  closing: { rail: 'border-l-brand', chip: 'bg-brand/10 text-brand' },
+  opening: { rail: 'border-l-brand', chip: 'bg-brand/10 text-brand-ink' },
+  closing: { rail: 'border-l-brand', chip: 'bg-brand/10 text-brand-ink' },
   break: { rail: 'border-l-border-strong', chip: 'bg-surface-muted text-text-muted' },
 }
 

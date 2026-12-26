@@ -10,7 +10,7 @@ const ACCENTS = [
   { tile: 'bg-brand text-white', ring: 'ring-brand', soft: 'bg-brand/5' },
   { tile: 'bg-gold text-brand', ring: 'ring-gold', soft: 'bg-gold-soft' },
   { tile: 'bg-indigo text-white', ring: 'ring-indigo', soft: 'bg-indigo-soft' },
-  { tile: 'bg-gold-ink text-white', ring: 'ring-gold-ink', soft: 'bg-gold-soft/60' },
+  { tile: 'bg-gold-deep text-white', ring: 'ring-gold-deep', soft: 'bg-gold-soft/60' },
 ] as const
 
 const BUILT = [
@@ -52,7 +52,7 @@ function MemberDetail({ member, accent }: { member: TeamMember; accent: (typeof 
       className="relative overflow-hidden rounded-[28px] border border-border-soft bg-surface p-7 shadow-card sm:p-9"
     >
       <span
-        className="pointer-events-none absolute -right-4 -top-10 select-none font-display text-[11rem] font-semibold leading-none text-brand/[0.04]"
+        className="pointer-events-none absolute -right-4 -top-10 select-none font-display text-[11rem] font-semibold leading-none text-brand-ink/[0.04]"
         aria-hidden="true"
       >
         {member.letter}
@@ -63,7 +63,7 @@ function MemberDetail({ member, accent }: { member: TeamMember; accent: (typeof 
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-ink">
             The “{member.letter}” in {TEAM_NAME}
           </p>
-          <h2 className="mt-2 font-display text-3xl font-semibold tracking-[-0.01em] text-brand sm:text-4xl">{member.fullName}</h2>
+          <h2 className="mt-2 font-display text-3xl font-semibold tracking-[-0.01em] text-brand-ink sm:text-4xl">{member.fullName}</h2>
           <p className="mt-1.5 text-text-muted">{member.role ?? `Co-creator, ${SITE.name}`}</p>
         </div>
       </div>
@@ -147,7 +147,7 @@ export function TeamPage() {
           <div className="pointer-events-none absolute -right-32 -top-32 h-[420px] w-[420px] rounded-full bg-gold/15 blur-3xl" aria-hidden="true" />
           <div className="relative mx-auto max-w-[1240px] px-4 pb-8 pt-8 sm:px-6 lg:pt-10">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-ink">Project by</p>
-            <h1 className="mt-3 flex flex-wrap items-baseline gap-x-1 font-display text-7xl font-semibold tracking-[-0.03em] text-brand sm:text-8xl">
+            <h1 className="mt-3 flex flex-wrap items-baseline gap-x-1 font-display text-7xl font-semibold tracking-[-0.03em] text-brand-ink sm:text-8xl">
               {TEAM.map((m, i) => (
                 <button
                   key={m.id}
@@ -194,10 +194,10 @@ export function TeamPage() {
                     >
                       <Avatar member={m} accent={accent} size="sm" />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-display text-lg font-semibold text-brand">{m.fullName}</span>
+                        <span className="block truncate font-display text-lg font-semibold text-brand-ink">{m.fullName}</span>
                         <span className="block truncate text-sm text-text-muted">{m.role ?? `“${m.letter}” in ${TEAM_NAME}`}</span>
                       </span>
-                      <span className="flex items-center gap-1 text-sm font-medium text-text-muted group-hover:text-brand">
+                      <span className="flex items-center gap-1 text-sm font-medium text-text-muted group-hover:text-brand-ink">
                         {active ? 'Viewing' : 'View'}
                         <ArrowRight size={15} aria-hidden="true" className="transition-transform group-hover:translate-x-0.5" />
                       </span>

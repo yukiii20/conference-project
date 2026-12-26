@@ -29,13 +29,13 @@ export function ReportsTab({ conferenceId }: { conferenceId: string }) {
           <div className="mt-3 flex gap-2">
             <a
               href={`/api/conferences/${conferenceId}/reports/${r.kind}/csv`}
-              className="rounded-md border border-button px-3 py-1.5 text-sm text-button hover:bg-outline-hover"
+              className="rounded-md border border-button px-3 py-1.5 text-sm text-button-ink hover:bg-outline-hover"
             >
               Download CSV
             </a>
             <a
               href={`/api/conferences/${conferenceId}/reports/${r.kind}/xlsx`}
-              className="rounded-md border border-button px-3 py-1.5 text-sm text-button hover:bg-outline-hover"
+              className="rounded-md border border-button px-3 py-1.5 text-sm text-button-ink hover:bg-outline-hover"
             >
               Download Excel
             </a>

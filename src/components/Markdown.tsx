@@ -24,7 +24,7 @@ function renderInline(nodes: Inline[]): ReactNode[] {
         )
       case 'link':
         return (
-          <a key={i} href={node.href} target="_blank" rel="noopener noreferrer" className="font-medium text-brand underline underline-offset-2 hover:opacity-80">
+          <a key={i} href={node.href} target="_blank" rel="noopener noreferrer" className="font-medium text-brand-ink underline underline-offset-2 hover:opacity-80">
             {renderInline(node.children)}
           </a>
         )

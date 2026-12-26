@@ -23,12 +23,12 @@ export function FaqAccordion({ items }: { items: FaqItem[] }) {
                 aria-expanded={open}
                 aria-controls={panelId}
                 onClick={() => setOpenIndex(open ? null : i)}
-                className="group flex w-full items-center justify-between gap-6 py-5 text-left text-base font-medium text-text transition-colors hover:text-indigo sm:text-lg"
+                className="group flex w-full items-center justify-between gap-6 py-5 text-left text-base font-medium text-text transition-colors hover:text-indigo-ink sm:text-lg"
               >
                 {item.q}
                 <span
                   className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-all duration-300 ${
-                    open ? 'rotate-45 border-brand bg-brand text-white' : 'border-border text-text-muted group-hover:border-indigo group-hover:text-indigo'
+                    open ? 'rotate-45 border-brand bg-brand text-white' : 'border-border text-text-muted group-hover:border-indigo group-hover:text-indigo-ink'
                   }`}
                   aria-hidden="true"
                 >

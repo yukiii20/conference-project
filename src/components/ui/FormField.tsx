@@ -50,12 +50,12 @@ export function FormField({
       {label ? (
         <label htmlFor={controlId} className="mb-1.5 block text-sm font-medium text-text">
           {label}
-          {required ? <span className="text-danger"> *</span> : null}
+          {required ? <span className="text-danger-ink"> *</span> : null}
         </label>
       ) : null}
       {control}
       {error ? (
-        <p id={describedById} className="mt-1.5 text-sm text-danger" role="alert">
+        <p id={describedById} className="mt-1.5 text-sm text-danger-ink" role="alert">
           {error}
         </p>
       ) : help ? (

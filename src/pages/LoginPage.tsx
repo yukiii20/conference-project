@@ -20,7 +20,7 @@ export function LoginPage() {
       footer={
         <>
           Platform administrator?{' '}
-          <Link to="/super-admin/login" className="font-medium text-brand underline-offset-4 hover:underline">
+          <Link to="/super-admin/login" className="font-medium text-brand-ink underline-offset-4 hover:underline">
             Admin sign-in
           </Link>
         </>

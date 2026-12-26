@@ -438,7 +438,7 @@ export function ConferenceRowActions({
           onClick={onDelete}
           aria-label={`Delete ${conference.name}`}
           title="Delete conference"
-          className="whitespace-nowrap !text-danger"
+          className="whitespace-nowrap !text-danger-ink"
           iconLeft={<Icon icon={Trash2} size={14} />}
         >
           Delete
@@ -492,7 +492,7 @@ export function ConferenceRowActions({
                 setMenuOpen(false)
                 onDelete()
               }}
-              className="flex min-h-10 w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm text-danger hover:bg-surface-muted"
+              className="flex min-h-10 w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm text-danger-ink hover:bg-surface-muted"
             >
               <Icon icon={Trash2} size={16} />
               Delete

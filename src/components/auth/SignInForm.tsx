@@ -132,7 +132,7 @@ export function SignInForm({ conferenceSlug }: { conferenceSlug: string }) {
           <label htmlFor="si-password" className="block text-sm font-medium text-text">
             Password
           </label>
-          <Link to={`/c/${encodedSlug}/forgot-password`} className="conference-link text-sm text-brand underline">
+          <Link to={`/c/${encodedSlug}/forgot-password`} className="conference-link text-sm text-brand-ink underline">
             Forgotten your password?
           </Link>
         </div>
@@ -145,7 +145,7 @@ export function SignInForm({ conferenceSlug }: { conferenceSlug: string }) {
           className="mt-1"
         />
         {errors.password ? (
-          <p className="mt-1 text-sm text-danger" role="alert">
+          <p className="mt-1 text-sm text-danger-ink" role="alert">
             {errors.password}
           </p>
         ) : null}

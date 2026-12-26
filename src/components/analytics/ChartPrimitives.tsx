@@ -174,7 +174,7 @@ export function StatTile({ label, value, tone = 'default' }: { label: string; va
   return (
     <div className="rounded-lg border border-border bg-surface p-4">
       <p className="text-xs font-medium text-text-muted">{label}</p>
-      <p className={`mt-1 text-2xl font-semibold ${tone === 'critical' ? 'text-danger' : 'text-text'}`}>{value}</p>
+      <p className={`mt-1 text-2xl font-semibold ${tone === 'critical' ? 'text-danger-ink' : 'text-text'}`}>{value}</p>
     </div>
   )
 }

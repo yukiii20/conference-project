@@ -83,7 +83,7 @@ export function SubmissionsList({
               <p className="font-medium text-text">{r.title}</p>
               <p className="text-xs text-text-muted">{r.track_name}</p>
               {r.is_published ? (
-                <p className="mt-0.5 text-xs font-medium text-success" data-testid="publication-status">
+                <p className="mt-0.5 text-xs font-medium text-success-ink" data-testid="publication-status">
                   Published{r.published_in ? ` in ${r.published_in}` : ''}
                   {r.doi_or_link ? ` · ${r.doi_or_link}` : ''}
                 </p>

@@ -247,7 +247,7 @@ export function SubmissionDetailPanel({ conferenceId, submissionId }: { conferen
           {authors.map((a) => (
             <li key={a.id} className="flex items-center gap-2 text-text/80">
               <Avatar photoPath={a.photo_path} name={a.full_name} size="h-7 w-7" />
-              {a.full_name} ({a.email}){a.is_corresponding ? <span className="ml-1 text-xs text-brand">corresponding</span> : null}
+              {a.full_name} ({a.email}){a.is_corresponding ? <span className="ml-1 text-xs text-brand-ink">corresponding</span> : null}
             </li>
           ))}
         </ul>

@@ -56,7 +56,7 @@ function LivePreview({
   const textColor = bannerUrl ? '#ffffff' : getAccessibleTextColor(accent)
 
   return (
-    <div className="w-full max-w-sm overflow-hidden rounded-xl border border-line shadow-sm">
+    <div data-theme="light" className="w-full max-w-sm overflow-hidden rounded-xl border border-line shadow-sm">
       <div
         className="relative flex items-center gap-3 px-4 py-6"
         style={{ backgroundColor: bannerUrl ? undefined : accent }}
@@ -206,7 +206,7 @@ export function LogoTab({ conferenceId }: { conferenceId: string }) {
               className="mt-1"
               error={Boolean(errors.tagline)}
             />
-            {errors.tagline ? <p className="mt-1 text-sm text-danger">{errors.tagline}</p> : null}
+            {errors.tagline ? <p className="mt-1 text-sm text-danger-ink">{errors.tagline}</p> : null}
           </div>
 
           {/* Colour-picker control: a deliberate per-conference branding feature, kept byte-for-byte. */}
@@ -229,7 +229,7 @@ export function LogoTab({ conferenceId }: { conferenceId: string }) {
                 className="flex-1 rounded-md border border-line px-3 py-2 font-mono uppercase focus:border-button"
               />
             </div>
-            {errors.primary_color ? <p className="mt-1 text-sm text-danger">{errors.primary_color}</p> : null}
+            {errors.primary_color ? <p className="mt-1 text-sm text-danger-ink">{errors.primary_color}</p> : null}
             <p className="mt-1 text-xs text-text-muted">Used for buttons, links, and the conference page background.</p>
           </div>
 

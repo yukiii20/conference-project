@@ -190,7 +190,7 @@ export function SpeakersTab({ conferenceId }: { conferenceId: string }) {
             const edit = edits[speaker.id] ?? toEditState(speaker)
             return (
               <div key={speaker.id} className={`rounded-lg border border-border bg-surface p-4 ${speaker.is_public ? '' : 'opacity-60'}`}>
-                {rowErrors[speaker.id] ? <p className="mb-2 text-sm text-danger">{rowErrors[speaker.id]}</p> : null}
+                {rowErrors[speaker.id] ? <p className="mb-2 text-sm text-danger-ink">{rowErrors[speaker.id]}</p> : null}
                 <div className="flex flex-wrap gap-4">
                   <ImageUpload
                     label="photo"

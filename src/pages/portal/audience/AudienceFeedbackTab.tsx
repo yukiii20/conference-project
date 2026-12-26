@@ -164,7 +164,7 @@ function ConferenceFeedbackForm({
         {current ? 'Update feedback' : 'Send feedback'}
       </Button>
       {msg ? (
-        <p className={`text-sm ${msg.error ? 'text-danger' : 'text-success'}`} role="status">
+        <p className={`text-sm ${msg.error ? 'text-danger-ink' : 'text-success-ink'}`} role="status">
           {msg.text}
         </p>
       ) : null}
@@ -224,10 +224,10 @@ function SessionRatingRow({
             save(n)
           }}
         />
-        {saved ? <span className="text-xs text-success">Rated</span> : null}
+        {saved ? <span className="text-xs text-success-ink">Rated</span> : null}
       </div>
       {!disabled ? (
-        <button type="button" className="mt-1 min-h-10 text-sm font-medium text-button" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <button type="button" className="mt-1 min-h-10 text-sm font-medium text-button-ink" onClick={() => setOpen(!open)} aria-expanded={open}>
           {open ? 'Hide comment' : current?.comment || comment ? 'Edit comment' : 'Add a comment'}
         </button>
       ) : null}
@@ -244,7 +244,7 @@ function SessionRatingRow({
         </div>
       ) : null}
       {msg ? (
-        <p className={`mt-1 text-sm ${msg.error ? 'text-danger' : 'text-success'}`} role="status">
+        <p className={`mt-1 text-sm ${msg.error ? 'text-danger-ink' : 'text-success-ink'}`} role="status">
           {msg.text}
         </p>
       ) : null}

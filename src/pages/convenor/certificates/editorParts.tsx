@@ -81,7 +81,7 @@ export function LivePreview({ conferenceId, body }: { conferenceId: string; body
         )}
       </div>
       {url ? (
-        <a href={url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs text-button hover:underline">
+        <a href={url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs text-button-ink hover:underline">
           Open full size
         </a>
       ) : null}

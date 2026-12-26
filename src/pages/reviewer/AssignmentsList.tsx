@@ -109,7 +109,7 @@ export function AssignmentsList({
               <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-text-muted">
                 <StatusChip status={a.status} labels={STATUS_LABELS} />
                 {a.due_at ? <span>Due {formatKathmandu(a.due_at, { dateOnly: true })}</span> : null}
-                {a.is_overdue ? <span className="font-medium text-danger">Overdue</span> : null}
+                {a.is_overdue ? <span className="font-medium text-danger-ink">Overdue</span> : null}
               </div>
             </div>
 

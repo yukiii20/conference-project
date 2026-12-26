@@ -19,7 +19,7 @@ export function Avatar({
 }) {
   const url = publicImageUrl(photoPath ?? null)
   const initials = (
-    <span className={`${size} flex shrink-0 items-center justify-center rounded-full bg-surface-muted text-xs font-medium text-brand`}>
+    <span className={`${size} flex shrink-0 items-center justify-center rounded-full bg-surface-muted text-xs font-medium text-brand-ink`}>
       {getInitials(name)}
     </span>
   )

@@ -18,7 +18,7 @@ export function SlowRequestBanner() {
   return (
     <div
       role="status"
-      className="pointer-events-none fixed bottom-3 left-1/2 z-[70] flex -translate-x-1/2 animate-slide-up items-center gap-2 rounded-full bg-brand px-4 py-2 text-sm text-on-brand shadow-md"
+      className="pointer-events-none fixed bottom-3 left-1/2 z-[70] flex -translate-x-1/2 animate-slide-up items-center gap-2 rounded-full bg-brand px-4 py-2 text-sm text-on-brand shadow-md ring-1 ring-pop-edge"
     >
       <Icon icon={Loader2} size={16} className="animate-spin" />
       Still working, this is taking longer than usual…

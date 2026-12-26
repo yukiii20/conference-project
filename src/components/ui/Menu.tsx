@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type Ref } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
-import { MoreHorizontal } from 'lucide-react'
+import { Check, MoreHorizontal } from 'lucide-react'
 import { useAnchoredPosition, useOutsidePointer, useStableId, type Placement } from './overlay'
 
 export type MenuItem =
@@ -18,6 +18,8 @@ export type MenuItem =
       href?: string
       danger?: boolean
       disabled?: boolean
+      /** Set (true or false) for one of a group of choices: the item becomes a menuitemradio with aria-checked. */
+      checked?: boolean
     }
   | { type: 'separator' }
   | { type: 'label'; label: string }
@@ -66,7 +68,7 @@ export function DropdownMenu({
 
   useOutsidePointer(open, [triggerRef, menuRef], () => close(false))
 
-  const menuItems = () => Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])') ?? [])
+  const menuItems = () => Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"]), [role="menuitemradio"]:not([aria-disabled="true"])') ?? [])
 
   useEffect(() => {
     // Wait until positioned: a visibility:hidden element can't take focus.
@@ -111,7 +113,7 @@ export function DropdownMenu({
       disabled
         ? 'cursor-not-allowed text-text-muted/60'
         : danger
-          ? 'text-danger hover:bg-danger/5 focus-visible:bg-danger/5'
+          ? 'text-danger-ink hover:bg-danger/5 focus-visible:bg-danger/5'
           : 'text-text hover:bg-page-bg focus-visible:bg-page-bg'
     } focus-visible:outline-none`
 
@@ -159,6 +161,7 @@ export function DropdownMenu({
                     {item.icon ? <span className="flex w-4 shrink-0 justify-center text-current opacity-75 [&_svg]:h-4 [&_svg]:w-4">{item.icon}</span> : null}
                     <span className="flex-1 truncate">{item.label}</span>
                     {item.hint ? <span className="shrink-0 text-xs text-text-muted">{item.hint}</span> : null}
+                    {item.checked ? <Check size={16} aria-hidden="true" className="shrink-0 text-button-ink" /> : null}
                   </>
                 )
                 const select = () => {
@@ -181,7 +184,8 @@ export function DropdownMenu({
                   <button
                     key={item.label}
                     type="button"
-                    role="menuitem"
+                    role={item.checked === undefined ? 'menuitem' : 'menuitemradio'}
+                    aria-checked={item.checked}
                     tabIndex={-1}
                     aria-disabled={item.disabled || undefined}
                     onClick={() => !item.disabled && select()}

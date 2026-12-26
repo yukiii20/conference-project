@@ -513,7 +513,7 @@ export function SubmissionDetail({
                 <label htmlFor="submission-abstract" className="block text-sm font-medium text-text">
                   Abstract
                 </label>
-                <span className={`text-xs ${words > maxAbstractWords ? 'text-danger' : 'text-text-muted'}`}>
+                <span className={`text-xs ${words > maxAbstractWords ? 'text-danger-ink' : 'text-text-muted'}`}>
                   {words} / {maxAbstractWords} words
                 </span>
               </div>
@@ -526,7 +526,7 @@ export function SubmissionDetail({
                 className="mt-1"
               />
               {errors.abstract ? (
-                <p className="mt-1 text-sm text-danger" role="alert">
+                <p className="mt-1 text-sm text-danger-ink" role="alert">
                   {errors.abstract}
                 </p>
               ) : null}
@@ -560,7 +560,7 @@ export function SubmissionDetail({
               </div>
                 {uploadingKind === 'abstract' && uploadProgress ? <UploadProgress fileName={uploadProgress.fileName} progress={uploadProgress.progress} /> : null}
                 {uploadError?.kind === 'abstract' ? (
-                  <p className="mt-1 text-sm text-danger" role="alert">
+                  <p className="mt-1 text-sm text-danger-ink" role="alert">
                     {uploadError.message}
                   </p>
                 ) : null}
@@ -650,7 +650,7 @@ export function SubmissionDetail({
                 <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                   <div className="text-sm">
                     <p className="font-medium text-text">
-                      {a.full_name} {a.is_corresponding ? <span className="text-xs text-brand">(corresponding)</span> : null}
+                      {a.full_name} {a.is_corresponding ? <span className="text-xs text-brand-ink">(corresponding)</span> : null}
                     </p>
                     <p className="text-text-muted">
                       {a.email}
@@ -772,7 +772,7 @@ export function SubmissionDetail({
                   </div>
                   {uploadingKind === 'full_paper' && uploadProgress ? <UploadProgress fileName={uploadProgress.fileName} progress={uploadProgress.progress} /> : null}
                   {uploadError?.kind === 'full_paper' ? (
-                    <p className="mt-1 text-sm text-danger" role="alert">
+                    <p className="mt-1 text-sm text-danger-ink" role="alert">
                       {uploadError.message}
                     </p>
                   ) : null}
@@ -802,7 +802,7 @@ export function SubmissionDetail({
                   </div>
                   {uploadingKind === 'slides' && uploadProgress ? <UploadProgress fileName={uploadProgress.fileName} progress={uploadProgress.progress} /> : null}
                   {uploadError?.kind === 'slides' ? (
-                    <p className="mt-1 text-sm text-danger" role="alert">
+                    <p className="mt-1 text-sm text-danger-ink" role="alert">
                       {uploadError.message}
                     </p>
                   ) : null}

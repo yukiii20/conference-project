@@ -67,7 +67,7 @@ export function ManualIssueSection({ conferenceId, onIssued }: { conferenceId: s
 
   return (
     <div className="mt-10 max-w-2xl">
-      <h2 className="font-display text-xl font-semibold text-brand">Check eligibility or issue an exception</h2>
+      <h2 className="font-display text-xl font-semibold text-brand-ink">Check eligibility or issue an exception</h2>
       <p className="text-sm text-text-muted">See why someone does or does not meet the participation rule. Issue manually only with a reason; it is recorded.</p>
       <FormField label="Find a registered participant">
         <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name, e-mail or ticket code" autoComplete="off" />
@@ -88,13 +88,13 @@ export function ManualIssueSection({ conferenceId, onIssued }: { conferenceId: s
           <p className="font-medium text-text">{person.full_name}</p>
           {checks ? (
             <>
-              <p className={`mt-1 text-sm font-medium ${checks.eligible ? 'text-success' : 'text-danger'}`}>
+              <p className={`mt-1 text-sm font-medium ${checks.eligible ? 'text-success-ink' : 'text-danger-ink'}`}>
                 {checks.eligible ? 'Meets the participation rule.' : 'Does not meet the participation rule.'}
               </p>
               <ul className="mt-2 space-y-1 text-sm">
                 {checks.checks.map((c) => (
                   <li key={c.key} className="flex items-start gap-2">
-                    {c.met ? <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-success" aria-label="Met" /> : <XCircle size={16} className="mt-0.5 shrink-0 text-danger" aria-label="Not met" />}
+                    {c.met ? <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-success-ink" aria-label="Met" /> : <XCircle size={16} className="mt-0.5 shrink-0 text-danger-ink" aria-label="Not met" />}
                     <span className="text-text">
                       {c.label} <span className="text-text-muted">— {c.detail}</span>
                     </span>

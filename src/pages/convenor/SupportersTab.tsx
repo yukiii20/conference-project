@@ -221,7 +221,7 @@ export function SupportersTab({ conferenceId }: { conferenceId: string }) {
                       className={`rounded-lg border border-border bg-surface p-4 ${supporter.is_active ? '' : 'opacity-60'}`}
                     >
                       {rowErrors[supporter.id] ? (
-                        <p className="mb-2 text-sm text-danger">{rowErrors[supporter.id]}</p>
+                        <p className="mb-2 text-sm text-danger-ink">{rowErrors[supporter.id]}</p>
                       ) : null}
                       <div className="flex flex-wrap gap-4">
                         <ImageUpload

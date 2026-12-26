@@ -79,7 +79,7 @@ export function RoomsSection({ conferenceId, onRoomsChanged }: { conferenceId: s
 
   return (
     <div>
-      <h2 className="font-display text-xl font-semibold text-brand">Rooms</h2>
+      <h2 className="font-display text-xl font-semibold text-brand-ink">Rooms</h2>
       {error && !loadFailed ? <Alert variant="danger">{error}</Alert> : null}
 
       {loading ? (

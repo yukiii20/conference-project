@@ -45,7 +45,7 @@ function BrandedSignup({ conference }: { conference: BrandedConference }) {
         user ? null : (
           <>
             Already have a role here?{' '}
-            <Link to={`/c/${encodedSlug}/login`} className="conference-link font-medium text-brand underline-offset-4 hover:underline">
+            <Link to={`/c/${encodedSlug}/login`} className="conference-link font-medium text-brand-ink underline-offset-4 hover:underline">
               Sign in
             </Link>
           </>
@@ -135,12 +135,12 @@ function RequestRoleAsSignedIn({
   if (done) {
     return (
       <div className="text-center">
-        <CheckCircle2 size={36} className="mx-auto text-success" aria-hidden="true" />
+        <CheckCircle2 size={36} className="mx-auto text-success-ink" aria-hidden="true" />
         <h2 className="mt-3 font-display text-xl font-semibold text-text">{isAudience ? 'You are registered' : 'Request sent'}</h2>
         <p className="mt-2 text-sm text-text-muted">{done}</p>
         <Link
           to={`/c/${encodeURIComponent(conference.slug)}`}
-          className="conference-link mt-6 inline-block text-sm font-medium text-brand underline-offset-4 hover:underline"
+          className="conference-link mt-6 inline-block text-sm font-medium text-brand-ink underline-offset-4 hover:underline"
         >
           Back to {conference.short_name || conference.name}
         </Link>
@@ -161,7 +161,7 @@ function RequestRoleAsSignedIn({
       <fieldset>
         <legend className="text-sm font-medium text-text">Role</legend>
         {roleError ? (
-          <p className="mt-1 text-sm text-danger" role="alert">
+          <p className="mt-1 text-sm text-danger-ink" role="alert">
             {roleError}
           </p>
         ) : null}
@@ -224,7 +224,7 @@ function RequestRoleAsSignedIn({
             await onSignOut()
             setSigningOut(false)
           }}
-          className="conference-link font-medium text-brand underline-offset-4 hover:underline disabled:opacity-60"
+          className="conference-link font-medium text-brand-ink underline-offset-4 hover:underline disabled:opacity-60"
         >
           Sign out
         </button>{' '}

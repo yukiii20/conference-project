@@ -44,7 +44,7 @@ export function ForgotPasswordPage({ conference }: { conference?: BrandedConfere
     conference ? <ConferenceAuthShell conference={conference} {...props} /> : <AuthShell {...props} />
 
   const backLink = (
-    <Link to={signInHref} className="conference-link font-medium text-brand underline-offset-4 hover:underline">
+    <Link to={signInHref} className="conference-link font-medium text-brand-ink underline-offset-4 hover:underline">
       Back to sign in
     </Link>
   )

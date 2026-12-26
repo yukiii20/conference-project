@@ -75,7 +75,7 @@ function ResetPasswordContent({ slug, conference }: { slug: string | null; confe
             This password reset link is no longer valid. Request a new one to continue.
           </p>
           <div className="mt-6 text-center">
-            <Link to={forgotHref} className="conference-link font-medium text-brand underline-offset-4 hover:underline">
+            <Link to={forgotHref} className="conference-link font-medium text-brand-ink underline-offset-4 hover:underline">
               Request a new link
             </Link>
           </div>

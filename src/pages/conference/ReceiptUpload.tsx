@@ -115,7 +115,7 @@ export function ReceiptUploadForm({
     }
   }
 
-  const field = 'mt-1 w-full rounded-md border border-line bg-white px-3 py-2 text-sm focus:border-button'
+  const field = 'mt-1 w-full rounded-md border border-line bg-surface px-3 py-2 text-sm focus:border-button'
   const err = (k: string) => (errors[k] ? <p className="mt-1 text-xs text-red-600">{errors[k]}</p> : null)
 
   return (

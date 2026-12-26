@@ -270,7 +270,7 @@ export function HomePage() {
     <div className="min-h-screen overflow-x-clip bg-page-bg text-text">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-surface focus:px-4 focus:py-2 focus:text-brand focus:shadow-lg"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-surface focus:px-4 focus:py-2 focus:text-brand-ink focus:shadow-lg"
       >
         Skip to main content
       </a>
@@ -408,13 +408,13 @@ export function HomePage() {
             <Reveal>
               <div className="lg:sticky lg:top-28">
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-ink">Help</p>
-                <h2 className="mt-3 font-display text-4xl font-semibold tracking-[-0.015em] text-brand sm:text-5xl">{SITE.faq.heading}</h2>
+                <h2 className="mt-3 font-display text-4xl font-semibold tracking-[-0.015em] text-brand-ink sm:text-5xl">{SITE.faq.heading}</h2>
                 <p className="mt-4 max-w-sm text-lg leading-relaxed text-text-muted">Can't find what you're looking for? Write to us and we'll get back to you.</p>
                 <a
                   href={contactGmailHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-6 inline-flex items-center gap-2 break-all font-medium text-indigo underline-offset-4 hover:underline"
+                  className="mt-6 inline-flex items-center gap-2 break-all font-medium text-indigo-ink underline-offset-4 hover:underline"
                 >
                   {contactEmail}
                 </a>

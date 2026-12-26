@@ -122,7 +122,7 @@ export function RoleRequestsTab({ conferenceId }: { conferenceId: string }) {
                       {formatKathmandu(request.created_at, { dateOnly: true })}
                     </p>
                     {request.status === 'rejected' && request.reject_reason ? (
-                      <p className="mt-1 text-sm text-danger">Reason: {request.reject_reason}</p>
+                      <p className="mt-1 text-sm text-danger-ink">Reason: {request.reject_reason}</p>
                     ) : null}
                   </div>
                 </div>

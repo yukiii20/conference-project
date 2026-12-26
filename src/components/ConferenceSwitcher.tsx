@@ -117,7 +117,7 @@ export function ConferenceSwitcher() {
       <div className="p-1.5">
         <p className="px-2.5 pb-1.5 pt-1 text-xs font-semibold uppercase tracking-wide text-text-muted">My conferences</p>
 
-        {error ? <p className="mx-2.5 mb-2 rounded-md bg-danger/5 px-2.5 py-2 text-sm text-danger" role="alert">{error}</p> : null}
+        {error ? <p className="mx-2.5 mb-2 rounded-md bg-danger/5 px-2.5 py-2 text-sm text-danger-ink" role="alert">{error}</p> : null}
 
         {loading && !data ? (
           <div className="flex items-center gap-2 px-2.5 py-4 text-sm text-text-muted">
@@ -152,7 +152,7 @@ export function ConferenceSwitcher() {
                     ) : null}
                   </span>
                   {entry.is_current ? (
-                    <span className="flex items-center gap-1 text-xs font-medium text-success">
+                    <span className="flex items-center gap-1 text-xs font-medium text-success-ink">
                       <Icon icon={Check} size={14} /> Current
                     </span>
                   ) : busy ? (

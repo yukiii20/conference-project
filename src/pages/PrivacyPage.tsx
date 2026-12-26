@@ -97,7 +97,7 @@ export function PrivacyPage() {
                 href={SITE.contactGmailHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-medium text-brand underline"
+                className="font-medium text-brand-ink underline"
               >
                 {SITE.contactEmail}
               </a>

@@ -54,7 +54,7 @@ export const JourneyTimeline = memo(function JourneyTimeline() {
       <div className="lg:sticky lg:top-28 lg:self-start">
         <Reveal>
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-ink">How it works</p>
-          <h2 className="mt-3 font-display text-4xl font-semibold tracking-[-0.015em] text-brand sm:text-5xl">From first abstract to final certificate.</h2>
+          <h2 className="mt-3 font-display text-4xl font-semibold tracking-[-0.015em] text-brand-ink sm:text-5xl">From first abstract to final certificate.</h2>
           <p className="mt-5 max-w-md text-lg leading-relaxed text-text-muted">
             Six stages, one account. Everything you submit, every decision and every document stays in your portal.
           </p>

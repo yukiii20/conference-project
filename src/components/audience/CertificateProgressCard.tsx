@@ -80,7 +80,7 @@ export function CertificateProgressCard({ conferenceId, linkTo }: { conferenceId
               Download certificate
             </a>
           ) : linkTo ? (
-            <Link to={linkTo} className="mt-3 inline-block text-sm font-medium text-button underline-offset-4 hover:underline">
+            <Link to={linkTo} className="mt-3 inline-block text-sm font-medium text-button-ink underline-offset-4 hover:underline">
               See details
             </Link>
           ) : null}

@@ -137,7 +137,7 @@ function ProfilePageInner() {
         onChangeCapture={markDirty}
         onInputCapture={markDirty}
       >
-        <GuardedLink to="/portal" className="mb-4 inline-flex items-center gap-1 text-sm font-medium text-text-muted hover:text-button">
+        <GuardedLink to="/portal" className="mb-4 inline-flex items-center gap-1 text-sm font-medium text-text-muted hover:text-button-ink">
           <ChevronLeft size={16} aria-hidden="true" />
           My portal
         </GuardedLink>
@@ -257,7 +257,7 @@ function ProfilePageInner() {
                 error={Boolean(errors.bio)}
               />
               {errors.bio ? (
-                <p className="mt-1 text-sm text-danger" role="alert">
+                <p className="mt-1 text-sm text-danger-ink" role="alert">
                   {errors.bio}
                 </p>
               ) : null}

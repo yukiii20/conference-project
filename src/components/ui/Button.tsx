@@ -10,10 +10,10 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
     'bg-button text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.12),0_1px_2px_rgb(16_28_50/0.12)] hover:bg-button-hover active:bg-button-active disabled:opacity-50 disabled:shadow-none',
   secondary:
     'border border-border bg-surface text-text shadow-[0_1px_2px_rgb(16_28_50/0.05)] hover:border-border-strong hover:bg-page-bg active:bg-surface-muted disabled:opacity-50',
-  outline: 'border border-button/60 bg-surface text-button hover:border-button hover:bg-outline-hover active:bg-indigo-soft disabled:opacity-50',
+  outline: 'border border-button/60 bg-surface text-button-ink hover:border-button hover:bg-outline-hover active:bg-indigo-soft disabled:opacity-50',
   danger: 'bg-danger text-white shadow-[0_1px_2px_rgb(16_28_50/0.12)] hover:bg-danger-hover disabled:opacity-50',
   ghost: 'text-text hover:bg-surface-muted active:bg-border-soft disabled:opacity-50',
-  link: 'text-button underline-offset-4 hover:underline disabled:opacity-50',
+  link: 'text-button-ink underline-offset-4 hover:underline disabled:opacity-50',
 }
 
 // All sizes keep a >=40px tap target even where padding alone wouldn't (icon-only sm), and 44px on touch screens.

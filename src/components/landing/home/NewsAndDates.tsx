@@ -44,7 +44,7 @@ export const NewsAndDates = memo(function NewsAndDates({ announcements, keyDates
     <div className="mx-auto max-w-[1240px] px-4 py-14 sm:py-20 sm:px-6 lg:py-28">
       <Reveal>
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-ink">News & key dates</p>
-        <h2 className="mt-3 max-w-2xl font-display text-4xl font-semibold tracking-[-0.015em] text-brand sm:text-5xl">What's happening now.</h2>
+        <h2 className="mt-3 max-w-2xl font-display text-4xl font-semibold tracking-[-0.015em] text-brand-ink sm:text-5xl">What's happening now.</h2>
       </Reveal>
 
       <div className={`mt-12 grid grid-cols-[minmax(0,1fr)] gap-12 [&>*]:min-w-0 ${both ? 'lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-16' : ''}`}>
@@ -57,10 +57,10 @@ export const NewsAndDates = memo(function NewsAndDates({ announcements, keyDates
                 const inner = (
                   <>
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                      {a.conference_name ? <span className="font-semibold uppercase tracking-wide text-indigo">{a.conference_name}</span> : null}
+                      {a.conference_name ? <span className="font-semibold uppercase tracking-wide text-indigo-ink">{a.conference_name}</span> : null}
                       <span className="text-text-muted">{formatKathmandu(a.publish_at ?? a.created_at, { dateOnly: true })}</span>
                     </div>
-                    <p className="mt-2 font-display text-xl font-semibold leading-snug text-text transition-colors group-hover:text-indigo">{a.title}</p>
+                    <p className="mt-2 font-display text-xl font-semibold leading-snug text-text transition-colors group-hover:text-indigo-ink">{a.title}</p>
                     <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-text-muted">{preview}</p>
                   </>
                 )
@@ -73,7 +73,7 @@ export const NewsAndDates = memo(function NewsAndDates({ announcements, keyDates
                           <ArrowUpRight
                             size={18}
                             aria-hidden="true"
-                            className="absolute right-1 top-7 text-text-muted transition duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-indigo"
+                            className="absolute right-1 top-7 text-text-muted transition duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-indigo-ink"
                           />
                         </Link>
                       ) : (
@@ -111,7 +111,7 @@ export const NewsAndDates = memo(function NewsAndDates({ announcements, keyDates
                           <span className="block truncate text-sm text-text-muted">{d.conference.name}</span>
                           <span className="sr-only">{longDate(d.at)}</span>
                         </span>
-                        <ArrowUpRight size={16} aria-hidden="true" className="shrink-0 text-text-muted transition group-hover:text-indigo" />
+                        <ArrowUpRight size={16} aria-hidden="true" className="shrink-0 text-text-muted transition group-hover:text-indigo-ink" />
                       </Link>
                     </Reveal>
                   </li>

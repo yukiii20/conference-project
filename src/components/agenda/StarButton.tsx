@@ -1,4 +1,5 @@
 import { Star } from 'lucide-react'
+import { themedInk } from '../../lib/color'
 
 /**
  * The "add to My agenda" star shown on every programme session. `locked`
@@ -35,9 +36,9 @@ export function StarButton({
       aria-pressed={on}
       aria-label={label}
       title={label}
-      style={on && accent ? { color: accent } : undefined}
+      style={on && accent ? { color: themedInk(accent) } : undefined}
       className={`inline-flex min-h-10 min-w-10 items-center justify-center rounded-md hover:bg-text/5 disabled:cursor-default ${
-        on ? (accent ? '' : 'text-brand') : 'text-text-muted'
+        on ? (accent ? '' : 'text-brand-ink') : 'text-text-muted'
       } ${busy ? 'opacity-50' : ''}`}
     >
       <Star aria-hidden className="h-5 w-5" fill={on ? 'currentColor' : 'none'} strokeWidth={2} />

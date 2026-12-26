@@ -74,7 +74,7 @@ export function AcceptInvitationPage() {
       <AuthShell title="This invitation can't be used" centered>
         <p className="text-center text-sm text-text-muted">{state.message}</p>
         <div className="mt-6 text-center">
-          <Link to="/" className="conference-link font-medium text-brand underline-offset-4 hover:underline">
+          <Link to="/" className="conference-link font-medium text-brand-ink underline-offset-4 hover:underline">
             Go to the home page
           </Link>
         </div>
@@ -166,7 +166,7 @@ function InvitationForm({ token, invitation }: { token: string; invitation: Invi
           You declined the {invitation.role_name.toLowerCase()} role at {invitation.conference.name}. The organisers can invite you again if you change your mind.
         </p>
         <div className="mt-6 text-center">
-          <Link to="/" className="conference-link font-medium text-brand underline-offset-4 hover:underline">
+          <Link to="/" className="conference-link font-medium text-brand-ink underline-offset-4 hover:underline">
             Go to the home page
           </Link>
         </div>

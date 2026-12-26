@@ -245,7 +245,7 @@ export function RegistrationsList({
         <>
           {r.full_name}
           {r.is_audience ? (
-            <span className="ml-1.5 rounded-full bg-indigo-soft px-1.5 py-0.5 text-[11px] font-medium text-button">Audience</span>
+            <span className="ml-1.5 rounded-full bg-indigo-soft px-1.5 py-0.5 text-[11px] font-medium text-button-ink">Audience</span>
           ) : null}
           <div className="text-xs text-text-muted">{r.email}</div>
         </>
@@ -258,7 +258,7 @@ export function RegistrationsList({
       header: 'Payment',
       render: (r) => {
         const s = paymentSummary(r)
-        return <span className={`whitespace-nowrap text-sm ${s.owing ? 'text-danger' : 'text-text-muted'}`}>{s.text}</span>
+        return <span className={`whitespace-nowrap text-sm ${s.owing ? 'text-danger-ink' : 'text-text-muted'}`}>{s.text}</span>
       },
     },
     {
@@ -279,7 +279,7 @@ export function RegistrationsList({
                   href={`${API_BASE}/conferences/${conferenceId}/registrations/${r.id}/receipt`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-medium text-button hover:underline"
+                  className="font-medium text-button-ink hover:underline"
                 >
                   View receipt{r.receipt_mime_type === 'application/pdf' ? ' (PDF)' : ''}
                 </a>
@@ -291,7 +291,7 @@ export function RegistrationsList({
                 {r.receipt_reference ? <div className="break-all">Ref: {r.receipt_reference}</div> : null}
               </div>
             ) : null}
-            {state === 'rejected' && r.rejection_reason ? <div className="mt-1 text-danger">Reason: {r.rejection_reason}</div> : null}
+            {state === 'rejected' && r.rejection_reason ? <div className="mt-1 text-danger-ink">Reason: {r.rejection_reason}</div> : null}
           </div>
         )
       },
@@ -318,7 +318,7 @@ export function RegistrationsList({
                     type="button"
                     variant="link"
                     size="sm"
-                    className="!text-danger"
+                    className="!text-danger-ink"
                     disabled={busyId === r.id}
                     onClick={() => {
                       setRejectReason('')
@@ -333,7 +333,7 @@ export function RegistrationsList({
                     type="button"
                     variant="link"
                     size="sm"
-                    className="!text-danger"
+                    className="!text-danger-ink"
                     disabled={busyId === r.id}
                     onClick={() => setConfirmingCancelId(r.id)}
                   >
@@ -399,7 +399,7 @@ export function RegistrationsList({
         </Select>
         <a
           href={`${API_BASE}/conferences/${conferenceId}/registrations/export.csv`}
-          className="inline-flex min-h-10 items-center justify-center rounded-md border border-button px-4 py-2 text-sm font-medium text-button hover:bg-outline-hover"
+          className="inline-flex min-h-10 items-center justify-center rounded-md border border-button px-4 py-2 text-sm font-medium text-button-ink hover:bg-outline-hover"
         >
           Export CSV
         </a>

@@ -105,7 +105,7 @@ function ChangePasswordPageInner() {
         onInputCapture={markDirty}
       >
         <Card className="w-full max-w-md">
-        <h1 className="font-display text-2xl font-semibold text-brand">Change password</h1>
+        <h1 className="font-display text-2xl font-semibold text-brand-ink">Change password</h1>
         <p className="mt-1 text-sm text-text-muted">Set a new password for your account.</p>
 
         {error ? (
@@ -162,7 +162,7 @@ function ChangePasswordPageInner() {
         </form>
 
         <p className="mt-6 text-sm text-text-muted">
-          <GuardedLink to={backHref} className="font-medium text-brand underline">
+          <GuardedLink to={backHref} className="font-medium text-brand-ink underline">
             Back
           </GuardedLink>
         </p>

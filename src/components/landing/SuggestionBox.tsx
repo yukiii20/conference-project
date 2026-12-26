@@ -88,7 +88,7 @@ export function SuggestionBox() {
     >
       <Reveal>
         <div className="mx-auto max-w-[640px] text-center">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand">Feedback</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand-ink">Feedback</p>
           <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight sm:text-4xl">Help us improve</h2>
           <p className="mt-3 text-base leading-relaxed text-text-muted sm:text-lg">
             Found a bug, want a feature, or just have a question? Tell us — we read every one.

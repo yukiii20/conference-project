@@ -103,10 +103,10 @@ export function PollCard({ conferenceId, poll, canVote, onVoted }: { conferenceI
   return (
     <section className="mt-4 rounded-xl border border-border bg-surface p-4" aria-labelledby={`poll-${poll.id}`}>
       <div className="flex items-start gap-2">
-        <BarChart3 size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-button" />
+        <BarChart3 size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-button-ink" />
         <div className="min-w-0 flex-1">
           <p className="text-xs text-text-muted">
-            Poll · {open ? <span className="font-medium text-success">voting open</span> : 'voting closed'} · {poll.ballots} {poll.ballots === 1 ? 'vote' : 'votes'}
+            Poll · {open ? <span className="font-medium text-success-ink">voting open</span> : 'voting closed'} · {poll.ballots} {poll.ballots === 1 ? 'vote' : 'votes'}
           </p>
           <h2 id={`poll-${poll.id}`} className="mt-0.5 break-words font-display text-base font-semibold text-text">
             {poll.question}
@@ -153,7 +153,7 @@ export function PollCard({ conferenceId, poll, canVote, onVoted }: { conferenceI
       ) : null}
 
       {message ? (
-        <p className={`mt-2 text-sm ${message.error ? 'text-danger' : 'text-success'}`} role={message.error ? 'alert' : 'status'}>
+        <p className={`mt-2 text-sm ${message.error ? 'text-danger-ink' : 'text-success-ink'}`} role={message.error ? 'alert' : 'status'}>
           {message.text}
         </p>
       ) : null}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_CONFERENCE_COLOR, getAccessibleTextColor, isValidHexColor, resolveConferenceBrand } from './color'
+import { DARK_SURFACE, DEFAULT_CONFERENCE_COLOR, getAccessibleTextColor, isValidHexColor, lighten, readableOnDark, resolveConferenceBrand, themedInk } from './color'
 
 describe('isValidHexColor', () => {
   it('accepts only #rrggbb', () => {
@@ -45,5 +45,40 @@ describe('resolveConferenceBrand', () => {
     expect(getAccessibleTextColor(light.text)).toBe('#ffffff')
     const dark = resolveConferenceBrand('#101c32')
     expect(dark.text).toBe('#101c32')
+  })
+})
+
+describe('dark theme conference colours', () => {
+  const surface = DARK_SURFACE
+  const ratio = (a: string, b: string) => {
+    const l = (h: string) => {
+      const n = parseInt(h.slice(1), 16)
+      const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+        const s = v / 255
+        return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+      })
+      return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] + 0.05
+    }
+    return Math.max(l(a), l(b)) / Math.min(l(a), l(b))
+  }
+
+  it.each(['#2747a0', '#101c32', '#7a0019', '#0f766e', '#ffcc00'])('readableOnDark(%s) reads on the dark surface', (hex) => {
+    expect(ratio(readableOnDark(hex), surface)).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it('leaves an already light colour as it is', () => {
+    expect(readableOnDark('#ffcc00')).toBe('#ffcc00')
+  })
+
+  it('themedInk keeps the light colour first and is plain CSS', () => {
+    expect(themedInk('#2747a0')).toMatch(/^light-dark\(#2747a0, #[0-9a-f]{6}\)$/)
+  })
+
+  it('resolveConferenceBrand adds dark variants and keeps the light ones unchanged', () => {
+    const b = resolveConferenceBrand('#2747A0')
+    expect(b.text).toBe('#2747a0')
+    expect(b.tint).toBe(lighten('#2747a0', 0.9))
+    expect(ratio(b.textDark, surface)).toBeGreaterThanOrEqual(4.5)
+    expect(ratio('#e6e9f0', b.tintDark)).toBeGreaterThanOrEqual(4.5)
   })
 })

@@ -129,7 +129,7 @@ export function TimeSlotsSection({ conferenceId, onSlotsChanged }: { conferenceI
 
   return (
     <div className="mt-10">
-      <h2 className="font-display text-xl font-semibold text-brand">Time slots</h2>
+      <h2 className="font-display text-xl font-semibold text-brand-ink">Time slots</h2>
       <p className="mt-1 text-sm text-text-muted">
         Optional helpers (e.g. "Morning 1, 09:00–10:30") — pick one when creating a session to fill its start/end
         automatically.

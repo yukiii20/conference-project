@@ -151,7 +151,7 @@ export function DashboardTab({
         <Panel
           title="System health"
           action={
-            <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${allHealthy ? 'text-success' : 'text-danger'}`}>
+            <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${allHealthy ? 'text-success-ink' : 'text-danger-ink'}`}>
               <span className={`h-2 w-2 rounded-full ${allHealthy ? 'bg-success' : 'bg-danger'}`} aria-hidden="true" />
               {allHealthy ? 'All systems normal' : 'Needs attention'}
             </span>

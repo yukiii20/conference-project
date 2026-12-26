@@ -43,7 +43,7 @@ export function ReviewerSection({ conferenceId }: { conferenceId: string }) {
                 onClick={() => setTab(t.id)}
                 aria-current={tab === t.id ? 'true' : undefined}
                 className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${
-                  tab === t.id ? 'border-brand text-brand' : 'border-transparent text-text-muted hover:text-text'
+                  tab === t.id ? 'border-brand text-brand-ink' : 'border-transparent text-text-muted hover:text-text'
                 }`}
               >
                 {t.label}

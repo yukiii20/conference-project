@@ -111,7 +111,7 @@ export function ConferenceChooser({ target }: { target: 'login' | 'signup' }) {
       <div className="mt-4" aria-live="polite">
         {error ? (
           <div className="rounded-xl border border-danger/30 bg-danger/5 px-4 py-5 text-center text-sm">
-            <p className="text-danger" role="alert">
+            <p className="text-danger-ink" role="alert">
               {error}
             </p>
             <Button variant="outline" size="sm" className="mt-3" onClick={() => setAttempt((n) => n + 1)}>

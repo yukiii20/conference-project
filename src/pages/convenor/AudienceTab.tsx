@@ -141,7 +141,7 @@ function AudienceSettingsForm({ conferenceId }: { conferenceId: string }) {
         Save settings
       </Button>
       {notice ? (
-        <p className={`text-sm ${notice.error ? 'text-danger' : 'text-success'}`} role="status">
+        <p className={`text-sm ${notice.error ? 'text-danger-ink' : 'text-success-ink'}`} role="status">
           {notice.text}
         </p>
       ) : null}
@@ -280,7 +280,7 @@ function MaterialsManager({ conferenceId }: { conferenceId: string }) {
                 {m.is_visible ? <EyeOff aria-hidden className="h-4 w-4" /> : <Eye aria-hidden className="h-4 w-4" />}
                 {m.is_visible ? 'Hide' : 'Show'}
               </button>
-              <button type="button" className={buttonClasses('ghost', 'sm', 'text-danger')} disabled={busyId === m.id} onClick={() => setConfirm(m)}>
+              <button type="button" className={buttonClasses('ghost', 'sm', 'text-danger-ink')} disabled={busyId === m.id} onClick={() => setConfirm(m)}>
                 <Trash2 aria-hidden className="h-4 w-4" /> Delete
               </button>
             </li>

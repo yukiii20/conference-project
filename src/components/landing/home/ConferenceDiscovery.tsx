@@ -63,7 +63,7 @@ function AvailabilityLine({ label, window, kind }: { label: string; window: Dead
   if (state === 'open') {
     const left = window.closes_at ? daysUntil(window.closes_at) : null
     text = window.closes_at ? `${label} ${left !== null && left <= 7 ? `· ${left}d left` : `until ${shortDate(window.closes_at)}`}` : `${label} open`
-    tone = 'text-success'
+    tone = 'text-success-ink'
   } else if (state === 'upcoming') {
     text = `${label} open ${shortDate(window.opens_at)}`
     tone = 'text-gold-ink'
@@ -104,7 +104,7 @@ function ConferenceCard({ conference: c, windows, featured }: { conference: Conf
       <div className="relative min-h-20 min-[480px]:min-h-16">
         <Media conference={c} past={past} />
         <div className="relative flex flex-wrap items-start justify-between gap-1 p-2 pb-5">
-          <span data-card-chip className={`min-w-0 max-w-full break-words rounded-full px-2 py-0.5 text-[11px] font-semibold tracking-wide shadow-sm backdrop-blur min-[480px]:px-1.5 min-[480px]:py-px min-[480px]:text-[9.5px] ${chipTone}`}>
+          <span data-card-chip data-theme="light" className={`min-w-0 max-w-full break-words rounded-full px-2 py-0.5 text-[11px] font-semibold tracking-wide shadow-sm backdrop-blur min-[480px]:px-1.5 min-[480px]:py-px min-[480px]:text-[9.5px] ${chipTone}`}>
             {featured ? 'Featured · ' : ''}
             {statusLabel}
           </span>
@@ -126,13 +126,13 @@ function ConferenceCard({ conference: c, windows, featured }: { conference: Conf
         <dl className="mt-2 space-y-1 text-[13px] text-text-muted min-[480px]:space-y-0.5 min-[480px]:text-[11px]">
           <div className="flex items-center gap-1.5">
             <dt className="sr-only">Dates</dt>
-            <CalendarDays size={12} aria-hidden="true" className="shrink-0 text-brand/70" />
+            <CalendarDays size={12} aria-hidden="true" className="shrink-0 text-brand-ink/70" />
             <dd className="min-w-0">{formatDateRange(c.start_date, c.end_date)}</dd>
           </div>
           {where ? (
             <div className="flex items-center gap-1.5">
               <dt className="sr-only">Location</dt>
-              <MapPin size={12} aria-hidden="true" className="shrink-0 text-brand/70" />
+              <MapPin size={12} aria-hidden="true" className="shrink-0 text-brand-ink/70" />
               <dd className="min-w-0 break-words">{where}</dd>
             </div>
           ) : null}
@@ -145,7 +145,7 @@ function ConferenceCard({ conference: c, windows, featured }: { conference: Conf
           </div>
         ) : null}
 
-        <span className="mt-auto inline-flex items-center gap-1 pt-3 text-sm font-semibold text-brand min-[480px]:pt-2 min-[480px]:text-xs">
+        <span className="mt-auto inline-flex items-center gap-1 pt-3 text-sm font-semibold text-brand-ink min-[480px]:pt-2 min-[480px]:text-xs">
           View
           <ArrowRight size={13} aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1" />
         </span>
@@ -216,7 +216,7 @@ export const ConferenceDiscovery = memo(function ConferenceDiscovery({
         <div className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
           <div className="max-w-2xl">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-ink">Discover</p>
-            <h2 className="mt-3 font-display text-4xl font-semibold tracking-[-0.015em] text-brand sm:text-5xl">{SITE.conferences.heading}</h2>
+            <h2 className="mt-3 font-display text-4xl font-semibold tracking-[-0.015em] text-brand-ink sm:text-5xl">{SITE.conferences.heading}</h2>
             <p className="mt-4 text-lg leading-relaxed text-text-muted">{SITE.conferences.description}</p>
           </div>
           <div className="relative w-full lg:w-[22rem]">
@@ -293,7 +293,7 @@ export const ConferenceDiscovery = memo(function ConferenceDiscovery({
               className="h-56 w-full object-cover md:h-full"
             />
             <div className="p-8 sm:p-10">
-              <p className="font-display text-2xl font-semibold text-brand">{emptyMessage}</p>
+              <p className="font-display text-2xl font-semibold text-brand-ink">{emptyMessage}</p>
               <p className="mt-2 text-sm leading-relaxed text-text-muted">
                 {term || tab !== 'all'
                   ? 'Try a different search or filter — or see everything that is listed.'

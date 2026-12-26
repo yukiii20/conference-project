@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { ArrowLeft, Award, CalendarDays, EyeOff } from 'lucide-react'
 import { SITE } from '../../content/site'
 import { LogoMark } from '../landing/LandingHeader'
+import { ThemeToggle } from '../ThemeToggle'
 
 const HIGHLIGHTS = [
   { icon: EyeOff, text: 'Double-blind peer review' },
@@ -66,13 +67,14 @@ export function AuthShell({
             <ArrowLeft size={16} aria-hidden="true" />
             Home
           </Link>
+          <ThemeToggle />
         </div>
 
         <div className="flex flex-1 items-start justify-center px-4 pb-12 pt-2 sm:items-center sm:px-8 sm:pt-0">
           <div className={`w-full ${wide ? 'max-w-lg' : 'max-w-md'}`}>
             <div className={centered ? 'text-center' : ''}>
               <Link to="/" className={`mb-6 lg:hidden ${centered ? 'inline-flex' : 'flex'}`} aria-label={`${SITE.name} home`}>
-                <img src="/logo.png" alt="" className="h-12 w-auto" />
+                <img src="/logo.png" alt="" className="logo-plate h-12 w-auto" />
               </Link>
               <h1 className="font-display text-3xl font-semibold tracking-tight text-text">{title}</h1>
               {subtitle ? <p className="mt-2 text-text-muted">{subtitle}</p> : null}

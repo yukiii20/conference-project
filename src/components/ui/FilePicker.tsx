@@ -132,7 +132,7 @@ export function FilePicker({
         </Button>
       )}
       {error ? (
-        <p id={errorId} className="mt-1 text-sm text-danger" role="alert">
+        <p id={errorId} className="mt-1 text-sm text-danger-ink" role="alert">
           {error}
         </p>
       ) : null}

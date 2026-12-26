@@ -169,7 +169,7 @@ export function DashboardTab({
             {greeting()}
             {firstName ? `, ${firstName}` : ''}
           </p>
-          <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight text-brand sm:text-[1.75rem] sm:leading-tight">
+          <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight text-brand-ink sm:text-[1.75rem] sm:leading-tight">
             {conferenceName ?? 'Dashboard'}
           </h1>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-text-muted">
@@ -279,7 +279,7 @@ function Panel({ title, icon, action, children }: { title: string; icon?: Lucide
 
 function PanelLink({ to, children }: { to: string; children: ReactNode }) {
   return (
-    <Link to={to} className="inline-flex min-h-8 items-center gap-1 text-xs font-medium text-button hover:underline">
+    <Link to={to} className="inline-flex min-h-8 items-center gap-1 text-xs font-medium text-button-ink hover:underline">
       {children}
       <ArrowRight size={13} aria-hidden="true" />
     </Link>
@@ -304,7 +304,7 @@ function Kpi({
   return (
     <Link to={to} className="group relative flex min-h-[8.5rem] flex-col bg-surface p-5 transition-colors hover:bg-page-bg/60 focus-visible:z-10">
       <span className="text-sm font-medium text-text-muted">{label}</span>
-      <span className="mt-2 font-display text-[2rem] font-semibold leading-none tracking-tight tabular-nums text-brand">{value}</span>
+      <span className="mt-2 font-display text-[2rem] font-semibold leading-none tracking-tight tabular-nums text-brand-ink">{value}</span>
       <span className="mt-auto pt-3 text-xs text-text-muted">{detail}</span>
       {series && series.some((p) => p.count > 0) ? <Sparkline series={series} /> : null}
       {progress !== undefined && progress !== null ? (
@@ -326,8 +326,8 @@ function Sparkline({ series }: { series: Array<{ count: number }> }) {
   const points = series.map((p, i) => `${(i * step).toFixed(1)},${(h - 2 - (p.count / max) * (h - 4)).toFixed(1)}`).join(' ')
   return (
     <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="absolute bottom-4 right-4 max-sm:hidden" aria-hidden="true">
-      <polyline points={`0,${h} ${points} ${w},${h}`} fill="#4f5fc0" fillOpacity="0.08" stroke="none" />
-      <polyline points={points} fill="none" stroke="#4f5fc0" strokeWidth="1.75" strokeLinejoin="round" strokeLinecap="round" />
+      <polyline points={`0,${h} ${points} ${w},${h}`} fill="var(--chart-seq-500)" fillOpacity="0.08" stroke="none" />
+      <polyline points={points} fill="none" stroke="var(--chart-seq-500)" strokeWidth="1.75" strokeLinejoin="round" strokeLinecap="round" />
     </svg>
   )
 }
@@ -369,7 +369,7 @@ function SetupChecklist({ checklist, base, done }: { checklist: Dashboard['setup
                 title={isDone ? undefined : step.hint}
                 className={`flex min-h-10 items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm transition-colors hover:bg-page-bg ${isDone ? 'text-text-muted' : 'text-text'}`}
               >
-                <Icon icon={isDone ? CheckCircle2 : Circle} size={17} className={`shrink-0 ${isDone ? 'text-success' : 'text-border-strong'}`} />
+                <Icon icon={isDone ? CheckCircle2 : Circle} size={17} className={`shrink-0 ${isDone ? 'text-success-ink' : 'text-border-strong'}`} />
                 <span className={isDone ? 'line-through decoration-text-muted/40' : 'font-medium'}>{step.label}</span>
                 <span className="sr-only">{isDone ? '(done)' : '(to do)'}</span>
               </Link>
@@ -397,7 +397,7 @@ function PendingActions({ data, base, isManager }: { data: Dashboard; base: stri
     <Panel title="Pending actions" icon={CheckCircle2}>
       {items.length === 0 && !deadline ? (
         <p className="flex items-center gap-2 py-2 text-sm text-text-muted">
-          <Icon icon={CheckCircle2} className="text-success" />
+          <Icon icon={CheckCircle2} className="text-success-ink" />
           You're all caught up — nothing needs your attention right now.
         </p>
       ) : (
@@ -420,7 +420,7 @@ function PendingActions({ data, base, isManager }: { data: Dashboard; base: stri
             <li key={item.label}>
               <Link to={item.to} className="group flex min-h-12 items-center gap-3 rounded-lg px-2 py-2.5 hover:bg-page-bg">
                 <span
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${item.urgent ? 'bg-danger/10 text-danger' : 'bg-indigo-soft text-button'}`}
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${item.urgent ? 'bg-danger/10 text-danger-ink' : 'bg-indigo-soft text-button-ink'}`}
                 >
                   <Icon icon={item.icon} size={16} />
                 </span>
@@ -544,7 +544,7 @@ function QuickActions({ base }: { base: string }) {
               to={`${base}/${a.to}`}
               className="flex min-h-11 items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-text transition-colors hover:bg-page-bg"
             >
-              <Icon icon={a.icon} size={16} className="shrink-0 text-button" />
+              <Icon icon={a.icon} size={16} className="shrink-0 text-button-ink" />
               <span className="min-w-0 leading-snug">{a.label}</span>
             </Link>
           </li>

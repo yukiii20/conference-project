@@ -6,6 +6,7 @@ import { useAuth } from '../lib/authContext'
 import { superAdminLoginSchema } from '../lib/validation'
 import { prefetchPortalChunk } from '../lib/prefetch'
 import { Icon } from '../components/ui/Icon'
+import { ThemeToggle } from '../components/ThemeToggle'
 
 const GENERIC_ERROR = 'Email or password is incorrect.'
 const RATE_LIMIT_ERROR = 'Too many attempts. Wait a minute and try again.'
@@ -204,6 +205,7 @@ export function SuperAdminLoginPage() {
         </Link>
         <span className="sa-login__divider" aria-hidden="true" />
         <span className="sa-login__brand-sub">Administration</span>
+        <ThemeToggle className="ml-auto" />
       </header>
 
       <main className="sa-login__main">

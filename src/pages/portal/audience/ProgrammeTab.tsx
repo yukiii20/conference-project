@@ -190,7 +190,7 @@ export function ProgrammeTab({ conferenceId }: { conferenceId: string | null }) 
                 aria-pressed={filters.onlyStarred}
                 onClick={() => setFilters((f) => ({ ...f, onlyStarred: !f.onlyStarred }))}
                 className={`flex min-h-10 items-center justify-center gap-1.5 rounded-md border px-3 text-sm font-medium ${
-                  filters.onlyStarred ? 'border-button bg-indigo-soft text-button' : 'border-border bg-surface text-text'
+                  filters.onlyStarred ? 'border-button bg-indigo-soft text-button-ink' : 'border-border bg-surface text-text'
                 }`}
               >
                 <Star size={15} aria-hidden="true" fill={filters.onlyStarred ? 'currentColor' : 'none'} /> My agenda
@@ -302,7 +302,7 @@ export function ProgrammeTab({ conferenceId }: { conferenceId: string | null }) 
                       </div>
                     ) : null}
                     {rowMessage?.id === s.id ? (
-                      <p className={`mt-2 whitespace-pre-line text-sm ${rowMessage.error ? 'text-danger' : 'text-text'}`} role="status">
+                      <p className={`mt-2 whitespace-pre-line text-sm ${rowMessage.error ? 'text-danger-ink' : 'text-text'}`} role="status">
                         {rowMessage.text}
                       </p>
                     ) : null}

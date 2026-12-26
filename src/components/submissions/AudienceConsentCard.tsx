@@ -57,7 +57,7 @@ export function AudienceConsentCard({ conferenceId, submissionId, status }: { co
         subtitle="Registered Audience members can download what you allow here, once your paper is final. Change it at any time."
       />
       {error ? (
-        <p className="text-sm text-danger" role="alert">
+        <p className="text-sm text-danger-ink" role="alert">
           {error}
         </p>
       ) : null}
@@ -74,7 +74,7 @@ export function AudienceConsentCard({ conferenceId, submissionId, status }: { co
             Let the Audience download my final paper
           </label>
           {saved ? (
-            <p className="text-xs text-success" role="status">
+            <p className="text-xs text-success-ink" role="status">
               Saved.
             </p>
           ) : null}

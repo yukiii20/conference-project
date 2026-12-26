@@ -158,7 +158,7 @@ export function AudienceFeedbackPanel({ conferenceId }: { conferenceId: string }
                     <td className="px-2 py-1.5">
                       <button
                         type="button"
-                        className="text-left text-button hover:underline"
+                        className="text-left text-button-ink hover:underline"
                         onClick={() => setFilters((f) => ({ ...f, kind: 'session', session_id: s.session_id }))}
                       >
                         {s.title}
@@ -227,7 +227,7 @@ export function AudienceFeedbackPanel({ conferenceId }: { conferenceId: string }
           Only with a written comment
         </label>
         {error ? (
-          <p className="mt-2 text-sm text-danger" role="alert">
+          <p className="mt-2 text-sm text-danger-ink" role="alert">
             {error}
           </p>
         ) : null}
@@ -265,7 +265,7 @@ export function AudienceFeedbackPanel({ conferenceId }: { conferenceId: string }
                       {item.status === 'hidden' ? <Eye aria-hidden className="h-4 w-4" /> : <EyeOff aria-hidden className="h-4 w-4" />}
                       {item.status === 'hidden' ? 'Show' : 'Hide'}
                     </button>
-                    <button type="button" className={buttonClasses('ghost', 'sm', 'text-danger')} disabled={busyId === item.id} onClick={() => setConfirm(item)}>
+                    <button type="button" className={buttonClasses('ghost', 'sm', 'text-danger-ink')} disabled={busyId === item.id} onClick={() => setConfirm(item)}>
                       <Trash2 aria-hidden className="h-4 w-4" /> Delete
                     </button>
                   </div>

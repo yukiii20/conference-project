@@ -4,6 +4,8 @@ import { publicImageUrl } from '../../lib/storage'
 import { formatDateRange, formatKathmandu, formatKathmanduTime } from '../../lib/datetime'
 import { DEADLINE_LABELS, type Conference, type Deadline, type ScheduleRow, type Supporter, type Track } from './types'
 import { SafeImage } from '../../components/SafeImage'
+import { themedInk } from '../../lib/color'
+import { ThemeToggle } from '../../components/ThemeToggle'
 
 export const SECTIONS = [
   { id: 'home', label: 'Home' },
@@ -56,7 +58,7 @@ function PanelLink({ onClick, accent, children }: { onClick: () => void; accent:
       type="button"
       onClick={onClick}
       className="mt-3 inline-block text-sm font-medium underline-offset-2 hover:underline"
-      style={{ color: accent }}
+      style={{ color: themedInk(accent) }}
     >
       {children}
     </button>
@@ -189,7 +191,7 @@ function LocationPanel({ conference, accent }: { conference: Conference; accent:
           target="_blank"
           rel="noopener noreferrer"
           className="mt-3 inline-block text-sm font-medium"
-          style={{ color: accent }}
+          style={{ color: themedInk(accent) }}
         >
           Open in Google Maps ↗
         </a>
@@ -227,7 +229,7 @@ function KeyDatesPanel({ deadlines, accent, onJump }: { deadlines: Deadline[]; a
   return (
     <div>
       {highlighted ? (
-        <p className="text-sm font-medium" style={{ color: accent }}>
+        <p className="text-sm font-medium" style={{ color: themedInk(accent) }}>
           {highlighted.label} {highlighted.phase} in{' '}
           {(() => {
             const days = Math.ceil((highlighted.at - now) / 86400000)
@@ -348,7 +350,7 @@ function NavItem({
         aria-current={isActive ? 'true' : undefined}
         aria-expanded={panel ? isOpen : undefined}
         aria-controls={panel ? `conf-panel-${id}` : undefined}
-        style={isActive ? { color: accent } : undefined}
+        style={isActive ? { color: themedInk(accent) } : undefined}
         className={isActive ? 'font-medium' : 'text-ink/70 hover:text-ink'}
       >
         {label}
@@ -456,7 +458,7 @@ export const ConferenceNav = forwardRef<HTMLElement, ConferenceNavProps>(functio
           title={conference.name}
         >
           {logoUrl && !logoFailed ? (
-            <img src={logoUrl} alt="" decoding="async" className="h-14 w-auto max-w-[11rem] shrink-0 object-contain" onError={() => setLogoFailed(true)} />
+            <img src={logoUrl} alt="" decoding="async" className="logo-plate h-14 w-auto max-w-[11rem] shrink-0 object-contain" onError={() => setLogoFailed(true)} />
           ) : (
             <span
               style={{ backgroundColor: accent, color: accentText }}
@@ -489,6 +491,7 @@ export const ConferenceNav = forwardRef<HTMLElement, ConferenceNavProps>(functio
               registerTrigger={registerTrigger}
             />
           ))}
+          <ThemeToggle className="-mx-2" />
           <Link to={loginHref} className="rounded-lg border border-border-soft px-3 py-1.5 hover:bg-page-bg">
             Sign in
           </Link>
@@ -503,7 +506,8 @@ export const ConferenceNav = forwardRef<HTMLElement, ConferenceNavProps>(functio
           )}
         </div>
 
-        <div className="relative xl:hidden">
+        <div className="relative flex items-center gap-1 xl:hidden">
+          <ThemeToggle />
           <button
             type="button"
             aria-expanded={mobileOpen}
@@ -526,7 +530,7 @@ export const ConferenceNav = forwardRef<HTMLElement, ConferenceNavProps>(functio
           {mobileOpen ? (
             <div
               id="conf-mobile-menu"
-              className="conf-panel-enter absolute top-full right-0 z-20 mt-2 w-screen max-w-xs rounded-lg border border-line bg-white p-2 shadow-lg"
+              className="conf-panel-enter absolute top-full right-0 z-20 mt-2 w-screen max-w-xs rounded-lg border border-line bg-surface p-2 shadow-lg"
             >
               {SECTIONS.map((s) => (
                 <a
@@ -538,7 +542,7 @@ export const ConferenceNav = forwardRef<HTMLElement, ConferenceNavProps>(functio
                     setMobileOpen(false)
                     onNavigate(s.id)
                   }}
-                  style={activeSection === s.id ? { color: accent } : undefined}
+                  style={activeSection === s.id ? { color: themedInk(accent) } : undefined}
                   className={`block rounded-md px-3 py-3 text-base ${
                     activeSection === s.id ? 'font-medium' : 'text-ink/80 hover:bg-background'
                   }`}

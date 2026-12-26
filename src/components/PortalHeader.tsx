@@ -5,6 +5,7 @@ import { useAuth } from '../lib/authContext'
 import { Avatar } from './Avatar'
 import { NotificationBell } from './NotificationBell'
 import { ConferenceSwitcher } from './ConferenceSwitcher'
+import { ThemeToggle } from './ThemeToggle'
 import { LogoMark } from './landing/LandingHeader'
 import { ChevronDownIcon } from './ui/icons'
 import { Icon } from './ui/Icon'
@@ -78,6 +79,7 @@ export function PortalHeader({
           {roleLabel}
         </span>
         {tools}
+        <ThemeToggle />
         <ConferenceSwitcher />
         <NotificationBell />
 
@@ -126,7 +128,7 @@ export function PortalHeader({
                   type="button"
                   role="menuitem"
                   onClick={handleSignOut}
-                  className="flex w-full min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-danger hover:bg-danger/5"
+                  className="flex w-full min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-danger-ink hover:bg-danger/5"
                 >
                   <Icon icon={LogOut} />
                   Sign out

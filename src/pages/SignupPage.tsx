@@ -20,7 +20,7 @@ export function SignupPage() {
       footer={
         <>
           Already have a role?{' '}
-          <Link to="/login" className="font-medium text-brand underline-offset-4 hover:underline">
+          <Link to="/login" className="font-medium text-brand-ink underline-offset-4 hover:underline">
             Sign in
           </Link>
         </>

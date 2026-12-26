@@ -118,7 +118,7 @@ function CategoriesSection({ conferenceId, onChanged }: { conferenceId: string; 
 
   return (
     <div>
-      <h2 className="font-display text-xl font-semibold text-brand">Registration categories</h2>
+      <h2 className="font-display text-xl font-semibold text-brand-ink">Registration categories</h2>
       {error ? (
         <div className="mt-2">
           <Alert variant="danger">{error}</Alert>
@@ -205,15 +205,15 @@ export function AttendanceTab({ conferenceId }: { conferenceId: string }) {
         <PaymentSettingsSection conferenceId={conferenceId} />
       </div>
       <div className="mt-10">
-        <h2 className="font-display text-xl font-semibold text-brand">Registrations</h2>
+        <h2 className="font-display text-xl font-semibold text-brand-ink">Registrations</h2>
         <RegistrationsList conferenceId={conferenceId} initialStatus={initialStatus} />
       </div>
       <div className="mt-10" data-testid="print-badges">
-        <h2 className="font-display text-xl font-semibold text-brand">Print badges</h2>
+        <h2 className="font-display text-xl font-semibold text-brand-ink">Print badges</h2>
         <PrintBadgesPanel conferenceId={conferenceId} />
       </div>
       <div className="mt-10">
-        <h2 className="font-display text-xl font-semibold text-brand">Check-in</h2>
+        <h2 className="font-display text-xl font-semibold text-brand-ink">Check-in</h2>
         <div className="mt-3 max-w-2xl">
           <Suspense
             fallback={
