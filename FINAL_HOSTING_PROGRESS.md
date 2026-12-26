@@ -128,3 +128,24 @@ FINAL_TEST_REPORT.md, PRODUCTION_READINESS_REPORT.md (decision, matrix, architec
 
 **State at the end:** branch `final-hosting`, nothing pushed/merged/released/bought/deployed; live unchanged (8/8 up);
 UAT copy and data unchanged; lab MySQL running on 3399 (test data only). Next: the owner's approvals (REMAINING_TASKS.md §10).
+
+## Release to GitHub and UAT demonstration update (2026-12-26 evening, owner-approved)
+
+| Step | Result |
+|---|---|
+| Review of the 29 commits | fast-forward of `origin/php-backend` possible; 367 files (159 evidence screenshots/JSON, 144 frontend, 11 backend, 6 deploy) |
+| Secret / personal-data scan of every added line | no keys, tokens, private keys or passwords; e-mail addresses only in reserved test domains plus the site's public contact address (already published in `src/content/site.ts`); phone numbers only the dummies; no public IPs. Screenshots: synthetic data; the UI/UX home screenshot (12-25) shows the owner's practice conference "AI meet" (public fields only, no person) |
+| Push `final-hosting` | CI run 51967503147 on a72c5ef: frontend, Node reference, PHP, production image (build, start, Trivy) — **all success** |
+| Fast-forward `php-backend` 4fc27f2 → a72c5ef, push | done; CI run 51968064907 **success**. `main` unchanged (fc03d12); Vercel builds disabled for both branches, Render blueprint `autoDeploy: false` |
+| UAT backup before the switch | `scalable\backups\20261226-210757` (KEEP): checksums OK; full restore into a throw-away MySQL = running database (79 tables, every row count equal, 24 triggers, 54 accounts, 4 conferences); 348/348 files in the archive |
+| Migrations on UAT | none needed: the practice database already had 7 of 7; the final code adds no schema change |
+| Image switch | `UAT_IMAGE_TAG=final-8f295f2` in the practice copy's scalable.env (old file kept as `.before-final-20261226`); `start-uat.bat`: app ×2, worker, scheduler, gateway on the final images; MySQL/Redis/storage not restarted; all records kept (incl. the owner's manual-test account and "AI meet") |
+| Smoke | `uat-setup.mjs`: 12/12 accounts sign in with their roles; pages 200/404/301 as expected; noindex everywhere; security headers |
+| Security probe (`security-probe.mjs`, final images) | **38/38** (the probe's rename of the synthetic e2e convenor was reverted) |
+| E-mail isolation | SMTP only to the local catcher, no Brevo key, allow-list `@example.com,@example.test,@test.local`, worker only on the internal network; the 5 probe e-mails are in the catcher; the one message ever queued to the owner's real test address was refused ("Not delivered") |
+| Demonstration tunnel (`demo.ps1 start -Confirmation OPEN`) | its checks passed (401 without the testers' password, 200 with it, practice database, cookie HttpOnly/Secure/SameSite=Lax); through the public address: pages, noindex, sign-in 200, cross-origin write 403, anonymous admin API 401, Mailpit/Grafana/8080 not reachable, forwarded host not reflected |
+| Mobile layout audit (practice copy) | Chromium 405 measurements, 0 horizontal overflow; WebKit and Firefox 128 each, 0 overflow — their two admin screens were refused 429 by the sign-in limit (20 per 15 min per address, used up by the probe): re-run below |
+| Tester pack | UAT_FINAL_ACCEPTANCE_PACK.md (94 lifecycle + 26 physical, accounts, limits, freeze rules, acceptance criteria); UAT_TEAM_HANDOVER.md and UAT_GUIDE.md §7 updated |
+
+Feature development is frozen from here: only confirmed acceptance defects are fixed (pack §6).
+| Mobile audit, admin screens re-run after the limit (15:47 UTC) | Firefox 30 measurements, 0 overflow; **WebKit 30, 2 overflow: super-admin dashboard at 320 px, 5 px** (header: menu, title, ◐, bell, avatar). Chromium/Firefox 1 px (within tolerance). Recorded as acceptance defect **D-1 (Low)** in UAT_FINAL_ACCEPTANCE_PACK.md; not fixed now (freeze: one fix round after UAT, so the demonstration keeps the scanned candidate) |

@@ -284,6 +284,12 @@ Details: UAT_QR_CAMERA_CHECKLIST.md (QC), PHYSICAL_DEVICE_TEST_PLAN.md (DV), UAT
    again, and re-test of the affected scenarios by the reporter.
 4. Feature ideas go to the "Feature requests" sheet for after the release.
 
+### Defects already known (found by the automated checks on 2026-12-26; queued for the fix round)
+
+| ID | Severity | Where | What | Planned fix |
+|---|---|---|---|---|
+| D-1 | Low | Super Admin / Platform administrator dashboard header, **320 px wide phones, Safari engine only** | the header is 5 px wider than the screen (the theme button added with dark mode pushes the account avatar slightly past the edge); Chrome and Firefox fit; 360 px and wider fit everywhere | smaller gaps between the header buttons below 360 px only (`PortalHeader.tsx`, right-hand group); no change at other widths |
+
 ## 7. Release acceptance criteria
 
 The release is accepted only when **all** hold:
