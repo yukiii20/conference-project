@@ -1,4 +1,4 @@
-# Remaining tasks (updated 2026-12-11 afternoon; **current list: FINAL_DEPLOYMENT_HANDOVER.md, 2026-12-23**)
+# Remaining tasks (updated 2026-12-11 afternoon; **current list: section 10 below, 2026-12-26**)
 
 > Public IP addresses in this file are masked with documentation examples (198.51.100.x, 2001:db8::); `email-live.bat` shows the real one.
 
@@ -164,3 +164,28 @@ Yours:
 - team acceptance and physical devices;
 - the approvals listed in FINAL_DEPLOYMENT_HANDOVER.md §12;
 - buying hosting when you decide.
+
+## 10. Final hosting preparation (2026-12-26): the current list
+
+Everything automatable before buying hosting is done and verified (FINAL_TEST_REPORT.md, PRODUCTION_READINESS_REPORT.md).
+
+**Needs people (none done; never mark passed without a real tester):**
+1. Team UAT of the whole lifecycle, every role (UAT_GUIDE.md §5, UAT_ROLE_INSTRUCTIONS.md, UAT_TRACKER.xlsx).
+2. Real devices: Android phones, iPhones, iPads, laptops/desktops (PHYSICAL_DEVICE_TEST_PLAN.md); real cameras with
+   ≥ 30 tickets (UAT_QR_CAMERA_CHECKLIST.md); certificates in two PDF readers and on paper (UAT_CERTIFICATE_CHECKLIST.md);
+   a screen-reader pass.
+3. University/organisers: complete and approve PRIVACY_NOTICE_DRAFT.md and TERMS_OF_USE_DRAFT.md (decision lists in both).
+
+**Needs your approval / purchases (in order):**
+4. Push `final-hosting`; after CI, merge into `php-backend` (GITHUB_INTEGRATION_PLAN.md commands).
+5. Buy the server and the domain (HOSTING_COST_COMPARISON.md §6–7); create the free accounts (R2, uptime, Healthchecks).
+6. Brevo: sender domain (SPF/DKIM/DMARC), server key, server IPv4 (EMAIL_PRODUCTION_GUIDE.md).
+7. Deploy: DEPLOYMENT_GUIDE.md Part 1 (live backup, move window, schema changes + grants, real test e-mail, go-live).
+8. Afterwards: switch off the old Node site (Render + Vercel from `main`); GitHub branch protection, Dependabot, secret
+   scanning; SEO indexing only when you decide (SEO_PRODUCTION_CHECKLIST.md).
+
+**Needs the real server (cannot be done here):** Let's Encrypt, off-site restic backup and its restore test, Brevo
+delivery + webhook, a load test and a reboot on the real VM, the external uptime check.
+
+**Known limits (accepted or later):** single server; ≈ 6–8 s of 502 during a release/rollback; ≤ 24 h data loss if the
+whole server is lost; the lab's preview server on this computer stops now and then (FV-10, test-lab only).

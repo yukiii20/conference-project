@@ -108,3 +108,23 @@ PHPUnit after all backend changes: 175/175 (last run before a cosmetic test edit
 full browser suites on the final code (Chromium, Firefox, WebKit; backend now synced), migration rehearsal on today's
 live backup (20261226-130003), security/lifecycle probes on the test copy (backup → run → restore of the UAT data),
 and the isolated Linux rehearsal of the new `cms.sh` commands (release, rollback TAG, erase-person, aliases, health).
+
+### Heavy stages (2026-12-26 evening; Chrome and Edge ended with the owner's approval, ≥ 4 GB free)
+
+| Stage | Result |
+|---|---|
+| Final images from 8f295f2 (`final-8f295f2`; `:candidate`/`:local` untouched) | app 1ee31527f0d0 (55 s), gateway 36c8d750bce3; contain Carbon 3.17.0, scheduler heartbeat, dark mode, scroll-lock fix |
+| Trivy 0.77.0 HIGH/CRITICAL with a fix | app 0, gateway 0 |
+| PHPUnit with the final image's PHP | 175/175 |
+| Browser suites on the final code (lab backend synced) | Chromium 29/29, Firefox 29/29, WebKit 29/29 — after re-runs for 6 lab preview stops (FV-10) and two test races fixed (6828115) |
+| Migration rehearsal on live backup 20261226-130003 | PASS (FINAL_TEST_REPORT.md) |
+| Isolated Linux rehearsal of the final candidate | LINUX_DEPLOYMENT_VERIFICATION.md §5: release/rollback/dated rollback/erasure/restart alert/server restart/verify; 3 defects fixed (686bb2e, 34d7a53), adopt token documented (c81423c) |
+| Security probes on the Docker test copy | **not re-run**: the test copy holds the current UAT data and runs the 12-23 images; the backend diff since the last probe (12-23) was reviewed, and the contract suite and all browser suites passed on the final code. Run `scripts/security-probe.mjs` on the staging server or after a test-copy backup |
+| Frontend size | entry 107.9 KB gzip (was 108.6), all scripts +8 KB gzip, CSS +3.3 KB gzip |
+
+### Phase 21 — documents (done)
+FINAL_TEST_REPORT.md, PRODUCTION_READINESS_REPORT.md (decision, matrix, architecture diagram), FINAL_DEPLOYMENT_HANDOVER.md
+(update at the top), REMAINING_TASKS.md §10, PUBLIC_HOSTING_CHECKLIST.md updated; this file.
+
+**State at the end:** branch `final-hosting`, nothing pushed/merged/released/bought/deployed; live unchanged (8/8 up);
+UAT copy and data unchanged; lab MySQL running on 3399 (test data only). Next: the owner's approvals (REMAINING_TASKS.md §10).

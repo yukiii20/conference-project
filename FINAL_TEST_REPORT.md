@@ -1,4 +1,56 @@
-# Final test report (2026-12-09)
+# Final test report — final hosting candidate (2026-12-26)
+
+Candidate: branch `final-hosting`, code at **8f295f2** (commits after it change only `deploy/production/cms.sh`,
+tests and documents — none is in the image build context). Images `conference-cms:final-8f295f2`
+**sha256:1ee31527f0d0462530775d00e825855b47f536c418af8ed75d9ae834046643ce** and `conference-cms-gateway:final-8f295f2`
+**sha256:36c8d750bce3fc474ba2e042590f9693e5faec9922a54d8c8c71414175d57b4b**. Everything ran in isolated environments
+(test lab 127.0.0.1:3399, throw-away containers, an isolated Docker engine); live was only read. Synthetic data only.
+Results are as measured; a "re-run" is stated where a lab infrastructure failure (below) forced one.
+
+| Suite | Result |
+|---|---|
+| Frontend types, lint, unit tests | `tsc -b`, ESLint (src + e2e) clean; Vitest **334/334** (30 files) |
+| PHP unit/feature tests (inside the final image's PHP, code read-only, no network) | **175/175**, 796 assertions |
+| Contract comparison with the Node reference (88 scenarios, fresh run) | **82/88 identical**; 5 differ only by the documented public-image `Cache-Control … immutable`, 1 (scenario 71) by the documented concurrent-upload behaviour — no new difference |
+| Browser suites, Chromium (29 spec files, every role, phone/tablet/desktop, dark mode) | **29/29** (uiUx and responsiveDevices re-run after the lab's preview server stopped) |
+| Browser suites, Firefox | **29/29** (reviewBidding re-run after a test race was fixed, see below; audience and portal each 1 flaky = passed on retry) |
+| Browser suites, WebKit | **29/29** (portal and responsive re-run after preview stops; portal's release race fixed; responsive 1 flaky) |
+| Dark-mode suite (contrast audit 15 pages × phone/desktop, persistence, no flash, print, keyboard) | 22/22 in each engine |
+| Dependency audits | npm production 0, npm all 0, composer 0 (after `nesbot/carbon` 3.17.0) |
+| Image scan (Trivy 0.77.0, HIGH/CRITICAL with a fix) | app **0**, gateway **0** |
+| Migration rehearsal on today's live backup 20261226-130003 (no network) | **PASS**: 5 changes 0.2–0.4 s each, existing data unchanged (row hashes), schema = current_schema.sql, CHECK TABLE 79/79, rollback byte-identical, re-apply identical, backup compatible |
+| Isolated Linux server rehearsal (LINUX_DEPLOYMENT_VERIFICATION.md §5) | install → migrate → 7 of 7 → **release of the scanned images** (6.1 s outage) → rollback (6.6 s, was ≈ 39 s) → dated rollback → erasure → restart alert → **server restart: back in 22 s by itself** → verify; 3 defects found and fixed |
+| Frontend size (final vs 12-23 candidate) | entry script 107.9 KB vs 108.6 KB gzip; all scripts +8 KB gzip (lazy sections); CSS +3.3 KB gzip (dark theme) |
+
+## Defects found in this pass
+
+| # | Where | Defect | Status |
+|---|---|---|---|
+| H-1 | WebKit, 768 px, classic scrollbars | phone drawer and desktop sidebar flipped without end (scroll lock changed the width WebKit measures) | fixed 03e8184, verified (WebKit responsive 54/54) |
+| H-2 | `composer audit` | `nesbot/carbon` < 3.17.0, 2 advisories published 2026-12-26 | fixed 9bc1113 |
+| H-3 | production overlay | MySQL fixed at 900 MiB while the plan recommended 1–4 GB buffers | fixed 09bbfb8 (`MYSQL_MEM_LIMIT`) |
+| H-4 | monitoring | no scheduler heartbeat, no container-restart alert | fixed 6fa7ae2, rehearsed |
+| H-5 | `cms.sh release` | refused Git Bash's binary-mode checksum lines | fixed 686bb2e, rehearsed |
+| H-6 | `cms.sh migrate` | accepted a backup whose trigger owner does not exist (every write to those tables would fail) | fixed 34d7a53 |
+| H-7 | `cms.sh verify` | restored with the floating `mysql:8.0` | fixed 34d7a53, rehearsed |
+| H-8 | e2e (tests only) | WebKit console note about `interactive-widget`; sr-only input check; WebKit media routing; two sign-out-before-save races | fixed 03e8184, 6828115 |
+| H-9 | documents | `schema adopt` needs its own approval token | fixed c81423c |
+
+**Lab infrastructure (not the application):** the lab's Vite preview server stopped mid-spec in 6 spec-file runs of the final pass (and 3 earlier today) (FV-10,
+`preview exited with status 0`; every affected test failed with "connection refused" and passed when the spec file was
+run again). It concerns only the lab's static preview on this computer; the Docker gateway and the server use nginx.
+
+## Not tested (needs people, devices, a server or a domain)
+
+Manual UAT of the conference lifecycle by testers (94 scenarios, UAT_GUIDE.md), real phones/tablets/iPads/laptops
+(PHYSICAL_DEVICE_TEST_PLAN.md), real cameras (UAT_QR_CAMERA_CHECKLIST.md), printed certificates
+(UAT_CERTIFICATE_CHECKLIST.md), screen-reader pass, Let's Encrypt, Brevo delivery and webhook on the real domain,
+restic to a real bucket, a load test on the real server. **None of these is marked passed.**
+
+---
+
+# Earlier report (2026-12-09), kept for the record
+
 
 Everything below ran against isolated environments: the code itself, the Docker **test copy** (port 8090,
 `conference_cms_scale`, synthetic data, email caught locally) and throwaway containers. Nothing ran against the live

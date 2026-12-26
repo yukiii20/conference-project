@@ -1,5 +1,36 @@
 # Final deployment handover
 
+## Update 2026-12-26 — final hosting preparation (read this first)
+
+Branch **`final-hosting`** (local; 27 commits on top of the published `php-backend` 4fc27f2: the mobile UX, UI/UX and
+dark-mode work of 12-24…12-26 plus this pass). **Nothing pushed, merged, released, bought or deployed**; live, its
+database and the UAT data are unchanged; no real e-mail sent; indexing off.
+
+| | |
+|---|---|
+| Final candidate (code) | **8f295f2** (later commits: `cms.sh`, tests, documents only) |
+| Images | `conference-cms:final-8f295f2` sha256:1ee31527f0d0…, `conference-cms-gateway:final-8f295f2` sha256:36c8d750bce3… — Trivy 0 (HIGH/CRITICAL with a fix) |
+| Replaces | the 12-23 candidate `:candidate-20261223a` (2af64ffe / fbed2144) for the **public server**. For a release on **this computer** first, the 12-23 procedure (DOCKER_RELEASE_PROCEDURE.md) still applies, now with the final images instead |
+| Tests | FINAL_TEST_REPORT.md (top): Vitest 334, PHPUnit 175, contract 82/88 + 6 documented, browsers 29/29 in Chromium, Firefox and WebKit, migration rehearsal on today's live backup PASS, isolated Linux rehearsal of the whole server life cycle |
+| Decision | PRODUCTION_READINESS_REPORT.md §1–2 (matrix), architecture diagram §3 |
+| Procedure | DEPLOYMENT_GUIDE.md Part 1 (21 steps, approvals and rollback per stage) |
+
+Documents of this pass (each is the single source for its topic): HOSTING_COST_COMPARISON.md, SERVER_SETUP_GUIDE.md,
+DOMAIN_DNS_HTTPS_GUIDE.md, EMAIL_PRODUCTION_GUIDE.md, DATABASE_DEPLOYMENT_GUIDE.md, PRODUCTION_SECURITY_CHECKLIST.md,
+DISASTER_RECOVERY.md (public-server section), MONITORING_AND_ALERTING.md §8, LINUX_DEPLOYMENT_VERIFICATION.md §5,
+TERMS_OF_USE_DRAFT.md, FINAL_HOSTING_PROGRESS.md. Where an older document (PUBLIC_DEPLOYMENT_PLAN.md, the sections
+below) differs, these apply.
+
+**Approvals needed (none given):** push `final-hosting` (and later merge into `php-backend`); buying the server and
+domain; DNS records; Brevo sender domain, server key and IP; the off-site bucket; the live backup and the move window;
+each of the five schema changes and the feature grants (on live first, or on the server: DATABASE_DEPLOYMENT_GUIDE.md
+§4); one real test e-mail; going live; search indexing; GitHub settings (branch protection, Dependabot, secret scanning).
+
+**Your files left untouched:** `PRODUCTION_READINESS_PROGRESS.md` (uncommitted change), `MOBILE_UX_IMPROVEMENT_REPORT.md`,
+`docs/university-submission/` (untracked), every backup.
+
+---
+
 Date 2026-12-23, branch `conference-features`. **Development is frozen.**
 
 **Update 2026-12-23 evening (owner-approved):**

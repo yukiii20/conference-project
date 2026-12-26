@@ -1,4 +1,91 @@
-# Production readiness report (2026-12-11)
+# Production readiness report — final hosting preparation (2026-12-26)
+
+Branch `final-hosting` (local, not pushed). Candidate images `final-8f295f2` (app 1ee31527f0d0, gateway 36c8d750bce3;
+Trivy 0). Results: FINAL_TEST_REPORT.md. Procedure: DEPLOYMENT_GUIDE.md Part 1. Record: FINAL_HOSTING_PROGRESS.md.
+Earlier report (2026-12-11) below, kept for the record.
+
+## 1. Decision
+
+**Technically ready for deployment to a public Linux server, pending three things that cannot be done here:**
+1. **People:** team UAT of the whole lifecycle and real-device/camera/print checks (none done; required before real
+   participants).
+2. **Purchases and accounts:** a server, a domain, Brevo sender domain + server key, an off-site backup bucket,
+   uptime/heartbeat accounts.
+3. **Your approvals** for each step marked APPROVAL in DEPLOYMENT_GUIDE.md (push, live backup, schema changes, grants,
+   move window, real e-mail, go-live, indexing).
+
+No critical or high-severity defect is open. Every defect found in this pass is fixed and re-verified (FINAL_TEST_REPORT.md).
+
+## 2. Readiness matrix
+
+| Area | Completed | Verified | Failed | Blocked | Requires my approval | Requires domain/server | Requires manual UAT |
+|---|---|---|---|---|---|---|---|
+| Frontend & UI/UX (whitespace, uploads, video, images, refresh, mobile, wording, loading, duplicate submits, dark mode) | ✓ | ✓ 3 engines 29/29 | — | — | release | — | ✓ real devices |
+| Seven roles + public pages | ✓ | ✓ (e2e every role, contrast audit) | — | — | — | — | ✓ UAT |
+| Backend / API contract | ✓ | ✓ PHPUnit 175, contract 82/88 + 6 documented | — | — | — | — | — |
+| Architecture (nginx, 2 PHP copies, MySQL, Redis, storage, worker, scheduler, Caddy) | ✓ | ✓ Linux rehearsal | — | — | — | ✓ | — |
+| Server sizing & cost | ✓ | estimates from measurements | — | — | ✓ purchase | ✓ | — |
+| Domain, DNS, HTTPS, aliases, headers, cookies, CSRF | ✓ | ✓ through Caddy (local certificate) | — | — | ✓ DNS | ✓ Let's Encrypt | — |
+| Linux hardening | ✓ guide | — (needs a real VM) | — | — | — | ✓ | — |
+| Database (indexes, integrity, accounts, binlog, migrations) | ✓ | ✓ rehearsal on today's live backup | — | — | ✓ 5 changes + grants | — | — |
+| Environment configuration and fail-safe start | ✓ | ✓ | — | — | — | — | — |
+| E-mail (Brevo) | ✓ guide, recipient policy | ✓ code paths, catcher | — | — | ✓ sender domain, key, real test e-mail | ✓ | — |
+| Files and images | ✓ | ✓ (e2e, contract, private/public rules) | — | — | — | — | — |
+| Security review | ✓ | ✓ audits 0, Trivy 0, probes (12-09/12-23) | — | — | GitHub settings | — | — |
+| Performance | ✓ | ✓ targeted (bundle; earlier load tests) | — | — | — | load test on the server | — |
+| Backups & disaster recovery | ✓ | ✓ backup/verify/PITR (locally), server recovery rehearsed in parts | — | — | ✓ bucket | ✓ restic, off-site restore | — |
+| Monitoring & alerts | ✓ | ✓ health, heartbeats, restart alert | — | — | ✓ accounts | ✓ external uptime | — |
+| CI/CD | ✓ | ✓ actionlint; workflows not run on GitHub yet | — | — | ✓ push | — | — |
+| SEO | ✓ (unchanged, S1–S18 12-23) | ✓ noindex while `SEO_INDEXING=false` | — | — | ✓ indexing | ✓ | — |
+| Privacy & terms | ✓ drafts | — | — | — | ✓ university review | — | — |
+| UAT | prepared (packs, accounts, tracker) | — | — | — | sign-off | — | ✓ |
+
+"Failed" is empty because every failure found was fixed and re-run; nothing is left failing.
+
+## 3. Architecture
+
+```mermaid
+flowchart LR
+  U[Users: browsers, phones, QR scanners] --> DNS[DNS: A/AAAA for SITE, www alias]
+  DNS --> C[Caddy 2.11.9<br/>HTTPS, Let's Encrypt, http to https, www 301]
+  C --> G[nginx gateway<br/>static app, load balancing, security headers]
+  G --> A1[PHP-FPM copy 1]
+  G --> A2[PHP-FPM copy 2]
+  subgraph private[private Docker network - no internet, no published ports]
+    M[(MySQL 8.0.46<br/>binlog 14 d)]
+    R[(Redis 7.4.12<br/>rate limits, short caches)]
+    S[(S3 storage versitygw<br/>private files, public images)]
+  end
+  A1 --> M & R & S
+  A2 --> M & R & S
+  W[E-mail worker] --> M
+  W --> B[Brevo API<br/>SPF/DKIM/DMARC, webhook]
+  B -.webhook.-> C
+  SC[Scheduler<br/>announcements, reminders, heartbeat] --> M
+  BK[cms.sh backup 02:30<br/>dump + files + SHA-256] --> M & S
+  BK --> RS[restic AES-256<br/>off-site R2/B2]
+  MON[Prometheus alerts optional<br/>cms.sh health every 5 min] --> HC[Healthchecks.io / uptime check]
+  EXT[External uptime + certificate expiry] --> C
+  GH[GitHub: CI + manual Release images<br/>Trivy gate, saved images] -.cms.sh release.-> A1
+```
+
+Only Caddy publishes ports (80/443). Grafana (optional) is reachable only through an SSH tunnel.
+
+## 4. Answers in brief
+
+| | |
+|---|---|
+| Recommended hosting | Vultr Regular Cloud Compute 2 vCPU / 4 GB / 80 GB, Mumbai or Bangalore, Ubuntu 24.04 (resize to 4/8 before big peaks); Hetzner CX33 (8 GB, ≈ €9) if it can be ordered (HOSTING_COST_COMPARISON.md) |
+| Monthly cost | ≈ $21–22 (server ≈ $20 + domain ≈ $1); e-mail, backups, monitoring on free plans; Brevo Starter ≈ $9 only if > 300 e-mails/day |
+| Purchases | server, domain; free accounts: Cloudflare R2 (or B2), Brevo sender domain, UptimeRobot/Better Stack, Healthchecks.io |
+| Configuration you provide | domain (+ www?), server IPv4, sender address, Brevo server key, Healthchecks URL, R2 bucket + key, restic password (password manager), the release commit you approve |
+| Deployment / rollback | DEPLOYMENT_GUIDE.md Part 1 (21 steps, rollback per stage); `cms.sh release` / `cms.sh rollback [TAG]` |
+| Remaining operational limits | single server (no automatic failover); ≈ 6–8 s of 502 during a release or rollback (announce a short window); server loss → ≤ 24 h data loss (daily off-site); real devices/Safari/cameras untested; names on certificates/badges limited to supported scripts; Brevo free plan 300/day |
+
+---
+
+# Earlier report (2026-12-11), kept for the record
+
 
 Final report of the readiness pass. Step-by-step record: PRODUCTION_READINESS_PROGRESS.md (this pass) and
 PRODUCTION_PREPARATION_PROGRESS.md (the same morning). **Distinguishes done-and-verified work from preparation.**

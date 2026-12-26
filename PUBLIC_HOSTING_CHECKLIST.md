@@ -1,6 +1,6 @@
 # Public hosting checklist
 
-Prepared 2026-12-23. **Nothing is bought, registered or deployed.** This is the tick list for the day the owner
+Prepared 2026-12-23, updated 2026-12-26 (step-by-step: DEPLOYMENT_GUIDE.md Part 1, SERVER_SETUP_GUIDE.md). **Nothing is bought, registered or deployed.** This is the tick list for the day the owner
 approves public hosting. The plan of record, with the exact commands, is PUBLIC_DEPLOYMENT_PLAN.md (§ numbers below);
 the server tool is `deploy/production/cms.sh`. Every box stays empty until it is done on the real server. Items that
 cost money or change external accounts need the owner's approval (marked **$** or **APPROVAL**).
@@ -41,7 +41,8 @@ Status key:
       refuses a placeholder, local or IP address. *rehearsed (refusal)*
 - [ ] HTTPS certificate from Let's Encrypt, obtained and renewed by Caddy automatically (ports 80 and 443 open);
       `http://` redirects to `https://`; HSTS sent (§5). *rehearsed with Caddy's local certificate; Let's Encrypt not yet*
-- [ ] Pin the Caddy image to a tested digest (currently `caddy:2-alpine`; limitation listed in the readiness report).
+- [x] Caddy image pinned to the tested digest (2.11.9, 2026-12-26); MySQL 8.0.46 and Redis 7.4.12 pinned too; `www.`
+      and other names redirect to the canonical address with `SITE_ALIASES` (DOMAIN_DNS_HTTPS_GUIDE.md). *rehearsed*
 
 ## D. Web server, application and data services
 
@@ -99,14 +100,16 @@ Status key:
       abuse/billing alerts. *prepared*
 - [ ] CI/CD: GitHub Actions already checks every push (GITHUB_INTEGRATION_PLAN.md §1). Deployment stays **manual**
       (`cms.sh update` after review); automatic deployment is not activated (§21). *prepared*
-- [ ] Deployment rollback: `cms.sh rollback` (previous images) and the database rollback order (§13, §20).
-      *rehearsed in an isolated engine 2026-12-23 (LINUX_DEPLOYMENT_VERIFICATION.md §3): update ~8 s outage, rollback ~39 s*
+- [ ] Deployment rollback: `cms.sh release` (the scanned images) and `cms.sh rollback [TAG]` (application services only),
+      the database rollback order (§13, §20). *rehearsed 2026-12-26 (LINUX_DEPLOYMENT_VERIFICATION.md §5): release ≈ 6 s
+      outage, rollback ≈ 7 s (was ~39 s), server restart recovers by itself in 22 s*
 - [ ] Load test and a rollback rehearsal on the real server before real users (§22). *prepared*
 
 ## H. Before real users and indexing
 
 - [ ] UAT and physical devices signed off (UAT_SIGNOFF_FORM.md).
-- [ ] Privacy notice completed and reviewed (PRIVACY_NOTICE_DRAFT.md); erasure procedure ready on the server (§15).
+- [ ] Privacy notice and terms completed and reviewed (PRIVACY_NOTICE_DRAFT.md, TERMS_OF_USE_DRAFT.md); erasure on
+      the server: `cms.sh erase-person` (*rehearsed 2026-12-26*).
 - [ ] Synthetic data absent from the public server (no `@example.com` accounts, no `e2e-conf`/`uat-*` conferences).
 - [ ] Only then: SEO activation (SEO_PRODUCTION_CHECKLIST.md; **APPROVAL** "public indexing").
 - [ ] Old Node deployment (Vercel/Render from `main`) switched off or repointed after the move (REMAINING_TASKS.md §7). *owner*
