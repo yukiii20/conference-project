@@ -311,6 +311,10 @@ Run them in order; later steps use what earlier steps created. Each line says wh
 
 ## 7. Resetting the test environment
 
+**2026-12-26:** the practice copy runs the final images `final-8f295f2`; its state before that switch, including the
+owner's own manual-test records, is backup **`20261226-210757`** (KEEP, verified by a full restore). The checklist version
+of section 5 for testers is UAT_FINAL_ACCEPTANCE_PACK.md.
+
 The owner keeps a backup called "UAT baseline" (made with `scripts\scalable.ps1 backup`, marked KEEP.txt). Current one:
 **`%LOCALAPPDATA%\ConferenceCMS\scalable\backups\20261223-192117`** (UAT baseline 3: candidate schema 7/7 with the
 feature permissions, 12 UAT accounts, 32 QR attendees, the second synthetic conference; before any tester action).
