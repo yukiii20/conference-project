@@ -40,7 +40,8 @@ cd /srv/conference-cms/app && sudo git checkout <verified commit>        # FINAL
 Images — use the scanned ones, not a new build (L-1). Either GitHub *Actions → Release images → Run workflow* with
 the verified commit (after the push), download the artifact; or **(this computer)**:
 `docker save conference-cms:<final tag> -o app.tar`, `docker save conference-cms-gateway:<final tag> -o gateway.tar`,
-`sha256sum app.tar gateway.tar > SHA256SUMS.txt`, then `scp app.tar gateway.tar SHA256SUMS.txt <you>@<server-ip>:release/`.
+`sha256sum app.tar gateway.tar > SHA256SUMS.txt` (Git Bash), then `ssh <you>@<server-ip> mkdir -p release migrate` and
+`scp app.tar gateway.tar SHA256SUMS.txt <you>@<server-ip>:release/`.
 On the server:
 ```bash
 sudo mkdir -p /root/release && sudo mv ~/release/* /root/release/ && cd /root/release && sudo sha256sum -c SHA256SUMS.txt
@@ -77,7 +78,8 @@ sudo ss -tlnp                                 # only 22, 80, 443
 **10. Restore or migrate the verified database — APPROVAL (live backup, move window).**
 **(this computer)** `backup-live.bat` (verified backup), then `stop-live.bat` (nothing changes and nothing is sent
 from here any more). Copy that backup **without its `config` folder** (it holds this computer's passwords):
-`scp %LOCALAPPDATA%\ConferenceCMS\live\backups\<newest>\{database.sql.gz,files.tar.gz,SHA256SUMS.txt} <you>@<server-ip>:migrate/`.
+in PowerShell `$b = "$env:LOCALAPPDATA\ConferenceCMS\live\backups\<newest>"`, then
+`scp "$b\database.sql.gz" "$b\files.tar.gz" "$b\SHA256SUMS.txt" <you>@<server-ip>:migrate/`.
 On the server:
 ```bash
 sudo mkdir -p /root/migrate && sudo mv ~/migrate/* /root/migrate/
