@@ -33,7 +33,7 @@ evening, check-in morning, live Q&A in a full hall).
 | CPU | 2 vCPU | 4 vCPU | 8 vCPU (dedicated or "CPU-optimised" preferred) |
 | RAM | 4 GB | 8 GB | 16 GB |
 | Disk | 80 GB SSD | 80–160 GB SSD | 160–320 GB SSD (+ block volume for files) |
-| Stack settings | `APP_REPLICAS=2`, `FPM_MAX_CHILDREN=6`, `MYSQL_BUFFER=512M`, monitoring "alerts" only | `APP_REPLICAS=2`, `FPM_MAX_CHILDREN=8`, `MYSQL_BUFFER=1G`, monitoring "alerts" (Grafana on demand) | `APP_REPLICAS=3`, `FPM_MAX_CHILDREN=12`, `MYSQL_BUFFER=4G`, monitoring "full" |
+| Stack settings | `APP_REPLICAS=2`, `FPM_MAX_CHILDREN=6`, `MYSQL_BUFFER=512M` (`MYSQL_MEM_LIMIT=900m`), monitoring "alerts" only | `APP_REPLICAS=2`, `FPM_MAX_CHILDREN=8`, `MYSQL_BUFFER=1G` (`MYSQL_MEM_LIMIT=1600m`), monitoring "alerts" (Grafana on demand) | `APP_REPLICAS=4`, `FPM_MAX_CHILDREN=8` (each copy is capped at 640 MiB), `MYSQL_BUFFER=4G` (`MYSQL_MEM_LIMIT=5g`), monitoring "full" |
 | Expected workload (estimate) | one conference, ≈ 50–80 simultaneous users | ≈ 100–150 simultaneous users at peaks, several conferences per year | several conferences at once, ≈ 250+ simultaneous users |
 | Backup storage | local 14 days (≈ 1–2 GB) + off-site restic (Cloudflare R2 free 10 GB) | same | same + provider snapshots |
 | Network | static IPv4 (Brevo authorises it), IPv6 optional, ≥ 1 TB/month transfer (a conference uses a few GB) | same | same |

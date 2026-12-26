@@ -2,7 +2,11 @@
   "git": {
     "deploymentEnabled": {
       "php-backend": false,
-      "conference-features": false
+      "conference-features": false,
+      "mobile-ux-improvements": false,
+      "ui-ux-fixes": false,
+      "dark-mode": false,
+      "final-hosting": false
     }
   },
   "framework": "vite",

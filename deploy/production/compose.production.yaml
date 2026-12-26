@@ -69,6 +69,10 @@ services:
 
   mysql:
     image: mysql:8.0@sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b
+    # The buffer pool must fit inside the container limit with ~400 MB to spare (connections, sort buffers, binlog):
+    # MYSQL_BUFFER=512M -> 900m (4 GB server), 1G -> 1600m (8 GB), 4G -> 5g (16 GB). compose.yaml's fixed 900m stays
+    # the default, so a larger buffer without a larger limit is what would get MySQL killed.
+    mem_limit: ${MYSQL_MEM_LIMIT:-900m}
     environment:
       # root only from inside the MySQL container (socket = root@localhost, used by backups; 127.0.0.1 = the health
       # check), never root@'%' (db-hardening.ps1 root-local does the same on this computer). Read at the first start.

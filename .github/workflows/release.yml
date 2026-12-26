@@ -1,0 +1,58 @@
+# Release images: started by hand (Actions -> Release images -> Run workflow), never by a push. It builds the
+# application and gateway images from one commit, refuses them if Trivy finds a HIGH/CRITICAL vulnerability with a
+# fix, and publishes exactly those images (docker save) with SHA-256 checksums as a workflow artifact. On the server:
+#   download the artifact, unzip into /root/release, then  sudo deploy/production/cms.sh release /root/release
+# Nothing here deploys, connects to a server, reads a secret or touches a database (DEPLOYMENT_GUIDE.md §2).
+name: Release images
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Commit, tag or branch to release (it must have passed CI)
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  images:
+    name: Build, scan and package the release images
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - name: Name the release after the exact commit
+        id: rel
+        run: echo "tag=release-$(git rev-parse --short=12 HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Build both images
+        run: |
+          docker build -t "conference-cms:${{ steps.rel.outputs.tag }}" .
+          docker build --target gateway -t "conference-cms-gateway:${{ steps.rel.outputs.tag }}" .
+      - name: Known vulnerabilities with a fix available (both images)
+        run: |
+          for i in conference-cms conference-cms-gateway; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+              image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$i:${{ steps.rel.outputs.tag }}"
+          done
+      - name: Save the scanned images with checksums
+        run: |
+          mkdir release
+          docker save "conference-cms:${{ steps.rel.outputs.tag }}" -o release/app.tar
+          docker save "conference-cms-gateway:${{ steps.rel.outputs.tag }}" -o release/gateway.tar
+          (cd release && sha256sum app.tar gateway.tar > SHA256SUMS.txt)
+          {
+            echo "commit $(git rev-parse HEAD)"
+            echo "tag ${{ steps.rel.outputs.tag }}"
+            for i in conference-cms conference-cms-gateway; do echo "$i $(docker image inspect -f '{{.Id}}' "$i:${{ steps.rel.outputs.tag }}")"; done
+            echo "built $(date -u +%FT%TZ) by run ${{ github.run_id }}"
+          } > release/RELEASE.txt
+          cat release/RELEASE.txt release/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.rel.outputs.tag }}
+          path: release/
+          retention-days: 30
+          compression-level: 6
