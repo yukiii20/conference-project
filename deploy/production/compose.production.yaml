@@ -16,15 +16,29 @@ services:
   storage:
     image: versity/versitygw:v1.11.0@sha256:8319a530d08d537426e2f855bae5280709795dc73a3f0c347973ef915d6343c5
 
+  # MySQL and Redis pinned to the builds the operational copy runs and the rehearsals used (2026-12-26: MySQL 8.0.46,
+  # Redis 7.4.12); a new server would otherwise pull whatever ":8.0" / ":7-alpine" means that day.
+  redis:
+    image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+
   https:
-    image: caddy:2-alpine
+    # Caddy 2.11.9 (the build of the 2026-12-23 Linux rehearsal), pinned (LINUX_DEPLOYMENT_VERIFICATION.md).
+    image: caddy:2.11-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     restart: unless-stopped
     # X-Forwarded-For is set by Caddy from the real client address (incoming values from the internet are not
     # trusted); the gateway passes it to PHP unchanged, so TRUST_PROXY=1 below is exact.
-    command: ["caddy", "reverse-proxy", "--from", "${SITE:?the public domain, without https://}", "--to", "gateway:8080"]
+    # deploy/production/Caddyfile: https://SITE -> gateway, http -> https, and the optional SITE_ALIASES (e.g. www.)
+    # redirected permanently to SITE (cms.sh writes them to $CMS_CONF/caddy/aliases.caddy before every start).
+    command: ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]
+    environment:
+      SITE: ${SITE:?the public domain, without https://}
     # HTTP_PORT/HTTPS_PORT/PORT_SUFFIX only for a rehearsal on a computer where 80/443 are taken (as in deploy/vps).
     ports: ["${HTTP_PORT:-80}:80", "${HTTPS_PORT:-443}:443", "${HTTPS_PORT:-443}:443/udp"]
-    volumes: ["caddy-data:/data", "caddy-config:/config"]
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+      - ../production/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${CMS_CONF:-/etc/conference-cms}/caddy:/etc/caddy/extra:ro
     networks: [edge]
     depends_on: { gateway: { condition: service_healthy } }
     cap_drop: [ALL]
@@ -54,6 +68,7 @@ services:
   scheduler: { environment: *prod-env }
 
   mysql:
+    image: mysql:8.0@sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b
     environment:
       # root only from inside the MySQL container (socket = root@localhost, used by backups; 127.0.0.1 = the health
       # check), never root@'%' (db-hardening.ps1 root-local does the same on this computer). Read at the first start.

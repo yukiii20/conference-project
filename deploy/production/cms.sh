@@ -12,8 +12,12 @@
 #   cms.sh verify [DIR]       restores a backup (default: newest) into a throw-away MySQL with no network; compares
 #                             tables, triggers, foreign keys and rows with the running database
 #   cms.sh migrate DIR        ONE TIME, on a fresh server: loads a backup made on this computer (backup-live.bat)
-#   cms.sh update             backup, keeps the running images as :previous, builds the current code, restarts
-#   cms.sh rollback           returns to the :previous images (data is not changed by an update or a rollback)
+#   cms.sh release DIR        backup, keeps the running images, loads the VERIFIED images saved in DIR (app.tar,
+#                             gateway.tar, SHA256SUMS.txt; scanned before), restarts. Preferred over update (L-1)
+#   cms.sh update             backup, keeps the running images, builds the current code, restarts (a new, unscanned
+#                             build: scan it, LINUX_DEPLOYMENT_VERIFICATION.md section 4)
+#   cms.sh rollback [TAG]     returns to :previous (or :TAG, e.g. pre-20270110-093000) and restarts only the
+#                             application services; ROLLBACK_ALL=1 recreates every service (data is never changed)
 #   cms.sh logs [SERVICE]     the last 200 lines
 # Added 2026-12-16 (NOT yet run on a Linux server; FINAL_CONFERENCE_FEATURES_TEST_PLAN.md):
 #   cms.sh stop | restart [SERVICE]   stops (data kept) / restarts the stack or one service
@@ -31,6 +35,11 @@
 #   cms.sh monitor alerts|full|off|status   optional monitoring (MONITORING_AND_ALERTING.md section 7): alerts = collectors
 #                             + Prometheus, every rule evaluated (528 MB limit); full = + Grafana on 127.0.0.1 (848 MB);
 #                             off = removed again (history kept); status = the alerts firing now
+# Added 2026-12-26 (final hosting preparation; FINAL_HOSTING_PROGRESS.md):
+#   cms.sh erasure-report EMAIL          what the database holds about one person (counts only)
+#   cms.sh erase-person EMAIL [--apply]  erasure on request (RETENTION_AND_ERASURE.md section 2; the same SQL as
+#                             scripts/db-hardening.ps1 erase-person); --apply needs a good backup of the last 2 hours
+#   release / rollback TAG / Caddy aliases (SITE_ALIASES) as above
 set -euo pipefail
 
 ROOT="${CMS_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"   # CMS_ROOT: only for a rehearsal on Windows
@@ -39,6 +48,7 @@ ENV_FILE="${CMS_ENV_FILE:-$CONF/production.env}"
 PROJECT="${CMS_PROJECT:-cms}"
 BACKUP_DIR="${BACKUP_DIR:-/var/backups/conference-cms}"
 KEEP="${KEEP:-14}"
+export CMS_CONF="$CONF"   # compose.production.yaml mounts $CMS_CONF/caddy (alias redirects)
 DC=(docker compose -p "$PROJECT" --env-file "$ENV_FILE" -f "$ROOT/deploy/scalable/compose.yaml" -f "$ROOT/deploy/scalable/live.yaml" -f "$ROOT/deploy/production/compose.production.yaml")
 
 die() { echo "PROBLEM: $*" >&2; exit 1; }
@@ -61,6 +71,26 @@ public_site() {
     *[a-zA-Z]*) ;;
     *) die "SITE=$(val SITE) looks like an IP address: certificates need the public domain (production.env)";;
   esac
+}
+# Caddy's optional alias redirects (SITE_ALIASES=www.example.org,example.org -> 301 to https://SITE). Written before
+# every start, so changing SITE_ALIASES and running cms.sh up is enough.
+caddy_aliases() {
+  mkdir -p "$CONF/caddy"; local f="$CONF/caddy/aliases.caddy" a
+  a="$(val SITE_ALIASES | tr -d ' ')"
+  if [ -z "$a" ]; then rm -f "$f"; return 0; fi
+  case "$a" in *[!a-zA-Z0-9.,-]*) die "SITE_ALIASES may contain only host names separated by commas";; esac
+  printf '# written by cms.sh (SITE_ALIASES)\n%s {\n\tredir https://%s%s{uri} permanent\n}\n' "${a//,/, }" "$(val SITE)" "$(val PORT_SUFFIX)" > "$f"
+  chmod 644 "$f"
+}
+# Before an update or release: the running images are kept twice, as :previous (what rollback uses) and as a dated
+# :pre-<time> tag, so a second update never destroys the last good version (L-2).
+keep_running() {
+  local ts i; ts="$(date -u +%Y%m%d-%H%M%S)"
+  for i in conference-cms conference-cms-gateway; do
+    docker image inspect "$i:local" >/dev/null 2>&1 || continue
+    docker tag "$i:local" "$i:previous"; docker tag "$i:local" "$i:pre-$ts"
+  done
+  echo "kept the running images as :previous and :pre-$ts"
 }
 root_sql() { "${DC[@]}" exec -T mysql sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -uroot -N -B "$@"' sh "$@"; }
 rand() { head -c 48 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c "${1:-40}"; }
@@ -90,7 +120,7 @@ SQL
     echo "written: $f (the same accounts as the operational copy; new passwords)" ;;
 
   up)
-    public_site
+    public_site; caddy_aliases
     "${DC[@]}" up -d "${BUILD[@]}" --wait
     root_sql -e "SET PERSIST binlog_expire_logs_seconds = 1209600" && echo "binary log kept 14 days"
     "${CURL[@]}" -fsS "$URL/api/health" && echo ;;
@@ -161,19 +191,47 @@ SQL
       sh -c 'tar --xattrs --xattrs-include="user.*" -xzf /in/files.tar.gz -C /data && chown -R www-data:www-data /data' || die "file restore failed"
     # Old queued email (links to localhost) is never sent from the server.
     sed -i "s|^EMAIL_WORKER_NOT_BEFORE=.*|EMAIL_WORKER_NOT_BEFORE=$(date -u +%Y-%m-%dT%H:%M:%SZ)|" "$ENV_FILE"
+    caddy_aliases
     "${DC[@]}" up -d "${BUILD[@]}" --wait
     echo "Migrated from $dir. Next: cms.sh verify is not meaningful here (the source is another computer); compare the"
     echo "row counts printed by backup-live.bat's restore check with: cms.sh status, then sign in." ;;
 
   update)
-    public_site
+    public_site; caddy_aliases
     "$0" backup
-    for i in conference-cms conference-cms-gateway; do docker image inspect "$i:local" >/dev/null 2>&1 && docker tag "$i:local" "$i:previous"; done
+    keep_running
     "${DC[@]}" build && "${DC[@]}" up -d --wait && "$0" status ;;
 
+  release)
+    # The verified images, exactly: on the computer where they were tested and scanned,
+    #   docker save conference-cms:<tag> -o app.tar; docker save conference-cms-gateway:<tag> -o gateway.tar
+    #   sha256sum app.tar gateway.tar > SHA256SUMS.txt      (copy the three files to the server, e.g. /root/release)
+    public_site; caddy_aliases
+    dir="${2:?the folder with app.tar, gateway.tar and SHA256SUMS.txt}"
+    sums="$(tr -d '\r' < "$dir/SHA256SUMS.txt" | grep -E '  \*?(app|gateway)\.tar$' | awk '{print tolower($1)"  "$2}')"
+    [ "$(printf '%s\n' "$sums" | grep -c .)" = 2 ] || die "SHA256SUMS.txt in $dir does not list app.tar and gateway.tar"
+    (cd "$dir" && printf '%s\n' "$sums" | sha256sum -c --quiet) || die "checksums do not match"
+    "$0" backup
+    keep_running
+    for pair in app.tar:conference-cms gateway.tar:conference-cms-gateway; do
+      ref="$(docker load -i "$dir/${pair%%:*}" | sed -n 's/^Loaded image: //p' | tail -n1)"
+      [ -n "$ref" ] || die "${pair%%:*} holds no tagged image (save it by name, not by ID)"
+      case "$ref" in "${pair#*:}":*) ;; *) die "${pair%%:*} holds $ref, not ${pair#*:}";; esac
+      docker tag "$ref" "${pair#*:}:local"
+      echo "${pair#*:}:local = $ref $(docker image inspect -f '{{.Id}}' "${pair#*:}:local")"
+    done
+    "${DC[@]}" up -d --no-build --wait && "$0" status ;;
+
   rollback)
-    for i in conference-cms conference-cms-gateway; do docker image inspect "$i:previous" >/dev/null || die "no :previous image"; docker tag "$i:previous" "$i:local"; done
-    "${DC[@]}" up -d --no-build --force-recreate --wait && "$0" status ;;
+    to="${2:-previous}"
+    for i in conference-cms conference-cms-gateway; do docker image inspect "$i:$to" >/dev/null || die "no $i:$to image"; done
+    for i in conference-cms conference-cms-gateway; do docker tag "$i:$to" "$i:local"; done
+    caddy_aliases
+    # Only the services that run the two application images are recreated; MySQL, Redis, storage and Caddy keep
+    # running (L-4: recreating everything took about 39 s and restarted MySQL). ROLLBACK_ALL=1 recreates every service.
+    if [ -n "${ROLLBACK_ALL:-}" ]; then "${DC[@]}" up -d --no-build --force-recreate --wait
+    else "${DC[@]}" up -d --no-build --force-recreate --wait app worker scheduler gateway; fi
+    "$0" status ;;
 
   stop) "${DC[@]}" stop ;;
   restart) "${DC[@]}" restart ${2:-}; "$0" status ;;
@@ -289,6 +347,103 @@ ROT
       *) die "usage: cms.sh monitor alerts|full|off|status" ;;
     esac ;;
 
+  erasure-report|erase-person)
+    # Port of scripts/db-hardening.ps1 erasure-report / erase-person (same tables, same SQL; RETENTION_AND_ERASURE.md
+    # section 2). The address is checked before it is used in SQL: no quotes, backslashes, backticks or spaces.
+    e="$(printf '%s' "${2:-}" | tr 'A-Z' 'a-z')"
+    re='^[^@[:space:]'"'"'"`\\]+@[^@[:space:]'"'"'"`\\]+$'
+    grep -Eq "$re" <<< "$e" || die "give the e-mail address: cms.sh $1 <address>"
+    q() { root_sql -e "$1"; }
+    u="$(q "SELECT id FROM \`$DB\`.users WHERE LOWER(email) = '$e'")"
+    report() {
+      echo "account: $([ -n "$u" ] && echo yes || echo 'none (data may still exist under the e-mail address)')"
+      if [ -n "$u" ]; then
+        for pc in auth_sessions:user_id audit_logs:actor_user_id email_logs:user_id registrations:user_id conference_members:user_id certificates:user_id; do
+          t="${pc%%:*}"; c="${pc#*:}"
+          [ -n "$(q "SELECT 1 FROM information_schema.columns WHERE table_schema='$DB' AND table_name='$t' AND column_name='$c'")" ] || continue
+          printf '  %-38s %s\n' "$pc" "$(q "SELECT COUNT(*) FROM \`$DB\`.\`$t\` WHERE \`$c\` = '$u'")"
+        done
+        printf '  %-38s %s\n' 'audit_logs about this person' "$(q "SELECT COUNT(*) FROM \`$DB\`.audit_logs WHERE entity_id = '$u' OR JSON_SEARCH(old_values, 'one', '$e') IS NOT NULL OR JSON_SEARCH(new_values, 'one', '$e') IS NOT NULL")"
+      fi
+      for pc in email_logs:recipient_email bulk_email_recipients:recipient_email conference_invitations:email submission_authors:email conference_feedback:email suggestions:email; do
+        t="${pc%%:*}"; c="${pc#*:}"
+        printf '  %-38s %s\n' "$pc" "$(q "SELECT COUNT(*) FROM \`$DB\`.\`$t\` WHERE LOWER(\`$c\`) = '$e'")"
+      done
+    }
+    if [ "$1" = erasure-report ]; then report; echo 'Counts only. The erasure itself: cms.sh erase-person <address> (dry run), then --apply.'; exit 0; fi
+    if [ -n "$u" ] && [ -n "$(q "SELECT 1 FROM \`$DB\`.platform_user_roles WHERE user_id = '$u' AND role_code = 'admin'")" ]; then
+      die "an administrator account cannot be erased; remove admin access first"
+    fi
+    report
+    echo "==> anonymise the account (as Super Admin > Users > Anonymise does) and revoke its sessions"
+    echo "==> replace name/e-mail/contact details in submission_authors, conference_invitations, email_logs, bulk_email_recipients, conference_feedback, suggestions, committee_members, conference_speakers, certificates"
+    echo "==> suspend the 2 audit-log triggers, redact old/new values, IP and browser of this person's audit entries, restore the triggers exactly (also on error)"
+    echo "==> add one audit entry 'user.erase' without personal values"
+    [ "${3:-}" = --apply ] || { echo "(dry run: add --apply)"; exit 0; }
+    last="$BACKUP_DIR/LAST-RESULT.txt"
+    { [ -n "$(find "$last" -mmin -120 2>/dev/null)" ] && grep -Eq '^[^ ]+ OK ' "$last"; } || die "run cms.sh backup first (a good backup of the last two hours is required)"
+    uid="NULL"; [ -n "$u" ] && uid="'$u'"
+    anon="CONCAT('anon+', SUBSTRING(REPLACE(UUID(), '-', ''), 1, 16), '@anonymized.invalid')"
+    trig="$(q "SELECT CONCAT(trigger_name, '|', definer, '|', event_manipulation) FROM information_schema.triggers WHERE trigger_schema = '$DB' AND event_object_table = 'audit_logs' ORDER BY trigger_name")"
+    [ "$(printf '%s\n' "$trig" | grep -c .)" = 2 ] || die "expected 2 audit-log triggers, found $(printf '%s\n' "$trig" | grep -c .); nothing changed"
+    total="$(q "SELECT COUNT(*) FROM information_schema.triggers WHERE trigger_schema = '$DB'")"
+    suspend=""; recreate="SET SESSION sql_mode = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION';
+DELIMITER //"
+    while IFS='|' read -r name definer event; do
+      [ -n "$name" ] || continue
+      suspend+="DROP TRIGGER \`$DB\`.\`$name\`;"$'\n'
+      recreate+=$'\n'"CREATE DEFINER='${definer%%@*}'@'${definer#*@}' TRIGGER \`$DB\`.\`$name\` BEFORE $event ON \`$DB\`.audit_logs FOR EACH ROW BEGIN
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'The audit log cannot be changed.';
+END//"
+    done <<< "$trig"
+    recreate+=$'\n'"DELIMITER ;"
+    root_sql <<SQL || die "erasure failed (rolled back; nothing changed)"
+START TRANSACTION;
+SET @u := $uid, @e := '$e';
+UPDATE \`$DB\`.users SET full_name = 'Anonymised user', email = $anon, phone = NULL, institution = NULL, department = NULL,
+  position = NULL, country = NULL, orcid = NULL, bio = NULL, photo_path = NULL, status = 'deactivated', anonymized_at = NOW(3)
+  WHERE id = @u;
+UPDATE \`$DB\`.auth_sessions SET revoked_at = NOW(3) WHERE user_id = @u AND revoked_at IS NULL;
+UPDATE \`$DB\`.submission_authors SET full_name = 'Anonymised author', email = $anon, affiliation = NULL, department = NULL,
+  country = NULL, orcid = NULL WHERE user_id = @u OR LOWER(email) = @e;
+UPDATE \`$DB\`.conference_invitations SET email = $anon WHERE user_id = @u OR LOWER(email) = @e;
+UPDATE \`$DB\`.email_logs SET recipient_email = $anon, subject = '(erased)', template_data = JSON_OBJECT()
+  WHERE user_id = @u OR LOWER(recipient_email) = @e;
+UPDATE \`$DB\`.bulk_email_recipients SET recipient_email = $anon, recipient_name = NULL WHERE user_id = @u OR LOWER(recipient_email) = @e;
+UPDATE \`$DB\`.conference_feedback SET name = NULL, email = NULL WHERE user_id = @u OR LOWER(email) = @e;
+UPDATE \`$DB\`.suggestions SET name = NULL, email = NULL WHERE user_id = @u OR LOWER(email) = @e;
+UPDATE \`$DB\`.committee_members SET display_name = 'Anonymised member', affiliation = NULL WHERE user_id = @u;
+UPDATE \`$DB\`.conference_speakers SET full_name = 'Anonymised speaker', designation = NULL, affiliation = NULL, bio = NULL,
+  research_topics = NULL, photo_path = NULL WHERE user_id = @u;
+UPDATE \`$DB\`.certificates SET recipient_name = 'Anonymised recipient' WHERE recipient_user_id = @u;
+COMMIT;
+SQL
+    echo "==> audit log: suspend triggers, redact, restore"
+    rc=0
+    printf '%s' "$suspend" | root_sql || rc=1
+    if [ $rc = 0 ]; then
+      root_sql <<SQL || rc=1
+SET @u := $uid, @e := '$e';
+UPDATE \`$DB\`.audit_logs SET old_values = IF(old_values IS NULL, NULL, JSON_OBJECT('redacted', TRUE)),
+  new_values = IF(new_values IS NULL, NULL, JSON_OBJECT('redacted', TRUE)), ip_address = NULL, user_agent = NULL
+  WHERE actor_user_id = @u OR entity_id = @u OR JSON_SEARCH(old_values, 'one', @e) IS NOT NULL OR JSON_SEARCH(new_values, 'one', @e) IS NOT NULL;
+SQL
+    fi
+    # Always put the triggers back (a missing one is dropped again only if present: re-create the absent ones).
+    for n in $(printf '%s\n' "$trig" | cut -d'|' -f1); do
+      [ -n "$(q "SELECT 1 FROM information_schema.triggers WHERE trigger_schema='$DB' AND trigger_name='$n'")" ] && q "DROP TRIGGER \`$DB\`.\`$n\`" >/dev/null
+    done
+    printf '%s\n' "$recreate" | root_sql || echo "PROBLEM: re-creating the audit-log triggers failed"
+    now="$(q "SELECT COUNT(*) FROM information_schema.triggers WHERE trigger_schema = '$DB'")"
+    back="$(q "SELECT COUNT(*) FROM information_schema.triggers WHERE trigger_schema = '$DB' AND event_object_table = 'audit_logs'")"
+    [ "$now" = "$total" ] && [ "$back" = 2 ] || die "TRIGGERS NOT RESTORED ($now of $total). Restore them from database-schema/current_schema.sql now."
+    [ $rc = 0 ] || die "redacting the audit log failed (triggers restored; the account itself is anonymised)"
+    [ -n "$u" ] && q "INSERT INTO \`$DB\`.audit_logs (actor_user_id, action, entity_type, entity_id) VALUES (NULL, 'user.erase', 'users', '$u')" >/dev/null
+    echo "    triggers: $now of $total restored; audit entry 'user.erase' added (no personal values)"
+    [ -n "$u" ] && echo "    account row anonymised: $(q "SELECT IF(anonymized_at IS NOT NULL AND email LIKE '%@anonymized.invalid', 'yes', 'NO') FROM \`$DB\`.users WHERE id = '$u'")"
+    echo "    rows still holding the address: $(q "SELECT (SELECT COUNT(*) FROM \`$DB\`.users WHERE LOWER(email) = '$e') + (SELECT COUNT(*) FROM \`$DB\`.submission_authors WHERE LOWER(email) = '$e') + (SELECT COUNT(*) FROM \`$DB\`.email_logs WHERE LOWER(recipient_email) = '$e') + (SELECT COUNT(*) FROM \`$DB\`.conference_invitations WHERE LOWER(email) = '$e') + (SELECT COUNT(*) FROM \`$DB\`.audit_logs WHERE JSON_SEARCH(old_values, 'one', '$e') IS NOT NULL OR JSON_SEARCH(new_values, 'one', '$e') IS NOT NULL)")"
+    echo "    Files are not removed here: delete the person's photo / speaker photo from file storage by hand (paths in the report)." ;;
+
   logs) "${DC[@]}" logs --tail 200 --timestamps ${2:-} ;;
-  *) sed -n '2,33p' "$0"; exit 2 ;;
+  *) sed -n '2,/^set -euo/p' "$0" | sed '$d'; exit 2 ;;
 esac

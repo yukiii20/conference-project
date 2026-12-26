@@ -1,0 +1,12 @@
+# HTTPS front of the public server (compose.production.yaml, service "https"). Caddy obtains and renews the Let's
+# Encrypt certificate itself (ports 80 and 443 reachable, DNS pointing at the server), redirects http:// to https://,
+# and sets X-Forwarded-For/-Proto/-Host from the real client (incoming values from the internet are replaced), which
+# is why the application trusts exactly one proxy (TRUST_PROXY=1). The application sends HSTS, CSP and the other
+# security headers itself.
+{$SITE} {
+	reverse_proxy gateway:8080
+}
+
+# Optional extra names (SITE_ALIASES in production.env, e.g. www.example.org): cms.sh writes a permanent redirect to
+# https://SITE for them into $CMS_CONF/caddy/aliases.caddy; without aliases the folder is empty and nothing is imported.
+import /etc/caddy/extra/*.caddy
