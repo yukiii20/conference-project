@@ -159,6 +159,39 @@ storage container from byte-identical image content (data volume kept; a few sec
 monitoring services are not running on live; their next start (owner's decision) recreates them from the pinned,
 identical images.
 
-Not pinned (deliberately floating within a major/minor line, for security patches): `mysql:8.0`, `redis:7-alpine`,
-`caddy:2-alpine`, and the Dockerfile bases `node:22-alpine`, `nginxinc/nginx-unprivileged:1.31-alpine`,
+Not pinned on this computer (floating within a major/minor line): `mysql:8.0`, `redis:7-alpine`, and the Dockerfile
+bases. **Update 2026-12-26:** on the public server MySQL (8.0.46), Redis (7.4.12) and Caddy (2.11.9) are pinned by
+digest in `deploy/production/compose.production.yaml`, so a new server runs exactly the tested builds; security
+patches come in by moving those pins at a release (check for new patch versions, test, then change the digest), not by
+an untested pull. Dockerfile bases `node:22-alpine`, `nginxinc/nginx-unprivileged:1.31-alpine`,
 `php:8.3-fpm-bookworm`. Record their digests at each release (FINAL_CONFERENCE_FEATURES_TEST_PLAN.md step 7).
+
+## 8. Final hosting preparation (2026-12-26)
+
+New since §7:
+- **Scheduler heartbeat:** the scheduler writes `platform_settings.scheduler_status` every minute
+  (`App\Jobs\SchedulerHeartbeat`; closes the "Scheduler: no metric" gap of §1/§3).
+- **`cms.sh health`** (cron every 5 minutes on the server; failures ping `HEALTHCHECK_URL/fail`) now also reports:
+  scheduler heartbeat older than 3 minutes; e-mail worker heartbeat older than 5 minutes while sending is enabled;
+  any container that restarted since the previous check (container restart alert); plus, as before, a container not
+  running or unhealthy and `/api/health` not answering.
+
+Complete set for the public server (all free; accounts are yours to create):
+
+| What | How | Threshold (basis) |
+|---|---|---|
+| Site down from outside (also if the whole server stops) | UptimeRobot or Better Stack: HTTPS check of `https://SITE/api/health`, keyword `"ok":true`, every 1–5 min, alert by e-mail and the phone app | 2 consecutive failures (one missed request at night is not an outage) |
+| HTTPS certificate expiry | the same service's SSL monitoring | 14 days before expiry (Caddy renews at ~30 days, so an alert means renewal is failing) |
+| Response time | the same service's response-time graph; Prometheus `SlowResponses` | p95 > 0.5 s for 10 min (measured p95 34–59 ms at 100–250 users: ≈ 10× margin) |
+| HTTP error rate | Prometheus `ServerErrors` / `ServerErrorsHigh` | 5xx > 2 % / > 10 % for 5 min with ≥ 0.2 req/s (0 % measured) |
+| API health, worker, scheduler, containers, restarts | `cms.sh health` by cron → Healthchecks.io `/fail` | every 5 min |
+| Backup ran and succeeded | `cms.sh backup` pings Healthchecks.io only after success | no ping for 26 h |
+| Disk space | cron (`cms.sh schedule`) `df /` | above 80 % → Healthchecks.io `/fail` |
+| CPU, memory, MySQL, Redis | `cms.sh monitor alerts` (Prometheus, 15 rules; 528 MB) — Grafana only on demand through an SSH tunnel | as §2 (`ContainerMemoryHigh` > 90 % of the limit, `DatabaseConnectionsHigh` > 80 % of 80, …) |
+| E-mail queue and failures | `cms.sh email`, the Email log page, Brevo's own alerts | queued (not waiting for the provider) > 50 for 30 min |
+| Storage | `/api/health` checks storage on every call | covered by the uptime check |
+
+Prometheus alert notifications still need a channel (Alertmanager or Grafana contact point with your e-mail) — owner's
+choice; without it the rules are visible in Prometheus/Grafana and the external checks above do the alerting.
+Privacy: metrics and health answers hold counts and timings only — no addresses, names, tokens or message contents;
+the nginx log exporter receives the client address, method, a coarse route area, status and timing — never the URL path or query string (where tokens could appear); dashboards are reachable only through SSH.

@@ -5,6 +5,7 @@ use App\Http\LegacyApiResponse;
 use App\Http\Routes;
 use App\Jobs\EmailWorker;
 use App\Jobs\ScheduleChangeEmails;
+use App\Jobs\SchedulerHeartbeat;
 use App\Jobs\SessionCleanup;
 use App\Modules\Announcements\AnnouncementService;
 use App\Modules\Reviews\ReviewService;
@@ -41,6 +42,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->call(static fn () => ReviewService::sendDueReminders())->name('review-reminders')->hourly();
         $schedule->call(static fn () => ScheduleChangeEmails::run())->name('schedule-change-emails')->everyFiveMinutes();
         $schedule->call(static fn () => SessionCleanup::run())->name('session-cleanup')->daily();
+        // Monitoring: cms.sh health reports the scheduler as stopped when this is older than 3 minutes.
+        $schedule->call(static fn () => SchedulerHeartbeat::beat())->name('scheduler-heartbeat')->everyMinute();
     })
     ->withMiddleware(function (Middleware $middleware): void {
         // The compatibility bridge owns these Express-equivalent behaviors.

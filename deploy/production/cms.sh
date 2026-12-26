@@ -242,7 +242,24 @@ SQL
       case "$state/$health" in running/healthy|running/) ;; *) echo "NOT OK: $name ($state${health:+, $health})"; bad=1;; esac
     done < <("${DC[@]}" ps -a --format '{{.Name}}\t{{.State}}\t{{.Health}}' | grep -v -- '-mail-catcher-')
     "${CURL[@]}" -fsS --max-time 5 "$URL/api/health" >/dev/null || { echo "NOT OK: $URL/api/health"; bad=1; }
-    [ $bad = 0 ] && echo "OK: every container runs, $URL/api/health answers"; exit $bad ;;
+    # Heartbeats (platform_settings, written by the scheduler every minute and the e-mail worker every 30 s).
+    age() { root_sql -e "SELECT IFNULL(MAX(TIMESTAMPDIFF(SECOND, updated_at, NOW(3))), 999999) FROM \`$DB\`.platform_settings WHERE setting_key = '$1'" 2>/dev/null || echo 999999; }
+    a="$(age scheduler_status)"; [ "$a" -le 180 ] 2>/dev/null || { echo "NOT OK: scheduler heartbeat ${a}s old (announcements, reminders and queue recovery are not running)"; bad=1; }
+    if [ "$(val EMAIL_WORKER_ENABLED)" = true ]; then
+      a="$(age email_worker_status)"; [ "$a" -le 300 ] 2>/dev/null || { echo "NOT OK: e-mail worker heartbeat ${a}s old"; bad=1; }
+    fi
+    # Containers that restarted since the previous check (a crash loop alerts once per new restart).
+    st="$BACKUP_DIR/.restart-counts"; now=""
+    for c in $("${DC[@]}" ps -q); do now+="$(docker inspect -f '{{.Name}} {{.RestartCount}}' "$c")"$'
+'; done
+    if [ -f "$st" ]; then
+      while read -r n k; do
+        [ -n "$n" ] || continue; was="$(awk -v n="$n" '$1 == n {print $2}' "$st")"
+        [ -n "$was" ] && [ "$k" -gt "$was" ] && { echo "NOT OK: ${n#/} restarted $((k - was)) time(s) since the last check"; bad=1; }
+      done <<< "$now"
+    fi
+    printf '%s' "$now" > "$st"
+    [ $bad = 0 ] && echo "OK: every container runs, $URL/api/health answers, scheduler and worker heartbeats are current"; exit $bad ;;
 
   email)
     root_sql -e "SELECT CONCAT(status, ': ', COUNT(*)) FROM \`$DB\`.email_logs GROUP BY status ORDER BY status"
