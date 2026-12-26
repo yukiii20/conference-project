@@ -126,3 +126,32 @@ docker image inspect conference-cms:local --format '{{.Id}}'    # sha256:2af64ff
 - Performance on the server's own CPU and disk is not measured (the load tests ran on this computer).
 - L-1 … L-7 above; L-7 is fixed in the procedure (FV-20).
 - The Caddy image is not pinned to a digest.
+
+## 5. Final candidate rehearsal (2026-12-26, 14:53–15:12 UTC)
+
+Same isolation as §2 (own `docker:dind` engine 29.10.2 with its own image store and no published port, Ubuntu 24.04
+tool container with Docker's CLI 29.10.2 / Compose v5.8.1 from Docker's repository, fresh clone of `final-hosting`,
+`CMS_REHEARSAL=1`, Caddy on 127.0.0.1:8180/8443 inside the engine, worker off, dummy Brevo key), synthetic UAT
+test-copy backup 20261223-190159. Old version = today's live images 4f067f48b594 / 4ac83d8fd011 (`docker save`, read
+only for the host); new version = the scanned final images `final-8f295f2` (app 1ee31527f0d0, gateway 36c8d750bce3),
+delivered as `app.tar`, `gateway.tar`, `SHA256SUMS.txt` exactly as `release.yml` / DEPLOYMENT_GUIDE.md step 6 produce.
+Requests were probed every 0.5 s during each release and rollback.
+
+| Step | Result |
+|---|---|
+| `secrets`, `init`, `CMS_NO_BUILD=1 up` (pinned MySQL 8.0.46, Redis 7.4.12, Caddy 2.11.9 pulled by digest) | OK in 119 s; `/api/health` over HTTPS |
+| `migrate`, `backup`, `schema precheck`, 5 × `apply next`, `adopt` (token `adopt`), `verify`, `grants --apply` | 7 of 7, CHECK TABLE 18/18, UPDATE 73 / DELETE 24; health OK on the old images |
+| **`release`** (first try) | **refused: defect** — the checksum file written by Git Bash (`hash *app.tar`) did not match the expected `hash  app.tar`; nothing changed. Fixed (686bb2e), both forms accepted |
+| `release` | exit 0 in 38 s (backup + load + restart); 6.1 s of 502 while the gateway was replaced; every service on 1ee31527f0d0 / 36c8d750bce3; `:previous` and `:pre-20261226-150222` = old; data fingerprint unchanged; `/c/nope` 404 |
+| Production checks through Caddy | `www.localhost` → 301 `https://localhost:8443/…` (query kept); http → 308 https; HSTS, CSP, SAMEORIGIN, nosniff, Referrer-Policy; session cookie `HttpOnly; Secure; SameSite=Lax`; cross-origin write 403; scheduler heartbeat present |
+| `rollback` (application only, L-4) | exit 0 in 27 s; **6.6 s** of 502/503 (was ≈ 39 s); MySQL, Redis, storage and Caddy not restarted; old images; data unchanged |
+| `release` again, `rollback pre-20261226-150222` | 31 s / 28 s; 6.1 s / 7.6 s non-200; data unchanged; `rollback pre-19990101-000000` refused, nothing changed |
+| `erasure-report`, `erase-person` (synthetic `uat-reviewer1@example.com`) dry run and `--apply` | account anonymised, 0 rows hold the address, 24 of 24 triggers restored, `user.erase` entry without values; erased sign-in refused; an administrator and a malformed address refused |
+| **Audit log protection after erasure** | **finding:** an UPDATE failed with 1449 "definer `cms_scale_owner` does not exist" instead of the audit message — the **test-copy** backup's triggers belong to `cms_scale_owner`, which a server does not have (live's backup uses `cms_local_owner`, which `init` creates: no problem for the real move). Every write to a table with such a trigger would fail. Fixed: `migrate` now refuses such a backup with an explanation (34d7a53); query checked on the rehearsal database |
+| `health` restart alert (PID 1 of app-1 killed) | `NOT OK: cmsreh-app-1 restarted 1 time(s)`, exit 1; next run OK |
+| Server restart (engine restarted) | `/api/health` 200 after 22 s without any command; all 9 containers healthy on the final images; data unchanged |
+| `backup`, `verify` | OK; 79 tables / 24 triggers / 164 foreign keys, all rows equal; **finding:** `verify` used the floating `mysql:8.0` — now the server's pinned image (34d7a53), re-run OK in 24 s |
+| `schedule` | cron (backup 02:30, verify Sunday 04:00, health every 5 min, disk hourly) and logrotate written |
+| Teardown | containers, volumes, network, tool image removed; live and the host's `:local`/`:candidate` tags untouched |
+
+Not rehearsable here: Let's Encrypt, real Brevo delivery and webhook, restic to a real bucket, a reboot of a real VM.

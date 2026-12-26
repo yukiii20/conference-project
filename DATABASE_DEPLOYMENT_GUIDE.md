@@ -72,11 +72,13 @@ sudo CMS_CHANGE_APPROVED=2026-12-15_attendance      deploy/production/cms.sh sch
 sudo CMS_CHANGE_APPROVED=2026-12-15_certificates    deploy/production/cms.sh schema apply next
 sudo CMS_CHANGE_APPROVED=2026-12-15_live_qa_polls   deploy/production/cms.sh schema apply next
 sudo CMS_CHANGE_APPROVED=2026-12-15_feature_indexes deploy/production/cms.sh schema apply next
-sudo deploy/production/cms.sh schema adopt              # records the two 12-07/12-08 index changes that live already has
+sudo CMS_CHANGE_APPROVED=adopt deploy/production/cms.sh schema adopt   # records the two 12-07/12-08 index changes live already has (needs its own token)
 sudo deploy/production/cms.sh schema verify
 sudo deploy/production/cms.sh grants --apply            # UPDATE 73 / DELETE 24
 ```
-(Path B was rehearsed in the Linux rehearsal of 2026-12-23: 2 of 7 → 7 of 7, CHECK TABLE 18/18, grants 73/24.)
+(Path B was rehearsed in the Linux rehearsals of 2026-12-23 and 2026-12-26: 2 of 7 → 7 of 7, CHECK TABLE 18/18, grants 73/24.)
+`cms.sh migrate` also refuses a backup whose triggers run as an account that does not exist on the server (it would
+make every write to those tables fail): live's backups use `cms_local_owner`, which `cms.sh init` creates.
 
 The server always starts from a verified backup of live (`cms.sh migrate`, which refuses a database that is not empty),
 so existing data, accounts and password hashes are kept; `cms.sh init` only creates the empty database and accounts.
