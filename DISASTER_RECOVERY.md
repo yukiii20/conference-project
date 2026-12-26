@@ -4,6 +4,65 @@
 **A daily automatic backup runs at 13:00 since 2026-12-06** (local, protected folder). No off-site copy exists yet:
 connect an external disk and add `-CopyTo` (section 0).
 
+## Public server (prepared 2026-12-26; nothing runs there yet)
+
+### Objectives (realistic for one server and the tools below)
+
+| Incident | Recovery point (data lost at most) | Recovery time (until users can work) | How |
+|---|---|---|---|
+| A new release misbehaves | none | ≈ 1–5 min | `cms.sh rollback` (application services only, ≈ 8–15 s outage) |
+| A container or process crashes | none | ≈ 1 min | `restart: unless-stopped`; second PHP copy keeps serving |
+| Wrong bulk action / deleted conference (data damage) | seconds (binary log) | ≈ 30–60 min | point-in-time recovery (below) |
+| Disk full / database corrupt on the server | seconds–24 h | ≈ 1 h | restore newest local backup, replay binary log |
+| **Server lost** (provider failure, account problem, compromise) | **≤ 24 h** (the last off-site daily backup; binary logs on the lost server are lost with it) | **≈ 2–4 h** (new server + DNS TTL 300 s) | full server recovery (below) |
+| Off-site storage lost too | ≤ 7 days if a monthly copy is kept on your own encrypted disk | ≈ 4 h | keep one monthly copy outside both providers |
+
+To shorten the 24 h point for the server-lost case: run `cms.sh backup` twice a day (edit `/etc/cron.d/conference-cms`),
+or add an hourly restic copy of the binary-log folder (not implemented; would need a change to `cms.sh`).
+
+### Backup strategy
+
+| Layer | What | When | Kept | Verified |
+|---|---|---|---|---|
+| Local | `cms.sh backup`: dump (with binary-log position), uploaded files, `COMMIT.txt` (deployed version), SHA-256 | daily 02:30 | newest 14; folders with `KEEP.txt` never removed | checksums every run; `cms.sh verify` weekly restores into a throw-away MySQL and compares structure and rows |
+| Off-site, encrypted | restic (AES-256, password only in `restic.env` and your password manager) to Cloudflare R2 / Backblaze B2 | in the same run | 14 daily, 8 weekly, 6 monthly | restore from off-site before launch and monthly |
+| Point in time | MySQL binary log (ROW) | continuous | 14 days | rehearsed on this computer (`scripts/test-lab/pitr-test.sh`) |
+| Configuration and secrets | `/etc/conference-cms/production.env`, `restic.env` | when changed | in your password manager (never in the restic repository, which they unlock) | — |
+| Failure alerts | Healthchecks.io ping only after a good run; disk > 80 % → `/fail` | daily / hourly | — | — |
+
+### Point-in-time recovery on the server
+
+The `mysql:8.0` image has no `mysqlbinlog`; Ubuntu's `mysql-server-core-8.0` (8.0.46, the server's version) provides
+it without running a database (checked 2026-12-26).
+```bash
+sudo apt -y install mysql-server-core-8.0                          # mysqlbinlog only; no MySQL service is installed
+B=/var/backups/conference-cms/<newest before the damage>
+zcat $B/database.sql.gz | head -40 | grep -E "CHANGE (MASTER|REPLICATION SOURCE) TO"   # binary-log file and position
+sudo docker compose -p cms exec mysql sh -c 'ls /var/lib/mysql/binlog.*'               # which files exist
+sudo docker compose -p cms cp mysql:/var/lib/mysql/binlog.000NNN /root/pitr/           # each file from that one on
+TZ=UTC0 mysqlbinlog --database=conference_cms_local --start-position=<pos> --stop-datetime="<UTC time just before>" /root/pitr/binlog.* > /root/pitr/replay.sql
+```
+Then **rehearse first** on a throw-away MySQL (`cms.sh verify $B` shows the restore works; replay `replay.sql` into the
+same kind of throw-away container and check the damaged records), and only then, in a announced window: `cms.sh stop`,
+restore the dump and the replay into the real database as root, `cms.sh up`, check. Each real restore needs your
+approval; never restore over the running database without a fresh backup of its current state.
+
+### Full server recovery (server lost)
+
+1. New server: SERVER_SETUP_GUIDE.md §1–§8 (about 30 minutes).
+2. Restore `production.env` and `restic.env` from your password manager to `/etc/conference-cms/` (mode 600).
+3. `restic restore latest --target /root/r` (restic container, as in PUBLIC_DEPLOYMENT_PLAN.md §10); check
+   `/root/r/backups/<ts>/SHA256SUMS.txt`.
+4. Check out the commit in `COMMIT.txt` (the deployed version), then `cms.sh init`, `cms.sh up` (empty database),
+   `cms.sh migrate /root/r/backups/<ts>` (database, grants, monitoring accounts, files; old queued e-mail held); if
+   the release was made from saved images, `cms.sh release <folder with the saved images>` afterwards.
+5. DNS: change the A/AAAA record to the new IPv4 (TTL 300 s); Brevo: authorise the new IPv4; Caddy gets a certificate.
+6. `cms.sh health`, sign in, check a conference, `cms.sh backup`, `cms.sh schedule`, uptime checks green.
+7. Tell users what period of changes (since the backup) may be missing.
+
+**Never delete protected backups:** folders with `KEEP.txt` (local, on this computer and on the server), the UAT
+baselines, and the pre-release backups are kept until you decide otherwise.
+
 ## 0. Operational CMS (live Docker copy, http://localhost:8080)
 
 | | |
