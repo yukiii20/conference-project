@@ -243,10 +243,16 @@ SQL
     done < <("${DC[@]}" ps -a --format '{{.Name}}\t{{.State}}\t{{.Health}}' | grep -v -- '-mail-catcher-')
     "${CURL[@]}" -fsS --max-time 5 "$URL/api/health" >/dev/null || { echo "NOT OK: $URL/api/health"; bad=1; }
     # Heartbeats (platform_settings, written by the scheduler every minute and the e-mail worker every 30 s).
-    age() { root_sql -e "SELECT IFNULL(MAX(TIMESTAMPDIFF(SECOND, updated_at, NOW(3))), 999999) FROM \`$DB\`.platform_settings WHERE setting_key = '$1'" 2>/dev/null || echo 999999; }
-    a="$(age scheduler_status)"; [ "$a" -le 180 ] 2>/dev/null || { echo "NOT OK: scheduler heartbeat ${a}s old (announcements, reminders and queue recovery are not running)"; bad=1; }
+    # "none" = no row yet (first minute after a start, or an image older than 2026-12-26 without the scheduler
+    # heartbeat): reported, not an alarm. A row that stops being renewed is the alarm.
+    age() { root_sql -e "SELECT IFNULL(MAX(TIMESTAMPDIFF(SECOND, updated_at, NOW(3))), 'none') FROM \`$DB\`.platform_settings WHERE setting_key = '$1'" 2>/dev/null || echo unreadable; }
+    a="$(age scheduler_status)"
+    case "$a" in none) echo "note: no scheduler heartbeat yet";; *[!0-9]*|'') echo "NOT OK: scheduler heartbeat $a"; bad=1;;
+      *) [ "$a" -le 180 ] || { echo "NOT OK: scheduler heartbeat ${a}s old (announcements, reminders and queue recovery are not running)"; bad=1; };; esac
     if [ "$(val EMAIL_WORKER_ENABLED)" = true ]; then
-      a="$(age email_worker_status)"; [ "$a" -le 300 ] 2>/dev/null || { echo "NOT OK: e-mail worker heartbeat ${a}s old"; bad=1; }
+      a="$(age email_worker_status)"
+      case "$a" in none) echo "note: no e-mail worker heartbeat yet";; *[!0-9]*|'') echo "NOT OK: e-mail worker heartbeat $a"; bad=1;;
+        *) [ "$a" -le 300 ] || { echo "NOT OK: e-mail worker heartbeat ${a}s old"; bad=1; };; esac
     fi
     # Containers that restarted since the previous check (a crash loop alerts once per new restart).
     st="$BACKUP_DIR/.restart-counts"; now=""
