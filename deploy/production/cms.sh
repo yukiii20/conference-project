@@ -157,7 +157,9 @@ SQL
     (cd "$dir" && sha256sum -c --quiet SHA256SUMS.txt) || die "checksums do not match in $dir"
     gzip -t "$dir/database.sql.gz" && gunzip -c "$dir/files.tar.gz" | tar -t >/dev/null || die "archive damaged"
     pw="$(rand 24)"; name="cms-verify-$$"
-    docker run -d --rm --name "$name" --network none -e MYSQL_ROOT_PASSWORD="$pw" mysql:8.0 --skip-log-bin >/dev/null
+    # The same MySQL build the server runs (pinned in compose.production.yaml), not whatever mysql:8.0 means today.
+    img="$(docker inspect -f '{{.Config.Image}}' "$("${DC[@]}" ps -q mysql)" 2>/dev/null || echo mysql:8.0)"
+    docker run -d --rm --name "$name" --network none -e MYSQL_ROOT_PASSWORD="$pw" "$img" --skip-log-bin >/dev/null
     trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
     for i in $(seq 1 60); do docker exec -e MYSQL_PWD="$pw" "$name" mysql -uroot -e 'SELECT 1' >/dev/null 2>&1 && break; sleep 2; done
     docker exec -e MYSQL_PWD="$pw" "$name" mysql -uroot -e "CREATE DATABASE $DB"
@@ -182,6 +184,11 @@ SQL
     [ "$(root_sql -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$DB'")" = 1 ] || die "the server database is not empty: migrate runs once, on a fresh server only"
     "${DC[@]}" stop https gateway app worker scheduler
     gunzip -c "$dir/database.sql.gz" | "${DC[@]}" exec -T mysql sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -uroot "$0"' "$DB" || die "database restore failed"
+    # Every trigger runs as its DEFINER. A backup from a copy with other account names (e.g. the test copy's
+    # cms_scale_owner) loads fine, but then every write to a table with a trigger fails with error 1449 (found in the
+    # Linux rehearsal 2026-12-26). Live's backup uses cms_local_owner, the account cms.sh init creates.
+    missing="$(root_sql -e "SELECT GROUP_CONCAT(DISTINCT t.definer) FROM information_schema.triggers t WHERE t.trigger_schema = '$DB' AND NOT EXISTS (SELECT 1 FROM mysql.user u WHERE CONCAT(u.user, '@', u.host) = t.definer)")"
+    [ -z "$missing" ] || [ "$missing" = NULL ] || die "the backup's triggers run as $missing, which does not exist here: DB_USER in production.env must match the source copy (live: cms_local_app). The stack stays stopped. Fix DB_USER, reset the empty server (docker compose -p cms down -v; rm -r CMS_SCALE_HOME/init; cms.sh init; cms.sh up) and migrate again."
     # The application account's rights as on this computer AFTER the 2026-12-11 hardening (DELETE only on the keep-list)
     # and, once the 2026-12-15 changes exist, the feature grants: one definition, database-schema/app-privileges.txt.
     # (Until 2026-12-16 this step granted UPDATE and DELETE on every table, which would have undone delete-narrow.)
