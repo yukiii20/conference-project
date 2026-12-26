@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { isBrowserNoise } from './browserNoise'
 
 // The app shell's sidebar (#portal-sidebar, #convenor-sidebar, #admin-sidebar). A bare 'nav' also matches
 // the dashboard's Quick links and the breadcrumb.
@@ -61,7 +62,7 @@ async function chairASession(page: Page, stamp: number): Promise<() => Promise<v
 test('convenor builds and opens the feedback survey, a chair answers anonymously, results hide the name', async ({ page }) => {
   const consoleErrors: string[] = []
   page.on('console', (msg) => {
-    if (msg.type() === 'error') consoleErrors.push(msg.text())
+    if (msg.type() === 'error' && !isBrowserNoise(msg.text())) consoleErrors.push(msg.text())
   })
   const stamp = Date.now()
 

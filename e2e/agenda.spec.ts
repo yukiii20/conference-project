@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { isBrowserNoise } from './browserNoise'
 
 // Mirrors server/tests/e2eSeed.ts — keep in sync if that fixture changes.
 const FIXTURE = {
@@ -18,7 +19,7 @@ async function signIn(page: Page, email: string, password: string, role: string)
 test('my agenda: page loads, calendar link can be shown and reset', async ({ page }) => {
   const consoleErrors: string[] = []
   page.on('console', (msg) => {
-    if (msg.type() === 'error') consoleErrors.push(msg.text())
+    if (msg.type() === 'error' && !isBrowserNoise(msg.text())) consoleErrors.push(msg.text())
   })
 
   await signIn(page, FIXTURE.authorEmail, FIXTURE.password, 'author')

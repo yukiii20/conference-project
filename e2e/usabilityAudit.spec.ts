@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { isBrowserNoise } from './browserNoise'
 
 // The app shell's sidebar (#portal-sidebar, #convenor-sidebar, #admin-sidebar). A bare 'nav' also matches
 // the dashboard's Quick links and the breadcrumb.
@@ -38,7 +39,7 @@ const SNAKE_CASE_RE = /\b[a-z][a-z0-9]*(?:_[a-z0-9]+){1,}\b/g
 function trackConsoleErrors(page: Page): string[] {
   const errors: string[] = []
   page.on('console', (msg) => {
-    if (msg.type() === 'error' && !EXPECTED_AUTH_PROBE_NOISE.test(msg.text())) errors.push(msg.text())
+    if (msg.type() === 'error' && !isBrowserNoise(msg.text()) && !EXPECTED_AUTH_PROBE_NOISE.test(msg.text())) errors.push(msg.text())
   })
   page.on('pageerror', (err) => errors.push(err.message))
   return errors

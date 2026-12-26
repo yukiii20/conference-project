@@ -16,25 +16,46 @@ export function focusableWithin(root: HTMLElement): HTMLElement[] {
 // Body scroll lock is reference-counted so a confirm dialog opened from a
 // drawer doesn't unlock the page when only the inner one closes.
 let scrollLocks = 0
-let savedOverflow = ''
-let savedPaddingRight = ''
+let saved: { body: Partial<CSSStyleDeclaration>; rootOverflowY: string; scrollY: number; pinned: boolean } | null = null
 
-function lockScroll() {
+// Locking the page must not change its width. With classic (space-taking) scrollbars, hiding the scrollbar widened
+// the page, and WebKit evaluates width media queries without the scrollbar: just above a breakpoint (768 px) the phone
+// drawer's lock flipped the layout to the desktop sidebar, which released the lock, brought the scrollbar back and
+// flipped it again, without end. With such scrollbars the page is pinned instead (body fixed at the current scroll
+// position, an empty scrollbar track kept), so the width never changes. Overlay scrollbars (phones, tablets, macOS
+// default) take no space: there, hiding overflow is enough.
+export function lockScroll() {
   if (scrollLocks === 0) {
-    const scrollbar = window.innerWidth - document.documentElement.clientWidth
-    savedOverflow = document.body.style.overflow
-    savedPaddingRight = document.body.style.paddingRight
-    document.body.style.overflow = 'hidden'
-    if (scrollbar > 0) document.body.style.paddingRight = `${scrollbar}px`
+    const root = document.documentElement
+    const body = document.body
+    const scrollbar = window.innerWidth - root.clientWidth
+    saved = {
+      body: { overflow: body.style.overflow, position: body.style.position, top: body.style.top, left: body.style.left, right: body.style.right },
+      rootOverflowY: root.style.overflowY,
+      scrollY: window.scrollY,
+      pinned: scrollbar > 0,
+    }
+    if (saved.pinned) {
+      root.style.overflowY = 'scroll'
+      body.style.position = 'fixed'
+      body.style.top = `-${saved.scrollY}px`
+      body.style.left = '0'
+      body.style.right = '0'
+    } else {
+      body.style.overflow = 'hidden'
+    }
   }
   scrollLocks += 1
 }
 
-function unlockScroll() {
+export function unlockScroll() {
   scrollLocks = Math.max(0, scrollLocks - 1)
-  if (scrollLocks === 0) {
-    document.body.style.overflow = savedOverflow
-    document.body.style.paddingRight = savedPaddingRight
+  if (scrollLocks === 0 && saved) {
+    const { body, rootOverflowY, scrollY, pinned } = saved
+    Object.assign(document.body.style, body)
+    document.documentElement.style.overflowY = rootOverflowY
+    if (pinned) window.scrollTo({ top: scrollY, behavior: 'instant' })
+    saved = null
   }
 }
 

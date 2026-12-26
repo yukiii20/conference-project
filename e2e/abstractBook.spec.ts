@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { isBrowserNoise } from './browserNoise'
 
 // The app shell's sidebar (#portal-sidebar, #convenor-sidebar, #admin-sidebar). A bare 'nav' also matches
 // the dashboard's Quick links and the breadcrumb.
@@ -22,7 +23,7 @@ async function signIn(page: Page, email: string, password: string, role: string)
 test('convenor generates the book of abstracts, downloads it, and publishes it on the conference page', async ({ page }) => {
   const consoleErrors: string[] = []
   page.on('console', (msg) => {
-    if (msg.type() === 'error') consoleErrors.push(msg.text())
+    if (msg.type() === 'error' && !isBrowserNoise(msg.text())) consoleErrors.push(msg.text())
   })
 
   await signIn(page, FIXTURE.convenorEmail, FIXTURE.password, 'convenor')

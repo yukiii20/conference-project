@@ -7,6 +7,7 @@ import { CommandPalette, isTypingTarget, type SearchItem } from './CommandPalett
 import { HelpLinks, HelpMenu } from './HelpMenu'
 import { Tooltip } from './ui/Tooltip'
 import { useMediaQuery } from './ui/Popover'
+import { lockScroll, unlockScroll } from './ui/overlay'
 
 export type { SearchItem } from './CommandPalette'
 
@@ -126,13 +127,14 @@ export function AppShell({
   const drawerOpen = mobileOpen && !isDesktop
   useEffect(() => {
     if (!drawerOpen) return
-    const previous = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+    // The shared lock keeps the scrollbar's width: hiding it changed the width WebKit measures for the 768 px breakpoint
+    // and flipped the drawer and the desktop sidebar back and forth without end.
+    lockScroll()
     drawerCloseRef.current?.focus()
     const sidebar = sidebarRef.current
     const menuButton = menuButtonRef.current
     return () => {
-      document.body.style.overflow = previous
+      unlockScroll()
       if (sidebar?.contains(document.activeElement) || document.activeElement === document.body) menuButton?.focus()
     }
   }, [drawerOpen])

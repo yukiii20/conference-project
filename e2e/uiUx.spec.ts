@@ -59,6 +59,9 @@ test.describe('product tour video (D3)', () => {
   })
 
   test('the cover states the real length, and a video that cannot load says so with a download link', async ({ page }) => {
+    // WebKit loads media outside Playwright's request routing (measured: the route was never hit and the real file
+    // played), so the missing file cannot be simulated there. Chromium and Firefox cover the error path.
+    test.skip(test.info().project.name === 'webkit', 'WebKit media requests bypass page.route')
     await page.route('**/video/product-video-web.mp4', (route) => route.fulfill({ status: 404, body: '' }))
     await page.goto('/')
     const cover = page.getByRole('button', { name: /Play the product tour \(2 minutes 20 seconds\)/ })
@@ -107,7 +110,11 @@ test('audience materials use a visible file picker: button, chosen name and size
   const picker = page.locator('[data-file-picker]').filter({ hasText: 'PDF, Word, PowerPoint, PNG or JPG, up to 25 MB.' })
   await expect(picker.getByRole('button', { name: 'Choose file' })).toBeVisible()
   // The native control stays in the page for assistive technology and is labelled, but is not the visible control.
-  await expect(picker.getByLabel('File', { exact: true })).toBeHidden()
+  // Playwright counts a screen-reader-only (1 × 1 px, clipped) element as "visible", so check the size instead.
+  const native = picker.getByLabel('File', { exact: true })
+  await expect(native).toHaveAttribute('type', 'file')
+  const box = await native.boundingBox()
+  expect(box && box.width <= 1 && box.height <= 1).toBe(true)
 
   await picker.locator('input[type="file"]').setInputFiles({ name: 'venue-map.png', mimeType: 'image/png', buffer: PNG })
   await expect(picker.getByTestId('file-picker-name')).toHaveText('venue-map.png')
