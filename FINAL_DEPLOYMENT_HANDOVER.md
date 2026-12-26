@@ -2,7 +2,7 @@
 
 ## Update 2026-12-26 — final hosting preparation (read this first)
 
-Branch **`final-hosting`** (local; 27 commits on top of the published `php-backend` 4fc27f2: the mobile UX, UI/UX and
+Branch **`final-hosting`** (local; 29 commits on top of the published `php-backend` 4fc27f2: the mobile UX, UI/UX and
 dark-mode work of 12-24…12-26 plus this pass). **Nothing pushed, merged, released, bought or deployed**; live, its
 database and the UAT data are unchanged; no real e-mail sent; indexing off.
 
