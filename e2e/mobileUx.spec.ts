@@ -217,6 +217,78 @@ test('audience on a phone: bottom bar, day-by-day programme, bar hidden while ty
   }
 })
 
+/**
+ * Acceptance defect D-1 (UAT_FINAL_ACCEPTANCE_PACK.md §6): on a 320 px phone a long word in a two-column stat card
+ * ("submissions", "registrations") pushed the card's icon out of the card, and in WebKit (classic 8 px scrollbar)
+ * past the screen edge. Every icon must stay inside its card, words must not be split, and nothing scrolls sideways.
+ */
+// Structural selectors that match the StatCard markup before and after the fix (so the test fails on the old code).
+const STAT_ICON = '.rounded-xl.border .h-9.w-9.bg-indigo-soft'
+const STAT_CARD = '.rounded-xl.border'
+
+async function statCardProblems(page: Page): Promise<{ overflowX: number; problems: string[] }> {
+  return page.evaluate(([iconSel, cardSel]) => {
+    const problems: string[] = []
+    for (const icon of document.querySelectorAll<HTMLElement>(iconSel)) {
+      const card = icon.closest<HTMLElement>(cardSel)!
+      const label = card.querySelector('p')!
+      const c = card.getBoundingClientRect()
+      const i = icon.getBoundingClientRect()
+      const name = label.textContent?.trim() ?? '?'
+      if (i.left < c.left - 0.5 || i.right > c.right + 0.5) problems.push(`${name}: icon ${Math.round(i.left)}..${Math.round(i.right)} outside card ${Math.round(c.left)}..${Math.round(c.right)}`)
+      // A word split across lines makes the label taller than its longest word allows: compare against unbreakable text.
+      const probe = label.cloneNode(true) as HTMLElement
+      probe.style.cssText = 'position:absolute;visibility:hidden;overflow-wrap:normal;word-break:normal;white-space:normal;width:min-content'
+      label.parentElement!.appendChild(probe)
+      if (probe.getBoundingClientRect().width > label.getBoundingClientRect().width + 0.5) problems.push(`${name}: a word does not fit the label and is split`)
+      probe.remove()
+    }
+    const de = document.documentElement
+    return { overflowX: de.scrollWidth - de.clientWidth, problems }
+  }, [STAT_ICON, STAT_CARD])
+}
+
+test.describe('D-1: stat cards on the narrowest phones', () => {
+  test.use({ hasTouch: true })
+
+  for (const width of [320, 360]) {
+    test(`platform administrator dashboard at ${width} px: icons inside their cards, no sideways scrolling`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 700 })
+      await page.goto('/super-admin/login')
+      await page.locator('#sa-email').fill('e2e-admin@example.com')
+      await page.locator('#sa-password').fill(FIXTURE.password)
+      await page.getByRole('button', { name: 'Sign in' }).click()
+      await expect(page).toHaveURL(/\/super-admin$/)
+      await expect(page.getByText('Total submissions')).toBeVisible()
+      const { overflowX, problems } = await statCardProblems(page)
+      expect(problems).toEqual([])
+      expect(overflowX, 'the page does not scroll sideways').toBeLessThanOrEqual(0)
+    })
+  }
+
+  test('convenor attendance cards at 320 px fit; on a computer label and icon stay side by side', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 })
+    await signIn(page, FIXTURE.convenorEmail, 'convenor')
+    await page.goto('/convenor/event/attendance')
+    await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
+    await page.waitForLoadState('networkidle')
+    await expect(page.locator(STAT_ICON).first(), 'the attendance stat cards are shown').toBeVisible()
+    const { overflowX, problems } = await statCardProblems(page)
+    expect(problems).toEqual([])
+    expect(overflowX).toBeLessThanOrEqual(1)
+    await page.setViewportSize({ width: 1280, height: 900 })
+    const sideBySide = await page.evaluate(
+      ([iconSel, cardSel]) =>
+        [...document.querySelectorAll<HTMLElement>(iconSel)].every((icon) => {
+          const label = icon.closest(cardSel)!.querySelector('p')!.getBoundingClientRect()
+          return icon.getBoundingClientRect().left >= label.right
+        }),
+      [STAT_ICON, STAT_CARD],
+    )
+    expect(sideBySide, 'wide cards keep the icon to the right of the label').toBe(true)
+  })
+})
+
 test.describe('landscape phone', () => {
   test.use({ viewport: { width: 667, height: 375 }, hasTouch: true })
 

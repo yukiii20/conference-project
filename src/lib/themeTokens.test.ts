@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest'
  * Guards the dark theme in src/index.css: every colour token has a dark value, the light "island" repeats the light
  * values exactly, and the pairs the app actually puts together keep WCAG contrast in both themes.
  */
-const css = readFileSync(new URL('../index.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+// Line endings normalised: a Windows checkout with core.autocrlf=true has CRLF, and the block markers below use \n.
+const css = readFileSync(new URL('../index.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n').replace(/\/\*[\s\S]*?\*\//g, '')
 
 function block(startMarker: string): string {
   const start = css.indexOf(startMarker)

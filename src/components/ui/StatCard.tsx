@@ -45,9 +45,11 @@ export function StatCard({
   hint?: ReactNode
 }) {
   const content = (
-    <div className="flex h-full flex-col rounded-xl border border-border-soft bg-surface p-5 shadow-card transition-[box-shadow,border-color,transform] duration-200 group-hover:-translate-y-0.5 group-hover:border-border group-hover:shadow-card-hover">
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-sm font-medium text-text-muted">{label}</p>
+    <div className="@container flex h-full flex-col rounded-xl border border-border-soft bg-surface p-4 shadow-card transition-[box-shadow,border-color,transform] duration-200 group-hover:-translate-y-0.5 group-hover:border-border group-hover:shadow-card-hover sm:p-5">
+      {/* D-1: in a narrow card (two columns on a phone) the icon goes above the label, so a long word
+          ("registrations") is never pushed out of the card or split; wider cards keep label and icon side by side. */}
+      <div className="flex items-start justify-between gap-2 @max-[8.5rem]:flex-col-reverse sm:gap-3">
+        <p className="min-w-0 break-words text-sm font-medium text-text-muted">{label}</p>
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-soft text-button-ink">
           <Icon icon={icon} size={18} />
         </span>

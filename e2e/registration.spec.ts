@@ -71,7 +71,11 @@ test('author registers and gets a ticket, staff checks them in, convenor issues 
   await expect(page.getByText(/Issued \d+, already had one: \d+\./)).toBeVisible()
   await expect(page.locator('tr', { hasText: 'E2E Author' })).toBeVisible()
 
-  await page.getByRole('button', { name: 'Release now' }).click()
+  // Wait for the release to finish: signing in again straight away could cancel the request (seen in WebKit).
+  await Promise.all([
+    page.waitForResponse((res) => res.url().includes('/certificates/release-now') && res.request().method() === 'POST' && res.ok()),
+    page.getByRole('button', { name: 'Release now' }).click(),
+  ])
 
   // 4. The author comes back and downloads their certificate PDF.
   await signIn(page, FIXTURE.authorEmail, 'author')
