@@ -1,3 +1,25 @@
+# Production readiness report
+
+## Update 2026-12-27 — after the acceptance fix round
+
+**Release candidate: commit 4a28b30, images `final-4a28b30`** (app e01c55b1c708, gateway b1b583c54632; Trivy 0).
+Checklist and approvals: FINAL_RELEASE_CHECKLIST.md. Results: FINAL_TEST_REPORT.md (top).
+
+| | Status |
+|---|---|
+| Tester results / feedback | **none returned yet** (blank tracker, no defect reports, no sign-off) |
+| Confirmed defects | D-1 (Low) **fixed and verified by automated tests** in 3 engines; real-phone re-test by a tester outstanding. No other open defect |
+| Automated verification of the candidate | Vitest 334, PHPUnit 175, browsers 29/29 ×3 engines, D-1 before/after proof, image smoke, audits 0, Trivy 0 |
+| Manual verification | by me: screenshots at 320/414 px only. **By testers: none** (94 lifecycle scenarios, 26 physical checks outstanding) |
+| Unchanged | architecture, branding, dark mode, business behaviour, API, schema; UAT data; live and its database; no e-mail sent; nothing pushed, bought or deployed |
+
+**Decision:** the candidate is technically ready. Release acceptance (UAT_FINAL_ACCEPTANCE_PACK.md §7) is **not yet met**:
+it needs the testers' results, the D-1 re-test on a real phone, and your sign-off. Everything after that needs your
+approvals (FINAL_RELEASE_CHECKLIST.md §2 B–E). The matrix below (12-26) still applies; only its candidate changes to
+`final-4a28b30`.
+
+---
+
 # Production readiness report — final hosting preparation (2026-12-26)
 
 Branch `final-hosting` (local, not pushed). Candidate images `final-8f295f2` (app 1ee31527f0d0, gateway 36c8d750bce3;

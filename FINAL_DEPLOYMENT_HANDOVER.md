@@ -1,5 +1,13 @@
 # Final deployment handover
 
+## Update 2026-12-27 — acceptance fix round (read this first)
+
+The final candidate is now **commit 4a28b30, images `conference-cms:final-4a28b30` (e01c55b1c708) and
+`conference-cms-gateway:final-4a28b30` (b1b583c54632)**. It fixes acceptance defect D-1 (statistic-card icon pushed out
+of narrow cards; see FINAL_TEST_REPORT.md top for the corrected cause). Release candidate and step-by-step deployment
+checklist: **FINAL_RELEASE_CHECKLIST.md**. `final-8f295f2` stays as the rollback image. Local commits only; the UAT
+practice copy still runs `final-8f295f2`; no tester results have been returned yet.
+
 ## Update 2026-12-26 — final hosting preparation (read this first)
 
 Branch **`final-hosting`** (local; 29 commits on top of the published `php-backend` 4fc27f2: the mobile UX, UI/UX and

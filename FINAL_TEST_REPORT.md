@@ -1,3 +1,55 @@
+# Final test report
+
+## 2026-12-27 — acceptance fix round (D-1), candidate `final-4a28b30`
+
+Code **4a28b30**; images `conference-cms:final-4a28b30` **sha256:e01c55b1c708…** and
+`conference-cms-gateway:final-4a28b30` **sha256:b1b583c546…** (full IDs: FINAL_RELEASE_CHECKLIST.md §1), built from a
+clean `git archive` of the commit. Isolated environments only (test lab 127.0.0.1:3399 with the five reviewed schema
+changes applied after each restore, throw-away containers); synthetic data; live and the UAT practice copy only read.
+
+**Input reviewed:** no tester results have been returned (UAT_TRACKER.xlsx is the unchanged template; no defect report,
+feedback or sign-off). The only confirmed defect was D-1 from the automated audit.
+
+### D-1: what was wrong (measured, corrects the 12-26 record)
+The super-admin header fits at 320 px (ends at 296 of 312 px). The overflow came from the statistic cards
+(`StatCard`): a long word in the label ("submissions", "registrations", "conferences" ≈ 84 px) could not wrap, so the
+36 px icon was pushed out of the card: by up to 21 px at 320 px, onto the border at 360 px (all engines), and in the
+staff check-in desk's "Today" column (100 px of content) at **every** width, desktops included. At 320 px in WebKit
+(classic 8 px scrollbar) this made the page 5 px wider than the screen. Fix: the card is a size container; at 8.5 rem
+of content or less the icon goes above the label; the label may shrink and splits a word only as a last resort; padding
+and gap slightly tighter below 640 px. Wider cards look exactly as before. A first attempt (hyphenating labels) was
+rejected after a screenshot showed words split mid-word in WebKit.
+
+### Results
+
+| Suite | Result | Kind |
+|---|---|---|
+| D-1 regression tests (mobileUx: admin dashboard 320 and 360 px, convenor Attendance 320 px + side by side at 1280 px) | **old code: 3/3 fail** (icons 128..169 px outside cards 16..148 etc., page +5 px); **fix: 3/3 pass** in WebKit, Chromium and Firefox | automated |
+| Types, lint (src + e2e), production build | clean | automated |
+| Vitest | **334/334** (30 files) | automated |
+| PHPUnit (inside the image's PHP 8.3.38, repository read-only, no network, local `.env` masked) | **175/175**, 796 assertions | automated |
+| Browser suites, Chromium / Firefox / WebKit (29 spec files each, final code) | **29/29 / 29/29 / 29/29** | automated |
+| Same, on the image's own frontend bundle: mobileUx ×3 engines, adminPortal + convenorPortal (WebKit) | all pass | automated |
+| Image smoke start (as CI) | 4 processes RUNNING, `id="root"` served, `/.env` 404, no `.env*` in the image | automated |
+| Dependency audits | npm production 0, composer 0 | automated |
+| Trivy 0.77.0 (pinned digest), HIGH/CRITICAL with a fix | app **0**, gateway **0** | automated |
+| Commit diff scan (secrets, personal data) | nothing (only the synthetic fixture password constant) | automated |
+| Contract suite | **not re-run**: no route, payload or PHP file changed | — |
+| Super Admin dashboard at 320 / 414 px, WebKit screenshots | icons inside cards, whole words, 414 px unchanged look | **manual (me, not a tester)** |
+| Real phones, cameras, paper; 94 lifecycle scenarios | **not done**: testers have not returned results | manual, outstanding |
+
+Re-runs and lab notes (no product defect): the lab's seed snapshot was from an earlier day, so the fixture conference
+had ended and `sessionTimer` could not create a session for tomorrow → `lab.sh reseed`, then pass; WebKit
+`convenorPortal` and `seo` re-run after the lab's preview server stopped / was not ready (FV-10); `unsavedChanges`
+(WebKit) and `mobileUx` record-cards test (WebKit, image bundle) each 1 flaky = a sign-in to the single-threaded lab
+server took > 45 s, passed on retry.
+
+Test fixes (test code only): `registration.spec.ts` now waits for the certificate release before signing in again
+(WebKit could cancel it: 1 e-mail instead of 2); `themeTokens.test.ts` normalises CRLF (on this Windows checkout with
+`core.autocrlf=true` the file failed to load, so its 79 tests were silently not running).
+
+---
+
 # Final test report — final hosting candidate (2026-12-26)
 
 Candidate: branch `final-hosting`, code at **8f295f2** (commits after it change only `deploy/production/cms.sh`,

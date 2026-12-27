@@ -286,9 +286,9 @@ Details: UAT_QR_CAMERA_CHECKLIST.md (QC), PHYSICAL_DEVICE_TEST_PLAN.md (DV), UAT
 
 ### Defects already known (found by the automated checks on 2026-12-26; queued for the fix round)
 
-| ID | Severity | Where | What | Planned fix |
+| ID | Severity | Where | What | Status |
 |---|---|---|---|---|
-| D-1 | Low | Super Admin / Platform administrator dashboard header, **320 px wide phones, Safari engine only** | the header is 5 px wider than the screen (the theme button added with dark mode pushes the account avatar slightly past the edge); Chrome and Firefox fit; 360 px and wider fit everywhere | smaller gaps between the header buttons below 360 px only (`PortalHeader.tsx`, right-hand group); no change at other widths |
+| D-1 | Low | Platform administrator dashboard (320 px, Safari engine: page 5 px too wide); **also** every phone width up to ≈ 375 px in all engines, the convenor Attendance overview on phones, and the staff check-in desk's "Today" cards at **every** width | **Corrected cause (measured 2026-12-27):** not the header (it fits with 16 px to spare). In the small statistic cards a long word ("submissions", "registrations") could not wrap, so the card's icon was pushed up to 21 px out of the card; at 320 px in Safari's engine that made the page scroll sideways | **Fixed** in commit 4a28b30, images `final-4a28b30`: in a narrow card the icon sits above the label, whole words, nothing outside the card; wider cards unchanged. Automated regression test added (fails on the old code, passes on the fix in Chromium, Firefox and WebKit). **Still to do: re-test by a tester on a real 320–375 px phone** (§7 point 4) once the practice copy runs `final-4a28b30` |
 
 ## 7. Release acceptance criteria
 

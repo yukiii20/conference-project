@@ -149,3 +149,17 @@ UAT copy and data unchanged; lab MySQL running on 3399 (test data only). Next: t
 
 Feature development is frozen from here: only confirmed acceptance defects are fixed (pack §6).
 | Mobile audit, admin screens re-run after the limit (15:47 UTC) | Firefox 30 measurements, 0 overflow; **WebKit 30, 2 overflow: super-admin dashboard at 320 px, 5 px** (header: menu, title, ◐, bell, avatar). Chromium/Firefox 1 px (within tolerance). Recorded as acceptance defect **D-1 (Low)** in UAT_FINAL_ACCEPTANCE_PACK.md; not fixed now (freeze: one fix round after UAT, so the demonstration keeps the scanned candidate) |
+
+## Acceptance fix round (2026-12-27)
+
+| Step | Result |
+|---|---|
+| Review of UAT input | no tester results returned (tracker = template, no defect reports, feedback or sign-off); only D-1 open |
+| D-1 investigation (practice copy, synthetic super-admin, read-only) | header fits (ends 296/312 px); real cause = `StatCard` label could not wrap, icon pushed up to 21 px out of the card; also convenor Attendance on phones and the staff desk "Today" cards at every width |
+| Fix | commit 4a28b30: size-container card, icon above the label when the content is ≤ 8.5 rem; first attempt (hyphenation) rejected after a screenshot |
+| Regression proof | new mobileUx D-1 tests: old code 3/3 fail, fix 3/3 pass (WebKit, Chromium, Firefox) |
+| Suites | Vitest 334, PHPUnit 175 (image PHP), browsers 29/29 in all 3 engines; key specs again on the image's own bundle |
+| Images | `final-4a28b30` app e01c55b1c708 / gateway b1b583c54632 from a clean `git archive`; smoke start OK; Trivy 0/0; audits 0 |
+| Memory | owner approved closing Chrome (window closed gracefully) and dropping the Docker VM cache; owner closed Opera and Chrome later themselves; browser suites ran at 3.8–3.9 GB (just under the 4 GB floor, monitored), image build at 4.2 GB |
+| Not changed | live, its database, the UAT practice copy (still `final-8f295f2`, data kept), `:candidate`/`:local`; no push, no e-mail, no purchase |
+| Next (approvals) | FINAL_RELEASE_CHECKLIST.md §2: switch the practice copy to `final-4a28b30` for the D-1 re-test, testers' results and sign-off, then push / hosting / move / go-live |
