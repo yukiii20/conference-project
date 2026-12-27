@@ -1,6 +1,7 @@
 # Final UAT acceptance pack (for project members)
 
-Version under test: **final candidate `final-8f295f2`** (branch `php-backend` = a72c5ef on GitHub; FINAL_TEST_REPORT.md).
+Version under test: **final candidate `final-4a28b30`** since 2026-12-27 (fix of D-1, §6; before: `final-8f295f2`).
+Only the small statistic cards changed. **Please re-test D-1 on a real phone** (§6). FINAL_TEST_REPORT.md.
 Prepared 2026-12-26. **Feature development is frozen:** during acceptance only confirmed defects are fixed (§6).
 This pack is generated from UAT_GUIDE.md §5 (same IDs and wording; UAT_GUIDE.md stays the source). Record results in
 `UAT_TRACKER.xlsx` (yellow cells) or in the last column below. **Nothing counts as passed unless a person did it.**
@@ -34,9 +35,9 @@ Seven roles of the acceptance plan → accounts: Super Admin (uat-superadmin), P
 Convenor, Manager, Reviewer, Author, Participant (attendee); staff and session chair are tested with them.
 Use one browser profile or private window per account. Never type real names, real addresses or real documents.
 
-**Current state (2026-12-26):** the UAT conference as in UAT_GUIDE.md §3, plus what the owner created while testing
+**Current state (2026-12-27, unchanged by the switch to `final-4a28b30`):** the UAT conference as in UAT_GUIDE.md §3, plus what the owner created while testing
 manually (a conference "AI meet" and one account) — leave those records alone. Reset point for the owner:
-backup `20261226-210757` (this state, KEEP) or UAT baseline 3 `20261223-192117` (clean start, without the owner's records).
+backup `20261227-145712` (this state just before the switch, KEEP), `20261226-210757` (KEEP) or UAT baseline 3 `20261223-192117` (clean start, without the owner's records).
 
 ## 3. The 94 lifecycle scenarios
 
@@ -284,7 +285,13 @@ Details: UAT_QR_CAMERA_CHECKLIST.md (QC), PHYSICAL_DEVICE_TEST_PLAN.md (DV), UAT
    again, and re-test of the affected scenarios by the reporter.
 4. Feature ideas go to the "Feature requests" sheet for after the release.
 
-### Defects already known (found by the automated checks on 2026-12-26; queued for the fix round)
+### Defects already known (found by the automated checks on 2026-12-26)
+
+**D-1 re-test (2026-12-27, on `final-4a28b30`), by a tester on a real phone 320–375 px wide (e.g. iPhone SE, small
+Android), Safari and Chrome:** sign in as uat-superadmin → dashboard: every card's small icon is inside its card (above
+the label on a phone), no word is split, the page does not move sideways. Repeat as uat-convenor → Event → Attendance
+(overview cards) and as uat-staff → check-in desk ("Today" cards, also on a computer). Record pass/fail with the
+device and browser in the tracker. The automated check passes; that does **not** count as this re-test.
 
 | ID | Severity | Where | What | Status |
 |---|---|---|---|---|

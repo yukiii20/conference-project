@@ -311,7 +311,9 @@ Run them in order; later steps use what earlier steps created. Each line says wh
 
 ## 7. Resetting the test environment
 
-**2026-12-26:** the practice copy runs the final images `final-8f295f2`; its state before that switch, including the
+**2026-12-27:** the practice copy runs `final-4a28b30` (D-1 fix); its state just before that switch is backup
+**`20261227-145712`** (KEEP, verified by a full restore: every row count, 24 triggers, 348/348 files).
+**2026-12-26:** the practice copy ran the final images `final-8f295f2`; its state before that switch, including the
 owner's own manual-test records, is backup **`20261226-210757`** (KEEP, verified by a full restore). The checklist version
 of section 5 for testers is UAT_FINAL_ACCEPTANCE_PACK.md.
 

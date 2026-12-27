@@ -38,8 +38,8 @@ affect the real system, and no real email is sent: every message the system "sen
 
 ## For the owner
 
-- Start: **`start-uat.bat`** (practice copy on http://localhost:8090; since 2026-12-26 it runs the final images
-  `final-8f295f2`, selected by `UAT_IMAGE_TAG` in the practice copy's scalable.env; needs
+- Start: **`start-uat.bat`** (practice copy on http://localhost:8090; since 2026-12-27 it runs the final images
+  `final-4a28b30` (before: `final-8f295f2`), selected by `UAT_IMAGE_TAG` in the practice copy's scalable.env; needs
   about 1.5 GB of free memory). Stop: `stop-scalable.bat`. Do not use `start-scalable.bat` for UAT: it starts the older
   images.
 - Check: `node scripts/uat-setup.mjs` → "Ready" (it only checks when the conference exists).

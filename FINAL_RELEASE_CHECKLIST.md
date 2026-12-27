@@ -1,7 +1,10 @@
 # Final release candidate and deployment checklist (2026-12-27)
 
-Branch `final-hosting`, **local commits not pushed**. Nothing was released, deployed, bought or e-mailed; the live
-copy, its database and the UAT practice copy (still on `final-8f295f2`, all UAT records kept) are unchanged.
+**Update 2026-12-27 afternoon (owner-approved):** UAT backup `20261227-145712` (KEEP, verified by a full restore); the
+practice copy runs `final-4a28b30` with every UAT record kept; D-1 verified there; smoke, mobile, authentication,
+permission and e-mail-isolation checks passed; `final-hosting` pushed, CI success, `php-backend` fast-forwarded. `main`,
+Vercel and Render unchanged. Nothing released to the live copy, deployed publicly, bought or e-mailed; indexing off.
+Details: FINAL_HOSTING_PROGRESS.md (last section).
 Detailed procedure for every step: DEPLOYMENT_GUIDE.md Part 1. Results: FINAL_TEST_REPORT.md (top).
 
 ## 1. Release candidate
@@ -29,14 +32,17 @@ Tick in order. **APPROVAL** = only with the owner's explicit approval at that mo
 - [x] Dependency audits 0 (npm production, composer); Trivy 0 HIGH/CRITICAL with a fix (app, gateway)
 - [x] Image smoke start: 4 processes RUNNING, site served, `/.env` 404, no `.env` in the image
 - [ ] Contract suite: **not re-run, not needed**: no route, payload or PHP file changed since the 82/88 + 6 documented run
-- [ ] **APPROVAL** switch the UAT practice copy to `final-4a28b30` (`UAT_IMAGE_TAG` in its scalable.env; backup first, as on 12-26; UAT data kept)
-- [ ] Testers: re-test D-1 on a real 320–375 px phone (Super Admin dashboard, convenor Attendance, staff check-in desk)
+- [x] **APPROVED 12-27** UAT backup `20261227-145712`: checksums, full restore into a throw-away MySQL = running database (79 tables, every row count, 24 triggers, 54 accounts, 4 conferences), 348/348 files; marked KEEP
+- [x] **APPROVED 12-27** practice copy switched to `final-4a28b30` (`UAT_IMAGE_TAG`; MySQL, Redis, storage not restarted); row counts and files identical afterwards
+- [x] D-1 on the updated practice copy (automated, 3 engines × 5 widths × 7 cards): every icon inside its card, 0 overflow
+- [x] Practice copy checks (automated): 12/12 accounts sign in with their role; mobile audit 405 measurements × 3 engines, 0 overflow; security probe 38/38; e-mail isolation (catcher only, allow-list, no Brevo key, worker without internet, no message ever delivered outside the test domains); tunnel: 401 without the testers' password, noindex, cross-origin write 403, anonymous admin API 401, Mailpit/Grafana/`.env` not reachable
+- [ ] Testers: re-test D-1 on a real 320–375 px phone (Super Admin dashboard, convenor Attendance, staff check-in desk) — **manual, not done**
 - [ ] Testers: return the trackers, defect reports and UAT_SIGNOFF_FORM.md (UAT_FINAL_ACCEPTANCE_PACK.md §7); any new confirmed defect → new fix round and new candidate
 - [ ] Owner signs UAT_SIGNOFF_FORM.md
 
 ### B. Publish the code
-- [ ] **APPROVAL** push `final-hosting`; wait for CI success (frontend, Node reference, PHP, image build + start + Trivy)
-- [ ] **APPROVAL** fast-forward `php-backend` to it (as on 12-26); `main` stays unchanged
+- [x] **APPROVED 12-27** push `final-hosting` (secret/personal-data scan clean); CI run 52091242623 on 4e886bf: frontend, Node reference, PHP, production image (build, start, Trivy) — **all success**
+- [x] **APPROVED 12-27** `php-backend` fast-forwarded a70ce1b → 4e886bf (later document-only commits follow the same way); `main` unchanged (fc03d12); Vercel builds disabled for both branches, Render `autoDeploy: false`
 - [ ] Optional: run `release.yml` for scanned, checksummed release images
 
 ### C. Hosting (DEPLOYMENT_GUIDE.md Part 1, Stage A)
@@ -70,4 +76,4 @@ Tick in order. **APPROVAL** = only with the owner's explicit approval at that mo
 |---|---|
 | **Automated** (this round) | everything ticked in §2 A; all of it ran in the isolated test lab or throw-away containers with synthetic data |
 | **Manual by me** (this round, not a tester) | screenshots of the Super Admin dashboard at 320 and 414 px (WebKit, practice copy API, read-only) checked by eye: icons inside cards, whole words |
-| **Manual by testers** | **none returned**: UAT_TRACKER.xlsx is still the blank template; no defect report, feedback form or sign-off has been received. The 94 lifecycle scenarios and 26 physical checks (cameras, devices, paper) are not done |
+| **Manual by testers** | **none returned (as of 2026-12-27 afternoon)**: UAT_TRACKER.xlsx is still the blank template; no defect report, feedback form or sign-off has been received. The 94 lifecycle scenarios and 26 physical checks (cameras, devices, paper) are not done |

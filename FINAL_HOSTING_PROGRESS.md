@@ -163,3 +163,22 @@ Feature development is frozen from here: only confirmed acceptance defects are f
 | Memory | owner approved closing Chrome (window closed gracefully) and dropping the Docker VM cache; owner closed Opera and Chrome later themselves; browser suites ran at 3.8–3.9 GB (just under the 4 GB floor, monitored), image build at 4.2 GB |
 | Not changed | live, its database, the UAT practice copy (still `final-8f295f2`, data kept), `:candidate`/`:local`; no push, no e-mail, no purchase |
 | Next (approvals) | FINAL_RELEASE_CHECKLIST.md §2: switch the practice copy to `final-4a28b30` for the D-1 re-test, testers' results and sign-off, then push / hosting / move / go-live |
+
+## UAT update to final-4a28b30, GitHub release (2026-12-27 afternoon, owner-approved)
+
+| Step | Result |
+|---|---|
+| UAT backup | `scalable\backups\20261227-145712` (KEEP): checksums OK; full restore into a throw-away MySQL (no network) = running database: 79 tables with every row count equal, 24 triggers, 54 accounts, 4 conferences; 348/348 files |
+| Image switch | `UAT_IMAGE_TAG=final-4a28b30` (old file kept as `.before-final-4a28b30-20261227`); `start-uat.bat`: app ×2, worker, scheduler, gateway on the new images; MySQL/Redis/storage not restarted; row counts and files identical afterwards |
+| D-1 on the practice copy (automated) | super-admin dashboard 320–414 px × Chromium/Firefox/WebKit: 105/105 card measurements with the icon inside, 0 page overflow |
+| Mobile audit (automated, all roles, 15 viewports) | 405 measurements in each engine, **0 horizontal overflow**, no sign-in failures (12-26: WebKit 2 = D-1) |
+| Smoke (automated) | `uat-setup.mjs`: 12/12 accounts sign in with their role; no account created |
+| Authentication and permissions (automated) | `security-probe.mjs` **38/38**; the probe's mass-assignment rename of the synthetic e2e convenor changed only its display name (e-mail, status, admin flag untouched) and was restored with one targeted update (the API rejects the digit in "E2E Convenor") |
+| E-mail isolation (automated) | SMTP only to the local catcher; allow-list `@example.com,@example.test,@test.local`; no Brevo key; worker on an internal network, no internet (`Network is unreachable`); all 136 logged messages to test domains except the 12-24 one to the owner's own address, refused by the allow-list ("Not delivered") |
+| Demonstration tunnel (`demo.ps1 start -Confirmation OPEN`) | open; address not written in the repository (`demo-url.txt`); 401 without the testers' password, 200 with it, practice database, cookie HttpOnly/Secure/SameSite=Lax, `noindex, nofollow`, cross-origin write 403, anonymous admin API 401, Mailpit/Grafana/tick/`.env` 404, forwarded host not reflected |
+| Changes since the backup | test activity only: sign-in sessions, 5 password-reset tokens + e-mails to e2e-author@example.com (probe), the restored display name |
+| Secret / personal-data scan of the 2 commits | clean (only `e2e-admin@example.com`, 127.0.0.1, the fixture password constant) |
+| Push `final-hosting` | CI 52091242623 on 4e886bf: all 4 jobs success |
+| Fast-forward `php-backend` a70ce1b → 4e886bf | CI 52091635275 success; `main` unchanged (fc03d12); Vercel disabled for both branches, Render `autoDeploy: false` |
+| Memory | 3.9–4.8 GB free during the checks |
+| Not done (manual, testers) | D-1 re-test on a real phone, 94 lifecycle scenarios, 26 physical checks, sign-off |
