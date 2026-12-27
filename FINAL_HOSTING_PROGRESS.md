@@ -197,3 +197,13 @@ Feature development is frozen from here: only confirmed acceptance defects are f
 | Release | archives `app.tar`/`gateway.tar` + SHA256SUMS in `%LOCALAPPDATA%\ConferenceCMS\releases\v1.0.0-final-4a28b30`; local tag `v1.0.0` (not pushed) |
 | GitHub (read-only) | public; no branch protection; no Dependabot; alerts off — recommendations in FINAL_RELEASE_CHECKLIST.md §6 |
 | Documents | FINAL_RELEASE_CHECKLIST.md rewritten as the single launch document; cost update; readiness decision; handover pointer |
+
+## GitHub pre-release v1.0.0 (2026-12-27 night, owner-approved)
+
+| Step | Result |
+|---|---|
+| Tag check | `v1.0.0` annotated → f9a9261; application code identical to 4a28b30; on `php-backend`; 4/4 CI checks success; image IDs and archive checksums match |
+| Scan before publishing | real secret values of live and practice settings (17), the testers' access file, the tunnel address and any ngrok token: **0** in the commit, tag, notes and assets; whole repository: only the tunnel user name, a fixed constant in `scripts/demo.ps1` since 12-23 (the password is generated locally and never stored); no real UAT account or private record; personal-looking addresses are package maintainers (composer.lock), test fixtures and the site's published contact address; "phone number" hits are dummies and one SVG coordinate |
+| Push `ab7c7b2` | `final-hosting` CI 52103391828 success → `php-backend` fast-forwarded, CI 52103747689 success; `main` fc03d12 unchanged |
+| Tag and pre-release | tag pushed; https://github.com/yukiii20/conference-project/releases/tag/v1.0.0 — pre-release, not latest, UAT and deployment stated as pending; assets SHA256SUMS.txt, RELEASE.txt |
+| GitHub settings (read-only) | public, personal account `yukiii20`; no protection or rulesets; Dependabot alerts disabled; secret scanning not visible; this computer's login `prashant7-alt` has no admin right → the owner account must switch them on (FINAL_RELEASE_CHECKLIST.md §6) |

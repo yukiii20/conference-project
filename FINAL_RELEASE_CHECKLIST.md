@@ -1,4 +1,14 @@
-# Final release and production launch checklist (updated 2026-12-27 evening)
+# Final release and production launch checklist (updated 2026-12-27 night)
+
+**Release status (2026-12-27 night, owner-approved):** documentation commit `ab7c7b2` pushed; CI success on
+`final-hosting` (run 52103391828) and, after the fast-forward, on `php-backend` (run 52103747689); both branches =
+`ab7c7b2`; `main` unchanged (fc03d12); Vercel/Render unchanged. Tag **`v1.0.0`** (annotated, → f9a9261, code = 4a28b30)
+pushed; **GitHub prerelease published**:
+https://github.com/yukiii20/conference-project/releases/tag/v1.0.0 — marked pre-release, not "latest", stating that
+manual UAT and public deployment are pending; assets `SHA256SUMS.txt` and `RELEASE.txt` only (image archives stay on
+this computer). Scan before publishing: no real secret value of the live or practice copy, no ngrok token, password or
+tunnel address, no real UAT account and no private database record in the repository, the commit, the tag, the notes or
+the assets (only the site's already-published contact address and test fixtures).
 
 The single launch document: candidate, what is verified, what to buy, the 14 launch steps with exact commands,
 rollback, GitHub settings, evidence. Background per topic: DEPLOYMENT_GUIDE.md Part 1 (the same steps in full),
@@ -12,7 +22,7 @@ Every step marked **APPROVAL** needs your explicit approval at that moment.
 | | |
 |---|---|
 | Code | commit **4a28b30** (D-1 fix); `final-hosting` = `php-backend` = **f9a9261** on GitHub (later commits are documents only; no code difference) — CI success on both branches |
-| Local tag | **`v1.0.0`** on f9a9261 (annotated; **not pushed**) |
+| Tag and release | **`v1.0.0`** on f9a9261 (annotated) — pushed; GitHub **pre-release** published 12-27 (UAT and deployment pending) |
 | App image | `conference-cms:final-4a28b30` **sha256:e01c55b1c708033484f11fd2deb6db0e1dab2b2b7bc3ffcaf7a2871b8ad654ba** |
 | Gateway image | `conference-cms-gateway:final-4a28b30` **sha256:b1b583c546321e085e5cf013bd9e42088f26d3d3029178c50dd056fa79786a97** |
 | Release archives (ready to copy to the server) | `%LOCALAPPDATA%\ConferenceCMS\releases\v1.0.0-final-4a28b30\`: `app.tar` **bea40e37499e6e0e3b39423ee40987c5aa87cb3851aeb7c910fa575804ad7829**, `gateway.tar` **d1851c4c6364d26f0015ce58046fc90896aee725ff549df6a0afeb7ccd76e347**, `SHA256SUMS.txt`, `RELEASE.txt` (checksums verified; archives carry the right tags) |
@@ -209,9 +219,21 @@ Search Console (DNS TXT), submit the sitemap.
 
 ## 6. GitHub and release management (recommendations — APPROVAL; nothing changed)
 
-Current (read 12-27): repository **public**; default branch `main`; **no branch protection** on `main`,
-`php-backend` or `final-hosting`; no `.github/dependabot.yml`; Dependabot vulnerability alerts **off**; the
-secret-scanning state is not visible to the token used here (check Settings → Code security).
+Current (read 12-27 night): repository **public**, owned by the personal account **`yukiii20`**; default branch `main`;
+**no branch protection and no rulesets**; no `.github/dependabot.yml`; **Dependabot alerts disabled** (API says so); no
+code-scanning analysis; secret scanning not visible. **The account used on this computer (`prashant7-alt`) is a
+collaborator without admin rights, so it cannot change these settings: they must be switched on by `yukiii20` (or an
+admin) in the browser.** All of them are free for a public repository on a personal account.
+
+Recommended settings, in this order (each **APPROVAL**, done by the owner account):
+1. Settings → Code security: **Dependabot alerts on**, **Dependabot security updates on**, **Secret scanning on**,
+   **Push protection on** (blocks a push that contains a recognised key).
+2. Settings → Rules → Rulesets → New branch ruleset "release branches", target `php-backend` and `final-hosting`:
+   restrict deletions, block force pushes, require status checks to pass (the 4 checks below, "require branches to be up
+   to date" off). Optional: require a pull request (0 approvals) — then fast-forwards are done through a pull request.
+3. A second ruleset for `main`: restrict deletions, block force pushes (it stays the old Node deployment branch).
+4. After the freeze: `.github/dependabot.yml` (weekly, grouped, target branch `php-backend`) in a reviewed commit.
+5. Optional: Code scanning → CodeQL "default setup" for JavaScript/TypeScript and GitHub Actions (free for public repositories).
 
 | Setting | Recommendation | Command (run only after approval) |
 |---|---|---|
@@ -219,7 +241,7 @@ secret-scanning state is not visible to the token used here (check Settings → 
 | Secret scanning + push protection | on (free for public repositories) | Settings → Code security → Secret scanning: enable, Push protection: enable |
 | Dependabot alerts + security updates | on | `gh api -X PUT repos/yukiii20/conference-project/vulnerability-alerts` and `gh api -X PUT repos/yukiii20/conference-project/automated-security-fixes` |
 | Dependabot version updates | weekly, grouped, target `php-backend`, ecosystems `npm` (`/`), `npm` (`/server`), `composer` (`/backend-php`), `docker` (`/`), `github-actions` (`/`) | add `.github/dependabot.yml` in a reviewed commit (after the freeze; every update goes through CI and the candidate procedure) |
-| Release | push the tag and publish a GitHub release with `SHA256SUMS.txt` and `RELEASE.txt` (optionally the tars) | `git push origin v1.0.0`; `gh release create v1.0.0 --target f9a9261 --title "v1.0.0" --notes-file RELEASE.txt` — **APPROVAL** |
+| Release | **done 12-27**: tag pushed, pre-release published; after UAT sign-off and launch, edit it to a full release (untick pre-release) | owner: Releases → v1.0.0 → Edit — **APPROVAL** |
 | Keep | `main` (old Node deployment) and the Vercel/Render settings unchanged; switch the old services off after the move (REMAINING_TASKS.md) | — |
 
 ## 7. Manual versus automated evidence
@@ -229,3 +251,20 @@ secret-scanning state is not visible to the token used here (check Settings → 
 | **Automated** | everything in §2; synthetic data in the test lab, throw-away containers and the practice copy |
 | **Manual by me** (not a tester) | WebKit screenshots of the Super Admin dashboard at 320 and 414 px checked by eye |
 | **Manual by testers** | **none returned (2026-12-27 evening)**: the 94 lifecycle scenarios, 26 physical checks, 6 cross-cutting checks, D-1 real-phone re-test and the sign-off are all outstanding — you and your project members must perform them (UAT_FINAL_ACCEPTANCE_PACK.md §2a) |
+
+## 8. What you must do personally (in this order)
+
+| # | Action | Where | Needs |
+|---|---|---|---|
+| 1 | Send the testers the demonstration address, the testers' user name and password (privately) and UAT_FINAL_ACCEPTANCE_PACK.md; open the tunnel only for test sessions (`start-demo.bat` / `stop-demo.bat`) | this computer: `%LOCALAPPDATA%\ConferenceCMS\scalable\demo-url.txt` and `demo-access.txt` | — |
+| 2 | Ask the person with the smallest phone to do the D-1 re-test (pack §6) | phone | tester |
+| 3 | Make sure every one of the 94 + 26 + 6 checks is done by a real person; confirm the "email at 8026" steps for remote testers | your computer, http://localhost:8026 | testers |
+| 4 | Collect the trackers and defect reports; report any defect to me (one fix round only for confirmed defects) | — | — |
+| 5 | Sign UAT_SIGNOFF_FORM.md | — | your decision |
+| 6 | Turn on the GitHub security settings (§6, steps 1–3) **as `yukiii20`** | github.com → Settings | owner account |
+| 7 | Confirm Brevo's current free daily limit and Starter price in a browser | brevo.com/pricing | — |
+| 8 | Buy the server (Vultr `vc2-2c-4gb`, Ubuntu 24.04, Mumbai/Bangalore, your SSH key) and the domain; create the DNS `A` record | provider and registrar sites | payment |
+| 9 | Create the free accounts: Cloudflare R2 bucket + limited key, UptimeRobot, Healthchecks.io | provider sites | — |
+| 10 | In Brevo: add and authenticate the sender domain (DNS records), create a new server-only API key, authorise the server IP | brevo.com + DNS | — |
+| 11 | Choose the move window and tell me to start launch step 3 onwards (§4); approve each schema change, the grants, the one test e-mail, go-live and indexing separately | — | your approvals |
+| 12 | Keep the password manager entry for `/etc/conference-cms/production.env` and `restic.env` (made in steps 4 and 9) | password manager | — |
