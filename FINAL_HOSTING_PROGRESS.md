@@ -182,3 +182,18 @@ Feature development is frozen from here: only confirmed acceptance defects are f
 | Fast-forward `php-backend` a70ce1b → 4e886bf | CI 52091635275 success; `main` unchanged (fc03d12); Vercel disabled for both branches, Render `autoDeploy: false` |
 | Memory | 3.9–4.8 GB free during the checks |
 | Not done (manual, testers) | D-1 re-test on a real phone, 94 lifecycle scenarios, 26 physical checks, sign-off |
+
+## Final launch preparation (2026-12-27 evening)
+
+| Step | Result |
+|---|---|
+| UAT re-check (no suites repeated: nothing changed) | v1.0.0 images on app ×2, worker, scheduler, gateway; MySQL, Redis, storage, catcher healthy; heartbeats < 20 s; 12/12 accounts; isolation + noindex active; tunnel → `localhost:8090` only, 401 without password; data and 348 files unchanged |
+| Live copy | healthy, unchanged images, not tunnelled; `db-changes.sh status` (read-only): 2 of 7, five pending, all files match |
+| Tester feedback | none (no tracker, report, sign-off, suggestion or feedback record; one attendee sign-in) |
+| Defects | none confirmed; no code changed |
+| Tester guide | UAT_FINAL_ACCEPTANCE_PACK.md §2a: who-tests-what plan by area/role, e-mail note for remote testers, 6 cross-cutting checks (dark mode, automatic updates with the real intervals, images, uploads) |
+| Hosting configuration | production compose (15 services, 80/443 only) valid with/without monitoring; Caddyfile valid; `cms.sh` syntax and commands; manifest checksums 7/7 forward + rollback |
+| Prices (official sources) | Vultr $20/$40 (API), DigitalOcean $24/$48, Hetzner all unavailable, R2 $0.0185 from 2027-01-01, UptimeRobot/Healthchecks free; Brevo not readable automatically |
+| Release | archives `app.tar`/`gateway.tar` + SHA256SUMS in `%LOCALAPPDATA%\ConferenceCMS\releases\v1.0.0-final-4a28b30`; local tag `v1.0.0` (not pushed) |
+| GitHub (read-only) | public; no branch protection; no Dependabot; alerts off — recommendations in FINAL_RELEASE_CHECKLIST.md §6 |
+| Documents | FINAL_RELEASE_CHECKLIST.md rewritten as the single launch document; cost update; readiness decision; handover pointer |

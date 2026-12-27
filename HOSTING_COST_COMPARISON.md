@@ -1,3 +1,25 @@
+# Hosting configurations and cost comparison
+
+## Update 2026-12-27 — prices re-checked on official sources
+
+| Item | Official figure (2026-12-27, excl. VAT) | Source |
+|---|---|---|
+| Vultr `vc2-2c-4gb` (2 vCPU, 4 GB, 80 GB, 3 TB) | **$20/month**, available in Mumbai `bom`, Bangalore `blr`, Delhi `del` at that price | Vultr public plans API `api.vultr.com/v2/plans` (vultr.com/pricing refuses automated reading) |
+| Vultr `vc2-4c-8gb` (4 vCPU, 8 GB, 160 GB, 4 TB) | $40/month (same regions) | same |
+| DigitalOcean Basic 2 vCPU/4 GB/80 GB/4 TB; 4/8/160/5 TB | $24 / $48 per month; per-second billing; backups +20 % weekly / +30 % daily | digitalocean.com/pricing/droplets |
+| Hetzner CX23 / CX33 / CX43 (incl. IPv4) | €5.99 / €8.99 / €16.49 — **every cloud plan (CX and CPX) "currently unavailable"** | hetzner.com/cloud |
+| Cloudflare R2 Standard | 10 GB-month free; **$0.0185/GB-month** above it for new subscriptions from 2027-01-01 (was $0.015); no egress fees | developers.cloudflare.com/r2/pricing |
+| Domain at Cloudflare (at cost) | .com $11.17 registration and renewal; .org $8.50 / $11.20 | cfdomainpricing.com (third-party list; Cloudflare's page only says "at cost") |
+| UptimeRobot free | 50 monitors, 5-minute checks, commercial use allowed | uptimerobot.com/pricing |
+| Healthchecks.io Hobbyist | free, 20 checks | healthchecks.io/pricing |
+| Brevo | **not verified**: brevo.com and help.brevo.com refuse automated reading — confirm the free daily limit and Starter price in a browser | — |
+
+**Recommendation unchanged:** Vultr `vc2-2c-4gb`, Ubuntu 24.04 LTS, Mumbai or Bangalore; ≈ **$21/month** with the
+domain (resize to `vc2-4c-8gb`, $40, for peak days). Purchase list and configuration values:
+FINAL_RELEASE_CHECKLIST.md §3. The 2026-12-26 analysis below is unchanged.
+
+---
+
 # Hosting configurations and cost comparison (2026-12-26)
 
 Nothing has been bought. Prices are third-party figures checked on 2026-12-26 (sources at the end), excluding VAT/GST;

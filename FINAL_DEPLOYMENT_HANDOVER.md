@@ -1,6 +1,13 @@
 # Final deployment handover
 
-## Update 2026-12-27 — acceptance fix round (read this first)
+## Update 2026-12-27 evening — final launch preparation (read this first)
+
+Start here: **FINAL_RELEASE_CHECKLIST.md** — the v1.0.0 candidate with image and archive checksums, what is verified,
+the purchasing and configuration list (≈ $21/month), the 14 launch steps with exact commands, rollback, and the
+GitHub recommendations. Testers: **UAT_FINAL_ACCEPTANCE_PACK.md §2a** (who tests what; 94 + 26 + 6 checks).
+Decision: PRODUCTION_READINESS_REPORT.md (top). Development is frozen; nothing bought, migrated, deployed or e-mailed.
+
+## Update 2026-12-27 — acceptance fix round
 
 The final candidate is now **commit 4a28b30, images `conference-cms:final-4a28b30` (e01c55b1c708) and
 `conference-cms-gateway:final-4a28b30` (b1b583c54632)**. It fixes acceptance defect D-1 (statistic-card icon pushed out

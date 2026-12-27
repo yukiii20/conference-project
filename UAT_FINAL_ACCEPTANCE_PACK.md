@@ -39,6 +39,43 @@ Use one browser profile or private window per account. Never type real names, re
 manually (a conference "AI meet" and one account) — leave those records alone. Reset point for the owner:
 backup `20261227-145712` (this state just before the switch, KEEP), `20261226-210757` (KEEP) or UAT baseline 3 `20261223-192117` (clean start, without the owner's records).
 
+## 2a. The test plan at a glance (who does what)
+
+Every row below is a **manual** test that you, the project members, must perform; none has been done yet
+(2026-12-27). Automated checks exist for most areas, but they do not count as acceptance (§7).
+
+| Area | Scenario IDs (§3, §4) | Roles to use | Suggested tester |
+|---|---|---|---|
+| Conference creation, publication, team, invitations | E-1 … E-7 | Super Admin, Platform administrator, Convenor | member 1 |
+| Sign-up, sign-in, password reset, roles | R-1 … R-7 | visitor, Author, Attendee | member 2 |
+| Abstract and paper submission, file uploads | S-1 … S-6, DV-5 | Author 1, Author 2, Convenor | member 2 |
+| Review assignments and reviews | V-1 … V-5 | Convenor, Reviewer 1, Reviewer 2 | member 3 |
+| Decisions and revision | D-1 … D-6 | Convenor, Manager, Author 1, Reviewer 1 | member 3 |
+| Registration, payment receipts | P-1 … P-5, DV-6 | Author 1, Attendee 1/2, Convenor | member 4 |
+| Scheduling and announcements | G-1 … G-6, N-1 … N-7 | Convenor, Session chair, Manager | member 1 |
+| Check-in and QR attendance | C-1 … C-3, Q-1 … Q-9, QC-1 … QC-9 (real phone camera) | Staff, Convenor, Attendee 1 | member 4 |
+| Live Q&A, polls, projector view | L-1 … L-7, O-1 … O-7, DV-8 | Session chair, Attendee 1/2 | members 2 + 4 together |
+| Certificates, verification, corrections | T-1 … T-4, K-1 … K-8, CA-1 … CA-8 (PDF readers and paper) | Convenor, Author 1, Reviewer 1, visitor | member 3 |
+| Platform administration, end of the conference | A-1 … A-7 | Super Admin, Convenor | member 1 |
+| Phones, tablets, computers | DV-1 … DV-9 on every device class (small Android, iPhone, tablet/iPad, laptop) | any | everyone |
+| Dark mode, automatic updates, images (cross-cutting) | X-1 … X-6 below | any | everyone, while doing the rows above |
+| D-1 re-test (fixed defect) | §6 | Super Admin, Convenor, Staff | the person with the smallest phone |
+
+**E-mail through the demonstration address:** the mail catcher (8026) is only on the owner's computer. When a step
+says "email at 8026", ask the owner to confirm it (or test that step at the owner's computer). Do not use real
+addresses to see the e-mails.
+
+### Cross-cutting checks (X; do them during the scenarios, record them in the last column here)
+
+| ✓ | ID | Who | Do | Expected | Result · tester · date |
+|---|---|---|---|---|---|
+| ☐ | X-1 | Any | ◐ theme button in the top bar: choose Dark, Light, then "System default"; reload; sign out and in | The choice is kept; every page readable in both themes (no white-on-white or invisible buttons); no white flash when a page opens | |
+| ☐ | X-2 | Any, on a phone | Set the phone to dark mode, choose "System default" in the CMS | The CMS follows the phone; Samsung Internet's own forced dark mode does not make the pages unreadable | |
+| ☐ | X-3 | Convenor + Attendee (two devices) | Convenor publishes an announcement; Attendee keeps any portal page open **without** reloading | The bell count rises by itself within about 1 minute (the page content itself updates when you open it again) | |
+| ☐ | X-4 | Session chair + Attendees, Convenor | During L/O: questions, votes and poll results (projector view on a third screen); during C/Q: the convenor's Attendance overview | Q&A and polls update by themselves within about 5 s, the projector within about 4 s, the attendance overview within about 30 s; no reload needed | |
+| ☐ | X-5 | Any | Pages with pictures: home and conference page (logo, banner, speakers, supporters), profile photo | Pictures load (no broken-image icon), sharp, not stretched; a slow connection shows a placeholder first | |
+| ☐ | X-6 | Author, Convenor | Upload a profile photo / logo (JPG or PNG) and a too-large or wrong file | Accepted and shown right away; the wrong file is refused with a clear message | |
+
 ## 3. The 94 lifecycle scenarios
 
 Run them in order (later steps use earlier results). Event-day scenarios need E-7 first (conference dates moved to today).

@@ -1,5 +1,25 @@
 # Production readiness report
 
+## Final decision 2026-12-27 evening
+
+**Release candidate v1.0.0** (code 4a28b30, `final-hosting` = `php-backend` = f9a9261, CI success; images
+`final-4a28b30`, Trivy 0; release archives and checksums prepared; local tag `v1.0.0`, not pushed).
+
+| Area | Status |
+|---|---|
+| UAT environment | runs v1.0.0; all services, heartbeats, 12/12 accounts, e-mail isolation, noindex, password-protected tunnel re-verified; UAT data preserved |
+| Confirmed defects | none open (D-1 fixed, automated verification; real-phone re-test outstanding) |
+| Tester feedback | none returned; lifecycle testing not started |
+| Hosting configuration | production compose stack, Caddyfile, `cms.sh`, schema-change checksums verified; procedure and exact commands in FINAL_RELEASE_CHECKLIST.md §4 |
+| Costs | ≈ $21/month (Vultr 2 vCPU/4 GB $20 + domain), prices checked on official sources 12-27 except Brevo |
+| Operational database | untouched; read-only status 2 of 7 changes, five pending |
+
+**Decision: technically ready, not yet accepted.** The release may go ahead only after (1) the testers' manual
+acceptance and your sign-off, and (2) your approvals for each purchase, the move and the launch
+(FINAL_RELEASE_CHECKLIST.md §4 steps 1–14).
+
+---
+
 ## Update 2026-12-27 — after the acceptance fix round
 
 **Release candidate: commit 4a28b30, images `final-4a28b30`** (app e01c55b1c708, gateway b1b583c54632; Trivy 0).
