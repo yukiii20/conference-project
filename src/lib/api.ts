@@ -86,12 +86,15 @@ export class ApiError extends Error {
   fields?: Record<string, string>
   /** Machine-readable reason from the server (e.g. 'no_role_at_conference', 'account_exists', 'wrong_conference'). */
   code?: string
+  /** Seconds the server asked us to wait (Retry-After on a 429), when it said. */
+  retryAfterSeconds?: number
 
-  constructor(status: number, message: string, fields?: Record<string, string>, code?: string) {
+  constructor(status: number, message: string, fields?: Record<string, string>, code?: string, retryAfterSeconds?: number) {
     super(message)
     this.status = status
     this.fields = fields
     this.code = code
+    this.retryAfterSeconds = retryAfterSeconds
   }
 }
 
@@ -185,6 +188,15 @@ export function connectionError(err: unknown, method: string): ApiError {
     : new ApiError(0, `${reach} Your change may not have been saved: check, then try again.`, undefined, offline ? 'offline' : 'network')
 }
 
+/** Retry-After as whole seconds from now: delta-seconds or an HTTP date (RFC 9110 §10.2.3). Unusable → undefined. */
+export function parseRetryAfter(value: string | null | undefined, now = Date.now()): number | undefined {
+  const raw = value?.trim()
+  if (!raw) return undefined
+  if (/^\d+$/.test(raw)) return Number(raw)
+  const at = Date.parse(raw)
+  return Number.isNaN(at) ? undefined : Math.max(0, Math.ceil((at - now) / 1000))
+}
+
 /** Turns an error response into an ApiError. Proxy pages (no JSON) get a message about the server instead of a generic one. */
 async function responseError(res: Response, path: string): Promise<ApiError> {
   const isJson = res.headers.get('content-type')?.includes('application/json')
@@ -197,7 +209,8 @@ async function responseError(res: Response, path: string): Promise<ApiError> {
   const fallback = [502, 503, 504].includes(res.status)
     ? 'The server is busy or restarting. Please try again in a moment.'
     : 'Something went wrong. Please try again.'
-  return new ApiError(res.status, data?.error?.message ?? fallback, data?.error?.fields, data?.error?.code)
+  const retryAfter = res.status === 429 ? parseRetryAfter(res.headers.get('retry-after')) : undefined
+  return new ApiError(res.status, data?.error?.message ?? fallback, data?.error?.fields, data?.error?.code, retryAfter)
 }
 
 async function performFetch(url: string, method: string, options: RequestOptions): Promise<unknown> {

@@ -1,10 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { api, ApiError } from '../../lib/api'
 import { LOGIN_ROLE_CODES, getRoleDefinition } from '../../lib/roles'
 import { loginSchema } from '../../lib/validation'
 import { prefetchPortalChunk } from '../../lib/prefetch'
 import { useAuth } from '../../lib/authContext'
+import { classifySignInFailure, formatRetryWait } from '../../lib/signInError'
+import { useRetryCountdown } from '../../lib/useRetryCountdown'
 import { Alert, Button, Checkbox, FormField, Input, PasswordInput, Select } from '../ui'
 
 /** Refusals that only appear after a correct password, and get their own treatment below. */
@@ -28,12 +30,27 @@ export function SignInForm({ conferenceSlug }: { conferenceSlug: string }) {
   const [submitting, setSubmitting] = useState(false)
   const [resending, setResending] = useState(false)
   const [resendNotice, setResendNotice] = useState<string | null>(null)
+  // The server's sign-in limit (429): when it said Retry-After, how long is left.
+  const [rateLimitedUntil, setRateLimitedUntil] = useState<number | null>(null)
+  const rateLimitSecondsLeft = useRetryCountdown(rateLimitedUntil)
+  const rateLimitWait = formatRetryWait(rateLimitSecondsLeft)
+  const waitingForServer = rateLimitSecondsLeft > 0
+
+  useEffect(() => {
+    // The server's window is over: take the notice away so the next attempt starts clean.
+    if (rateLimitedUntil !== null && rateLimitSecondsLeft === 0) {
+      setRateLimitedUntil(null)
+      setFormError(null)
+    }
+  }, [rateLimitedUntil, rateLimitSecondsLeft])
 
   const encodedSlug = encodeURIComponent(conferenceSlug)
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (submitting || waitingForServer) return
     setFormError(null)
+    setRateLimitedUntil(null)
     setRefusal(null)
     setResendNotice(null)
 
@@ -71,7 +88,10 @@ export function SignInForm({ conferenceSlug }: { conferenceSlug: string }) {
         setRefusal({ code: err.code, message: err.message })
         return
       }
-      setFormError(err instanceof ApiError ? err.message : "Can't reach the server. Check your connection.")
+      // 401 → wrong email or password; 429 → the sign-in limit, never shown as a wrong password (UAT defect D-2).
+      const failure = classifySignInFailure(err)
+      setFormError(failure.message)
+      if (failure.kind === 'rate_limited') setRateLimitedUntil(failure.retryUntil)
     }
   }
 
@@ -89,7 +109,12 @@ export function SignInForm({ conferenceSlug }: { conferenceSlug: string }) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      {formError ? <Alert variant="danger">{formError}</Alert> : null}
+      {formError ? (
+        <Alert variant="danger">
+          {formError}
+          {waitingForServer && rateLimitWait ? <> {rateLimitWait}</> : null}
+        </Alert>
+      ) : null}
 
       {refusal ? (
         <Alert variant={refusal.code === 'pending_approval' ? 'info' : refusal.code === 'request_rejected' ? 'danger' : 'warning'}>
@@ -164,7 +189,7 @@ export function SignInForm({ conferenceSlug }: { conferenceSlug: string }) {
 
       <Checkbox label="Remember me" checked={rememberMe} onChange={(e) => setRememberMeState(e.target.checked)} />
 
-      <Button type="submit" loading={submitting} className="w-full">
+      <Button type="submit" loading={submitting} disabled={waitingForServer} className="w-full">
         {submitting ? 'Signing in…' : 'Sign in'}
       </Button>
     </form>

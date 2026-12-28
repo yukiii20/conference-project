@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Eye, EyeOff } from 'lucide-react'
-import { api, ApiError } from '../lib/api'
+import { api } from '../lib/api'
+import { classifySignInFailure, formatRetryWait, INVALID_CREDENTIALS_MESSAGE } from '../lib/signInError'
+import { useRetryCountdown } from '../lib/useRetryCountdown'
 import { useAuth } from '../lib/authContext'
 import { superAdminLoginSchema } from '../lib/validation'
 import { prefetchPortalChunk } from '../lib/prefetch'
 import { Icon } from '../components/ui/Icon'
 import { ThemeToggle } from '../components/ThemeToggle'
 
-const GENERIC_ERROR = 'Email or password is incorrect.'
-const RATE_LIMIT_ERROR = 'Too many attempts. Wait a minute and try again.'
-const NETWORK_ERROR = "Can't reach the server. Check your connection."
+const GENERIC_ERROR = INVALID_CREDENTIALS_MESSAGE
 
 const LOCK_KEY = 'sa-login-lock'
 const MAX_ATTEMPTS = 5
@@ -44,13 +44,6 @@ function getSafeNext(searchParams: URLSearchParams): string {
     return next
   }
   return '/super-admin'
-}
-
-function classifySignInError(error: unknown): 'rate_limit' | 'network' | 'invalid' {
-  if (error instanceof ApiError) {
-    return error.status === 429 ? 'rate_limit' : 'invalid'
-  }
-  return 'network'
 }
 
 export function SuperAdminLoginPage() {
@@ -88,6 +81,19 @@ export function SuperAdminLoginPage() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  // The server's sign-in limit (429): when it said Retry-After, how long is left.
+  const [rateLimitedUntil, setRateLimitedUntil] = useState<number | null>(null)
+  const rateLimitSecondsLeft = useRetryCountdown(rateLimitedUntil)
+  const rateLimitWait = formatRetryWait(rateLimitSecondsLeft)
+  const waitingForServer = rateLimitSecondsLeft > 0
+
+  useEffect(() => {
+    // The server's window is over: take the notice away so the next attempt starts clean.
+    if (rateLimitedUntil !== null && rateLimitSecondsLeft === 0) {
+      setRateLimitedUntil(null)
+      setFormError(null)
+    }
+  }, [rateLimitedUntil, rateLimitSecondsLeft])
 
   // 5-strikes lockout, persisted in sessionStorage so a reload doesn't reset it.
   const [lockUntil, setLockUntil] = useState<number | null>(null)
@@ -139,8 +145,9 @@ export function SuperAdminLoginPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (locked || submitting) return
+    if (locked || submitting || waitingForServer) return
     setFormError(null)
+    setRateLimitedUntil(null)
 
     const parsed = superAdminLoginSchema.safeParse({ email, password })
     if (!parsed.success) {
@@ -176,14 +183,16 @@ export function SuperAdminLoginPage() {
       navigate(getSafeNext(searchParams), { replace: true })
     } catch (err) {
       setSubmitting(false)
-      const kind = classifySignInError(err)
-      if (kind === 'rate_limit') {
-        setFormError(RATE_LIMIT_ERROR)
-      } else if (kind === 'network') {
-        setFormError(NETWORK_ERROR)
+      const failure = classifySignInFailure(err)
+      if (failure.kind === 'rate_limited') {
+        // The server's limit, not a wrong password: never shown as one (UAT defect D-2).
+        setFormError(failure.message)
+        setRateLimitedUntil(failure.retryUntil)
+      } else if (failure.kind === 'network') {
+        setFormError(failure.message)
       } else {
-        // Deliberately the exact same error as a non-admin account: this page
-        // must never reveal that it's admin-only, or that the account exists.
+        // 401 and any other refusal: deliberately the exact same error as a non-admin
+        // account, so this page never reveals that it's admin-only, or that the account exists.
         setFormError(GENERIC_ERROR)
         recordFailedAttempt()
       }
@@ -226,6 +235,7 @@ export function SuperAdminLoginPage() {
               {formError ? (
                 <div role="alert" className="sa-login__notice">
                   {formError}
+                  {waitingForServer && rateLimitWait ? <> {rateLimitWait}</> : null}
                 </div>
               ) : null}
               {locked ? (
@@ -297,7 +307,7 @@ export function SuperAdminLoginPage() {
                 {capsLockOn ? <p className="sa-login__field-hint">Caps Lock is on.</p> : null}
               </div>
 
-              <button type="submit" disabled={submitting || locked} className="sa-login__submit">
+              <button type="submit" disabled={submitting || locked || waitingForServer} className="sa-login__submit">
                 {submitting ? 'Signing in…' : 'Sign in'}
               </button>
             </div>
