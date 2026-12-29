@@ -191,9 +191,17 @@ final class AuthService
             }
 
             $passwordHash = self::hashPassword($input['password']);
-            $conn->run('INSERT INTO users (email, password_hash, full_name, phone) VALUES (?, ?, ?, ?)', [
-                $input['email'], $passwordHash, $input['full_name'], $input['phone'],
-            ]);
+            try {
+                $conn->run('INSERT INTO users (email, password_hash, full_name, phone) VALUES (?, ?, ?, ?)', [
+                    $input['email'], $passwordHash, $input['full_name'], $input['phone'],
+                ]);
+            } catch (DbError $e) {
+                // Two simultaneous sign-ups with one address: the loser gets the same answer as a later one.
+                if ($e->errno === 1062) {
+                    throw new AppError(409, self::ACCOUNT_EXISTS_MESSAGE, null, 'account_exists');
+                }
+                throw $e;
+            }
             $userId = $conn->first('SELECT id FROM users WHERE email = ? LIMIT 1', [$input['email']])['id'] ?? null;
             if (!$userId) {
                 throw new AppError(500, 'Could not create the account.');

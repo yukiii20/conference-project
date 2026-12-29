@@ -113,6 +113,18 @@ final class SubmissionService
             // passed by two requests at once (code review audit, CR-9). Other users are not affected.
             $account = $conn->first('SELECT full_name, email FROM users WHERE id = ? LIMIT 1 FOR UPDATE', [$user])
                 ?? throw new NotFoundError('Your account could not be found.');
+            // A repeated create (double-click, or a retry after the answer was lost) returns the draft the first
+            // request made instead of a second identical draft that would also use up the per-author limit.
+            // Read after the lock above, so a request that waited sees the committed draft of the one before it.
+            $same = $conn->first(
+                "SELECT id FROM submissions WHERE conference_id = ? AND created_by = ? AND status = 'draft' AND deleted_at IS NULL
+                    AND track_id = ? AND title = ? AND abstract = ? AND created_at > NOW(3) - INTERVAL 10 MINUTE
+                 ORDER BY created_at DESC LIMIT 1",
+                [$conferenceId, $user, $input['track_id'], $input['title'], $input['abstract']],
+            );
+            if ($same !== null) {
+                return (string) $same['id'];
+            }
             $limit = $settings['max_submissions_per_author'];
             if ($limit !== null) {
                 $count = $conn->first(

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, ApiError } from '../../lib/api'
 import { formatKathmandu } from '../../lib/datetime'
 import { formatMoney } from '../../lib/money'
@@ -29,6 +29,16 @@ export const PAYMENT_METHOD_LABELS: Record<(typeof PAYMENT_METHODS)[number], str
   other: 'Other',
 }
 
+/** A random UUID (v4); randomUUID itself is missing on plain-http pages, getRandomValues is not. */
+function newIdempotencyKey(): string {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
+  const b = crypto.getRandomValues(new Uint8Array(16))
+  b[6] = (b[6] & 0x0f) | 0x40
+  b[8] = (b[8] & 0x3f) | 0x80
+  const h = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('')
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`
+}
+
 /**
  * Payments for one registration: what's owed, what's been paid, and a form to record a payment
  * received outside the app. Recording the payment that covers the balance confirms the
@@ -55,6 +65,7 @@ export function PaymentsModal({
   const [voidReason, setVoidReason] = useState('')
   const [waiving, setWaiving] = useState(false)
   const [waiveReason, setWaiveReason] = useState('')
+  const pendingKey = useRef<{ fingerprint: string; key: string } | null>(null)
 
   const base = registration ? `/conferences/${conferenceId}/registrations/${registration.id}` : ''
 
@@ -85,10 +96,17 @@ export function PaymentsModal({
       setError(parsed.error.issues[0]?.message ?? 'Invalid value.')
       return
     }
+    // One key per payment entered: a retry of the same details (e.g. after a lost response) reuses it, so the
+    // server answers with the payment it already recorded instead of recording the money twice.
+    const fingerprint = JSON.stringify([base, parsed.data])
+    if (pendingKey.current?.fingerprint !== fingerprint) {
+      pendingKey.current = { fingerprint, key: newIdempotencyKey() }
+    }
     setSaving(true)
     setError(null)
     try {
-      await api.post(`${base}/payments`, parsed.data)
+      await api.post(`${base}/payments`, { ...parsed.data, idempotency_key: pendingKey.current.key })
+      pendingKey.current = null
       setForm((p) => ({ ...p, reference: '' }))
       await load()
       onChanged()
