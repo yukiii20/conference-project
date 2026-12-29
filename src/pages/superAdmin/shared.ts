@@ -41,6 +41,7 @@ export type ProfileRow = {
   full_name: string | null
   email: string | null
   phone: string | null
+  photo_path?: string | null
   status?: 'active' | 'suspended' | 'deactivated'
   failed_login_count?: number
   locked_until?: string | null

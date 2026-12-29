@@ -14,6 +14,7 @@ import {
   StatusChip,
   Table,
 } from '../../components/ui'
+import { Avatar } from '../../components/Avatar'
 import { formatDate, formatDateTime, type ProfileRow } from './shared'
 
 export function isLocked(p: ProfileRow): boolean {
@@ -149,7 +150,16 @@ export function UsersTab() {
   }
 
   const columns: Column<ProfileRow>[] = [
-    { key: 'name', header: 'Name', render: (p) => p.full_name ?? '—' },
+    {
+      key: 'name',
+      header: 'Name',
+      render: (p) => (
+        <div className="flex items-center gap-2">
+          <Avatar photoPath={p.photo_path} name={p.full_name ?? p.email ?? ''} size="h-7 w-7" />
+          <span>{p.full_name ?? '—'}</span>
+        </div>
+      ),
+    },
     { key: 'email', header: 'Email', render: (p) => p.email ?? '—' },
     {
       key: 'status',

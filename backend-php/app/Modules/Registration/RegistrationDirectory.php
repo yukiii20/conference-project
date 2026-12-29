@@ -64,7 +64,7 @@ final class RegistrationDirectory
         $where = 'WHERE ' . implode(' AND ', $conditions);
         // Choose the page first: the payment and audience lookups then run for 50 rows, not for all.
         $registrations = $offset >= PHP_INT_MAX ? [] : Db::query(
-            'SELECT ' . self::COLUMNS . ', ' . self::AUDIENCE . ' AS is_audience,
+            'SELECT ' . self::COLUMNS . ', ' . self::AUDIENCE . ' AS is_audience, u.photo_path,
                 r.receipt_path IS NOT NULL AS has_receipt, r.receipt_original_name, r.receipt_mime_type,
                 r.receipt_amount, r.receipt_paid_on, r.receipt_reference, r.receipt_uploaded_at,
                 r.rejection_reason, r.rejected_at

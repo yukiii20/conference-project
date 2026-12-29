@@ -189,3 +189,9 @@ delivery + webhook, a load test and a reboot on the real VM, the external uptime
 
 **Known limits (accepted or later):** single server; ≈ 6–8 s of 502 during a release/rollback; ≤ 24 h data loss if the
 whole server is lost; the lab's preview server on this computer stops now and then (FV-10, test-lab only).
+
+**Unreleased local commits awaiting approval (2026-12-28/29):** D-2 sign-in message (ffc89db), idempotency fixes
+(IDEMPOTENCY_AND_CONCURRENCY_AUDIT.md) and list avatars with profile-photo thumbnails. After the release that contains
+the avatar change, run once per copy (safe to repeat; dry run without `--write`):
+`docker compose exec app php scripts/avatar-thumbnails.php --write`. Until then, photos uploaded earlier show at full
+size in lists, so nothing breaks.

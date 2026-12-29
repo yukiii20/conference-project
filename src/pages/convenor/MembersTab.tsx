@@ -5,6 +5,7 @@ import { api, ApiError } from '../../lib/api'
 import { ASSIGNABLE_MEMBER_ROLES, inviteMemberSchema, type InviteMemberInput } from '../../lib/validation'
 import { Alert, Button, Checkbox, ConfirmDialog, EmptyState, Input, Select, Spinner, StatusChip } from '../../components/ui'
 import { Icon } from '../../components/ui/Icon'
+import { Avatar } from '../../components/Avatar'
 import { TableContainer } from '../../components/ui/Table'
 import { formatKathmandu } from '../../lib/datetime'
 
@@ -13,6 +14,7 @@ type Member = {
   user_id: string
   full_name: string
   email: string
+  photo_path?: string | null
   role_code: string
   status: 'active' | 'removed'
   max_review_load: number | null
@@ -317,7 +319,12 @@ export function MembersTab({ conferenceId }: { conferenceId: string }) {
               <tbody className="divide-y divide-border">
                 {members.map((m) => (
                   <tr key={m.id} className={m.status === 'removed' ? 'opacity-50' : ''}>
-                    <td className="px-3 py-2">{m.full_name}</td>
+                    <td className="px-3 py-2">
+                      <div className="flex items-center gap-2">
+                        <Avatar photoPath={m.photo_path} name={m.full_name} size="h-7 w-7" />
+                        <span>{m.full_name}</span>
+                      </div>
+                    </td>
                     <td className="px-3 py-2">{m.email}</td>
                     <td className="px-3 py-2">
                       {m.role_code === 'convenor' || m.role_code === 'author' || m.role_code === 'attendee' ? (

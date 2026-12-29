@@ -508,6 +508,7 @@ export async function listRegistrations(
               r.status, r.amount_due, ${AMOUNT_PAID_SQL} AS amount_paid, r.currency, r.registered_at,
               EXISTS (SELECT 1 FROM conference_members am WHERE am.conference_id = r.conference_id AND am.user_id = r.user_id
                         AND am.role_code = 'attendee' AND am.status = 'active') AS is_audience,
+              u.photo_path,
               ${RECEIPT_COLUMNS_SQL}
        FROM registrations r
        JOIN users u ON u.id = r.user_id

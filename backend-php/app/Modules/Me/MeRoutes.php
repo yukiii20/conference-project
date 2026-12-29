@@ -14,6 +14,7 @@ use App\Http\Res;
 use App\Http\Router;
 use App\Modules\Auth\AuthService;
 use App\Modules\Auth\AuthValidation;
+use App\Storage\AvatarThumbnail;
 use App\Storage\RasterImage;
 use App\Support\Crypto;
 use App\Validation\Z;
@@ -59,17 +60,23 @@ final class MeRoutes
             $uuid = Crypto::uuid();
             $path = 'avatars/' . $q->user->id . '/' . $uuid . '.' . $processed['ext'];
             \App\Storage\Storage::driver()->put('public', $path, $processed['bytes']);
+            try {
+                // The small copy lists show; without it they fall back to the full photo, so it never blocks an upload.
+                AvatarThumbnail::storeFor($path, $file);
+            } catch (\Throwable $e) {
+                \App\Support\Log::error('Profile photo thumbnail could not be written', $e);
+            }
             $previous = AuthService::getUserProfile($q->user->id)['photo_path'] ?? null;
             AuthService::updateProfile($q->user->id, ['photo_path' => $path]);
             Db::tx($q->user->id, static fn ($c) => \App\Support\Audit::insert($c, ['actorUserId'=>$q->user->id,'action'=>'profile.photo_path','entityType'=>'users','entityId'=>$q->user->id,'oldValues'=>['photo_path'=>$previous],'newValues'=>['photo_path'=>$path]]));
-            if (self::isOwnAvatar($q->user->id, $previous)) { \App\Storage\Storage::driver()->delete('public', $previous); }
+            if (self::isOwnAvatar($q->user->id, $previous)) { \App\Storage\Storage::driver()->delete('public', $previous); AvatarThumbnail::deleteFor($previous); }
             return Res::json(['path'=>$path]);
         });
         $r->delete('/photo', $auth, static function (Req $q) {
             $old = AuthService::getUserProfile($q->user->id)['photo_path'] ?? null;
             AuthService::updateProfile($q->user->id, ['photo_path' => null]);
             Db::tx($q->user->id, static fn ($c) => \App\Support\Audit::insert($c, ['actorUserId'=>$q->user->id,'action'=>'profile.photo_path','entityType'=>'users','entityId'=>$q->user->id,'oldValues'=>['photo_path'=>$old],'newValues'=>['photo_path'=>null]]));
-            if (self::isOwnAvatar($q->user->id, $old)) \App\Storage\Storage::driver()->delete('public', $old);
+            if (self::isOwnAvatar($q->user->id, $old)) { \App\Storage\Storage::driver()->delete('public', $old); AvatarThumbnail::deleteFor($old); }
             return Res::json(['message'=>'Removed.']);
         });
         $r->get('/notifications', $auth, static function (Req $q) {

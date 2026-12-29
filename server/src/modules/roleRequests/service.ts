@@ -65,7 +65,7 @@ export async function listRoleRequests(
 
   const [rows] = await pool.query(
     `SELECT rr.id, rr.role_code, rr.status, rr.reject_reason, rr.created_at, rr.reviewed_at,
-            u.id AS applicant_id, u.full_name AS applicant_name, u.email AS applicant_email, u.phone AS applicant_phone
+            u.id AS applicant_id, u.full_name AS applicant_name, u.email AS applicant_email, u.phone AS applicant_phone, u.photo_path AS applicant_photo_path
      FROM role_requests rr
      JOIN users u ON u.id = rr.user_id
      WHERE rr.conference_id = ? ${statusClause}

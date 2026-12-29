@@ -79,6 +79,7 @@ export type RoleRequestForReview = {
   applicant_name: string | null
   applicant_email: string | null
   applicant_phone: string | null
+  applicant_photo_path?: string | null
   created_at: string
   reviewed_at: string | null
 }

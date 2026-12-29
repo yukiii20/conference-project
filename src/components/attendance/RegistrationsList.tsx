@@ -10,6 +10,7 @@ import type { Column } from '../ui/Table'
 import { Alert, Button, FormField, Input, Select, Textarea } from '../ui'
 import { formatMoney } from '../../lib/money'
 import { PaymentsModal } from './PaymentsModal'
+import { Avatar } from '../Avatar'
 
 type Category = { id: string; name: string }
 
@@ -18,6 +19,7 @@ type AdminRegistration = {
   registration_number: string
   full_name: string
   email: string
+  photo_path?: string | null
   category_name: string
   status: 'pending' | 'confirmed' | 'waitlisted' | 'cancelled'
   amount_due: string
@@ -242,13 +244,16 @@ export function RegistrationsList({
       key: 'name',
       header: 'Name',
       render: (r) => (
-        <>
-          {r.full_name}
-          {r.is_audience ? (
-            <span className="ml-1.5 rounded-full bg-indigo-soft px-1.5 py-0.5 text-[11px] font-medium text-button-ink">Audience</span>
-          ) : null}
-          <div className="text-xs text-text-muted">{r.email}</div>
-        </>
+        <div className="flex items-center gap-2">
+          <Avatar photoPath={r.photo_path} name={r.full_name} size="h-7 w-7" />
+          <div className="min-w-0">
+            {r.full_name}
+            {r.is_audience ? (
+              <span className="ml-1.5 rounded-full bg-indigo-soft px-1.5 py-0.5 text-[11px] font-medium text-button-ink">Audience</span>
+            ) : null}
+            <div className="text-xs text-text-muted">{r.email}</div>
+          </div>
+        </div>
       ),
     },
     { key: 'category', header: 'Category', render: (r) => r.category_name },

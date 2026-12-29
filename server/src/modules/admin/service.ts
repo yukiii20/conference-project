@@ -447,7 +447,7 @@ export async function listUsers(
 
   const [[rows], [countRows]] = await Promise.all([
     pool.query(
-      `SELECT id, full_name, email, phone, status, failed_login_count, locked_until, created_at FROM users ${where}
+      `SELECT id, full_name, email, phone, photo_path, status, failed_login_count, locked_until, created_at FROM users ${where}
        ORDER BY created_at DESC LIMIT ? OFFSET ?`,
       [...params, PAGE_SIZE, offset],
     ),

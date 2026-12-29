@@ -42,7 +42,7 @@ final class AdminUserRoutes
             $where = $conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions);
             $page = (int) ($req->query['page'] ?? 1);
             $users = Db::query(
-                "SELECT id,full_name,email,phone,status,failed_login_count,locked_until,created_at FROM users{$where} ORDER BY created_at DESC LIMIT 50 OFFSET ?",
+                "SELECT id,full_name,email,phone,photo_path,status,failed_login_count,locked_until,created_at FROM users{$where} ORDER BY created_at DESC LIMIT 50 OFFSET ?",
                 [...$params, ($page - 1) * 50],
             );
             $count = Db::pool()->first("SELECT COUNT(*) AS count FROM users{$where}", $params);

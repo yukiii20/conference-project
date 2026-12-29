@@ -111,7 +111,7 @@ export function RoleRequestsTab({ conferenceId }: { conferenceId: string }) {
             <li key={request.id} className="px-4 py-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex items-start gap-3">
-                  <Avatar photoPath={null} name={request.applicant_name ?? request.applicant_email ?? ''} size="h-9 w-9" />
+                  <Avatar photoPath={request.applicant_photo_path} name={request.applicant_name ?? request.applicant_email ?? ''} size="h-9 w-9" />
                   <div>
                     <p className="font-medium text-text">{request.applicant_name ?? request.applicant_email}</p>
                     <p className="text-sm text-text-muted">

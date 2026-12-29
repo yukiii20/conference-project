@@ -27,7 +27,7 @@ final class MemberService
         }
         $where = implode(' AND ', $filters);
         return Db::query(
-            "SELECT cm.id, cm.user_id, u.full_name, u.email, cm.role_code, cm.status, cm.max_review_load, cm.created_at
+            "SELECT cm.id, cm.user_id, u.full_name, u.email, u.photo_path, cm.role_code, cm.status, cm.max_review_load, cm.created_at
             FROM conference_members cm JOIN users u ON u.id = cm.user_id WHERE $where ORDER BY u.full_name",
             $params,
         );

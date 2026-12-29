@@ -106,6 +106,7 @@ final class AdminUserMutationRoutes
         if ($photo !== null && str_starts_with($photo, 'avatars/' . $target . '/') && !str_contains($photo, '..')) {
             try {
                 \App\Storage\Storage::driver()->delete('public', $photo);
+                \App\Storage\AvatarThumbnail::deleteFor($photo);
             } catch (\Throwable $e) {
                 \App\Support\Log::error('Anonymised user photo could not be deleted', $e);
             }
