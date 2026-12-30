@@ -20,7 +20,7 @@ function response(status: number, body: unknown, headers: Record<string, string>
 }
 
 /** The exact answers the PHP API gives (RateLimit::auth and AuthService::GENERIC_LOGIN_ERROR), seen on UAT 2026-12-28. */
-const WRONG_PASSWORD = () => response(401, { error: { message: 'Email or password is incorrect.' } })
+const incorrectCredentialsResponse = () => response(401, { error: { message: 'Email or password is incorrect.' } })
 const RATE_LIMITED = () =>
   response(429, { error: { message: 'Too many attempts. Please wait a few minutes and try again.' } }, { 'retry-after': '896' })
 
@@ -41,7 +41,7 @@ afterEach(() => {
 describe('sign-in refusals (UAT defect D-2)', () => {
   for (const path of ['/auth/admin-login', '/auth/login']) {
     it(`${path}: a 401 says the email or password is incorrect`, async () => {
-      vi.stubGlobal('fetch', vi.fn(async () => WRONG_PASSWORD()))
+      vi.stubGlobal('fetch', vi.fn(async () => incorrectCredentialsResponse()))
       const failure = await signInFailure(path, 0)
       expect(failure).toEqual({ kind: 'invalid', message: INVALID_CREDENTIALS_MESSAGE })
     })
