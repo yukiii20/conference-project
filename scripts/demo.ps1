@@ -25,6 +25,7 @@ $PidFile = Join-Path $Home_ 'demo-ngrok.pid'
 $UrlFile = Join-Path $Home_ 'demo-url.txt'
 $Log = Join-Path $Home_ 'demo-ngrok.log'
 $Local = 'http://localhost:8090'
+Clear-Item Env:UAT_IMAGE_TAG -ErrorAction SilentlyContinue
 $Compose = @('compose', '-p', 'cms-scalable', '--env-file', $EnvFile, '-f', (Join-Path $Root 'deploy\scalable\compose.yaml'), '-f', (Join-Path $Root 'deploy\scalable\candidate.yaml'))
 $DemoFile = @('-f', (Join-Path $Root 'deploy\scalable\demo.yaml'))
 
@@ -93,8 +94,12 @@ switch ($Action) {
         $cfg = Get-NgrokConfig
         if (-not ((Test-Path $cfg) -and (Select-String -Path $cfg -Pattern '^\s*authtoken:\s*\S' -Quiet))) { Stop-Script "No ngrok account token in $cfg yet (UAT_DEMO_ACCESS.md section 2, step 4)." }
         if (Get-Running) { Write-Host "Already open: $(Get-Content $UrlFile -ErrorAction SilentlyContinue)"; exit 0 }
-        & docker image inspect conference-cms:candidate conference-cms-gateway:candidate *> $null
-        if ($LASTEXITCODE -ne 0) { Stop-Script 'The release-candidate images are missing.' }
+        $images = & docker @Compose config --images
+        if ($LASTEXITCODE -ne 0) { Stop-Script 'Cannot resolve UAT images.' }
+        foreach ($image in ($images | Where-Object { $_ -match '^conference-cms(-gateway)?:' } | Sort-Object -Unique)) {
+            & docker image inspect $image *> $null
+            if ($LASTEXITCODE -ne 0) { Stop-Script "Missing UAT image $image" }
+        }
         if (-not (Test-Path $Access)) {
             $b = New-Object byte[] 24; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)
             $pw = ([Convert]::ToBase64String($b) -replace '[+/=]', '').Substring(0, 24)

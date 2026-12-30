@@ -268,3 +268,15 @@ Recommended settings, in this order (each **APPROVAL**, done by the owner accoun
 | 10 | In Brevo: add and authenticate the sender domain (DNS records), create a new server-only API key, authorise the server IP | brevo.com + DNS | — |
 | 11 | Choose the move window and tell me to start launch step 3 onwards (§4); approve each schema change, the grants, the one test e-mail, go-live and indexing separately | — | your approvals |
 | 12 | Keep the password manager entry for `/etc/conference-cms/production.env` and `restic.env` (made in steps 4 and 9) | password manager | — |
+
+### December 30 local release gates
+- [ ] Verify receipt files, permissions, duplicate protection and responsive controls against isolated fixtures. Record fresh contract and browser results.
+- [ ] Before UAT cutover, verify a fresh restore including file hashes, accounts, conferences and role counts. Confirm the testing session is idle. Retain final-4a28b30.
+- [ ] For 8080 obtain separate owner approval. Follow OPERATIONAL_DATABASE_RELEASE.md with a fresh verified backup and network-isolated restore. Rehearse five manifest changes individually and restricted feature grants. Compare integrity, accounts, original administrator access, uploads and roles. Keep outbound mail disabled during rehearsal and reconcile historical queue IDs before enabling delivery. Verify both replicas and gateway. Roll back to recorded image IDs with compatible schema or recover the verified snapshot in isolation before switching back.
+- [ ] Review staged paths and privacy scan, commit verified files only, fetch and compare origin/final-hosting, obtain approval for push, review CI and obtain separate merge approval.
+
+### UAT release gate update following the concurrency fixes
+- [x] All 36 concurrency cases covered across the audit and corrected P1 rerun. Two-server QR retry, separate partial payments and receipt API checks recorded in FINAL_HOSTING_PROGRESS.md.
+- [ ] Finish browser and CI-equivalent checks and complete private-data review. Verify a new UAT snapshot including uploads by restoring to a new offline instance. Record aggregate counts and file hashes.
+- [ ] Build and scan matching immutable images. Check for active testers before cutover. Keep the current gateway and app tags for rollback. Verify both replicas, worker, scheduler, local startup, tunnel authentication, secure cookies, indexing restrictions and mail capture.
+- [ ] Owner approved publishing final-hosting once mandatory automated checks pass. This supersedes the earlier push approval gate. Wait for green CI, fast-forward php-backend only if its tip is an ancestor, then confirm CI on the new branch tip. No force push. A separate approval is required for port 8080.
