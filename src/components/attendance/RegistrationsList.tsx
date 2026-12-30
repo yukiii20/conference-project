@@ -1,10 +1,11 @@
 import { useLatestRequest } from '../../lib/useLatestRequest'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { API_BASE, api, ApiError } from '../../lib/api'
 import { formatKathmandu } from '../../lib/datetime'
 import { Badge, StatusChip } from '../ui/Badge'
 import type { StatusTone } from '../../lib/status'
 import { ConfirmDialog, Modal } from '../ui/Modal'
+import { buttonClasses } from '../ui/Button'
 import { Table, Pagination } from '../ui/Table'
 import type { Column } from '../ui/Table'
 import { Alert, Button, FormField, Input, Select, Textarea } from '../ui'
@@ -78,6 +79,17 @@ export function RegistrationsList({
   /** Pre-selects the status filter — e.g. the convenor dashboard's "Pending registrations" attention item links here with `pending`, so the convenor lands straight on the ones that need confirming. */
   initialStatus?: string
 }) {
+  const listRef = useRef<HTMLDivElement>(null)
+  const [compact, setCompact] = useState(true)
+  useEffect(() => {
+    const list = listRef.current
+    if (!list) return
+    // The sidebar and filters can leave less room than the viewport suggests.
+    const observer = new ResizeObserver(([entry]) => setCompact(entry.contentRect.width < 1200))
+    observer.observe(list)
+    return () => observer.disconnect()
+  }, [])
+
   const [registrations, setRegistrations] = useState<AdminRegistration[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [loading, setLoading] = useState(true)
@@ -273,7 +285,7 @@ export function RegistrationsList({
         const state = receiptState(r)
         if (!state && !r.has_receipt) return <span className="text-xs text-text-muted">—</span>
         return (
-          <div className="min-w-[10rem] text-xs" data-testid="receipt-cell">
+          <div className="text-xs" data-testid="receipt-cell">
             {state ? (
               <Badge tone={RECEIPT_LABELS[state].tone}>{RECEIPT_LABELS[state].text}</Badge>
             ) : null}
@@ -284,9 +296,9 @@ export function RegistrationsList({
                   href={`${API_BASE}/conferences/${conferenceId}/registrations/${r.id}/receipt`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-medium text-button-ink hover:underline"
+                  className={buttonClasses('secondary', 'sm')}
                 >
-                  View receipt{r.receipt_mime_type === 'application/pdf' ? ' (PDF)' : ''}
+                  View Receipt{r.receipt_mime_type === 'application/pdf' ? ' (PDF)' : ''}
                 </a>
                 )}
                 <div>
@@ -309,7 +321,7 @@ export function RegistrationsList({
             key: 'actions',
             header: '',
             render: (r: AdminRegistration) => (
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Button type="button" variant="link" size="sm" onClick={() => setPaymentsFor(r)}>
                   Payments
                 </Button>
@@ -422,8 +434,9 @@ export function RegistrationsList({
         </div>
       ) : null}
 
-      <div className="mt-3">
+      <div ref={listRef} className="mt-3 min-w-0">
         <Table
+          forceCards={compact}
           columns={columns}
           rows={registrations}
           rowKey={(r) => r.id}

@@ -36,6 +36,7 @@ export function Table<T>({
   emptyMessage,
   minWidth = 640,
   mobileCards = true,
+  forceCards = false,
 }: {
   columns: Column<T>[]
   rows: T[]
@@ -46,9 +47,10 @@ export function Table<T>({
   minWidth?: number
   /** Below 640 px each row becomes a labelled record card instead of a sideways-scrolling table (default on). */
   mobileCards?: boolean
+  forceCards?: boolean
 }) {
   const phone = useMediaQuery('(max-width: 639px)')
-  if (mobileCards && phone) {
+  if (forceCards || (mobileCards && phone)) {
     return <RecordCards columns={columns} rows={rows} rowKey={rowKey} loading={loading} emptyTitle={emptyTitle} emptyMessage={emptyMessage} />
   }
   return (
