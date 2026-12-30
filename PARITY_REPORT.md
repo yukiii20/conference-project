@@ -719,3 +719,6 @@ release; it was not run in this pass (memory below the 4 GB floor).
 - Uploaded on-screen images are scaled down when larger: conference logo 1024 px, banner 2400 px, sponsor logo 800 px
   (longer side; Node kept the full size). Response shape (`{ path }`) unchanged; images within the limit are stored as
   before; certificate background and signatures unchanged (print). `RasterImageMaxSideTest`.
+
+### Manual payment contract update
+The active PHP POST /api/conferences/:id/registrations/:registrationId/payments now requires a UUID idempotency_key. The legacy reference accepts omission. Scenario 120 uses explicit keys for the shared contract. Missing-key rejection is PHP-specific. Reverification pending.

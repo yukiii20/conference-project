@@ -110,7 +110,7 @@ async function registerAndPay(person, conferenceId, slug, manager, pay) {
   if (pay && reg.status === 'pending') {
     const due = Number(reg.amount_due) - Number(reg.amount_paid ?? 0)
     const p = due > 0
-      ? await manager.post(`/conferences/${conferenceId}/registrations/${reg.id}/payments`, { amount: due, method: 'cash', reference: `UAT-QR-${person.n}` })
+      ? await manager.post(`/conferences/${conferenceId}/registrations/${reg.id}/payments`, { idempotency_key: crypto.randomUUID(), amount: due, method: 'cash', reference: `UAT-QR-${person.n}` })
       : await manager.patch(`/conferences/${conferenceId}/registrations/${reg.id}/confirm`)
     if (![200, 201].includes(p.status)) { step(`${person.email} payment recorded`, false, err(p)); return null }
     reg = (await s.get(`/conferences/${conferenceId}/my-registration`)).json?.registration

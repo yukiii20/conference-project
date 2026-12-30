@@ -210,3 +210,7 @@ comment explains why), and the client `paymentSchema` is unchanged. The key is a
 
 Deployment needs a new release image (PHP + frontend) through the normal release procedure. **Not done, awaiting
 approval.**
+
+### Follow-up superseding the legacy P1 compatibility exception
+Manual payment creation requires a UUID idempotency_key. Reuse that UUID for retries of the same transaction, including a lost response. Use a new UUID for a distinct payment even when the amounts match. Clients without a key must refresh before recording money. The existing unique index enforces this without a migration.
+Desk retries within the replay window use the staff member, registration, attendance date and request ID. The scan transaction locks the registration before establishing its read snapshot. A different scan of an already checked-in registration still returns 409.

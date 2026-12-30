@@ -47,18 +47,19 @@ final class RegistrationPaymentService
     public static function record(string $actor, string $conferenceId, string $registrationId, array $input, array $ctx): array
     {
         $key = $input['idempotency_key'] ?? null;
+        if (!is_string($key) || trim($key) === '') {
+            throw new BadRequestError('A payment idempotency key is required.');
+        }
         return Db::txRetry($actor, static function (Connection $conn) use ($actor, $conferenceId, $registrationId, $input, $ctx, $key): array {
             $registration = self::loadRegistration($conn, $conferenceId, $registrationId);
-            if ($key !== null) {
-                // Locking read: waits for a request with the same key that is still running, then sees its row.
-                $previous = $conn->first(
-                    'SELECT id,conference_id,registration_id,recorded_by,amount,method,provider_reference,paid_at
-                     FROM payments WHERE idempotency_key=? LIMIT 1 FOR SHARE',
-                    [$key],
-                );
-                if ($previous !== null) {
-                    return self::replay($conn, $previous, $actor, $conferenceId, $registrationId, $input);
-                }
+            // Locking read: waits for a request with the same key that is still running, then sees its row.
+            $previous = $conn->first(
+                'SELECT id,conference_id,registration_id,recorded_by,amount,method,provider_reference,paid_at
+                 FROM payments WHERE idempotency_key=? LIMIT 1 FOR SHARE',
+                [$key],
+            );
+            if ($previous !== null) {
+                return self::replay($conn, $previous, $actor, $conferenceId, $registrationId, $input);
             }
             if ($registration['status'] === 'cancelled') throw new ConflictError('This registration was cancelled; a payment cannot be recorded against it.');
 

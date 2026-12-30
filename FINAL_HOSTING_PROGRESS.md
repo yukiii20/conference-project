@@ -207,3 +207,23 @@ Feature development is frozen from here: only confirmed acceptance defects are f
 | Push `ab7c7b2` | `final-hosting` CI 52103391828 success → `php-backend` fast-forwarded, CI 52103747689 success; `main` fc03d12 unchanged |
 | Tag and pre-release | tag pushed; https://github.com/yukiii20/conference-project/releases/tag/v1.0.0 — pre-release, not latest, UAT and deployment stated as pending; assets SHA256SUMS.txt, RELEASE.txt |
 | GitHub settings (read-only) | public, personal account `yukiii20`; no protection or rulesets; Dependabot alerts disabled; secret scanning not visible; this computer's login `prashant7-alt` has no admin right → the owner account must switch them on (FINAL_RELEASE_CHECKLIST.md §6) |
+
+### 2026-12-30 — UAT release recovery
+- final-hosting 414633b, cached origin a2adfce. Exclude existing owner edits and untracked material from release staging.
+- 8090 final-4a28b30 (app e01c55b1c708, gateway b1b583c54632), 8080 local (app 4f067f48b594, gateway 4ac83d8fd011). Running UAT uses compose.yaml + candidate.yaml + demo.yaml. Local and demo startup now follow scalable.env. Compose image resolution checked. Restart pending.
+- ffc89db has recorded 345 unit and 10 browser passes. 4787134 has concurrency evidence in IDEMPOTENCY_AND_CONCURRENCY_AUDIT.md. 414633b avatar regression pending. No schema files changed. Keep the older five operational changes and feature grants gated per OPERATIONAL_DATABASE_RELEASE.md.
+- Below 4 GiB free. Resume with isolated sequential regressions and receipt/action reproduction, contract checks, image build and scan, fresh UAT database and file backup with isolated restore verification before switching. Preserve current records. Rehearsal, privacy review and approvals pending.
+
+### Registration follow-up
+- Free RAM 0.63 GiB. Browser reproduction pending. RegistrationsList uses a 900 px minimum table above 639 px and a nonwrapping action row. StaffSection explicitly requests read-only mode. Verify clipping separately from permissions. Private organiser receipt GET requires registration.manage. Preserve the existing startup edits.
+
+### Registration layout regression checkpoint
+- Fresh Vitest signInError and Avatar 14/14. Chromium isolated Vite fixture, synthetic pending registration with mocked API. Action right edge 1218px at 768 and 1024 before fix. After container-based card fallback and wrapping, action/receipt edges 234/207 at 320, 768 and 1024, 1423/890 at 1440. Receipt link now styled as a button. Real file transport, role and payment integration pending.
+- Keep UAT on final-4a28b30 until verified. Never run the audit shell unchanged under the no-database-deletion restriction (drops a lab database). No Docker or database changes in this phase.
+- Fresh tsc -p tsconfig.app.json --noEmit and ESLint on RegistrationsList.tsx and Table.tsx passed after the layout change.
+- Fresh PhaseThreeAuthorizationTest 11/11, 22 assertions (session required only). Isolated MySQL 3399 conference_cms_php_idem fixture 76668e, 35 passes and 1 failure. Keyed payment retries, concurrent draft and signup, receipt approval/rejection and cross-conference key checks passed. Unkeyed legacy payments duplicate. A1 identical check-in requests returned four successes and one conflict. Investigate transaction snapshot and audit replay before release. Preserve the lab database, use a new isolated fixture on retry. Memory below 4 GiB after audit. UAT backup, image build and deployment pending.
+
+### Local concurrency follow-up from 1b19de4
+A1 was a stale audit snapshot. Locking the registration before reading the timezone gave five successful same-ID scans and one attendance row. Distinct scans returned one success and one conflict. The replay scope includes the registration and date.
+Fixture c95f10 on isolated port 3399 produced 35 passes and one assertion failure. P1 observed two HTTP 400 service errors and zero payments. The expected status separator had different encoding. The revised check compares numeric statuses. Targeted rerun pending. Keyed parallel writes, lost response, rollback, interrupted transaction, distinct payments, receipt approvals and rejections passed. Lab mail sink only. No changes to UAT or live.
+- Fresh direct PHP guard checks for absent, empty and whitespace keys all returned 400. RAM below 4 GiB. The untracked checkpoint-audit runner is limited to P1 with a new lab name. Exclude both temporary runner files from staging.

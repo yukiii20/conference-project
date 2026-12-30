@@ -185,12 +185,12 @@ $emailsOf = fn (string $key, string $entity) => (int) one('SELECT COUNT(*) FROM 
 echo "Fixture stamp $stamp: conference A=e2e-conf, B=idem-b-$stamp, 14 synthetic registrations.\n\n";
 
 // ================================================================ P: payments (the demonstrated gap and its fix)
-// P1: the gap. Without a key (old clients, the behaviour before this change) two identical requests record twice.
+// P1: reject ambiguous requests before writing any money.
 $r = race([
     ['op' => 'pay', 'actor' => $convenor, 'conf' => $A, 'reg' => $regs[1], 'amount' => 40, 'method' => 'cash'],
     ['op' => 'pay', 'actor' => $convenor, 'conf' => $A, 'reg' => $regs[1], 'amount' => 40, 'method' => 'cash'],
 ]);
-check('P1', 'no key: double-click records the payment twice (the defect, kept for old clients)', $paymentsOf($regs[1]) === 2, statuses($r) . ', payments=' . $paymentsOf($regs[1]));
+check('P1', 'missing keys rejected before payment writes', array_column($r, 'status') === [400, 400] && $paymentsOf($regs[1]) === 0, statuses($r) . ', payments=' . $paymentsOf($regs[1]));
 
 // P2: same key, 8 simultaneous processes -> one payment, every answer names it, one email, one audit entry.
 $key = uuid();

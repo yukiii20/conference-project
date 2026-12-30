@@ -26,7 +26,7 @@ final class RegistrationPaymentRoutes
             'reference'=>Z::string()->trim()->max(200,'Reference must be 200 characters or fewer.')->transform(static fn(string $v)=>$v===''?null:$v)->nullable()->optional(),
             'paid_at'=>Z::string(['error'=>'Paid at is required.'])->datetime(['offset'=>true,'message'=>'Paid at must be a valid date and time.'])->transform(static fn(string $v)=>new \DateTimeImmutable($v))->optional(),
             // One per payment entered; a retry of the same request sends the same key and is answered, not recorded again.
-            'idempotency_key'=>Z::string()->uuid('Invalid idempotency key.')->transform(static fn(string $v)=>strtolower($v))->optional(),
+            'idempotency_key'=>Z::string()->uuid('Invalid idempotency key.')->transform(static fn(string $v)=>strtolower($v)),
         ]);
         $reason=Z::object(['reason'=>Z::string()->trim()->min(3,'Give a short reason.')->max(500,'Reason must be 500 characters or fewer.')]);
         $r->get('/:id/registrations/:registrationId/payments',Guards::permission('payment.read_all'),static fn(Req $q)=>Res::json(RegistrationPaymentService::list($q->params['id'],$q->params['registrationId'])));

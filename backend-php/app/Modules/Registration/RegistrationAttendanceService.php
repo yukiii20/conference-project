@@ -138,16 +138,18 @@ final class RegistrationAttendanceService
     }
 
     /** True when this member of staff already recorded this exact scan attempt (same request id) recently. */
-    private static function isReplay(Connection $conn, string $actor, string $action, ?string $requestId): bool
+    private static function isReplay(Connection $conn, string $actor, string $action, ?string $requestId, ?string $registrationId = null, ?string $date = null): bool
     {
         if ($requestId === null || $requestId === '') {
             return false;
         }
+        $scope = $registrationId === null ? '' :
+            " AND entity_id = ? AND JSON_UNQUOTE(JSON_EXTRACT(new_values, '$.attendance_date')) = ?";
         return $conn->first(
             "SELECT 1 AS seen FROM audit_logs
              WHERE actor_user_id = ? AND action = ? AND occurred_at > NOW(3) - INTERVAL " . self::REPLAY_MINUTES . " MINUTE
-               AND JSON_UNQUOTE(JSON_EXTRACT(new_values, '$.request_id')) = ? LIMIT 1",
-            [$actor, $action, $requestId],
+               AND JSON_UNQUOTE(JSON_EXTRACT(new_values, '$.request_id')) = ? $scope LIMIT 1",
+            [$actor, $action, $requestId, ...($registrationId === null ? [] : [$registrationId, $date])],
         ) !== null;
     }
 
@@ -219,6 +221,9 @@ final class RegistrationAttendanceService
             if($registration['status']==='cancelled')throw new BadRequestError('This registration has been cancelled.');
             if($registration['status']!=='confirmed')throw new BadRequestError('This registration is not confirmed yet.');
             AttendanceTickets::assertNotRevoked($registration);
+            // Serialize scans before the first consistent read. Otherwise REPEATABLE READ
+            // can hide the winning transaction's audit entry after a duplicate insert.
+            $conn->first('SELECT id FROM registrations WHERE id=? AND conference_id=? FOR UPDATE', [$registration['id'], $conferenceId]);
             $timezone=$conn->first('SELECT timezone FROM conferences WHERE id=? AND deleted_at IS NULL LIMIT 1',[$conferenceId])['timezone']??null;
             if(!$timezone)throw new NotFoundError('This conference does not exist.');
             $attendanceDate=$date??Timezone::localDateKey($timezone);
@@ -230,7 +235,7 @@ final class RegistrationAttendanceService
                 if($existing!==null&&$existing['voided_at']!==null){
                     $conn->run('UPDATE conference_attendance SET voided_at=NULL,checked_in_at=NOW(3),checked_out_at=NULL,method=?,checked_in_by=? WHERE id=?',[$method,$actor,$existing['id']]);
                     $revived=true;
-                }elseif(self::isReplay($conn,$actor,'attendance.check_in',$requestId)){
+                }elseif(self::isReplay($conn,$actor,'attendance.check_in',$requestId,$registration['id'],$attendanceDate)){
                     return ['full_name'=>$registration['full_name'],'registration_number'=>$registration['registration_number']];
                 }else throw new ConflictError('Already checked in today.');
             }

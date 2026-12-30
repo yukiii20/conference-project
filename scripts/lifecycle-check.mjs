@@ -159,8 +159,8 @@ const reg = await author.post(`${C}/register`, { category_id: category })
 check('the author registers to attend (payment due)', reg.status === 201 && reg.json?.status === 'pending' && Number(reg.json?.amount_due) === 25, `HTTP ${reg.status} ${JSON.stringify(reg.json)?.slice(0, 120)}`)
 const rid = reg.json?.id
 check('the same person cannot register twice', (await author.post(`${C}/register`, { category_id: category })).status === 409)
-check('an author cannot record payments', (await author.post(`${C}/registrations/${rid}/payments`, { amount: 25, method: 'cash' })).status === 403)
-const pay = await convenor.post(`${C}/registrations/${rid}/payments`, { amount: 25, method: 'cash' })
+check('an author cannot record payments', (await author.post(`${C}/registrations/${rid}/payments`, { idempotency_key: crypto.randomUUID(), amount: 25, method: 'cash' })).status === 403)
+const pay = await convenor.post(`${C}/registrations/${rid}/payments`, { idempotency_key: crypto.randomUUID(), amount: 25, method: 'cash' })
 check('the convenor records the payment', pay.status === 201, `HTTP ${pay.status} ${pay.json?.error?.message ?? ''}`)
 const pays = (await convenor.get(`${C}/registrations/${rid}/payments`)).json
 check('the registration is paid in full', Number(pays?.amount_paid) === 25, JSON.stringify(pays)?.slice(0, 120))
