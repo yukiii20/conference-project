@@ -256,3 +256,10 @@ Fixture c95f10 on isolated port 3399 produced 35 passes and one assertion failur
 - Trivy secret scan of the HEAD archive exited zero. Checked outgoing commits for selected credential signatures and email addresses. Only 19 example.com matches. Both images built under check-211833. Offline service class autoload and gateway shell asset checks passed. Cached Trivy checks passed with December 27 data. Refresh in progress.
 - CertificateUnicodeTest including Devanagari shaping passed in the network-disabled candidate with test dependencies mounted read-only (8 tests, 50 assertions). The host skip was missing hb-shape.
 - December 30 Trivy DB from upstream, verified layer digest. Application (Debian and Composer) and gateway (Alpine) returned zero fixable HIGH or CRITICAL findings per CI policy. Both scans were capped at 512 MiB.
+
+### December 30 UAT deployment record
+
+- The December 30 UAT backup 20261230-221955 supersedes the earlier rehearsal snapshot. Archive checksums passed. Network-isolated restore matched all 79 table counts, including 54 users, 4 conferences, 3 submissions, 40 registrations and 30 payments. Compared 355 extracted files by SHA-256 before and after the deployment. The backup remains in private scalable storage.
+- Selected final-9a41ae0 on 8090. Rehearsed the previous final-4a28b30 images with a process-only override, verified five containers and HTTP 200, then ran start-uat.bat again with a conflicting inherited tag. The saved selection won. Both PHP replicas and the gateway were healthy. The worker and scheduler ran. Health and the practice page returned 200. The page sent noindex, nofollow. The worker selected mail-catcher.
+- Hosted CI on final-hosting passed run 52792861288. The reference branch php-backend advanced by fast-forward from a2adfce. The ngrok opening was blocked by automatic review over external data exposure. Existing tester protections remain required. No live cutover approved.
+- php-backend CI 52793483135 passed at 9a41ae0. The follow-up documents the same runtime and leaves the UAT image tag pinned to that tested build.
